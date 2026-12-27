@@ -1,0 +1,6 @@
+-- Development seed data, loaded by `npm run db:reset`.
+--
+-- INVENTED DATA ONLY (BUILD_PHASES 1.1 rule 8). Never put real patient names, clinics,
+-- photos or scans here. No real patient data enters the system before Phase 10.
+--
+-- Empty in Phase 0: there are no tables yet. The demo data set arrives in Phase 9.

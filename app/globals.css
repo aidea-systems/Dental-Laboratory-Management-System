@@ -1,0 +1,86 @@
+@import "tailwindcss";
+
+/*
+ * Design tokens (BUILD_PHASES 3.4, SRS 1.3).
+ * One light theme: the owner's screen sits in a shared office and the phones are used in a
+ * workshop, so the interface stays plain, high-contrast and the same for everyone.
+ */
+@theme inline {
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+}
+
+@theme {
+  /* Brand teal. 700 and darker pass WCAG AA with white text; use those for buttons. */
+  --color-brand-50: #f0fdfa;
+  --color-brand-100: #ccfbf1;
+  --color-brand-200: #99f6e4;
+  --color-brand-300: #5eead4;
+  --color-brand-400: #2dd4bf;
+  --color-brand-500: #14b8a6;
+  --color-brand-600: #0d9488;
+  --color-brand-700: #0f766e;
+  --color-brand-800: #115e59;
+  --color-brand-900: #134e4a;
+  --color-brand-950: #042f2e;
+
+  --animate-sheet-up: sheet-up 220ms cubic-bezier(0.16, 1, 0.3, 1);
+  --animate-pop-in: pop-in 150ms ease-out;
+  --animate-fade-in: fade-in 150ms ease-out;
+
+  @keyframes sheet-up {
+    from {
+      transform: translateY(100%);
+    }
+    to {
+      transform: translateY(0);
+    }
+  }
+
+  @keyframes pop-in {
+    from {
+      opacity: 0;
+      transform: scale(0.97);
+    }
+    to {
+      opacity: 1;
+      transform: scale(1);
+    }
+  }
+
+  @keyframes fade-in {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+}
+
+@layer base {
+  html {
+    /* Keeps the page from jumping sideways when a dialog locks scrolling. */
+    scrollbar-gutter: stable;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  /* Set by components/ui/modal.tsx while a dialog or bottom sheet is open. */
+  html[data-modal-open="true"] {
+    overflow: hidden;
+  }
+
+  /* No double-tap zoom delay on controls: taps must feel instant on a phone. */
+  a,
+  button,
+  select,
+  summary,
+  label {
+    touch-action: manipulation;
+  }
+
+  button:not(:disabled),
+  select:not(:disabled),
+  summary {
+    cursor: pointer;
+  }
+}

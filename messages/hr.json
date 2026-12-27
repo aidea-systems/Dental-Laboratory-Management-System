@@ -1,0 +1,51 @@
+{
+  "app": {
+    "name": "Dentalni laboratorij",
+    "description": "Vođenje poslova dentalnog laboratorija"
+  },
+  "common": {
+    "save": "Spremi",
+    "cancel": "Odustani",
+    "confirm": "Potvrdi",
+    "close": "Zatvori",
+    "back": "Natrag",
+    "retry": "Pokušaj ponovno",
+    "loading": "Učitavanje…",
+    "yes": "Da",
+    "no": "Ne",
+    "optional": "(neobavezno)",
+    "comingSoon": "Uskoro"
+  },
+  "states": {
+    "emptyTitle": "Ovdje još nema ničega",
+    "errorTitle": "Podaci se nisu učitali",
+    "errorDescription": "Provjerite internetsku vezu i pokušajte ponovno."
+  },
+  "errors": {
+    "notFoundTitle": "Stranica ne postoji",
+    "notFoundDescription": "Adresa je možda pogrešna ili je stranica premještena.",
+    "goHome": "Na početnu stranicu",
+    "unexpectedTitle": "Nešto je pošlo po zlu",
+    "unexpectedDescription": "Pokušajte ponovno. Ako se greška ponovi, javite se vlasniku laboratorija."
+  },
+  "validation": {
+    "number": {
+      "empty": "Upišite broj.",
+      "invalid": "Ovo nije ispravan broj. Upišite ga ovako: 2,5.",
+      "ambiguous": "Nije jasno što znači točka u ovom broju. Decimale pišite sa zarezom (1,5), a tisuće bez točke (1500).",
+      "tooManyDecimals": {
+        "one": "Dopuštena je najviše {count} decimala.",
+        "few": "Dopuštene su najviše {count} decimale.",
+        "other": "Dopušteno je najviše {count} decimala."
+      },
+      "negative": "Broj ne može biti manji od nule."
+    },
+    "date": {
+      "empty": "Upišite datum.",
+      "invalid": "Ovo nije ispravan datum. Upišite ga ovako: 27.12.2026."
+    }
+  },
+  "home": {
+    "inProgress": "Sustav je u izradi."
+  }
+}

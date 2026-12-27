@@ -1,0 +1,39 @@
+import type { Metadata, Viewport } from "next";
+import { Inter } from "next/font/google";
+import { ToastProvider } from "@/components/ui/toast";
+import { t } from "@/lib/i18n";
+import "./globals.css";
+
+// latin-ext carries č, ć, đ, š and ž. The font files are downloaded at build time and
+// served from this app, so no visitor's browser contacts Google.
+const inter = Inter({
+  variable: "--font-inter",
+  subsets: ["latin", "latin-ext"],
+  display: "swap",
+});
+
+export const metadata: Metadata = {
+  title: {
+    default: t("app.name"),
+    template: `%s · ${t("app.name")}`,
+  },
+  description: t("app.description"),
+  // A private business tool: keep it out of search engines.
+  robots: { index: false, follow: false },
+};
+
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  themeColor: "#0f766e",
+};
+
+export default function RootLayout({ children }: LayoutProps<"/">) {
+  return (
+    <html lang="hr" className={`${inter.variable} h-full antialiased`}>
+      <body className="flex min-h-full flex-col bg-slate-50 text-slate-900">
+        <ToastProvider>{children}</ToastProvider>
+      </body>
+    </html>
+  );
+}

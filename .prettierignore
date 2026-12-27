@@ -1,0 +1,17 @@
+# Source documents written by the project owner: never reformat.
+BUILD_PHASES.md
+Dental Laboratory Management System*.md
+
+# Generated or managed by tools.
+AGENTS.md
+package-lock.json
+next-env.d.ts
+.next/
+out/
+build/
+coverage/
+playwright-report/
+test-results/
+supabase/.temp/
+supabase/config.jsonc
+supabase/README.md
