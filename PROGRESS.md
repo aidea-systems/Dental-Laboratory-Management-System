@@ -2,11 +2,121 @@
 
 Current state of the build. Updated at the end of every phase (BUILD_PHASES 1.1 rule 6).
 
-| Phase | Result                               | State                                                                                                      |
-| ----- | ------------------------------------ | ---------------------------------------------------------------------------------------------------------- |
-| 0     | Project runs, deploys, and tests run | **Built. CI and the preview are still open**: the owner sets up GitHub, Supabase and Vercel after Phase 1. |
-| 1     | Login, roles, clinics, approval      | **Built and tested on this machine. Not yet run against a real Supabase project.**                         |
-| 2-15  |                                      | Not started. Q1, Q3 and Q13 need answers before Phase 2.                                                   |
+| Phase | Result                               | State                                                                                                               |
+| ----- | ------------------------------------ | ------------------------------------------------------------------------------------------------------------------- |
+| 0     | Project runs, deploys, and tests run | **Built. CI and the preview are still open**: the owner sets up GitHub, Supabase and Vercel after Phase 1.          |
+| 1     | Login, roles, clinics, approval      | **Built and tested on this machine. Not yet run against a real Supabase project.**                                  |
+| 2     | Templates, jobs, job numbers         | **Built and tested on this machine.** Uses the defaults for Q1 and Q3. Not yet run against a real Supabase project. |
+| 3-15  |                                      | Not started. Phase 3 (files) needs Supabase Storage: see "Known issues and risks".                                  |
+
+---
+
+## Phase 2: Templates and jobs
+
+Built on 2026-12-27. The owner asked for Phase 3 (files) next; files are attached to jobs,
+and jobs did not exist yet, so Phase 2 was built first (rule 1: in order). The plan was not
+approved separately (rule 2), so every choice is listed under "Decisions made in Phase 2".
+The open questions Q1, Q3 and Q13 have no answers yet; the defaults of BUILD_PHASES
+section 7 were used, as that section allows through Phase 9.
+
+### Done when
+
+- [x] **A job can be created in under a minute with only the required fields.** Four choices
+      (clinic, dentist, work type, template) and one button; the test does it in a real
+      browser in a few seconds, at desktop size and at 375 px. A choice with only one
+      possible answer is filled in already. `tests/e2e/jobs.spec.ts`.
+- [x] **Changing a template does not change existing jobs, and the reverse.** Checked in the
+      browser in both directions (a job keeps its three stages after the template is cut to
+      two; the template is untouched after the job's stages are changed) and in
+      `040_job_functions.test.sql`.
+- [x] **20 jobs created at once get 20 consecutive numbers.** Twenty requests sent at the same
+      moment get twenty different numbers, and the whole series has no gap and no repeat
+      (`jobs.spec.ts`; other tests create jobs at the same moment, so the check is on the
+      series). Twenty in a row are consecutive in `040_job_functions.test.sql`. A job that
+      is refused uses no number.
+- [x] **An employee API request cannot return patient data.** Asked every way the API allows
+      (the table, by job, embedded in the job, from the other side, the history, the audit
+      log), after creation and after a later change. The employee does see the job itself,
+      so the check is not passing on an empty answer. `jobs.spec.ts` and
+      `030_jobs_permissions.test.sql`.
+
+**What "checked" means here.** As in Phase 1: a real PostgreSQL 17 and a real PostgREST, with
+a stand-in for Supabase Auth. **Nothing has run against Supabase itself yet.**
+
+### What was built
+
+- [x] Work types (`/vlasnik/vrste-radova`): add, rename, switch off and on.
+- [x] Template editor (`/vlasnik/predlosci`): add, rename, remove and reorder stages, choose
+      the stage kind ("Izrada" or "Odobrenje prototipa"), optional stage description, copy a
+      template under a new name, switch it off and on. Stage names already in use are
+      suggested while typing.
+- [x] New job, Method B (`/vlasnik/poslovi/novi`): clinic, dentist, work type, template,
+      priority, the date the dentist asks for, the expected date, description, instruction
+      for the laboratory, patient name, patient reference, case description.
+- [x] The template's stages are copied into the job. Stages that have not started can be
+      changed on that job alone; started and finished stages cannot.
+- [x] Job numbers `JOB-0001`, `JOB-0002`, ... without gaps (SRS 4.6).
+- [x] Job card (`/vlasnik/poslovi/[id]`): overview, patient, instruction for the laboratory,
+      stages, history. Sections whose module is not built are not shown. Correcting a job
+      (dentist, work type, dates, priority, texts, patient data).
+- [x] Job list (`/vlasnik/poslovi`): most pressing priority first, then the nearest deadline,
+      jobs without a deadline last within their priority.
+- [x] On creation the job is ZAPOČETO and its first stage is active at once.
+- [x] Tables: `work_types`, `production_templates`, `template_stages`, `jobs`,
+      `job_patient_data`, `job_lab_instructions`, `job_stages`, `job_events`, all with Row
+      Level Security and permission tests, in one migration
+      (`20261227200000_templates_and_jobs.sql`).
+- [x] On a phone the owner's bottom bar is Početna, Poslovi, Ordinacije, Više; "Više" leads
+      to templates, work types, users and profile.
+
+**Fixed in shared parts while building this phase**
+
+- A `<select>` forgot its choice when a form came back with an error (React resets a form
+  after its action). Fixed once, in `components/ui/select.tsx`.
+- "(neobavezno)" was joined to the label without a space for screen readers.
+- An error message in a long form or dialog now scrolls into view (`FormMessage reveal`).
+- The side menu stays in place on a long page.
+- New `DateInput`: a date typed as `27.12.2026.`, with a calendar button (see P53).
+
+### Test results (local, Windows, Node 24.19)
+
+| Suite                        | Result                                                          |
+| ---------------------------- | --------------------------------------------------------------- |
+| `npm run lint`               | pass                                                            |
+| `npm run typecheck`          | pass                                                            |
+| `npm run format:check`       | pass                                                            |
+| `npm run test` (Vitest)      | 263 passed (22 files)                                           |
+| `npm run test:db:lite`       | 473 passed (4 foundation, 246 accounts, 223 templates and jobs) |
+| `npm run test:e2e`           | 120 passed, 7 skipped (see below)                               |
+| `npm run build`              | pass, 37 routes                                                 |
+| `npm run test:db` (Supabase) | **not run** (no Docker)                                         |
+| GitHub Actions               | **not run** (no repository)                                     |
+
+The 7 skipped browser tests: 5 that only call the API run once (in the desktop project) and
+are skipped in the phone project; 2 are phone-only tests skipped on desktop.
+
+### Not verified yet
+
+Everything listed under Phase 1 still applies, and Phase 2 adds to it:
+
+1. **The new migration on Supabase.** It has only been applied to the Docker-free Postgres.
+2. **Generated types for the new tables and functions.** Written by hand again
+   (`npm run db:types` needs Docker).
+3. **The calendar button on real phones.** The date field itself is plain text and was
+   tested; the button opens the device's own calendar, which the tests cannot see. Check on
+   an iPhone and an Android phone (it is part of the Phase 9 device check at the latest).
+4. **Speed with many jobs.** The list was tried with a few dozen jobs, not thousands. It
+   shows the first 200 open jobs; filters and search come in Phase 8.
+
+### Needed from the project owner
+
+Nothing new is blocking. `OWNER_TODO.md` (new in this phase) is the single list of what
+needs the owner's accounts, computer and decisions. For this phase in particular:
+
+1. **Q1 and Q3** are now built in with their defaults (employees never see patient data;
+   one active stage per job). A different answer means changing tables and policies.
+2. **Read P40**: the instruction for the laboratory is kept in its own table, which differs
+   from the data model in BUILD_PHASES section 5.
 
 ---
 
@@ -233,6 +343,32 @@ These are choices the SRS and BUILD_PHASES left open. Each can be revisited.
 
 ---
 
+## Decisions made in Phase 2
+
+| #   | Decision                                                                                                                                                                                                                                                                                                             | Why                                                                                                                                                                                                                               |
+| --- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| P38 | Phase 2 was built when the owner asked for Phase 3.                                                                                                                                                                                                                                                                  | Files are attached to jobs, and rule 1 says phases go in order.                                                                                                                                                                   |
+| P39 | Q1 and Q3 use the defaults: employees see no patient data; a job has one active stage at a time (the database refuses a second one).                                                                                                                                                                                 | BUILD_PHASES section 7: development through Phase 9 continues with the defaults. Both are marked in `OWNER_TODO.md` as the expensive ones to change.                                                                              |
+| P40 | **Differs from the data model.** The instruction for the laboratory is in its own table, `job_lab_instructions`, not a column of `jobs`.                                                                                                                                                                             | Dentists read their clinic's rows of `jobs`, and Row Level Security hides rows, not columns. In its own table the instruction is out of a dentist's reach whatever the request asks for (D1: written by the owner for employees). |
+| P41 | Patient name, reference and case description are in `job_patient_data` (D2), readable by the owner and the clinic's dentists only.                                                                                                                                                                                   | Same reason, the other way round: employees read `jobs`.                                                                                                                                                                          |
+| P42 | A job is created and changed only through database functions (`create_job`, `update_job`, `save_job_stages`). The only direct writes in this phase are a work type's name and on/off, and a template's on/off.                                                                                                       | BUILD_PHASES 4.1. Each change is checked, written to the job history and audited in one place.                                                                                                                                    |
+| P43 | A template, and the not-yet-started stages of a job, are saved as a whole list. Stages are moved with up and down buttons, not by dragging.                                                                                                                                                                          | A whole list cannot end up half saved. Buttons work the same with a mouse, a finger and a keyboard.                                                                                                                               |
+| P44 | Job numbers come from one counter row that is locked for each number: `JOB-0001`, growing past `JOB-9999` without change. A refused job uses no number. Nobody can set a number by hand.                                                                                                                             | SRS 4.6: unique, sequential, no reuse.                                                                                                                                                                                            |
+| P45 | List order: priority (Hitno, Visoki prioritet, Normalno), then deadline, then the older job first. The deadline is the expected date, or the date the dentist asked for when no expected date is set (D12). No deadline sorts last within its priority.                                                              | BUILD_PHASES Phase 2, "Watch out".                                                                                                                                                                                                |
+| P46 | A job made by the owner starts as ZAPOČETO. Its first stage is "Slobodna", or "Čeka vlasnika" when the first stage is an approval of a prototype.                                                                                                                                                                    | SRS 4.1 Method B; an approval stage is not taken by an employee.                                                                                                                                                                  |
+| P47 | Rows are already protected for the roles that have no job screens yet. A dentist can read the clinic's jobs and patient data through the API, but not stages, history, instruction or templates. An employee can read jobs in production, their stages, the instruction and the history entries meant for employees. | Rule 5: policies and tests come with the table. The screens come in Phases 4 and 5. Employees still cannot read clinic or dentist names; Phase 5 decides how they get them.                                                       |
+| P48 | The job history names what was changed, never the old or new value. A change of patient data is an entry only the owner can read.                                                                                                                                                                                    | The history is read by more roles than the data it describes. The full before and after is in the audit log, which only the owner reads.                                                                                          |
+| P49 | The owner's job list shows no patient data and lists open jobs only (not closed, not archived), the first 200.                                                                                                                                                                                                       | The list is often on a screen others can see. Filters, search and boards are Phase 8.                                                                                                                                             |
+| P50 | After creation a job's clinic and template cannot be changed; its dentist (within the same clinic) and work type can.                                                                                                                                                                                                | A job belongs to one clinic for good (files, invoices and permissions hang on it). The stages are the job's own once copied.                                                                                                      |
+| P51 | A work type or template is switched off, never deleted. Switched off, it is no longer offered for new jobs and stays on existing ones. There is no confirmation question.                                                                                                                                            | Nothing is lost and it is undone with one click (`ConfirmDialog` is for what is hard to undo).                                                                                                                                    |
+| P52 | On a phone the owner's bottom bar has four items: Početna, Poslovi, Ordinacije, Više. The side menu on a wide screen lists every page.                                                                                                                                                                               | SRS 3.1 names "More"; seven items do not fit a 375 px bar with 48 px targets.                                                                                                                                                     |
+| P53 | Dates are typed as `27.12.2026.` (also `27.12.2026` and `1.2.2027`), with a button that opens the device's calendar. The browser's own date field is not used for the text.                                                                                                                                          | That field writes the date in the browser's language: the same deadline reads `02/01/2027` in an English browser and `01.02.2027.` in a Croatian one.                                                                             |
+| P54 | No notifications are sent in this phase. `notifications.job_id` was added for later.                                                                                                                                                                                                                                 | Nobody but the owner has a job screen yet.                                                                                                                                                                                        |
+| P55 | The local demo (`npm run lite`) and the browser tests start with three invented work types and the two example templates from SRS 6.1.                                                                                                                                                                               | So a job can be created at once after starting the demo. Invented data only (rule 8).                                                                                                                                             |
+| P56 | Optional parameters of database functions have `default null`, and the app leaves an empty value out instead of sending null.                                                                                                                                                                                        | It is the shape `npm run db:types` produces, so the hand-written types can be replaced without touching the calls.                                                                                                                |
+
+---
+
 ## Known issues and risks
 
 - **CI is unverified.** In particular `package-lock.json` was generated on Windows; the
@@ -266,3 +402,19 @@ These are choices the SRS and BUILD_PHASES left open. Each can be revisited.
 - **The Docker-free stack is a development tool.** Verified on Windows only. Stopping it
   by force leaves a temporary database folder behind, which the next start removes.
 - **The notification count is not live.** It refreshes at intervals and on navigation.
+- **Phase 3 cannot be tested on this machine as it is.** Files need Supabase Storage, and
+  the Docker-free stack has none (it has the database, the data API and a stand-in for
+  sign-in). Before Phase 3, either Docker Desktop is installed (`OWNER_TODO.md` step 1) or a
+  Supabase project exists (step 3). Building file permissions against an imitation of
+  Storage would prove little: the "Done when" items of Phase 3 are about what Storage
+  itself allows.
+- **The instruction for the laboratory is not where the data model puts it** (P40). Anything
+  written later from the data model alone must read it from `job_lab_instructions`.
+- **Employees can read jobs but not the names of clinics and dentists** (P47). Phase 5 must
+  give them the names without opening the `clinics` and `dentists` tables.
+- **The calendar button of a date field is untested on real phones.** Typing the date
+  always works.
+- **A job list longer than 200 open jobs is cut**, with a line saying so. Phase 8 adds
+  filters and search.
+- **Stopping the browser tests prints a database "connection reset" message** from the
+  Docker-free stack, after the results. It is the stack shutting down, not a failure.

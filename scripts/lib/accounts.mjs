@@ -104,7 +104,8 @@ async function inviteAndAccept({ admin, owner, email, password, fullName, role, 
 }
 
 /**
- * One account per role plus a dentist waiting for approval, all invented. Safe to call
+ * One account per role plus a dentist waiting for approval, and optionally a few work types
+ * and templates (`catalogue`), all invented. Safe to call
  * again: if the demo owner can already sign in, nothing is changed.
  */
 export async function seedDemoAccounts({
@@ -114,6 +115,7 @@ export async function seedDemoAccounts({
   accounts,
   password,
   clinicName,
+  catalogue,
 }) {
   const owner = publicClient(url, publishableKey);
 
@@ -158,6 +160,21 @@ export async function seedDemoAccounts({
     },
   });
   if (pending.error) throw fail("Could not register the waiting dentist", pending.error);
+
+  // Something to make a job from: work types and templates, written the way the owner's
+  // screens write them.
+  for (const name of catalogue?.workTypes ?? []) {
+    const added = await owner.from("work_types").insert({ name });
+    if (added.error) throw fail(`Could not add the work type ${name}`, added.error);
+  }
+  for (const template of catalogue?.templates ?? []) {
+    const saved = await owner.rpc("save_template", {
+      p_name: template.name,
+      p_description: template.description,
+      p_stages: template.stages,
+    });
+    if (saved.error) throw fail(`Could not add the template ${template.name}`, saved.error);
+  }
 
   return { created: true };
 }

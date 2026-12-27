@@ -79,4 +79,27 @@ describe("Select", () => {
     );
     expect(screen.getByLabelText("Prioritet")).toHaveAccessibleDescription("Odaberite prioritet.");
   });
+
+  it("keeps the chosen value when the form is reset, as React does after a form action", async () => {
+    render(
+      <form aria-label="Posao">
+        <Select
+          label="Prioritet"
+          placeholder="Odaberite prioritet"
+          value="urgent"
+          onChange={() => {}}
+        >
+          <option value="normal">Normalno</option>
+          <option value="urgent">Hitno</option>
+        </Select>
+      </form>,
+    );
+    const select = screen.getByLabelText("Prioritet");
+    expect(select).toHaveValue("urgent");
+
+    screen.getByRole<HTMLFormElement>("form").reset();
+    await Promise.resolve();
+
+    expect(select).toHaveValue("urgent");
+  });
 });

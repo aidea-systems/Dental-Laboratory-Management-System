@@ -1,4 +1,13 @@
-import { Building2, CircleUser, House, Users } from "lucide-react";
+import {
+  Building2,
+  CircleUser,
+  ClipboardList,
+  Ellipsis,
+  House,
+  ListChecks,
+  Shapes,
+  Users,
+} from "lucide-react";
 import { Suspense, type ReactNode } from "react";
 import { LoadingState } from "@/components/ui/spinner";
 import { LogoutButton } from "@/features/auth/components/logout-button";
@@ -24,19 +33,51 @@ const NAVIGATION: Record<UserRole, NavItem[]> = {
       exact: true,
     },
     {
+      href: "/vlasnik/poslovi",
+      label: t("nav.jobs"),
+      icon: <ClipboardList aria-hidden="true" className={icon} />,
+    },
+    {
       href: "/vlasnik/ordinacije",
       label: t("nav.clinics"),
       icon: <Building2 aria-hidden="true" className={icon} />,
     },
     {
+      href: "/vlasnik/predlosci",
+      label: t("nav.templates"),
+      icon: <ListChecks aria-hidden="true" className={icon} />,
+      only: "side",
+    },
+    {
+      href: "/vlasnik/vrste-radova",
+      label: t("nav.workTypes"),
+      icon: <Shapes aria-hidden="true" className={icon} />,
+      only: "side",
+    },
+    {
       href: "/vlasnik/korisnici",
       label: t("nav.users"),
       icon: <Users aria-hidden="true" className={icon} />,
+      only: "side",
     },
     {
       href: "/vlasnik/profil",
       label: t("nav.profile"),
       icon: <CircleUser aria-hidden="true" className={icon} />,
+      only: "side",
+    },
+    {
+      // On a phone the four pages above are reached through this one (SRS 3.1, "More").
+      href: "/vlasnik/vise",
+      label: t("nav.more"),
+      icon: <Ellipsis aria-hidden="true" className={icon} />,
+      only: "bottom",
+      covers: [
+        "/vlasnik/predlosci",
+        "/vlasnik/vrste-radova",
+        "/vlasnik/korisnici",
+        "/vlasnik/profil",
+      ],
     },
   ],
   employee: [
@@ -108,7 +149,7 @@ async function Shell({ role, children }: { role: UserRole; children: ReactNode }
 
   return (
     <div className="flex min-h-dvh flex-1 flex-col md:flex-row">
-      <aside className="hidden border-r border-slate-200 bg-white md:flex md:w-64 md:shrink-0 md:flex-col">
+      <aside className="hidden border-r border-slate-200 bg-white md:sticky md:top-0 md:flex md:h-dvh md:w-64 md:shrink-0 md:flex-col md:self-start md:overflow-y-auto">
         <div className="px-5 pt-6 pb-4">
           <p className="text-lg font-semibold text-slate-900">{t("app.name")}</p>
           <p className="text-sm text-slate-600">{t(`roles.${role}`)}</p>

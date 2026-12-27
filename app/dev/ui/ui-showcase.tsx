@@ -6,6 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import { BottomSheet } from "@/components/ui/bottom-sheet";
 import { Button } from "@/components/ui/button";
 import { Card, CardDescription, CardTitle } from "@/components/ui/card";
+import { DateInput } from "@/components/ui/date-input";
 import { ConfirmDialog } from "@/components/ui/dialog";
 import { EmptyState } from "@/components/ui/empty-state";
 import { ErrorState } from "@/components/ui/error-state";
@@ -120,6 +121,7 @@ export function UiShowcase() {
             <option value="high">Visoki prioritet</option>
             <option value="urgent">Hitno</option>
           </Select>
+          <DateInput label="Rok" name="rok" optional defaultValue="2026-12-27" />
           <Textarea label="Napomena" optional placeholder="Što je napravljeno?" />
           <Input label="Polje s greškom" defaultValue="abc" error="Upišite broj, na primjer 2,5." />
           <Input label="Onemogućeno polje" defaultValue="Ne može se mijenjati" disabled />

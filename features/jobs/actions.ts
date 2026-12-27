@@ -1,0 +1,147 @@
+"use server";
+
+import { refresh } from "next/cache";
+import { isUuid } from "@/features/clinics/queries";
+import { parseStageList } from "@/features/templates/stage-list";
+import { requireRole } from "@/lib/auth/session";
+import { t } from "@/lib/i18n";
+import { databaseErrorMessage } from "@/lib/supabase/errors";
+import { createClient } from "@/lib/supabase/server";
+import { text } from "@/lib/validation/fields";
+import {
+  errorState,
+  fieldErrorState,
+  formValues,
+  invalidState,
+  successState,
+  type FormState,
+} from "@/lib/validation/form-state";
+import { createJobSchema, updateJobSchema, type CreatedJob } from "./schemas";
+
+// A job is created and changed only through database functions (BUILD_PHASES 4.1). They
+// check that the caller is the owner, give the job its number, copy the stages from the
+// template and write the history, all in one transaction. Nothing here writes to a table.
+//
+// An empty optional field is left out of the call (`?? undefined`): the function then uses
+// its default, null.
+
+function detailFields(formData: FormData) {
+  return {
+    priority: text(formData, "priority"),
+    requestedDate: text(formData, "requestedDate"),
+    expectedDate: text(formData, "expectedDate"),
+    description: text(formData, "description"),
+    labInstruction: text(formData, "labInstruction"),
+    patientName: text(formData, "patientName"),
+    patientReference: text(formData, "patientReference"),
+    caseDescription: text(formData, "caseDescription"),
+  };
+}
+
+/** Method B (SRS 4.1): the owner registers a job, which starts at once. */
+export async function createJobAction(
+  _previous: FormState<CreatedJob>,
+  formData: FormData,
+): Promise<FormState<CreatedJob>> {
+  await requireRole("owner");
+  const values = formValues(formData);
+  const parsed = createJobSchema.safeParse({
+    clinicId: text(formData, "clinicId"),
+    dentistId: text(formData, "dentistId"),
+    workTypeId: text(formData, "workTypeId"),
+    templateId: text(formData, "templateId"),
+    ...detailFields(formData),
+  });
+  if (!parsed.success) return invalidState(parsed.error, values);
+  const job = parsed.data;
+
+  const supabase = await createClient();
+  const { data: id, error } = await supabase.rpc("create_job", {
+    p_clinic_id: job.clinicId,
+    p_dentist_id: job.dentistId,
+    p_work_type_id: job.workTypeId,
+    p_template_id: job.templateId,
+    p_priority: job.priority,
+    p_requested_date: job.requestedDate ?? undefined,
+    p_expected_date: job.expectedDate ?? undefined,
+    p_description: job.description ?? undefined,
+    p_lab_instruction: job.labInstruction ?? undefined,
+    p_patient_name: job.patientName ?? undefined,
+    p_patient_reference: job.patientReference ?? undefined,
+    p_case_description: job.caseDescription ?? undefined,
+  });
+  if (error) return errorState(databaseErrorMessage(error), values);
+
+  // Only to say the number in the confirmation; the job exists whether or not this works.
+  const created = await supabase.from("jobs").select("number").eq("id", id).maybeSingle();
+  const number = created.data?.number ?? null;
+
+  refresh();
+  return successState(number ? t("jobs.form.created", { number }) : t("jobs.form.createdPlain"), {
+    id,
+    number,
+  });
+}
+
+/** The owner corrects the details of a job. Status and stages are not touched. */
+export async function updateJobAction(
+  jobId: string,
+  _previous: FormState,
+  formData: FormData,
+): Promise<FormState> {
+  await requireRole("owner");
+  const values = formValues(formData);
+  if (!isUuid(jobId)) return errorState(t("errors.notFoundRecord"), values);
+  const parsed = updateJobSchema.safeParse({
+    dentistId: text(formData, "dentistId"),
+    workTypeId: text(formData, "workTypeId"),
+    ...detailFields(formData),
+  });
+  if (!parsed.success) return invalidState(parsed.error, values);
+  const job = parsed.data;
+
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("update_job", {
+    p_job_id: jobId,
+    p_dentist_id: job.dentistId,
+    p_work_type_id: job.workTypeId,
+    p_priority: job.priority,
+    p_requested_date: job.requestedDate ?? undefined,
+    p_expected_date: job.expectedDate ?? undefined,
+    p_description: job.description ?? undefined,
+    p_lab_instruction: job.labInstruction ?? undefined,
+    p_patient_name: job.patientName ?? undefined,
+    p_patient_reference: job.patientReference ?? undefined,
+    p_case_description: job.caseDescription ?? undefined,
+  });
+  if (error) return errorState(databaseErrorMessage(error), values);
+
+  refresh();
+  return successState(t("jobs.card.saved"));
+}
+
+/**
+ * Replaces the stages of a job that have not started yet. Stages that are running or
+ * finished stay as they are, and so does the template the job was made from.
+ */
+export async function saveJobStagesAction(
+  jobId: string,
+  _previous: FormState,
+  formData: FormData,
+): Promise<FormState> {
+  await requireRole("owner");
+  const values = formValues(formData);
+  if (!isUuid(jobId)) return errorState(t("errors.notFoundRecord"), values);
+  const stages = parseStageList(text(formData, "stages"), 0);
+  if (!stages.ok) return fieldErrorState("stages", stages.message, values);
+
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("save_job_stages", {
+    p_job_id: jobId,
+    p_stages: stages.stages,
+  });
+  if (error) return errorState(databaseErrorMessage(error), values);
+
+  refresh();
+  return successState(t("jobs.card.stagesSaved"));
+}

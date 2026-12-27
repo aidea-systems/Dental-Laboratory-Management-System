@@ -9,6 +9,8 @@
 - `Dental Laboratory Management System – Complete Software Requirements Specification.md`:
   the requirements. BUILD_PHASES.md refers to it as `SRS.md`.
 - `PROGRESS.md`: current phase, decisions made so far, known issues. Check it before any work.
+- `OWNER_TODO.md`: what only the owner can do (accounts, Docker, questions for the
+  laboratory). Add to it whenever a phase needs something from the owner.
 
 ## Working rules (BUILD_PHASES 1.1)
 
@@ -20,7 +22,8 @@
 4. Every schema change is a new migration file. Never edit an applied migration. Regenerate
    the TypeScript types after each one.
 5. Every new table gets RLS, policies and permission tests in the same migration.
-6. At the end of a phase: run all tests, update `PROGRESS.md`, commit, stop.
+6. At the end of a phase: run all tests, update `PROGRESS.md` and `OWNER_TODO.md`, commit,
+   stop.
 7. Check current docs before using a Supabase or Next.js API. Next.js docs for the installed
    version are in `node_modules/next/dist/docs/`. Do not rely on memory for auth, storage or
    proxy setup.
@@ -63,6 +66,9 @@ directly: the helpers give identical text on server and client.
   ambiguous input such as `1.500`. Send `result.normalized` (a string) to the database, never
   a float.
 - `formatMoney`, `formatQuantity(value, unit)`: a missing value shows `–`, never zero (D24).
+- A date in a form is a `DateInput` (`components/ui/date-input.tsx`): typed as
+  `27.12.2026.`, with a calendar button. Never `<input type="date">`: it writes the date
+  in the browser's language. Validate with `optionalDateField`, which gives `2026-12-27`.
 
 **Components.** Use `components/ui/*`; import each file directly (no barrel file).
 
@@ -75,12 +81,20 @@ directly: the helpers give identical text on server and client.
   states.
 - A toast is hidden behind an open dialog. Show errors that happen inside a dialog as text
   inside it.
+- A `Select` in a form takes `value` and `onChange` (keep the choice in state). React
+  resets a form after its action, and `defaultValue` is lost then.
+- In a form longer than a phone screen use `<FormMessage reveal ... />`: the error scrolls
+  into view. `FormDialog` does this already.
+- `BackLink` (`components/layout/back-link.tsx`) at the top of a page that is reached from
+  a list.
 
 **Next.js 16 with Cache Components.** `cacheComponents` and `partialPrefetching` are on.
 
 - On navigation a page is hidden, not unmounted, and its state is kept. Anything that must
   not survive (open menus, native dialogs, stale messages) needs a `useLayoutEffect` cleanup.
   `components/ui/modal.tsx` already does this for `Dialog` and `BottomSheet`.
+- A form on a page that creates something is wrapped in a parent that changes its `key`
+  after success, so the form is empty the next time (`features/jobs/components/new-job-form.tsx`).
 - Use `useId()` for element ids; a hard-coded id can collide with a hidden page.
 - Log out with a full page load (`window.location.href`), so no client state survives.
 - `error.tsx` receives `{ error, retry }`.
@@ -102,7 +116,9 @@ directly: the helpers give identical text on server and client.
   page looks one up, and the action that accepts it creates the login. A test lists the
   files allowed to import it. Ask before adding another.
 - Each role has its own folder: `/vlasnik`, `/zaposlenik`, `/doktor`, `/racunovodstvo`.
-  Navigation (`components/layout/nav-links.tsx`) lists only pages that work.
+  Navigation (`components/layout/nav-links.tsx`) lists only pages that work. The bar at the
+  bottom of a phone holds four items at most: mark the rest `only: "side"` and reach them
+  through a "Više" page (`only: "bottom"`, `covers: [...]`), as the owner's does.
 
 **Forms and actions.**
 
@@ -116,6 +132,11 @@ directly: the helpers give identical text on server and client.
   each new code to the map there.
 - `FormDialog` for a form in a dialog, `ActionButton` for a one-click action (with an
   optional confirmation).
+- An action file exports only actions; its types live in `schemas.ts`. An action's return
+  type is a named type (`FormState<CreatedJob>`), never an inline `{ ... }`: the guard
+  test reads the signature.
+- A list edited as a whole (the stages of a template or a job) is sent as JSON in one
+  hidden field and read with `parseStageList` (`features/templates/stage-list.ts`).
 
 **Database.**
 
@@ -127,6 +148,13 @@ directly: the helpers give identical text on server and client.
   with `private.set_audit_action('dentist.approved')`. `audit_log` is append-only.
 - `lib/supabase/database.types.ts` is hand-written in the generated shape until
   `npm run db:types` can run. Keep it in step with each migration.
+- An optional parameter of a database function has `default null`; the app leaves an empty
+  value out (`value ?? undefined`) instead of sending null.
+- Row Level Security hides rows, not columns. What one role may read and another may not
+  goes in its own table: `job_patient_data` (owner and the clinic's dentists),
+  `job_lab_instructions` (owner and employees). Never add such a column to `jobs`.
+- A job is created and changed only by `create_job`, `update_job` and `save_job_stages`.
+  Each writes to `job_events`; an entry names what changed, never the values.
 
 **Tests.**
 
@@ -135,11 +163,17 @@ directly: the helpers give identical text on server and client.
   `.filter({ visible: true })` to any other locator. Projects: `desktop` and `mobile`
   (375 px).
 - A Playwright test never signs out or changes one of the shared demo accounts
-  (`scripts/lite/config.mjs`); it makes its own with `uniqueEmail`. Look an error up as
+  (`scripts/lite/config.mjs`); it makes its own with `uniqueEmail`, and its own work types,
+  templates and jobs with `uniqueName`. Look an error up as
   `getByRole("alert").filter({ hasText })`: Next.js has an empty alert element of its own.
+- The accessible name of an optional field ends in "(neobavezno)". A text field with
+  suggestions (a `list` attribute) has the role `combobox`, not `textbox`.
+- Tests run in parallel against one database: never assert on a whole table ("the list has
+  3 rows"), only on rows the test made.
 - pgTAP files are plain SQL (no psql `\` commands), so they also run through
-  `npm run test:db:lite`. One file covers every table for every role
-  (`010_accounts_permissions.test.sql`); extend it with each new table.
+  `npm run test:db:lite`. Each phase has one file that covers its tables for every role
+  (`010_accounts_permissions`, `030_jobs_permissions`) and one for its functions
+  (`020_account_functions`, `040_job_functions`).
 - pgTAP files go in `supabase/tests/`. `000_foundation.test.sql` holds standing guards
   (RLS on every table, no security definer function open to anon) that must keep passing.
 

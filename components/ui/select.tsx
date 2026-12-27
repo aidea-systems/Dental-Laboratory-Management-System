@@ -1,5 +1,7 @@
+"use client";
+
 import { ChevronDown } from "lucide-react";
-import { useId, type SelectHTMLAttributes } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, type SelectHTMLAttributes } from "react";
 import { cn } from "@/lib/utils/cn";
 import {
   controlClasses,
@@ -18,6 +20,9 @@ export interface SelectProps extends SelectHTMLAttributes<HTMLSelectElement>, Fi
 /**
  * The native <select>: on a phone it opens the system picker, which everyone already knows
  * how to use. Pass <option> elements as children.
+ *
+ * In a form whose values must survive an error, pass `value` and `onChange` (keep the choice
+ * in state): React resets a form after its action has run, and `defaultValue` is lost then.
  */
 export function Select({
   label,
@@ -35,6 +40,29 @@ export function Select({
   const id = idProp ?? generatedId;
   const { describedBy } = fieldIds(id, { hint, error });
 
+  const selectRef = useRef<HTMLSelectElement>(null);
+  const chosen = useRef(props.value);
+  useLayoutEffect(() => {
+    chosen.current = props.value;
+  });
+
+  // A form reset puts a <select> back to the choice it was first drawn with, whatever
+  // `value` says, and React does not correct it because `value` itself has not changed.
+  // The "reset" event comes just before the reset, so the choice is put back right after.
+  useEffect(() => {
+    const node = selectRef.current;
+    const form = node?.form;
+    if (!node || !form) return;
+    const restore = () => {
+      queueMicrotask(() => {
+        const value = chosen.current;
+        if (typeof value === "string" || typeof value === "number") node.value = String(value);
+      });
+    };
+    form.addEventListener("reset", restore);
+    return () => form.removeEventListener("reset", restore);
+  }, []);
+
   return (
     <FieldShell
       id={id}
@@ -46,6 +74,7 @@ export function Select({
     >
       <div className="relative">
         <select
+          ref={selectRef}
           id={id}
           aria-invalid={error ? true : undefined}
           aria-describedby={describedBy}

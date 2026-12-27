@@ -3,6 +3,7 @@ import { seedDemoAccounts } from "../../scripts/lib/accounts.mjs";
 import {
   authFile,
   DEMO_ACCOUNTS,
+  DEMO_CATALOGUE,
   DEMO_CLINIC,
   DEMO_PASSWORD,
   HOME,
@@ -26,6 +27,7 @@ setup("create the demo accounts and sign each one in", async ({ browser, baseURL
     accounts: DEMO_ACCOUNTS,
     password: DEMO_PASSWORD,
     clinicName: DEMO_CLINIC,
+    catalogue: DEMO_CATALOGUE,
   });
 
   for (const role of Object.keys(DEMO_ACCOUNTS) as DemoRole[]) {

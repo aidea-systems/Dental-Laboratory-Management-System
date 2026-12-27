@@ -49,6 +49,20 @@ export function invalidState<Data = undefined>(
   };
 }
 
+/** A problem that belongs to one field, found after validation (a name that is taken). */
+export function fieldErrorState<Data = undefined>(
+  field: string,
+  message: string,
+  values?: Record<string, string>,
+): FormState<Data> {
+  return {
+    status: "error",
+    message: t("errors.formInvalid"),
+    fieldErrors: { [field]: message },
+    values,
+  };
+}
+
 /** Every text field of a form, without passwords: safe to send back for re-display. */
 export function formValues(formData: FormData): Record<string, string> {
   const values: Record<string, string> = {};

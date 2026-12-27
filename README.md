@@ -7,6 +7,7 @@ Croatian; code, database and documentation are in English.
 - **What it must do:** `Dental Laboratory Management System – Complete Software Requirements Specification.md` (the SRS)
 - **In what order and how:** [BUILD_PHASES.md](BUILD_PHASES.md)
 - **Where the build stands:** [PROGRESS.md](PROGRESS.md)
+- **What the owner still has to set up:** [OWNER_TODO.md](OWNER_TODO.md)
 
 > **No real patient data.** Until Phase 10 is complete, the system runs on invented data
 > only. Never put real patient names, photos or scans in seeds, tests or screenshots.
@@ -38,13 +39,15 @@ dentist waiting for approval). Copy `.env.example` to `.env.local`, paste the th
 npm run dev         # terminal 2
 ```
 
-Open http://localhost:3000 and sign in with one of the printed accounts.
+Open http://localhost:3000 and sign in with one of the printed accounts. The demo starts with
+one clinic, three work types and two production templates, so the owner can create a job at
+once ("Poslovi", "Novi posao").
 
 What it is: a real PostgreSQL 17 and a real PostgREST (the program behind Supabase's data
 API), so the permission rules are exactly the ones a real project enforces, plus a small
 stand-in for Supabase Auth (`scripts/lite/auth.mjs`). E-mails are not sent; read them at
 the `/__lite/outbox` address it prints. Everything is discarded when it stops. It is for
-development and tests only.
+development and tests only. It has no file storage, which Phase 3 will need.
 
 ### 2. Local Supabase (needs Docker Desktop)
 

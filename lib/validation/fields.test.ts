@@ -2,7 +2,9 @@ import { describe, expect, it } from "vitest";
 import { t } from "@/lib/i18n";
 import {
   emailField,
+  isIsoDate,
   isValidOib,
+  optionalDateField,
   optionalEmailField,
   optionalOibField,
   optionalText,
@@ -103,5 +105,64 @@ describe("field rules", () => {
     expect(text(form, "name")).toBe("Ana");
     expect(text(form, "file")).toBe("");
     expect(text(form, "missing")).toBe("");
+  });
+});
+
+describe("dates", () => {
+  it("accepts a day that exists, written the way the database stores it", () => {
+    for (const value of ["2026-12-27", "2028-02-29", "2027-01-01"]) {
+      expect(isIsoDate(value), value).toBe(true);
+    }
+  });
+
+  it("refuses days that do not exist and every other way of writing a date", () => {
+    for (const value of [
+      "2027-02-29",
+      "2027-02-30",
+      "2027-13-01",
+      "2027-00-10",
+      "27.12.2026.",
+      "2026-12-27T10:00:00Z",
+      "2026-1-5",
+      "",
+    ]) {
+      expect(isIsoDate(value), value).toBe(false);
+    }
+  });
+
+  it("an empty date field means no date", () => {
+    expect(optionalDateField.parse("")).toBeNull();
+    expect(optionalDateField.parse("  ")).toBeNull();
+  });
+
+  it("reads a date typed the Croatian way and gives the database form", () => {
+    for (const typed of [
+      "20.01.2027.",
+      "20.01.2027",
+      "20.1.2027.",
+      " 20. 1. 2027. ",
+      "2027-01-20",
+    ]) {
+      expect(optionalDateField.parse(typed), typed).toBe("2027-01-20");
+    }
+    expect(optionalDateField.parse("1.2.2027")).toBe("2027-02-01");
+    expect(optionalDateField.parse("29.02.2028.")).toBe("2028-02-29");
+  });
+
+  it("explains a date it cannot read", () => {
+    // The day does not exist, the order is the American one, the year is cut short, and so on.
+    for (const typed of [
+      "2027-02-30",
+      "30.02.2027.",
+      "12/31/2027",
+      "01/02/2027",
+      "20.01.27.",
+      "sutra",
+      "20.01.",
+    ]) {
+      const result = optionalDateField.safeParse(typed);
+      expect(result.success, typed).toBe(false);
+      expect(result.error?.issues[0]?.message, typed).toBe(t("validation.date.invalid"));
+    }
   });
 });

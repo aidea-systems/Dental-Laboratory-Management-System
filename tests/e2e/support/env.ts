@@ -1,8 +1,13 @@
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { expect, type Page, type TestInfo } from "@playwright/test";
-import { DEMO_ACCOUNTS, DEMO_CLINIC, DEMO_PASSWORD } from "../../../scripts/lite/config.mjs";
+import {
+  DEMO_ACCOUNTS,
+  DEMO_CATALOGUE,
+  DEMO_CLINIC,
+  DEMO_PASSWORD,
+} from "../../../scripts/lite/config.mjs";
 
-export { DEMO_ACCOUNTS, DEMO_CLINIC, DEMO_PASSWORD };
+export { DEMO_ACCOUNTS, DEMO_CATALOGUE, DEMO_CLINIC, DEMO_PASSWORD };
 
 export type DemoRole = keyof typeof DEMO_ACCOUNTS;
 
@@ -27,6 +32,12 @@ export const authFile = (role: DemoRole) => `playwright/.auth/${role}.json`;
 export function uniqueEmail(prefix: string, testInfo: TestInfo): string {
   const stamp = `${Date.now().toString(36)}${Math.floor(Math.random() * 1e6).toString(36)}`;
   return `${prefix}.${testInfo.project.name}.${stamp}@lab.test`;
+}
+
+/** A name no other test uses: tests run side by side against one database. */
+export function uniqueName(prefix: string, testInfo: TestInfo): string {
+  const stamp = `${Date.now().toString(36)}${Math.floor(Math.random() * 1e6).toString(36)}`;
+  return `${prefix} ${testInfo.project.name} ${stamp}`;
 }
 
 /** A Supabase client like the one any visitor could build from the public key. */

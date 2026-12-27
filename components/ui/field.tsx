@@ -53,8 +53,10 @@ export function FieldShell({
     <div className={cn("flex flex-col gap-1.5", className)}>
       <label htmlFor={id} className="text-sm font-medium text-slate-800">
         {label}
+        {/* A real space, not a margin: a screen reader reads the label as one piece of text. */}
+        {optional ? " " : null}
         {optional ? (
-          <span className="ml-1 font-normal text-slate-500">{t("common.optional")}</span>
+          <span className="font-normal text-slate-500">{t("common.optional")}</span>
         ) : null}
       </label>
       {hint ? (

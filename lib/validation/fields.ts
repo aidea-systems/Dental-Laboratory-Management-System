@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { parseDate } from "@/lib/format";
 import { t } from "@/lib/i18n";
 
 /**
@@ -44,6 +45,35 @@ export const passwordField = z
   .max(72, t("validation.tooLong"));
 
 export const uuidField = z.uuid({ error: t("validation.required") });
+
+/** True for a day that exists, written the way the database does: `2026-12-27`. */
+export function isIsoDate(value: string): boolean {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+  if (!match) return false;
+  const [year, month, day] = [Number(match[1]), Number(match[2]), Number(match[3])];
+  const date = new Date(Date.UTC(year, month - 1, day));
+  return (
+    date.getUTCFullYear() === year && date.getUTCMonth() === month - 1 && date.getUTCDate() === day
+  );
+}
+
+/** `27.12.2026.` as typed, or `2026-12-27`, becomes `2026-12-27`. Anything else: null. */
+function readDate(value: string): string | null {
+  if (isIsoDate(value)) return value;
+  const typed = parseDate(value);
+  return typed.ok ? typed.value : null;
+}
+
+/**
+ * A date from `DateInput`, typed as `27.12.2026.` (the database form `2026-12-27` is read
+ * too). Empty means "no date" and becomes null. The result goes to the database as the text
+ * `2026-12-27`, never through a `Date`, so no time zone can shift it by a day.
+ */
+export const optionalDateField = z
+  .string({ error: t("validation.required") })
+  .trim()
+  .refine((value) => value === "" || readDate(value) !== null, t("validation.date.invalid"))
+  .transform((value) => (value === "" ? null : readDate(value)));
 
 /**
  * OIB, the Croatian personal/company number: 11 digits, the last one a check digit

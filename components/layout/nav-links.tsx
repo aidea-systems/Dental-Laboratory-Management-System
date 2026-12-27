@@ -12,20 +12,40 @@ export interface NavItem {
   icon: ReactNode;
   /** The home item is active only on its own address, not on everything below it. */
   exact?: boolean;
+  /**
+   * Where the item is listed. A phone's bar holds about five items, so the rest sit behind
+   * one "Više" item there ("bottom"), while the column on a wide screen lists them all
+   * ("side"). Left out: in both.
+   */
+  only?: "side" | "bottom";
+  /** Other addresses on which the item counts as the current one ("Više" and its pages). */
+  covers?: Route[];
+}
+
+function isUnder(pathname: string, href: string): boolean {
+  return pathname === href || pathname.startsWith(`${href}/`);
 }
 
 function isActive(pathname: string, item: NavItem): boolean {
-  return item.exact
-    ? pathname === item.href
-    : pathname === item.href || pathname.startsWith(`${item.href}/`);
+  if (item.exact) return pathname === item.href;
+  return (
+    isUnder(pathname, item.href) || (item.covers ?? []).some((href) => isUnder(pathname, href))
+  );
 }
 
 /**
  * The same items in two shapes: a bar along the bottom on a phone (thumb reach, 56 px
  * targets) and a column on the left on a wide screen.
  */
-export function NavLinks({ items, variant }: { items: NavItem[]; variant: "bottom" | "side" }) {
+export function NavLinks({
+  items: allItems,
+  variant,
+}: {
+  items: NavItem[];
+  variant: "bottom" | "side";
+}) {
   const pathname = usePathname();
+  const items = allItems.filter((item) => !item.only || item.only === variant);
 
   if (variant === "bottom") {
     return (

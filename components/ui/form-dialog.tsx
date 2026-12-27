@@ -73,7 +73,7 @@ export function FormDialog<Data = undefined>({
       }
     >
       <form id={formId} action={formAction} noValidate className="flex flex-col gap-4">
-        <FormMessage state={state.status === "error" ? state : { status: "idle" }} />
+        <FormMessage reveal state={state.status === "error" ? state : { status: "idle" }} />
         {children(state)}
       </form>
     </Dialog>

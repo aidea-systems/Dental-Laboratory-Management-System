@@ -17,3 +17,40 @@ export const DEMO_ACCOUNTS = {
   dentist: { email: "doktor@lab.test", fullName: "Doktor Demo" },
   pending: { email: "ceka@lab.test", fullName: "Doktor Čeka", clinicName: "Ordinacija Na Čekanju" },
 };
+
+/**
+ * Invented work types and templates, so a job can be created right after `npm run lite`.
+ * The stage lists are the two examples of SRS 6.1; a real laboratory enters its own.
+ */
+export const DEMO_CATALOGUE = {
+  workTypes: ["Krunica", "Most", "All-on-4"],
+  templates: [
+    {
+      name: "Krunica",
+      description: "Jedna krunica",
+      stages: [
+        { name: "Priprema slučaja" },
+        { name: "Dizajn" },
+        { name: "Izrada" },
+        { name: "Završna obrada" },
+        { name: "Kontrola kvalitete" },
+        { name: "Spremno za isporuku" },
+      ],
+    },
+    {
+      name: "All-on-4",
+      description: "Rad na četiri implantata, s probom prototipa",
+      stages: [
+        { name: "Priprema slučaja" },
+        { name: "Digitalno planiranje" },
+        { name: "Dizajn" },
+        { name: "Izrada prototipa" },
+        { name: "Odobrenje prototipa", kind: "prototype_approval" },
+        { name: "Završna izrada" },
+        { name: "Završna obrada" },
+        { name: "Kontrola kvalitete" },
+        { name: "Spremno za isporuku" },
+      ],
+    },
+  ],
+};

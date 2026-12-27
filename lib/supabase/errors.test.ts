@@ -1,8 +1,55 @@
+import { readdirSync, readFileSync } from "node:fs";
+import path from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { t } from "@/lib/i18n";
-import { authErrorMessage, databaseErrorMessage } from "./errors";
+import { authErrorMessage, databaseErrorMessage, KNOWN_DATABASE_CODES } from "./errors";
 
 afterEach(() => vi.restoreAllMocks());
+
+describe("the codes raised by our database functions", () => {
+  // Codes the application is not expected to meet. Each falls back to the neutral
+  // sentence, and is logged, if it ever does.
+  const NOT_SHOWN: Record<string, string> = {
+    append_only: "a direct write to the audit log or the job history; no screen does that",
+    counter_missing: "a number series that was never set up: a fault in a migration",
+    owner_exists: "raised to `npm run setup:owner`, which prints its own message",
+    token_invalid: "a malformed invitation hash; the application always sends a real one",
+    value_required: "an empty setting; no screen writes settings yet",
+    clinic_not_allowed: "a clinic on a staff invitation; the form does not offer one",
+    phone_invalid: "the form refuses the same phone numbers before the call",
+  };
+
+  const migrations = path.resolve(__dirname, "..", "..", "supabase", "migrations");
+  const raised = new Set<string>();
+  for (const file of readdirSync(migrations)) {
+    const sql = readFileSync(path.join(migrations, file), "utf8");
+    for (const match of sql.matchAll(/raise exception '([a-z_]+)'/g))
+      raised.add(match[1] as string);
+  }
+
+  it("all have a plain sentence, or a stated reason for not needing one", () => {
+    expect(raised.size).toBeGreaterThan(20);
+    const unexplained = [...raised].filter(
+      (code) => !KNOWN_DATABASE_CODES.includes(code) && !(code in NOT_SHOWN),
+    );
+    expect(unexplained).toEqual([]);
+  });
+
+  it("the two lists hold nothing the database no longer raises", () => {
+    const stale = [...KNOWN_DATABASE_CODES, ...Object.keys(NOT_SHOWN)].filter(
+      (code) => !raised.has(code),
+    );
+    expect(stale).toEqual([]);
+  });
+
+  it("each sentence exists in the translation file", () => {
+    for (const code of KNOWN_DATABASE_CODES) {
+      const sentence = databaseErrorMessage({ message: code });
+      expect(sentence, code).not.toBe(t("errors.generic"));
+      expect(sentence, code).toMatch(/\s/);
+    }
+  });
+});
 
 describe("databaseErrorMessage", () => {
   it("turns the codes of our own database functions into plain sentences", () => {

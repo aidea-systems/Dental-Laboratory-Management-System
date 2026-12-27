@@ -24,7 +24,25 @@ const DATABASE_MESSAGES: Record<string, MessageKey> = {
   invitation_closed: "invitations.closed",
   invitation_invalid: "auth.invitation.expired",
   invitation_mismatch: "auth.invitation.notFound",
+  // Templates and jobs (Phase 2).
+  name_taken: "templates.nameTaken",
+  template_not_found: "templates.notFound",
+  template_empty: "templates.emptyTemplate",
+  stages_required: "stages.required",
+  stages_invalid: "stages.invalid",
+  stage_name_required: "stages.nameRequired",
+  stage_kind_invalid: "stages.invalid",
+  too_many_stages: "stages.tooMany",
+  dentist_not_found: "jobs.errors.dentistNotFound",
+  work_type_not_found: "jobs.errors.workTypeNotFound",
+  job_not_found: "errors.notFoundRecord",
+  job_closed: "jobs.errors.closed",
+  job_not_editable: "jobs.errors.stagesNotEditable",
+  priority_required: "validation.required",
 };
+
+/** Every code our database functions can raise has a sentence here (checked by a test). */
+export const KNOWN_DATABASE_CODES = Object.keys(DATABASE_MESSAGES);
 
 /** Codes from Supabase Auth. */
 const AUTH_MESSAGES: Record<string, MessageKey> = {

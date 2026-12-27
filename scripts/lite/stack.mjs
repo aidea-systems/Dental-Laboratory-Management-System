@@ -18,6 +18,7 @@ import { seedDemoAccounts } from "../lib/accounts.mjs";
 import { createAuth, signJwt } from "./auth.mjs";
 import {
   DEMO_ACCOUNTS,
+  DEMO_CATALOGUE,
   DEMO_CLINIC,
   DEMO_PASSWORD,
   LITE_JWT_SECRET,
@@ -231,6 +232,7 @@ export async function startLiteStack({
         accounts: DEMO_ACCOUNTS,
         password: DEMO_PASSWORD,
         clinicName: DEMO_CLINIC,
+        catalogue: DEMO_CATALOGUE,
       });
     }
     ready = true;
