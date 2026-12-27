@@ -183,6 +183,12 @@ directly: the helpers give identical text on server and client.
 - The local stack's Storage (`scripts/lite/storage.mjs`) serves only the requests the app
   uses. A new kind of Storage call must be added there, and it must keep asking the
   database for every permission.
+- The real Storage sits behind a CDN that keeps answering a session which has already
+  downloaded a file, for minutes after its permission is withdrawn (measured in Phase 3,
+  whatever `cacheControl` says). Never promise that withdrawing access takes a file back;
+  a test of "no access any more" signs in again first. A signed link works until it
+  expires, so keep links short (60 seconds for a download).
+- This Supabase project refuses files over 50 MB (free plan), whatever the setting says.
 
 **Tests.**
 

@@ -2,13 +2,13 @@
 
 Current state of the build. Updated at the end of every phase (BUILD_PHASES 1.1 rule 6).
 
-| Phase | Result                               | State                                                                                                                                                                   |
-| ----- | ------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 0     | Project runs, deploys, and tests run | **Built. CI and the preview are still open**: the owner sets up GitHub, Supabase and Vercel after Phase 1.                                                              |
-| 1     | Login, roles, clinics, approval      | **Built and tested on this machine. Not yet run against a real Supabase project.**                                                                                      |
-| 2     | Templates, jobs, job numbers         | **Built and tested on this machine.** Uses the defaults for Q1 and Q3. Not yet run against a real Supabase project.                                                     |
-| 3     | Files: upload, versions, sharing     | **Built and tested on this machine**, where Storage is a stand-in. The check against the real Supabase Storage waits for the owner's go-ahead (see "Not verified yet"). |
-| 4-15  |                                      | Not started.                                                                                                                                                            |
+| Phase | Result                               | State                                                                                                                                                                                                              |
+| ----- | ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 0     | Project runs, deploys, and tests run | **Built. CI and the preview are still open**: the owner sets up GitHub, Supabase and Vercel after Phase 1.                                                                                                         |
+| 1     | Login, roles, clinics, approval      | **Built and tested on this machine.** On the real Supabase project, creating the owner, invitations and signing in as every role worked (2026-12-27). Registration, e-mails and password reset have not run there. |
+| 2     | Templates, jobs, job numbers         | **Built and tested on this machine.** Uses the defaults for Q1 and Q3. On the real project jobs were created and the job card was used as part of the file check; its other screens have not run there.            |
+| 3     | Files: upload, versions, sharing     | **Built and tested, on this machine and against the real Supabase Storage** (2026-12-27). Not tried: a real phone, files near the size limit.                                                                      |
+| 4-15  |                                      | Not started.                                                                                                                                                                                                       |
 
 ## Hosted set-up (2026-12-27, after Phase 2)
 
@@ -21,8 +21,14 @@ Current state of the build. Updated at the end of every phase (BUILD_PHASES 1.1 
   (`npm run db:types:remote`). It described the same schema as the hand-written file; the
   only change needed in the code was to leave empty optional values out of three Phase 1
   calls instead of sending null (same effect in the database).
-- **Not done yet:** Vercel, Site URL and e-mail templates, the owner account, and any
-  test run against the hosted project.
+- **After Phase 3:** the files migration is applied (three migrations in all). With the
+  owner's agreement the project, still empty, was used once to check files against the
+  real Storage, with invented accounts and invented bytes: results under Phase 3, "What the
+  real Supabase Storage showed". Afterwards every stored object and every login was
+  deleted and the database was rebuilt from the three migrations. **The project is empty
+  again**: no login, no profile, no object; the bucket `clinic-files` exists. The types
+  were generated again and matched what had been written by hand.
+- **Not done yet:** Vercel, Site URL and e-mail templates, the owner account.
 
 ---
 
@@ -40,28 +46,75 @@ Q13 has no answer yet; the default (100 MB) is used.
       requests: one start, one "how much do you have", two parts). A second test, at 375 px
       on a slowed connection, takes the browser offline for four seconds in the middle; the
       file arrives whole and is downloaded again byte for byte. `tests/e2e/files.spec.ts`.
-      **Not done on a real phone or a real mobile network** (see "Not verified yet").
+      **On the real Storage** both tests pass in a real browser, and a script cut a 7 MB
+      upload after its first part: Storage had kept the 6 MB, the upload could not be
+      confirmed half-way, and the rest was taken. **Not done on a real phone or a real
+      mobile network** (see "Not verified yet").
 - [x] **An employee cannot list, open or download a clinic file, even knowing its ID or
       path.** Asked every way the API allows: both tables, by id, through the job, listing
       the bucket and the job's folder, a direct download, a download link, a batch of
       links, for a private file and for a shared one. `files.spec.ts` and
       `050_files_permissions.test.sql`. The same holds for the accountant, a dentist waiting
-      for approval, a deactivated account and a visitor who is not signed in.
+      for approval, a deactivated account and a visitor who is not signed in. **On the real
+      Storage** a script asked the same questions as an employee, an accountant, a waiting
+      dentist and a visitor, and got nothing each time.
 - [x] **A dentist from clinic A gets nothing from clinic B.** Same questions, with a shared
       file in each clinic: the dentist gets their own clinic's shared file, and nothing of
       the other clinic's, shared or not. A dentist who has left a clinic gets nothing.
+      **On the real Storage** the same, in both directions between two clinics.
 - [x] **Old versions remain downloadable, and only one version is marked final.** Three
       versions of one STL are uploaded and each is downloaded and compared byte for byte;
       marking the second final and then the third leaves exactly one mark. The database
       refuses a second mark by itself (a unique index), and nothing in the API can replace
-      or delete a stored version: tried as the owner too.
+      or delete a stored version: tried as the owner too. **On the real Storage** the
+      browser test passes, and replacing, overwriting, moving and deleting a stored object
+      were all refused to the owner.
 
-**What "checked" means here.** A real PostgreSQL 17 and a real PostgREST, with the
-migration's own Storage policies in the database. **Storage itself is a stand-in**
-(`scripts/lite/storage.mjs`): it speaks the same requests as Supabase Storage (resumable
-upload, download links, listing) and puts every permission question to the database as the
-person asking, so the real policies decide. What it cannot show is how the real service
-behaves; that check is described under "Not verified yet".
+**What "checked" means here.** Two things.
+
+_On this machine:_ a real PostgreSQL 17 and a real PostgREST, with the migration's own
+Storage policies in the database, and a stand-in for Storage (`scripts/lite/storage.mjs`)
+that speaks the same requests as Supabase Storage and puts every permission question to
+the database as the person asking, so the real policies decide.
+
+_On the real Supabase project_ (2026-12-27, while it held nothing; invented accounts and
+invented bytes, all removed afterwards): a script of 152 checks through the API, all
+passed; and the owner's seven file tests in a real browser, at desktop size and at 375 px.
+Of those, the seven at phone size and six at desktop size passed at once. One desktop test
+failed once, on a five-second wait right after the server had started, and passed three
+times in a row when repeated; that wait is 30 seconds now. The four tests that only call
+the API were not run there (one of them registers a dentist, which sends an e-mail); the
+script asks what they ask.
+
+### What the real Supabase Storage showed
+
+1. **It behaves like the stand-in in everything the "Done when" items ask.** Resumable
+   upload works under the policies. The database function that confirms an upload sees
+   the stored object and its size, and there is nothing for it to see until the last byte
+   has arrived. Writing is refused (403) to an employee, a dentist, a visitor, and to the
+   owner anywhere but the path of a pending upload; a second upload to a taken path is
+   refused (409). A download link gives back the same bytes under the original name, does
+   not open another path, and stops working when its time is up.
+2. **This project refuses any file over 50 MB**: 40 MB was accepted, 60 MB and 100 MB were
+   refused (only the size was announced, no bytes were sent). The refusal can be read by
+   a browser, and a browser test replays it: the person reads "Datoteka je veća od
+   dopuštene veličine." and is not offered to try again. The bucket itself allows 100 MB;
+   the project's own limit is lower and wins.
+3. **A browser on another address may upload** (the CORS answer allows it), and the app's
+   own upload code works against the project's Storage address.
+4. **One thing the stand-in cannot show: Supabase's CDN keeps answering a session that has
+   already downloaded a file.** After the owner stopped sharing a file, the dentist's
+   session that had downloaded it directly went on getting the same bytes from the CDN,
+   for at least 15 minutes (the measurement stopped there), whether the file was stored
+   as "do not cache" or with an hour. A new sign-in of the same dentist was refused at
+   once, and so was everyone else; the old session was
+   also refused the record, the listing and a new link at once. Nobody gets a file they
+   had not already downloaded. See "Known issues and risks".
+5. **A link works until it runs out**, also when sharing is withdrawn in the meantime: one
+   minute for a download, one hour for a gallery picture.
+6. **Accounts (Phase 1) on the real Supabase Auth:** creating the owner, inviting an
+   employee, an accountant and two dentists, and signing in as each role, with each
+   landing on its own home page, all worked on the first try.
 
 ### What was built
 
@@ -97,12 +150,12 @@ internal files (Phase 5), deleting a file (see P67).
 | `npm run lint`               | pass                                                                       |
 | `npm run typecheck`          | pass                                                                       |
 | `npm run format:check`       | pass                                                                       |
-| `npm run test` (Vitest)      | 292 passed (25 files)                                                      |
+| `npm run test` (Vitest)      | 293 passed (25 files)                                                      |
 | `npm run test:db:lite`       | 662 passed (4 foundation, 246 accounts, 223 templates and jobs, 189 files) |
-| `npm run test:e2e`           | 137 passed, 12 skipped (see below)                                         |
+| `npm run test:e2e`           | 139 passed, 12 skipped (see below)                                         |
 | `npm run build`              | pass, 37 routes                                                            |
 | `npm run test:db` (Supabase) | **not run** (no Docker)                                                    |
-| Real Supabase Storage        | **not run yet** (waits for the owner's go-ahead)                           |
+| Real Supabase Storage        | 152 of 152 API checks; browser tests as described above                    |
 
 The 12 skipped browser tests: 9 that only call the API run once (in the desktop project)
 and are skipped in the phone project; 3 are phone-only tests skipped on desktop.
@@ -111,24 +164,29 @@ and are skipped in the phone project; 3 are phone-only tests skipped on desktop.
 
 Everything listed under Phases 1 and 2 still applies, and Phase 3 adds to it:
 
-1. **The real Supabase Storage.** The migration is not applied to the hosted project yet.
-   Open until it is tried there: resumable upload under these policies, whether the
-   database function that confirms an upload can see the stored object, the hosted
-   project's own size limit, and the refusals (employee, other clinic, replace, delete).
-2. **A real phone.** A photograph taken with an iPhone camera (HEIC), choosing several
+1. **A real phone.** A photograph taken with an iPhone camera (HEIC), choosing several
    photos at once, and an upload over a real mobile network. The tests use invented files
    and a slowed desktop browser.
-3. **Files near the limit.** The largest file tried is 7 MB. A 100 MB file on a slow
-   connection was not tried.
+2. **Files near the limit.** The largest file sent is 7 MB. On this project nothing over
+   50 MB can be sent at all.
+3. **The rest of the app on the real project.** Registration, e-mails, password reset and
+   the screens of Phases 1 and 2 other than the job card have not run there: the full
+   browser suite registers accounts, which would send e-mail to invented addresses.
+4. **How long the CDN keeps a copy for a session** beyond what was measured, and whether
+   it ends when the session's token does.
 
 ### Needed from the project owner
 
-1. **The Supabase plan decides the real size limit.** The app allows 100 MB. A project on
-   the free plan refuses anything over 50 MB whatever the app says; the person then reads
-   "Datoteka je prevelika". See `OWNER_TODO.md` section 3.
+1. **The Supabase plan decides the real size limit.** The app allows 100 MB. This project
+   refuses anything over 50 MB (measured); the person then reads "Datoteka je veća od
+   dopuštene veličine."
+   See `OWNER_TODO.md` section 3.
 2. **Should a wrongly uploaded file be removable, and by whom?** Today nothing can be
    deleted (P67).
 3. **Try it on a phone** once the app has an address (`OWNER_TODO.md` section 4).
+4. **Is "Prestani dijeliti" strong enough?** It hides the file from then on; it cannot
+   take back a copy that was downloaded, and Supabase's CDN may hand the same session that
+   copy again for a while (`OWNER_TODO.md` section 6).
 
 ---
 
@@ -513,6 +571,8 @@ These are choices the SRS and BUILD_PHASES left open. Each can be revisited.
 | P74 | New dependency: `tus-js-client`, for resumable uploads.                                                                                                                                                                                                                                                                                  | The client Supabase's documentation uses for them.                                                                                                                                           |
 | P75 | The browser's own file button is hidden behind a Croatian button; the browser writes "Choose File" in its own language.                                                                                                                                                                                                                  | D29.                                                                                                                                                                                         |
 | P76 | Buttons that repeat on a page carry what they act on in their name for screen readers ("Preuzmi model.stl, verzija 2").                                                                                                                                                                                                                  | Otherwise a screen reader announces five identical "Preuzmi" buttons.                                                                                                                        |
+| P77 | A stored file tells caches not to reuse it without asking again (`cacheControl` 0).                                                                                                                                                                                                                                                      | Files of jobs can be patient data and should not stay fresh in a browser's cache. It does not govern Supabase's CDN (measured; see "Known issues and risks").                                |
+| P78 | The real project was used once, while empty and with the owner's agreement, for a check with invented accounts and files, and was emptied again afterwards.                                                                                                                                                                              | It is the only real Storage available without Docker, and the check cannot be repeated there once the owner account exists.                                                                  |
 
 ---
 
@@ -549,11 +609,23 @@ These are choices the SRS and BUILD_PHASES left open. Each can be revisited.
 - **The Docker-free stack is a development tool.** Verified on Windows only. Stopping it
   by force leaves a temporary database folder behind, which the next start removes.
 - **The notification count is not live.** It refreshes at intervals and on navigation.
-- **Files are tested locally against a stand-in for Storage** (P73). The permission rules
-  it applies are the real ones, from the migration; the service is not. See Phase 3, "Not
-  verified yet".
-- **The free Supabase plan refuses a file over 50 MB**, whatever `max_file_size_mb` says.
-  The app then says the file is too large. Decide the plan before real scans (Q13).
+- **The local stand-in for Storage has no CDN** (P73). Its permission rules are the real
+  ones, from the migration, and the real service gave the same answers; what differs is
+  the next point.
+- **"Prestani dijeliti" does not take back what a dentist already downloaded, and
+  Supabase's CDN keeps a copy for the session that downloaded it.** Measured on the real
+  project: for at least 15 minutes (the measurement stopped there). A new sign-in is refused at once, and nobody gets a file they had not
+  already fetched. It cannot be switched off from the app. Closing it would mean that
+  dentists never read Storage with their own session and every link is made by the server
+  with the secret key after the app's own check, which BUILD_PHASES does not allow as it
+  stands (the secret key is for accounts and scheduled jobs only). **Decide before Phase
+  4**, when dentists get their file screens.
+- **A download link works until it runs out**, whatever happens to the permission
+  meanwhile: one minute for a download, one hour for a gallery picture. Only the owner has
+  a gallery so far; for dentists (Phase 4) the gallery links should be short.
+- **This Supabase project refuses a file over 50 MB** (measured), whatever
+  `max_file_size_mb` says. The app then says the file is too large. Decide the plan
+  before real scans (Q13).
 - **A file cannot be deleted** (P67), so a mistaken upload stays on the job. It can be
   hidden from the clinic.
 - **Gallery pictures are the full photographs** (P65). Many large photos on one job load

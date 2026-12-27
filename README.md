@@ -105,7 +105,8 @@ First time only, download the test browser: `npx playwright install chromium`.
 `npm run test:e2e` runs against the Docker-free stack by default. To run it against a real
 Supabase, set `E2E_SUPABASE_URL`, `E2E_SUPABASE_PUBLISHABLE_KEY` and
 `E2E_SUPABASE_SECRET_KEY` (see `playwright.config.ts`). Use a throwaway project: the tests
-create accounts.
+create accounts, and some register dentists, which sends e-mail unless e-mail confirmation
+is switched off there.
 
 Other commands: `npm run lint`, `npm run typecheck`, `npm run format`, `npm run build`,
 `npm run start`, `npm run db:types` (regenerates `lib/supabase/database.types.ts`; needs

@@ -1012,10 +1012,7 @@ export type Database = {
         Returns: string;
       };
       bootstrap_owner: { Args: { p_user_id: string }; Returns: undefined };
-      cancel_file_upload: {
-        Args: { p_version_id: string };
-        Returns: boolean;
-      };
+      cancel_file_upload: { Args: { p_version_id: string }; Returns: boolean };
       create_invitation: {
         Args: {
           p_clinic_id?: string;
@@ -1049,10 +1046,7 @@ export type Database = {
         Args: { p_name: string; p_template_id: string };
         Returns: string;
       };
-      finish_file_upload: {
-        Args: { p_version_id: string };
-        Returns: undefined;
-      };
+      finish_file_upload: { Args: { p_version_id: string }; Returns: undefined };
       get_invitation: {
         Args: { p_token_hash: string };
         Returns: {

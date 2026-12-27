@@ -1,7 +1,11 @@
 import { DetailedError, Upload } from "tus-js-client";
 import { createClient } from "@/lib/supabase/client";
 import { requireSupabaseEnv } from "@/lib/supabase/env";
-import { RESUMABLE_CHUNK_BYTES, resumableUploadEndpoint } from "@/lib/supabase/storage";
+import {
+  OBJECT_CACHE_SECONDS,
+  RESUMABLE_CHUNK_BYTES,
+  resumableUploadEndpoint,
+} from "@/lib/supabase/storage";
 
 // Sends the bytes of one file from the browser straight to Supabase Storage, as a
 // resumable upload (the TUS protocol): the file goes in pieces, and after a break in the
@@ -84,7 +88,7 @@ export function createFileTransfer(
       bucketName: target.bucket,
       objectName: target.path,
       contentType: file.type || "application/octet-stream",
-      cacheControl: "3600",
+      cacheControl: OBJECT_CACHE_SECONDS,
     },
     // A fresh token for every request: a large file can take longer than a token lives.
     onBeforeRequest: async (request) => {

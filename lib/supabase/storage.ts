@@ -14,6 +14,17 @@ export const CLINIC_FILES_BUCKET = "clinic-files";
 export const RESUMABLE_CHUNK_BYTES = 6 * 1024 * 1024;
 
 /**
+ * What a stored file tells a browser: do not answer from your own copy without asking
+ * again. Files of jobs can be patient data and should not linger as fresh cache entries.
+ *
+ * This does NOT govern Supabase's own CDN. Measured on the hosted project (Phase 3): a
+ * session that has downloaded a file directly goes on getting it from the CDN for minutes
+ * after its permission was withdrawn, with "0" as much as with "3600" (PROGRESS.md, "Known
+ * issues and risks"). A new session, and everyone else, is refused at once.
+ */
+export const OBJECT_CACHE_SECONDS = "0";
+
+/**
  * Where resumable uploads go. A hosted project has an address of its own for Storage
  * (`<project>.storage.supabase.co`), which Supabase recommends for large files; anything
  * else (the local stack, a self-hosted server) serves Storage under the project address.

@@ -12,9 +12,9 @@ Do the steps in this order. Each one says how you know it worked.
 > for the remaining phases.
 >
 > **Files (Phase 3) are kept by Supabase Storage.** On this computer they are tested against
-> a stand-in that applies the real permission rules. How the real service behaves is checked
-> on your Supabase project; `PROGRESS.md` (Phase 3, "Not verified yet") says what has been
-> checked there and what has not.
+> a stand-in that applies the real permission rules. On 2026-12-27 they were also checked
+> once on your Supabase project, with invented accounts and files that were removed again;
+> `PROGRESS.md` (Phase 3, "What the real Supabase Storage showed") has the results.
 
 ---
 
@@ -59,8 +59,10 @@ no account needed.
       and the secret key (Project Settings, API keys). **Never** put the secret key in a
       chat, an e-mail or git.
 - [ ] Under Storage, Settings: look at "Upload file size limit". On the free plan it cannot
-      be more than 50 MB. The app is set to 100 MB; with a lower limit here, a larger file
-      is refused with "Datoteka je prevelika". On a paid plan set it to 100 MB or more.
+      be more than 50 MB, and that is what this project does today (measured: 40 MB is
+      accepted, 60 MB is refused). The app is set to 100 MB; a file over the project's
+      limit is refused with "Datoteka je veća od dopuštene veličine." On a paid plan set it to 100 MB or
+      more.
 - [ ] After every phase that changes the database, the new migration has to be applied to
       this project (`npx supabase db push`). Claude does it, and asks you first each time.
 - [ ] Create the owner account: `npm run setup:owner`.
@@ -115,6 +117,12 @@ first three are the expensive ones (BUILD_PHASES section 7).
       one uploaded by mistake can be hidden from the clinic and stays on the job. Options:
       the owner may delete any file; or only a file that was never shared; or nobody
       (as now).
+- [ ] **New in Phase 3: is "Prestani dijeliti" strong enough?** It hides a file from the
+      clinic from that moment. It cannot take back a copy a dentist has already downloaded,
+      and Supabase may hand that same dentist the same copy again for a while (measured on
+      your project). Nobody gets a file they had not already downloaded. Making it stricter
+      is possible but changes one of the build rules (how download links are made); say
+      whether you want that before Phase 4.
 - [ ] **New in Phase 3: which kinds of file do you really receive?** Accepted now: STL;
       photos (JPG, PNG, WebP, HEIC); as attachments also PDF, PLY, OBJ, 3MF, DICOM, ZIP,
       Word, Excel and text. Anything else is refused.
@@ -145,7 +153,7 @@ Each phase lists the choices made where the documents were silent, in `PROGRESS.
     dentist can never read it. This differs from the data model in BUILD_PHASES section 5.
   - **P53** Dates are typed as `27.12.2026.` (with a calendar button) instead of using the
     browser's own date field, which shows the American order in an English browser.
-- [ ] Phase 3: P57 to P76. Three to read first:
+- [ ] Phase 3: P57 to P78. Three to read first:
   - **P57** Only you upload files for now. Dentists get their file screens and uploads in
     Phase 4, employees in Phase 5.
   - **P67** A file cannot be deleted (see the question in section 6).
