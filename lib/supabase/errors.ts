@@ -39,6 +39,15 @@ const DATABASE_MESSAGES: Record<string, MessageKey> = {
   job_closed: "jobs.errors.closed",
   job_not_editable: "jobs.errors.stagesNotEditable",
   priority_required: "validation.required",
+  // Files (Phase 3).
+  job_archived: "files.errors.jobArchived",
+  file_name_invalid: "files.errors.nameInvalid",
+  file_type_not_allowed: "files.errors.typeNotAllowed.attachment",
+  file_empty: "files.errors.empty",
+  file_too_large: "files.errors.tooLargePlain",
+  file_not_found: "files.errors.notFound",
+  file_has_no_versions: "files.errors.noVersions",
+  upload_incomplete: "files.errors.uploadIncomplete",
 };
 
 /** Every code our database functions can raise has a sentence here (checked by a test). */

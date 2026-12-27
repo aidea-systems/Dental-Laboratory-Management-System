@@ -11,16 +11,17 @@ Do the steps in this order. Each one says how you know it worked.
 > real service. Steps 1 to 3 take about an hour and can be done at any time without waiting
 > for the remaining phases.
 >
-> **Phase 3 (files) is the first phase that cannot be checked without step 1 or step 3.**
-> Files are kept by Supabase Storage, and the stand-in used so far has no Storage. With
-> neither step done, Phase 3 can be written but not proven to keep one clinic's files from
-> another.
+> **Files (Phase 3) are kept by Supabase Storage.** On this computer they are tested against
+> a stand-in that applies the real permission rules. How the real service behaves is checked
+> on your Supabase project; `PROGRESS.md` (Phase 3, "Not verified yet") says what has been
+> checked there and what has not.
 
 ---
 
 ## 1. Docker Desktop (your computer)
 
-The quickest way to make Phase 3 (files) testable: about 20 minutes, no account needed.
+Lets every test run against a complete local Supabase, Storage included: about 20 minutes,
+no account needed.
 
 - [ ] Install Docker Desktop and start it.
 - [ ] In the project folder run `npm run db:start`. It prints a URL and two keys.
@@ -57,6 +58,11 @@ The quickest way to make Phase 3 (files) testable: about 20 minutes, no account 
 - [x] Copy `.env.example` to `.env.local` and fill in the project URL, the publishable key
       and the secret key (Project Settings, API keys). **Never** put the secret key in a
       chat, an e-mail or git.
+- [ ] Under Storage, Settings: look at "Upload file size limit". On the free plan it cannot
+      be more than 50 MB. The app is set to 100 MB; with a lower limit here, a larger file
+      is refused with "Datoteka je prevelika". On a paid plan set it to 100 MB or more.
+- [ ] After every phase that changes the database, the new migration has to be applied to
+      this project (`npx supabase db push`). Claude does it, and asks you first each time.
 - [ ] Create the owner account: `npm run setup:owner`.
 - [ ] Run `npm run dev`, open http://localhost:3000 and sign in. **Worked if:** you land on
       the owner's home page.
@@ -69,6 +75,12 @@ The quickest way to make Phase 3 (files) testable: about 20 minutes, no account 
 - [ ] Deploy. Put the address Vercel gives you into Supabase as the Site URL (step 3).
 - [ ] **Worked if:** you can sign in on the Vercel address, and "Zaboravili ste lozinku?"
       sends an e-mail whose link opens the app.
+- [ ] **Files on a phone** (Phase 3). Open the Vercel address on an iPhone and on an Android
+      phone, on mobile data, and on an invented job: take a photo with the camera and add
+      it, add several photos from the library at once, add an STL file of the size you
+      really get. Switch to flight mode for a few seconds during the STL upload.
+      **Worked if:** every file arrives and can be downloaded again. Use invented or empty
+      objects only, no patient.
 
 ## 5. Resend (sending e-mail)
 
@@ -96,7 +108,16 @@ first three are the expensive ones (BUILD_PHASES section 7).
       Default: **no**, one active stage per job. Built in since Phase 2: the database
       refuses a second active stage.
 - [ ] **Q13** How big are typical STL files, and how many jobs are there a month? Default:
-      100 MB limit. (Supabase's free plan allows 50 MB per file.)
+      100 MB limit, built in since Phase 3 as a setting. (Supabase's free plan allows 50 MB
+      per file and little space in total: one job with scans and photos can take 100 MB.
+      Its pricing page has the current numbers.)
+- [ ] **New in Phase 3: may a file be deleted, and by whom?** Today nobody can delete a file;
+      one uploaded by mistake can be hidden from the clinic and stays on the job. Options:
+      the owner may delete any file; or only a file that was never shared; or nobody
+      (as now).
+- [ ] **New in Phase 3: which kinds of file do you really receive?** Accepted now: STL;
+      photos (JPG, PNG, WebP, HEIC); as attachments also PDF, PLY, OBJ, 3MF, DICOM, ZIP,
+      Word, Excel and text. Anything else is refused.
 - [ ] **Q2** Should a dentist see the jobs of colleagues in the same clinic? Default: yes.
 - [ ] **Q4** Can every employee do every stage? What are the real production templates?
       Default: yes; the examples from the specification.
@@ -124,6 +145,12 @@ Each phase lists the choices made where the documents were silent, in `PROGRESS.
     dentist can never read it. This differs from the data model in BUILD_PHASES section 5.
   - **P53** Dates are typed as `27.12.2026.` (with a calendar button) instead of using the
     browser's own date field, which shows the American order in an English browser.
+- [ ] Phase 3: P57 to P76. Three to read first:
+  - **P57** Only you upload files for now. Dentists get their file screens and uploads in
+    Phase 4, employees in Phase 5.
+  - **P67** A file cannot be deleted (see the question in section 6).
+  - **P65** The photo gallery shows the full photographs; small preview pictures are a paid
+    Supabase feature.
 
 ## 8. Before any real patient data
 

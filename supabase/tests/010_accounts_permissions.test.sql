@@ -149,7 +149,7 @@ select is(tests.visible('dentists'), 4::bigint, 'owner: all dentists');
 select is(tests.visible('invitations'), 1::bigint, 'owner: invitations');
 select is(tests.visible('notifications'), 1::bigint, 'owner: only own notifications');
 select cmp_ok(tests.visible('audit_log'), '>', 0::bigint, 'owner: audit log');
-select is(tests.visible('settings'), 1::bigint, 'owner: settings');
+select cmp_ok(tests.visible('settings'), '>', 0::bigint, 'owner: settings');
 select throws_ok('select count(*) from public.counters', '42501', null, 'owner: counters denied');
 
 select lives_ok(

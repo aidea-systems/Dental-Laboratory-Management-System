@@ -65,6 +65,33 @@ describe("describeJobEvent", () => {
     }
   });
 
+  it("says what kind of file an entry is about, and never its name", () => {
+    expect(describeJobEvent("file.added", { category: "stl", version: 1 })).toBe(
+      "Dodana je STL datoteka.",
+    );
+    expect(describeJobEvent("file.added", { category: "photo", version: 1 })).toBe(
+      "Dodana je fotografija.",
+    );
+    expect(describeJobEvent("file.version_added", { category: "stl", version: 3 })).toBe(
+      "Dodana je verzija 3 STL datoteke.",
+    );
+    expect(describeJobEvent("file.shared", { category: "attachment" })).toBe(
+      "Privitak je podijeljen s ordinacijom.",
+    );
+    expect(describeJobEvent("file.unshared", { category: "photo" })).toBe(
+      "Fotografija više nije podijeljena s ordinacijom.",
+    );
+    expect(describeJobEvent("file.final_marked", { category: "stl", version: 2 })).toBe(
+      "Verzija 2 STL datoteke označena je kao konačna.",
+    );
+    expect(describeJobEvent("file.final_unmarked", { category: "stl", version: 2 })).toBe(
+      t("jobs.history.fileFinalUnmarked"),
+    );
+    // A kind this version does not know is still a sentence.
+    expect(describeJobEvent("file.added", { category: "video" })).toBe("Dodan je privitak.");
+    expect(describeJobEvent("file.added", null)).toBe("Dodan je privitak.");
+  });
+
   it("copes with entries it does not understand, without showing anything technical", () => {
     expect(describeJobEvent("job.updated", { fields: ["nepoznato_polje"] })).toBe(
       t("jobs.history.updatedPlain"),

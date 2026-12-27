@@ -32,21 +32,21 @@
 
 ## Commands
 
-| Command                   | What it does                                                                                                    |
-| ------------------------- | --------------------------------------------------------------------------------------------------------------- |
-| `npm run dev`             | Development server on http://localhost:3000. Needs `.env.local`                                                 |
-| `npm run lite`            | Docker-free local stack (Postgres, PostgREST, stand-in Auth) with demo accounts; prints the `.env.local` values |
-| `npm run check`           | Lint, types, formatting, unit tests. Run before every commit                                                    |
-| `npm run test`            | Vitest: logic and components                                                                                    |
-| `npm run test:db`         | pgTAP: permissions and database functions. Needs Docker                                                         |
-| `npm run test:db:lite`    | The same pgTAP files on a throwaway Postgres, no Docker                                                         |
-| `npm run test:e2e`        | Playwright against a production build and the local stack                                                       |
-| `npm run typecheck`       | `next typegen` then `tsc --noEmit`                                                                              |
-| `npm run format`          | Prettier                                                                                                        |
-| `npm run db:start`        | Local Supabase (Docker). Also `db:stop`, `db:reset`                                                             |
-| `npm run db:types`        | Regenerate `lib/supabase/database.types.ts` from local Supabase. Needs Docker                                   |
-| `npm run db:types:remote` | The same, from the linked hosted project. No Docker                                                             |
-| `npm run setup:owner`     | Create the laboratory owner (the only way to get one)                                                           |
+| Command                   | What it does                                                                                                                |
+| ------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| `npm run dev`             | Development server on http://localhost:3000. Needs `.env.local`                                                             |
+| `npm run lite`            | Docker-free local stack (Postgres, PostgREST, stand-in Auth and Storage) with demo accounts; prints the `.env.local` values |
+| `npm run check`           | Lint, types, formatting, unit tests. Run before every commit                                                                |
+| `npm run test`            | Vitest: logic and components                                                                                                |
+| `npm run test:db`         | pgTAP: permissions and database functions. Needs Docker                                                                     |
+| `npm run test:db:lite`    | The same pgTAP files on a throwaway Postgres, no Docker                                                                     |
+| `npm run test:e2e`        | Playwright against a production build and the local stack                                                                   |
+| `npm run typecheck`       | `next typegen` then `tsc --noEmit`                                                                                          |
+| `npm run format`          | Prettier                                                                                                                    |
+| `npm run db:start`        | Local Supabase (Docker). Also `db:stop`, `db:reset`                                                                         |
+| `npm run db:types`        | Regenerate `lib/supabase/database.types.ts` from local Supabase. Needs Docker                                               |
+| `npm run db:types:remote` | The same, from the linked hosted project. No Docker                                                                         |
+| `npm run setup:owner`     | Create the laboratory owner (the only way to get one)                                                                       |
 
 ## Conventions
 
@@ -88,6 +88,11 @@ directly: the helpers give identical text on server and client.
   into view. `FormDialog` does this already.
 - `BackLink` (`components/layout/back-link.tsx`) at the top of a page that is reached from
   a list.
+- A button that repeats on a page (one per file, per version) names what it acts on for
+  screen readers: the visible text is followed by a `<span className="sr-only">` holding a
+  space and the name, so it reads "Preuzmi model.stl, verzija 2" (see `DownloadButton`).
+- A file field never shows the browser's own button (it says "Choose File" in the browser's
+  language): hide the input and open it from a `Button`, as `NewVersionButton` does.
 
 **Next.js 16 with Cache Components.** `cacheComponents` and `partialPrefetching` are on.
 
@@ -158,6 +163,27 @@ directly: the helpers give identical text on server and client.
 - A job is created and changed only by `create_job`, `update_job` and `save_job_stages`.
   Each writes to `job_events`; an entry names what changed, never the values.
 
+**Files and Storage.**
+
+- An upload is three steps: `startUploadAction` records a pending upload, the browser sends
+  the bytes straight to Storage (`features/files/send-file.ts`: resumable, 6 MB parts, the
+  person's own session token), `finishUploadAction` confirms. File bytes never pass through
+  a Server Action or a route handler.
+- Buckets are private, created in a migration together with their policies on
+  `storage.objects`: writing only at the path of the caller's own pending upload, reading
+  for whoever may read the file's record, and **no** policy for update or delete. Never
+  `getPublicUrl`, never a public bucket.
+- An object's path holds ids only (`{clinic}/{job}/{version}`). The file's name lives in
+  the database and comes back through the download link.
+- A download is `getDownloadUrlAction`: a permission-checked read, then a link valid for
+  60 seconds. Pictures are plain `<img>` with a signed link, never `next/image`: the
+  optimiser would keep copies of patient photographs.
+- What may be uploaded (extensions, size) is in `features/files/rules.ts` and in the
+  migration; `rules.test.ts` fails when the two lists differ.
+- The local stack's Storage (`scripts/lite/storage.mjs`) serves only the requests the app
+  uses. A new kind of Storage call must be added there, and it must keep asking the
+  database for every permission.
+
 **Tests.**
 
 - Vitest files sit next to the code as `*.test.ts(x)`.
@@ -172,10 +198,14 @@ directly: the helpers give identical text on server and client.
   suggestions (a `list` attribute) has the role `combobox`, not `textbox`.
 - Tests run in parallel against one database: never assert on a whole table ("the list has
   3 rows"), only on rows the test made.
+- `tests/e2e/support/jobs.ts` makes what a test needs to start from: `newJob`,
+  `ownCatalogue`, `newClinicWithDentist`. File contents are made up in the test
+  (`invented` in `files.spec.ts`); never commit a real scan or photograph.
 - pgTAP files are plain SQL (no psql `\` commands), so they also run through
   `npm run test:db:lite`. Each phase has one file that covers its tables for every role
-  (`010_accounts_permissions`, `030_jobs_permissions`) and one for its functions
-  (`020_account_functions`, `040_job_functions`).
+  (`010_accounts_permissions`, `030_jobs_permissions`, `050_files_permissions`, which
+  also covers `storage.objects`) and one for its functions (`020_account_functions`,
+  `040_job_functions`, `060_file_functions`).
 - pgTAP files go in `supabase/tests/`. `000_foundation.test.sql` holds standing guards
   (RLS on every table, no security definer function open to anon) that must keep passing.
 

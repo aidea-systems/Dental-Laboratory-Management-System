@@ -2,12 +2,13 @@
 
 Current state of the build. Updated at the end of every phase (BUILD_PHASES 1.1 rule 6).
 
-| Phase | Result                               | State                                                                                                               |
-| ----- | ------------------------------------ | ------------------------------------------------------------------------------------------------------------------- |
-| 0     | Project runs, deploys, and tests run | **Built. CI and the preview are still open**: the owner sets up GitHub, Supabase and Vercel after Phase 1.          |
-| 1     | Login, roles, clinics, approval      | **Built and tested on this machine. Not yet run against a real Supabase project.**                                  |
-| 2     | Templates, jobs, job numbers         | **Built and tested on this machine.** Uses the defaults for Q1 and Q3. Not yet run against a real Supabase project. |
-| 3-15  |                                      | Not started. Phase 3 (files) needs Supabase Storage: see "Known issues and risks".                                  |
+| Phase | Result                               | State                                                                                                                                                                   |
+| ----- | ------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 0     | Project runs, deploys, and tests run | **Built. CI and the preview are still open**: the owner sets up GitHub, Supabase and Vercel after Phase 1.                                                              |
+| 1     | Login, roles, clinics, approval      | **Built and tested on this machine. Not yet run against a real Supabase project.**                                                                                      |
+| 2     | Templates, jobs, job numbers         | **Built and tested on this machine.** Uses the defaults for Q1 and Q3. Not yet run against a real Supabase project.                                                     |
+| 3     | Files: upload, versions, sharing     | **Built and tested on this machine**, where Storage is a stand-in. The check against the real Supabase Storage waits for the owner's go-ahead (see "Not verified yet"). |
+| 4-15  |                                      | Not started.                                                                                                                                                            |
 
 ## Hosted set-up (2026-12-27, after Phase 2)
 
@@ -22,6 +23,112 @@ Current state of the build. Updated at the end of every phase (BUILD_PHASES 1.1 
   calls instead of sending null (same effect in the database).
 - **Not done yet:** Vercel, Site URL and e-mail templates, the owner account, and any
   test run against the hosted project.
+
+---
+
+## Phase 3: Files
+
+Built on 2026-12-27. A short plan was stated at the start and building went on without a
+separate approval (rule 2), so every choice is listed under "Decisions made in Phase 3".
+Q13 has no answer yet; the default (100 MB) is used.
+
+### Done when
+
+- [x] **A large STL uploads on a mobile connection and survives a brief interruption.** A
+      7 MB file goes up in two parts; the connection is cut during the first one, and the
+      upload goes on from what had arrived instead of starting again (the test counts the
+      requests: one start, one "how much do you have", two parts). A second test, at 375 px
+      on a slowed connection, takes the browser offline for four seconds in the middle; the
+      file arrives whole and is downloaded again byte for byte. `tests/e2e/files.spec.ts`.
+      **Not done on a real phone or a real mobile network** (see "Not verified yet").
+- [x] **An employee cannot list, open or download a clinic file, even knowing its ID or
+      path.** Asked every way the API allows: both tables, by id, through the job, listing
+      the bucket and the job's folder, a direct download, a download link, a batch of
+      links, for a private file and for a shared one. `files.spec.ts` and
+      `050_files_permissions.test.sql`. The same holds for the accountant, a dentist waiting
+      for approval, a deactivated account and a visitor who is not signed in.
+- [x] **A dentist from clinic A gets nothing from clinic B.** Same questions, with a shared
+      file in each clinic: the dentist gets their own clinic's shared file, and nothing of
+      the other clinic's, shared or not. A dentist who has left a clinic gets nothing.
+- [x] **Old versions remain downloadable, and only one version is marked final.** Three
+      versions of one STL are uploaded and each is downloaded and compared byte for byte;
+      marking the second final and then the third leaves exactly one mark. The database
+      refuses a second mark by itself (a unique index), and nothing in the API can replace
+      or delete a stored version: tried as the owner too.
+
+**What "checked" means here.** A real PostgreSQL 17 and a real PostgREST, with the
+migration's own Storage policies in the database. **Storage itself is a stand-in**
+(`scripts/lite/storage.mjs`): it speaks the same requests as Supabase Storage (resumable
+upload, download links, listing) and puts every permission question to the database as the
+person asking, so the real policies decide. What it cannot show is how the real service
+behaves; that check is described under "Not verified yet".
+
+### What was built
+
+- [x] "Datoteke" on the owner's job card, in three parts: STL files, photographs, other
+      attachments.
+- [x] Upload by dragging files onto the part or with a button (on a phone: camera, photo
+      library or files), several at once, two travelling at a time, each with its own
+      progress, "Pokušaj ponovno" (continues, does not restart) and "Odustani". Leaving the
+      page during an upload asks first.
+- [x] STL versions: "Nova verzija" with an optional description; every version shows its
+      number, who uploaded it and when, and can be downloaded. "Konačna verzija" marks one.
+- [x] Photo gallery with a large view; a HEIC photograph is kept and offered for download
+      (most browsers cannot show it).
+- [x] "Podijeli s ordinacijom" on each file (D8). An upload starts as visible to the
+      laboratory only.
+- [x] Download through a link that is valid for one minute and carries the original name.
+- [x] File types are limited per part, and size by the setting `max_file_size_mb`; both are
+      checked before anything is sent and again by the database.
+- [x] The job's history says that a file was added, shared or marked final (the kind of
+      file, never its name).
+- [x] Tables `job_files` and `job_file_versions`, the private bucket `clinic-files` and its
+      policies, in one migration (`20261227230000_files.sql`), with permission tests.
+- [x] The Docker-free stack (`npm run lite`) now has a stand-in for Storage, so files work
+      in the local demo and in the browser tests.
+
+**Not in this phase** (rule 3): a dentist's own screens and uploads (Phase 4), employees'
+internal files (Phase 5), deleting a file (see P67).
+
+### Test results (local, Windows, Node 24.19)
+
+| Suite                        | Result                                                                     |
+| ---------------------------- | -------------------------------------------------------------------------- |
+| `npm run lint`               | pass                                                                       |
+| `npm run typecheck`          | pass                                                                       |
+| `npm run format:check`       | pass                                                                       |
+| `npm run test` (Vitest)      | 292 passed (25 files)                                                      |
+| `npm run test:db:lite`       | 662 passed (4 foundation, 246 accounts, 223 templates and jobs, 189 files) |
+| `npm run test:e2e`           | 137 passed, 12 skipped (see below)                                         |
+| `npm run build`              | pass, 37 routes                                                            |
+| `npm run test:db` (Supabase) | **not run** (no Docker)                                                    |
+| Real Supabase Storage        | **not run yet** (waits for the owner's go-ahead)                           |
+
+The 12 skipped browser tests: 9 that only call the API run once (in the desktop project)
+and are skipped in the phone project; 3 are phone-only tests skipped on desktop.
+
+### Not verified yet
+
+Everything listed under Phases 1 and 2 still applies, and Phase 3 adds to it:
+
+1. **The real Supabase Storage.** The migration is not applied to the hosted project yet.
+   Open until it is tried there: resumable upload under these policies, whether the
+   database function that confirms an upload can see the stored object, the hosted
+   project's own size limit, and the refusals (employee, other clinic, replace, delete).
+2. **A real phone.** A photograph taken with an iPhone camera (HEIC), choosing several
+   photos at once, and an upload over a real mobile network. The tests use invented files
+   and a slowed desktop browser.
+3. **Files near the limit.** The largest file tried is 7 MB. A 100 MB file on a slow
+   connection was not tried.
+
+### Needed from the project owner
+
+1. **The Supabase plan decides the real size limit.** The app allows 100 MB. A project on
+   the free plan refuses anything over 50 MB whatever the app says; the person then reads
+   "Datoteka je prevelika". See `OWNER_TODO.md` section 3.
+2. **Should a wrongly uploaded file be removable, and by whom?** Today nothing can be
+   deleted (P67).
+3. **Try it on a phone** once the app has an address (`OWNER_TODO.md` section 4).
 
 ---
 
@@ -382,6 +489,33 @@ These are choices the SRS and BUILD_PHASES left open. Each can be revisited.
 
 ---
 
+## Decisions made in Phase 3
+
+| #   | Decision                                                                                                                                                                                                                                                                                                                                 | Why                                                                                                                                                                                          |
+| --- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| P57 | In this phase only the owner uploads and has a screen for files. A dentist can already read the shared files of their own clinic through the API (tested), and gets screens and uploads in Phase 4. Employees and the accountant read no clinic file.                                                                                    | Rule 3: the dentist's side is Phase 4 and employees' internal files are Phase 5. The permissions are in place now so that those phases add screens, not rules.                               |
+| P58 | One private bucket, `clinic-files`. The buckets for internal files and for documents are created in their own phases.                                                                                                                                                                                                                    | Rule 3.                                                                                                                                                                                      |
+| P59 | A file is an STL file, a photograph or an attachment, and is either visible to the laboratory only or also to the clinic's dentists. An owner upload starts as laboratory only; "Podijeli s ordinacijom" changes it, in both directions.                                                                                                 | D8. Nothing reaches a clinic by accident.                                                                                                                                                    |
+| P60 | Only STL files have versions. Version numbers are given when an upload is complete, in the order of completion. A photograph or an attachment is uploaded once. One version of a file at most is final; marking another moves the mark.                                                                                                  | SRS 11 asks for versions of STL files. A number given at the start would leave gaps after an abandoned upload. The single mark is a database index, so two requests at once cannot both win. |
+| P61 | An upload is three steps: the app records a pending upload (`start_file_upload`), the browser sends the bytes straight to Storage in resumable 6 MB parts with the person's own session, and the app confirms (`finish_file_upload`), which checks that the object is there with the size that was announced.                            | The bytes never pass through the app's server (hosting limits a request to a few MB), and an interrupted upload continues. 6 MB is the part size Supabase requires.                          |
+| P62 | Storage policies: an object can be written only at the path of the caller's own pending upload; it can be read only by someone who may read the file's record; there is no policy for changing or deleting, for anyone.                                                                                                                  | BUILD_PHASES 4.7. A stored version cannot be replaced or removed around the application, not even by the owner.                                                                              |
+| P63 | An object's path is `{clinic}/{job}/{version}`: ids only. The file's name is kept in the database and given back when it is downloaded.                                                                                                                                                                                                  | No patient or clinic name in a path, a link or a log.                                                                                                                                        |
+| P64 | A download uses a link valid for one minute, made by the server after a read that the permissions allowed. Gallery pictures use links valid for one hour and are shown as plain images, not through the Next.js image optimiser.                                                                                                         | 4.7 (signed downloads). The optimiser would keep copies of patient photographs outside Storage.                                                                                              |
+| P65 | A gallery tile shows the full photograph, scaled down by the browser.                                                                                                                                                                                                                                                                    | Resized images are a paid Supabase feature. A gallery with many large photographs loads slowly on a phone: see "Known issues and risks".                                                     |
+| P66 | An upload that was started and not finished is tidied after 24 hours, whenever someone starts a new upload: if all the bytes did arrive it is completed, otherwise its record is removed. No scheduled job and no secret key.                                                                                                            | Storage itself discards unfinished bytes after 24 hours.                                                                                                                                     |
+| P67 | **A file cannot be deleted in this phase.** A file uploaded by mistake can be hidden from the clinic again, and stays on the job.                                                                                                                                                                                                        | Neither document says who may delete what, and a version that was once shared may be something a dentist relied on. Asked in `OWNER_TODO.md`.                                                |
+| P68 | What may be uploaded is decided by the file's extension: STL files `.stl`; photographs `.jpg .jpeg .png .webp .heic .heif`; attachments those plus `.pdf`, `.stl` and other scan formats (`.ply .obj .3mf .dcm`), `.zip`, office documents and plain text. The list is in the database and repeated in the app; a test compares the two. | 4.7. The type a browser reports for an STL file is unreliable (often none at all).                                                                                                           |
+| P69 | The largest file is a setting, `max_file_size_mb` (100; default for Q13). It is checked in the browser before sending, by `start_file_upload`, and by the bucket. The Supabase plan's own limit can be lower and then wins.                                                                                                              | Three places, so a person is told at once and the database still has the last word.                                                                                                          |
+| P70 | Two files travel at a time; the rest wait in line. "Odustani" removes the pending upload; if every byte had already arrived, the upload is finished instead and the file stays.                                                                                                                                                          | More at once slows each one on a phone. The last answer of an upload can be lost on a bad connection; the file must not vanish then.                                                         |
+| P71 | A HEIC photograph is stored as it is and shown as a tile with its name and a download button.                                                                                                                                                                                                                                            | Only Safari shows HEIC. Converting would change the original the laboratory was given.                                                                                                       |
+| P72 | The history of a job says that a file was added, shared, unshared or marked final, with the kind of file and not its name. Employees and dentists do not see these entries.                                                                                                                                                              | A file name can contain a patient's name.                                                                                                                                                    |
+| P73 | The Docker-free stack has a stand-in for Storage (`scripts/lite/storage.mjs`). It serves the requests the app uses and asks the database every permission question as the person who is signed in.                                                                                                                                       | So files can be developed and tested without Docker. It is not proof of how Supabase Storage behaves; that is checked on the hosted project.                                                 |
+| P74 | New dependency: `tus-js-client`, for resumable uploads.                                                                                                                                                                                                                                                                                  | The client Supabase's documentation uses for them.                                                                                                                                           |
+| P75 | The browser's own file button is hidden behind a Croatian button; the browser writes "Choose File" in its own language.                                                                                                                                                                                                                  | D29.                                                                                                                                                                                         |
+| P76 | Buttons that repeat on a page carry what they act on in their name for screen readers ("Preuzmi model.stl, verzija 2").                                                                                                                                                                                                                  | Otherwise a screen reader announces five identical "Preuzmi" buttons.                                                                                                                        |
+
+---
+
 ## Known issues and risks
 
 - **CI is unverified.** In particular `package-lock.json` was generated on Windows; the
@@ -415,12 +549,23 @@ These are choices the SRS and BUILD_PHASES left open. Each can be revisited.
 - **The Docker-free stack is a development tool.** Verified on Windows only. Stopping it
   by force leaves a temporary database folder behind, which the next start removes.
 - **The notification count is not live.** It refreshes at intervals and on navigation.
-- **Phase 3 cannot be tested on this machine as it is.** Files need Supabase Storage, and
-  the Docker-free stack has none (it has the database, the data API and a stand-in for
-  sign-in). Before Phase 3, either Docker Desktop is installed (`OWNER_TODO.md` step 1) or a
-  Supabase project exists (step 3). Building file permissions against an imitation of
-  Storage would prove little: the "Done when" items of Phase 3 are about what Storage
-  itself allows.
+- **Files are tested locally against a stand-in for Storage** (P73). The permission rules
+  it applies are the real ones, from the migration; the service is not. See Phase 3, "Not
+  verified yet".
+- **The free Supabase plan refuses a file over 50 MB**, whatever `max_file_size_mb` says.
+  The app then says the file is too large. Decide the plan before real scans (Q13).
+- **A file cannot be deleted** (P67), so a mistaken upload stays on the job. It can be
+  hidden from the clinic.
+- **Gallery pictures are the full photographs** (P65). Many large photos on one job load
+  slowly on a mobile connection.
+- **A gallery link is valid for one hour.** A job card left open longer shows broken
+  pictures until the page is loaded again. Downloading still works: it makes a new link.
+- **An upload does not survive closing the page.** It continues after a lost connection
+  while the page stays open; after a reload the file has to be chosen again (the browser
+  asks before leaving). An unfinished upload is tidied after 24 hours (P66).
+- **Uploads are not checked for viruses**, and a file's content is not compared with its
+  extension. Only the owner uploads so far; decide before dentists upload (Phase 4) or at
+  the latest in Phase 10.
 - **The instruction for the laboratory is not where the data model puts it** (P40). Anything
   written later from the data model alone must read it from `job_lab_instructions`.
 - **Employees can read jobs but not the names of clinics and dentists** (P47). Phase 5 must

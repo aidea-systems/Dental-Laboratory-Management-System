@@ -1,9 +1,11 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import type { ReactNode } from "react";
+import { Suspense, type ReactNode } from "react";
 import { BackLink } from "@/components/layout/back-link";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardDescription, CardTitle } from "@/components/ui/card";
+import { LoadingState } from "@/components/ui/spinner";
+import { JobFiles } from "@/features/files/components/job-files";
 import {
   JobStatusBadge,
   PriorityBadge,
@@ -28,9 +30,9 @@ function Fact({ label, children, wide }: { label: string; children: ReactNode; w
   );
 }
 
-// The job card (SRS 4.3): overview, patient, the laboratory's instruction, stages and
-// history. Sections that have nothing behind them yet (files, messages, documents,
-// finances) are not shown at all; each arrives with its own phase.
+// The job card (SRS 4.3): overview, patient, the laboratory's instruction, files, stages
+// and history. Sections that have nothing behind them yet (messages, documents, finances)
+// are not shown at all; each arrives with its own phase.
 export default async function JobPage({ params }: PageProps<"/vlasnik/poslovi/[id]">) {
   await requireRole("owner");
   const { id } = await params;
@@ -104,6 +106,19 @@ export default async function JobPage({ params }: PageProps<"/vlasnik/poslovi/[i
             {job.labInstruction ?? t("jobs.card.noInstruction")}
           </p>
         </Card>
+
+        {/* The files load on their own: the rest of the card does not wait for the links
+            to the photographs. */}
+        <Suspense
+          fallback={
+            <Card>
+              <CardTitle>{t("files.title")}</CardTitle>
+              <LoadingState />
+            </Card>
+          }
+        >
+          <JobFiles jobId={job.id} canAdd={!job.isArchived} />
+        </Suspense>
 
         <Card>
           <div className="flex flex-wrap items-center justify-between gap-3">

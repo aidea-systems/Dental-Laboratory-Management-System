@@ -541,13 +541,117 @@
         "requested_date": "rok koji traži doktor",
         "expected_date": "očekivani završetak",
         "priority": "prioritet"
-      }
+      },
+      "fileAdded": {
+        "stl": "Dodana je STL datoteka.",
+        "photo": "Dodana je fotografija.",
+        "attachment": "Dodan je privitak."
+      },
+      "fileVersionAdded": "Dodana je verzija {version} STL datoteke.",
+      "fileShared": {
+        "stl": "STL datoteka je podijeljena s ordinacijom.",
+        "photo": "Fotografija je podijeljena s ordinacijom.",
+        "attachment": "Privitak je podijeljen s ordinacijom."
+      },
+      "fileUnshared": {
+        "stl": "STL datoteka više nije podijeljena s ordinacijom.",
+        "photo": "Fotografija više nije podijeljena s ordinacijom.",
+        "attachment": "Privitak više nije podijeljen s ordinacijom."
+      },
+      "fileFinalMarked": "Verzija {version} STL datoteke označena je kao konačna.",
+      "fileFinalUnmarked": "Uklonjena je oznaka konačne verzije STL datoteke."
     },
     "errors": {
       "dentistNotFound": "Taj doktor nije aktivan u odabranoj ordinaciji. Odaberite drugog.",
       "workTypeNotFound": "Ta vrsta rada više nije aktivna. Odaberite drugu.",
       "closed": "Ovaj je posao zatvoren ili arhiviran i više se ne može mijenjati.",
       "stagesNotEditable": "Faze ovog posla više se ne mogu mijenjati."
+    }
+  },
+  "files": {
+    "title": "Datoteke",
+    "note": "Datoteke vidite samo vi. Ordinacija vidi datoteku tek kad je podijelite s njom. Zaposlenici ne vide ove datoteke.",
+    "archivedNote": "Posao je arhiviran pa se datoteke više ne mogu dodavati.",
+    "category": {
+      "stl": "STL datoteke",
+      "photo": "Fotografije",
+      "attachment": "Privitci"
+    },
+    "empty": {
+      "stl": "Još nema STL datoteka.",
+      "photo": "Još nema fotografija.",
+      "attachment": "Još nema privitaka."
+    },
+    "add": {
+      "stl": "Dodaj STL datoteke",
+      "photo": "Dodaj fotografije",
+      "attachment": "Dodaj privitke"
+    },
+    "allowed": {
+      "stl": "Samo STL datoteke, do {size} po datoteci.",
+      "photo": "JPG, PNG, WEBP ili HEIC, do {size} po fotografiji.",
+      "attachment": "PDF, slike, STL, ZIP, Word i Excel, do {size} po datoteci."
+    },
+    "dropHint": "Datoteke možete i dovući ovamo.",
+    "dropHere": "Pustite datoteke ovdje",
+    "version": "Verzija {number}",
+    "final": "Konačna verzija",
+    "markFinal": "Označi kao konačnu",
+    "unmarkFinal": "Ukloni oznaku konačne",
+    "markedFinal": "Verzija {number} označena je kao konačna.",
+    "unmarkedFinal": "Oznaka konačne verzije je uklonjena.",
+    "ofVersion": "{name}, verzija {number}",
+    "newVersion": "Nova verzija",
+    "newVersionTitle": "Nova verzija datoteke {name}",
+    "newVersionHint": "Prijašnje verzije ostaju dostupne za preuzimanje.",
+    "fileField": "STL datoteka",
+    "chooseFile": "Odaberi datoteku",
+    "noFileChosen": "Datoteka nije odabrana",
+    "fileRequired": "Odaberite datoteku.",
+    "descriptionLabel": "Opis promjene",
+    "descriptionHint": "Na primjer: ispravljen rub.",
+    "uploadVersion": "Prenesi novu verziju",
+    "download": "Preuzmi",
+    "shared": "Podijeljeno s ordinacijom",
+    "notShared": "Vidite samo vi",
+    "share": "Podijeli s ordinacijom",
+    "unshare": "Prestani dijeliti",
+    "sharedDone": "Datoteka je podijeljena s ordinacijom.",
+    "unsharedDone": "Ordinacija više ne vidi datoteku.",
+    "uploadedBy": "{name}, {time}",
+    "unknownUploader": "nepoznato",
+    "openPhoto": "Otvori fotografiju {name}",
+    "noPreview": "Ovu fotografiju preglednik ne može prikazati. Preuzmite je da biste je vidjeli.",
+    "noPreviewShort": "Bez pregleda",
+    "upload": {
+      "listLabel": "Prijenos datoteka",
+      "waiting": "Čeka na red",
+      "preparing": "Priprema",
+      "sending": "Prijenos: {percent} %",
+      "finishing": "Završavanje",
+      "progressLabel": "Prijenos datoteke {name}",
+      "done": "Preneseno: {name}",
+      "failed": "Prijenos nije uspio. Provjerite internetsku vezu pa pokušajte ponovno.",
+      "retry": "Pokušaj ponovno",
+      "cancel": "Odustani",
+      "remove": "Ukloni s popisa",
+      "alreadyFinished": "Datoteka je već bila prenesena do kraja pa je dodana na posao."
+    },
+    "errors": {
+      "nameInvalid": "Naziv datoteke nije ispravan ili je predug. Preimenujte datoteku pa pokušajte ponovno.",
+      "typeNotAllowed": {
+        "stl": "Ovdje se mogu dodati samo STL datoteke. Druge datoteke dodajte među privitke.",
+        "photo": "Ovdje se mogu dodati samo fotografije (JPG, PNG, WEBP ili HEIC).",
+        "attachment": "Ova vrsta datoteke ne može se dodati."
+      },
+      "empty": "Datoteka je prazna. Odaberite drugu datoteku.",
+      "tooLarge": "Datoteka je veća od dopuštenih {size}.",
+      "tooLargePlain": "Datoteka je veća od dopuštene veličine.",
+      "jobArchived": "Posao je arhiviran pa se datoteke više ne mogu dodavati.",
+      "notFound": "Ova datoteka više ne postoji. Osvježite stranicu.",
+      "noVersions": "Samo STL datoteke mogu imati više verzija.",
+      "uploadIncomplete": "Datoteka nije prenesena do kraja. Pokušajte ponovno.",
+      "downloadFailed": "Datoteku trenutačno nije moguće preuzeti. Pokušajte ponovno."
     }
   },
   "employee": {

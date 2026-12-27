@@ -155,3 +155,27 @@ export function formatQuantity(value: NumericInput, unit?: string): string {
   if (text === EMPTY_VALUE || !unit) return text;
   return `${text}${NO_BREAK_SPACE}${unit}`;
 }
+
+const FILE_SIZE_STEP = 1024;
+
+/**
+ * `1536` becomes `1,5 kB`; `12400000` becomes `11,8 MB`. Sizes are counted the way file
+ * managers count them (1 MB = 1024 kB), so the limit a person reads matches what their
+ * computer says about the file.
+ */
+export function formatFileSize(bytes: NumericInput): string {
+  if (bytes === null || bytes === undefined || bytes === "") return EMPTY_VALUE;
+  const size = typeof bytes === "number" ? bytes : Number(bytes);
+  if (!Number.isFinite(size) || size < 0) return EMPTY_VALUE;
+
+  if (size < FILE_SIZE_STEP) return `${formatDecimal(size, { maxDecimals: 0 })}${NO_BREAK_SPACE}B`;
+  const units = ["kB", "MB", "GB"];
+  let value = size / FILE_SIZE_STEP;
+  let unit = 0;
+  // 1023,96 kB would be shown as "1.024 kB": move to the next unit a little early.
+  while (unit < units.length - 1 && value >= FILE_SIZE_STEP - 0.05) {
+    value /= FILE_SIZE_STEP;
+    unit += 1;
+  }
+  return `${formatDecimal(value, { maxDecimals: 1 })}${NO_BREAK_SPACE}${units[unit]}`;
+}

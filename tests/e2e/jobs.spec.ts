@@ -1,5 +1,4 @@
-import { expect, test, type Locator, type Page, type TestInfo } from "@playwright/test";
-import type { SupabaseClient } from "@supabase/supabase-js";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 import {
   apiClient,
   apiSignIn,
@@ -9,6 +8,7 @@ import {
   DEMO_PASSWORD,
   uniqueName,
 } from "./support/env";
+import { addTemplate, demoClinic, ownCatalogue, ownerApi } from "./support/jobs";
 
 // Phase 2: templates and jobs. Every "Done when" item of the phase has a test here:
 //   - a job is created in under a minute with only the required fields;
@@ -45,54 +45,6 @@ async function chooseContaining(select: Locator, text: string) {
   const value = await select.locator("option", { hasText: text }).first().getAttribute("value");
   expect(value, `an option containing "${text}"`).toBeTruthy();
   await select.selectOption(value as string);
-}
-
-const ownerApi = () => apiSignIn(DEMO_ACCOUNTS.owner.email, DEMO_PASSWORD);
-
-/** The demo clinic and its dentist with a login, as ids. */
-async function demoClinic(api: SupabaseClient) {
-  const clinic = await api.from("clinics").select("id").eq("name", DEMO_CLINIC).single();
-  expect(clinic.error).toBeNull();
-  const dentist = await api
-    .from("dentists")
-    .select("id, full_name")
-    .eq("clinic_id", clinic.data?.id)
-    .not("profile_id", "is", null)
-    .order("created_at")
-    .limit(1)
-    .single();
-  expect(dentist.error).toBeNull();
-  return {
-    clinicId: clinic.data?.id as string,
-    dentistId: dentist.data?.id as string,
-    dentistName: dentist.data?.full_name as string,
-  };
-}
-
-async function addWorkType(api: SupabaseClient, name: string): Promise<string> {
-  const added = await api.from("work_types").insert({ name }).select("id").single();
-  expect(added.error, `work type ${name}`).toBeNull();
-  return added.data?.id as string;
-}
-
-async function addTemplate(api: SupabaseClient, name: string, stages: string[]): Promise<string> {
-  const saved = await api.rpc("save_template", {
-    p_name: name,
-    p_stages: stages.map((stage) => ({ name: stage })),
-  });
-  expect(saved.error, `template ${name}`).toBeNull();
-  return saved.data as string;
-}
-
-/** A work type and a three-stage template that belong to this test alone. */
-async function ownCatalogue(api: SupabaseClient, testInfo: TestInfo) {
-  const workTypeName = uniqueName("Krunica", testInfo);
-  const templateName = uniqueName("Predložak", testInfo);
-  const [workTypeId, templateId] = await Promise.all([
-    addWorkType(api, workTypeName),
-    addTemplate(api, templateName, ["Priprema", "Izrada", "Kontrola"]),
-  ]);
-  return { workTypeName, templateName, workTypeId, templateId };
 }
 
 /** The stages shown on a job card, as "name: status" (and the kind, when it is an approval). */
@@ -159,7 +111,7 @@ test.describe("the owner creates and manages jobs", () => {
     ).toBeVisible();
 
     // Sections that have nothing behind them yet are not shown at all.
-    for (const future of ["Datoteke", "Poruke", "Dokumenti", "Financije", "Račun"]) {
+    for (const future of ["Poruke", "Dokumenti", "Financije", "Račun"]) {
       await expect(page.getByRole("main").getByRole("heading", { name: future })).toHaveCount(0);
     }
 

@@ -326,6 +326,135 @@ export type Database = {
           },
         ];
       };
+      job_file_versions: {
+        Row: {
+          bucket: string;
+          completed_at: string | null;
+          created_at: string;
+          description: string | null;
+          extension: string;
+          file_id: string;
+          id: string;
+          is_final: boolean;
+          mime_type: string | null;
+          original_name: string;
+          size_bytes: number;
+          status: Database["public"]["Enums"]["file_upload_status"];
+          storage_path: string;
+          uploaded_by: string;
+          version: number | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          bucket?: string;
+          completed_at?: string | null;
+          created_at?: string;
+          description?: string | null;
+          extension: string;
+          file_id: string;
+          id?: string;
+          is_final?: boolean;
+          mime_type?: string | null;
+          original_name: string;
+          size_bytes: number;
+          status?: Database["public"]["Enums"]["file_upload_status"];
+          storage_path: string;
+          uploaded_by: string;
+          version?: number | null;
+        };
+        Update: {
+          bucket?: string;
+          completed_at?: string | null;
+          created_at?: string;
+          description?: string | null;
+          extension?: string;
+          file_id?: string;
+          id?: string;
+          is_final?: boolean;
+          mime_type?: string | null;
+          original_name?: string;
+          size_bytes?: number;
+          status?: Database["public"]["Enums"]["file_upload_status"];
+          storage_path?: string;
+          uploaded_by?: string;
+          version?: number | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "job_file_versions_file_id_fkey";
+            columns: ["file_id"];
+            isOneToOne: false;
+            referencedRelation: "job_files";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "job_file_versions_uploaded_by_fkey";
+            columns: ["uploaded_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      job_files: {
+        Row: {
+          category: Database["public"]["Enums"]["file_category"];
+          clinic_id: string;
+          created_at: string;
+          created_by: string | null;
+          id: string;
+          job_id: string;
+          name: string;
+          updated_at: string;
+          visibility: Database["public"]["Enums"]["file_visibility"];
+        };
+        ComputedFields: never;
+        Insert: {
+          category: Database["public"]["Enums"]["file_category"];
+          clinic_id: string;
+          created_at?: string;
+          created_by?: string | null;
+          id?: string;
+          job_id: string;
+          name: string;
+          updated_at?: string;
+          visibility?: Database["public"]["Enums"]["file_visibility"];
+        };
+        Update: {
+          category?: Database["public"]["Enums"]["file_category"];
+          clinic_id?: string;
+          created_at?: string;
+          created_by?: string | null;
+          id?: string;
+          job_id?: string;
+          name?: string;
+          updated_at?: string;
+          visibility?: Database["public"]["Enums"]["file_visibility"];
+        };
+        Relationships: [
+          {
+            foreignKeyName: "job_files_clinic_id_fkey";
+            columns: ["clinic_id"];
+            isOneToOne: false;
+            referencedRelation: "clinics";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "job_files_created_by_fkey";
+            columns: ["created_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "job_files_job_in_clinic";
+            columns: ["job_id", "clinic_id"];
+            isOneToOne: false;
+            referencedRelation: "jobs";
+            referencedColumns: ["id", "clinic_id"];
+          },
+        ];
+      };
       job_lab_instructions: {
         Row: {
           created_at: string;
@@ -883,6 +1012,10 @@ export type Database = {
         Returns: string;
       };
       bootstrap_owner: { Args: { p_user_id: string }; Returns: undefined };
+      cancel_file_upload: {
+        Args: { p_version_id: string };
+        Returns: boolean;
+      };
       create_invitation: {
         Args: {
           p_clinic_id?: string;
@@ -915,6 +1048,10 @@ export type Database = {
       duplicate_template: {
         Args: { p_name: string; p_template_id: string };
         Returns: string;
+      };
+      finish_file_upload: {
+        Args: { p_version_id: string };
+        Returns: undefined;
       };
       get_invitation: {
         Args: { p_token_hash: string };
@@ -958,9 +1095,34 @@ export type Database = {
         };
         Returns: string;
       };
+      set_file_shared: {
+        Args: { p_file_id: string; p_shared: boolean };
+        Returns: undefined;
+      };
+      set_final_version: {
+        Args: { p_final: boolean; p_version_id: string };
+        Returns: undefined;
+      };
       set_user_active: {
         Args: { p_active: boolean; p_profile_id: string };
         Returns: undefined;
+      };
+      start_file_upload: {
+        Args: {
+          p_category: Database["public"]["Enums"]["file_category"];
+          p_description?: string;
+          p_file_id?: string;
+          p_job_id: string;
+          p_mime_type?: string;
+          p_original_name: string;
+          p_size_bytes: number;
+        };
+        Returns: {
+          bucket_name: string;
+          object_path: string;
+          parent_file_id: string;
+          version_id: string;
+        }[];
       };
       update_job: {
         Args: {
@@ -981,6 +1143,9 @@ export type Database = {
     };
     Enums: {
       account_status: "pending" | "active" | "rejected" | "deactivated";
+      file_category: "stl" | "photo" | "attachment";
+      file_upload_status: "pending" | "ready";
+      file_visibility: "private" | "clinic";
       job_closed_reason: "rejected" | "cancelled";
       job_priority: "normal" | "high" | "urgent";
       job_status: "inquiry" | "started" | "correction" | "done";
@@ -1117,6 +1282,9 @@ export const Constants = {
   public: {
     Enums: {
       account_status: ["pending", "active", "rejected", "deactivated"],
+      file_category: ["stl", "photo", "attachment"],
+      file_upload_status: ["pending", "ready"],
+      file_visibility: ["private", "clinic"],
       job_closed_reason: ["rejected", "cancelled"],
       job_priority: ["normal", "high", "urgent"],
       job_status: ["inquiry", "started", "correction", "done"],

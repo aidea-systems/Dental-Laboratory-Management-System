@@ -58,6 +58,28 @@ function isHistoryField(value: unknown): value is HistoryField {
   return typeof value === "string" && (HISTORY_FIELDS as readonly string[]).includes(value);
 }
 
+const FILE_KINDS = ["stl", "photo", "attachment"] as const;
+
+type FileKind = (typeof FILE_KINDS)[number];
+
+/** One value of an entry's details, when the details are a plain object. */
+function detail(details: Json, name: string): Json | undefined {
+  return details && typeof details === "object" && !Array.isArray(details)
+    ? details[name]
+    : undefined;
+}
+
+/** The kind of file an entry is about. An unknown kind is described as an attachment. */
+function fileKind(details: Json): FileKind {
+  const kind = detail(details, "category");
+  return FILE_KINDS.find((known) => known === kind) ?? "attachment";
+}
+
+function versionNumber(details: Json): string {
+  const version = detail(details, "version");
+  return typeof version === "number" ? String(version) : "";
+}
+
 /**
  * One entry of a job's history as a plain sentence. The entry holds only the names of what
  * changed, never the values, so nothing here can reveal patient data.
@@ -67,8 +89,7 @@ export function describeJobEvent(type: string, details: Json): string {
     case "job.created":
       return t("jobs.history.created");
     case "job.updated": {
-      const fields =
-        details && typeof details === "object" && !Array.isArray(details) ? details.fields : null;
+      const fields = detail(details, "fields");
       const names = Array.isArray(fields)
         ? fields.filter(isHistoryField).map((field) => t(`jobs.history.fields.${field}`))
         : [];
@@ -80,6 +101,20 @@ export function describeJobEvent(type: string, details: Json): string {
       return t("jobs.history.patientUpdated");
     case "job.stages_changed":
       return t("jobs.history.stagesChanged");
+    // A file entry says what kind of file it was, never its name: a file name can hold
+    // the name of a patient.
+    case "file.added":
+      return t(`jobs.history.fileAdded.${fileKind(details)}`);
+    case "file.version_added":
+      return t("jobs.history.fileVersionAdded", { version: versionNumber(details) });
+    case "file.shared":
+      return t(`jobs.history.fileShared.${fileKind(details)}`);
+    case "file.unshared":
+      return t(`jobs.history.fileUnshared.${fileKind(details)}`);
+    case "file.final_marked":
+      return t("jobs.history.fileFinalMarked", { version: versionNumber(details) });
+    case "file.final_unmarked":
+      return t("jobs.history.fileFinalUnmarked");
     default:
       return t("jobs.history.unknown");
   }

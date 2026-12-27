@@ -1,7 +1,7 @@
 // `npm run lite`: a local back end without Docker, so the application can be run and tested
 // before a Supabase project (or Docker) exists.
 //
-//   real Postgres 17  +  real PostgREST  +  a stand-in for Supabase Auth
+//   real Postgres 17  +  real PostgREST  +  stand-ins for Supabase Auth and Storage
 //
 // The application talks to it exactly as it talks to Supabase: same URL shape, same keys in
 // the same headers. It is for development and tests only. Everything is discarded on stop.
@@ -27,13 +27,17 @@ import {
   LITE_SECRET_KEY,
 } from "./config.mjs";
 import { startPostgrest } from "./postgrest.mjs";
+import { createStorage } from "./storage.mjs";
 
 const CORS = {
   "access-control-allow-origin": "*",
   "access-control-allow-methods": "GET, POST, PUT, PATCH, DELETE, HEAD, OPTIONS",
   "access-control-allow-headers":
-    "authorization, apikey, content-type, prefer, range, accept-profile, content-profile, x-client-info, x-supabase-api-version",
-  "access-control-expose-headers": "content-range, content-profile",
+    "authorization, apikey, content-type, prefer, range, accept-profile, content-profile, x-client-info, x-supabase-api-version, " +
+    // Resumable uploads (the TUS protocol) to the stand-in for Storage.
+    "cache-control, x-upsert, tus-resumable, upload-length, upload-metadata, upload-offset, upload-defer-length, upload-concat, x-http-method-override",
+  "access-control-expose-headers":
+    "content-range, content-profile, location, tus-resumable, upload-offset, upload-length, upload-metadata, upload-expires",
 };
 
 function freePort() {
@@ -115,6 +119,14 @@ export async function startLiteStack({
       siteUrl,
     });
 
+    const storage = createStorage({
+      pool,
+      jwtSecret: LITE_JWT_SECRET,
+      publishableKey: LITE_PUBLISHABLE_KEY,
+      secretKey: LITE_SECRET_KEY,
+      publicUrl: `${apiUrl}/storage/v1`,
+    });
+
     // On Supabase the gateway turns an API key into a database role. Do the same here.
     const serviceRoleToken = () =>
       signJwt(
@@ -184,6 +196,18 @@ export async function startLiteStack({
           return;
         }
 
+        // Files can be large: Storage reads its own request bodies.
+        if (url.pathname.startsWith("/storage/v1/")) {
+          for (const [name, value] of Object.entries(CORS)) response.setHeader(name, value);
+          await storage.handle(
+            request,
+            response,
+            url.pathname.slice("/storage/v1".length),
+            url.searchParams,
+          );
+          return;
+        }
+
         const body = await readBody(request);
 
         if (url.pathname.startsWith("/auth/v1/")) {
@@ -205,7 +229,9 @@ export async function startLiteStack({
 
         response.writeHead(404, { "content-type": "application/json" });
         response.end(
-          JSON.stringify({ message: "The local stack serves /auth/v1 and /rest/v1 only." }),
+          JSON.stringify({
+            message: "The local stack serves /auth/v1, /rest/v1 and /storage/v1 only.",
+          }),
         );
       } catch (error) {
         if (!response.headersSent) response.writeHead(500, { "content-type": "application/json" });

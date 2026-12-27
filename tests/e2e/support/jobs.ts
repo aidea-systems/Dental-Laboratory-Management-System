@@ -1,0 +1,140 @@
+import { expect, type TestInfo } from "@playwright/test";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import {
+  apiClient,
+  apiSignIn,
+  DEMO_ACCOUNTS,
+  DEMO_CLINIC,
+  DEMO_PASSWORD,
+  uniqueEmail,
+  uniqueName,
+} from "./env";
+
+// Data that tests make for themselves, over the API, the way the owner's screens do it.
+// Everything is invented, and every test makes its own: tests run side by side against one
+// database, and the shared demo accounts are never changed.
+
+export const ownerApi = () => apiSignIn(DEMO_ACCOUNTS.owner.email, DEMO_PASSWORD);
+
+export interface ClinicAndDentist {
+  clinicId: string;
+  dentistId: string;
+  dentistName: string;
+}
+
+/** The demo clinic and its dentist with a login, as ids. */
+export async function demoClinic(api: SupabaseClient): Promise<ClinicAndDentist> {
+  const clinic = await api.from("clinics").select("id").eq("name", DEMO_CLINIC).single();
+  expect(clinic.error).toBeNull();
+  const dentist = await api
+    .from("dentists")
+    .select("id, full_name")
+    .eq("clinic_id", clinic.data?.id)
+    .not("profile_id", "is", null)
+    .order("created_at")
+    .limit(1)
+    .single();
+  expect(dentist.error).toBeNull();
+  return {
+    clinicId: clinic.data?.id as string,
+    dentistId: dentist.data?.id as string,
+    dentistName: dentist.data?.full_name as string,
+  };
+}
+
+export async function addWorkType(api: SupabaseClient, name: string): Promise<string> {
+  const added = await api.from("work_types").insert({ name }).select("id").single();
+  expect(added.error, `work type ${name}`).toBeNull();
+  return added.data?.id as string;
+}
+
+export async function addTemplate(
+  api: SupabaseClient,
+  name: string,
+  stages: string[],
+): Promise<string> {
+  const saved = await api.rpc("save_template", {
+    p_name: name,
+    p_stages: stages.map((stage) => ({ name: stage })),
+  });
+  expect(saved.error, `template ${name}`).toBeNull();
+  return saved.data as string;
+}
+
+/** A work type and a three-stage template that belong to this test alone. */
+export async function ownCatalogue(api: SupabaseClient, testInfo: TestInfo) {
+  const workTypeName = uniqueName("Krunica", testInfo);
+  const templateName = uniqueName("Predložak", testInfo);
+  const [workTypeId, templateId] = await Promise.all([
+    addWorkType(api, workTypeName),
+    addTemplate(api, templateName, ["Priprema", "Izrada", "Kontrola"]),
+  ]);
+  return { workTypeName, templateName, workTypeId, templateId };
+}
+
+export interface NewJob {
+  id: string;
+  clinicId: string;
+}
+
+/** A started job of this test's own, in the demo clinic unless another one is given. */
+export async function newJob(
+  owner: SupabaseClient,
+  testInfo: TestInfo,
+  clinic?: ClinicAndDentist,
+): Promise<NewJob> {
+  const [place, catalogue] = await Promise.all([
+    clinic ?? demoClinic(owner),
+    ownCatalogue(owner, testInfo),
+  ]);
+  const created = await owner.rpc("create_job", {
+    p_clinic_id: place.clinicId,
+    p_dentist_id: place.dentistId,
+    p_work_type_id: catalogue.workTypeId,
+    p_template_id: catalogue.templateId,
+  });
+  expect(created.error, "create_job").toBeNull();
+  return { id: created.data as string, clinicId: place.clinicId };
+}
+
+/**
+ * A second clinic with an approved dentist who can sign in: the dentist registers, the
+ * owner approves the account with a new clinic. Returns the dentist's own API session.
+ */
+export async function newClinicWithDentist(
+  owner: SupabaseClient,
+  testInfo: TestInfo,
+): Promise<ClinicAndDentist & { api: SupabaseClient }> {
+  const email = uniqueEmail("doktor.druga", testInfo);
+  const password = "Druga-ordinacija-1";
+  const dentistName = uniqueName("Doktor Druge", testInfo);
+  const clinicName = uniqueName("Ordinacija Druga", testInfo);
+
+  const registered = await apiClient().auth.signUp({
+    email,
+    password,
+    options: { data: { full_name: dentistName, clinic_name: clinicName } },
+  });
+  expect(registered.error, "registration").toBeNull();
+  const profileId = registered.data.user?.id as string;
+
+  const approved = await owner.rpc("approve_dentist", {
+    p_profile_id: profileId,
+    p_new_clinic_name: clinicName,
+  });
+  expect(approved.error, "approval").toBeNull();
+
+  const record = await owner
+    .from("dentists")
+    .select("id, clinic_id")
+    .eq("profile_id", profileId)
+    .single();
+  expect(record.error).toBeNull();
+
+  return {
+    clinicId: record.data?.clinic_id as string,
+    dentistId: record.data?.id as string,
+    dentistName,
+    api: await apiSignIn(email, password),
+  };
+}

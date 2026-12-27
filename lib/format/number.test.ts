@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   EMPTY_VALUE,
   formatDecimal,
+  formatFileSize,
   formatMoney,
   formatQuantity,
   parseDecimal,
@@ -199,5 +200,27 @@ describe("round trip", () => {
     } else {
       expect(parsed).toMatchObject({ ok: true, value });
     }
+  });
+});
+
+describe("formatFileSize", () => {
+  it("counts in bytes, kB, MB and GB", () => {
+    expect(formatFileSize(0)).toBe(`0${NBSP}B`);
+    expect(formatFileSize(512)).toBe(`512${NBSP}B`);
+    expect(formatFileSize(1024)).toBe(`1${NBSP}kB`);
+    expect(formatFileSize(1536)).toBe(`1,5${NBSP}kB`);
+    expect(formatFileSize(12_400_000)).toBe(`11,8${NBSP}MB`);
+    expect(formatFileSize(100 * 1024 * 1024)).toBe(`100${NBSP}MB`);
+    expect(formatFileSize(3 * 1024 * 1024 * 1024)).toBe(`3${NBSP}GB`);
+  });
+
+  it("never shows 1.024 of a unit", () => {
+    expect(formatFileSize(1024 * 1024 - 1)).toBe(`1${NBSP}MB`);
+  });
+
+  it("accepts a size that arrives as text, and shows a dash for a missing one", () => {
+    expect(formatFileSize("2048")).toBe(`2${NBSP}kB`);
+    expect(formatFileSize(null)).toBe(EMPTY_VALUE);
+    expect(formatFileSize(-1)).toBe(EMPTY_VALUE);
   });
 });

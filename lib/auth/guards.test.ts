@@ -75,6 +75,7 @@ describe("server actions", () => {
       "features/accounts/actions.ts",
       "features/auth/actions.ts",
       "features/clinics/actions.ts",
+      "features/files/actions.ts",
       "features/jobs/actions.ts",
       "features/notifications/actions.ts",
       "features/templates/actions.ts",
@@ -108,9 +109,10 @@ describe("server actions", () => {
         expect(firstLine, `${relative(file)}: ${name} must start with a role check`).toMatch(GUARD);
 
         // Owner screens only so far: everything in these features is the owner's. When a
-        // feature gets an action for another role (jobs will, with the dentist portal and
-        // the employee screens), take it out of this list and name the owner's actions.
-        if (/features\/(accounts|clinics|jobs|templates|work-types)\//.test(relative(file))) {
+        // feature gets an action for another role (jobs and files will, with the dentist
+        // portal and the employee screens), take it out of this list and name the owner's
+        // actions.
+        if (/features\/(accounts|clinics|files|jobs|templates|work-types)\//.test(relative(file))) {
           expect(firstLine, `${relative(file)}: ${name}`).toContain('requireRole("owner")');
         }
       }
