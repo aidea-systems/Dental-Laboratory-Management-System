@@ -1,0 +1,109 @@
+import { describe, expect, it } from "vitest";
+import {
+  BLOCKED_PATH,
+  homePathFor,
+  isPublicPath,
+  isSignedOutOnlyPath,
+  PENDING_PATH,
+  ROLE_HOME,
+  safeNextPath,
+  type AccountStatus,
+  type UserRole,
+} from "./routes";
+
+const ROLES: UserRole[] = ["owner", "employee", "dentist", "accountant"];
+
+describe("homePathFor", () => {
+  it("sends each active role to its own area", () => {
+    expect(homePathFor({ role: "owner", status: "active" })).toBe("/vlasnik");
+    expect(homePathFor({ role: "employee", status: "active" })).toBe("/zaposlenik");
+    expect(homePathFor({ role: "dentist", status: "active" })).toBe("/doktor");
+    expect(homePathFor({ role: "accountant", status: "active" })).toBe("/racunovodstvo");
+    expect(new Set(Object.values(ROLE_HOME)).size).toBe(ROLES.length);
+  });
+
+  it("never sends an account that is not active into a role's area, whatever its role", () => {
+    for (const role of ROLES) {
+      expect(homePathFor({ role, status: "pending" })).toBe(PENDING_PATH);
+      for (const status of ["rejected", "deactivated"] satisfies AccountStatus[]) {
+        expect(homePathFor({ role, status })).toBe(BLOCKED_PATH);
+      }
+    }
+  });
+});
+
+describe("isPublicPath", () => {
+  it("lets signed-out visitors reach only the sign-in pages", () => {
+    for (const path of [
+      "/prijava",
+      "/registracija",
+      "/zaboravljena-lozinka",
+      "/pozivnica/abc",
+      "/auth/confirm",
+      "/odjava",
+    ]) {
+      expect(isPublicPath(path), path).toBe(true);
+    }
+  });
+
+  it("treats everything else as needing a session", () => {
+    for (const path of [
+      "/",
+      "/vlasnik",
+      "/vlasnik/korisnici",
+      "/zaposlenik",
+      "/doktor",
+      "/racunovodstvo",
+      "/ceka-odobrenje",
+      "/pristup-onemogucen",
+      "/nova-lozinka",
+      "/api/obavijesti/broj",
+      // A name that merely starts like a public one is not public.
+      "/prijava-vlasnik",
+      "/auth",
+      "/auth/confirmx",
+    ]) {
+      expect(isPublicPath(path), path).toBe(false);
+    }
+  });
+});
+
+describe("isSignedOutOnlyPath", () => {
+  it("covers the pages a signed-in user has no use for", () => {
+    expect(isSignedOutOnlyPath("/prijava")).toBe(true);
+    expect(isSignedOutOnlyPath("/registracija")).toBe(true);
+    expect(isSignedOutOnlyPath("/zaboravljena-lozinka")).toBe(true);
+    // An invitation or a reset link must still open while someone else is signed in.
+    expect(isSignedOutOnlyPath("/pozivnica/abc")).toBe(false);
+    expect(isSignedOutOnlyPath("/auth/confirm")).toBe(false);
+  });
+});
+
+describe("safeNextPath", () => {
+  it("keeps a path inside the application, with its query", () => {
+    expect(safeNextPath("/vlasnik/korisnici")).toBe("/vlasnik/korisnici");
+    expect(safeNextPath("/vlasnik/ordinacije?stranica=2")).toBe("/vlasnik/ordinacije?stranica=2");
+    expect(safeNextPath("/a/../vlasnik")).toBe("/vlasnik");
+    expect(safeNextPath("/vlasnik#dio")).toBe("/vlasnik");
+  });
+
+  it("refuses anything that could lead to another site", () => {
+    for (const value of [
+      null,
+      undefined,
+      "",
+      "vlasnik",
+      "https://example.com/kradja",
+      "//example.com/kradja",
+      "/\\example.com",
+      "\\\\example.com",
+      // Browsers drop tabs and line breaks inside an address, which would leave "//example.com".
+      "/\t/example.com",
+      "/\n/example.com",
+      "javascript:alert(1)",
+      "data:text/html,x",
+    ]) {
+      expect(safeNextPath(value), JSON.stringify(value)).toBeNull();
+    }
+  });
+});

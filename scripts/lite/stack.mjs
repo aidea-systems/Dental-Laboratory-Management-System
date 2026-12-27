@@ -1,0 +1,298 @@
+// `npm run lite`: a local back end without Docker, so the application can be run and tested
+// before a Supabase project (or Docker) exists.
+//
+//   real Postgres 17  +  real PostgREST  +  a stand-in for Supabase Auth
+//
+// The application talks to it exactly as it talks to Supabase: same URL shape, same keys in
+// the same headers. It is for development and tests only. Everything is discarded on stop.
+//
+//   node scripts/lite/stack.mjs [--port 54421] [--site-url http://localhost:3000] [--no-seed]
+
+import { createServer } from "node:http";
+import { createServer as createTcpServer } from "node:net";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import pg from "pg";
+import { startLocalDatabase } from "../db/local-database.mjs";
+import { seedDemoAccounts } from "../lib/accounts.mjs";
+import { createAuth, signJwt } from "./auth.mjs";
+import {
+  DEMO_ACCOUNTS,
+  DEMO_CLINIC,
+  DEMO_PASSWORD,
+  LITE_JWT_SECRET,
+  LITE_PORT,
+  LITE_PUBLISHABLE_KEY,
+  LITE_SECRET_KEY,
+} from "./config.mjs";
+import { startPostgrest } from "./postgrest.mjs";
+
+const CORS = {
+  "access-control-allow-origin": "*",
+  "access-control-allow-methods": "GET, POST, PUT, PATCH, DELETE, HEAD, OPTIONS",
+  "access-control-allow-headers":
+    "authorization, apikey, content-type, prefer, range, accept-profile, content-profile, x-client-info, x-supabase-api-version",
+  "access-control-expose-headers": "content-range, content-profile",
+};
+
+function freePort() {
+  return new Promise((resolve, reject) => {
+    const probe = createTcpServer();
+    probe.unref();
+    probe.on("error", reject);
+    probe.listen(0, "127.0.0.1", () => {
+      const address = probe.address();
+      probe.close(() => resolve(typeof address === "object" && address ? address.port : 0));
+    });
+  });
+}
+
+function readBody(request, limit = 2_000_000) {
+  return new Promise((resolve, reject) => {
+    const chunks = [];
+    let size = 0;
+    request.on("data", (chunk) => {
+      size += chunk.length;
+      if (size > limit) {
+        reject(new Error("Request body too large"));
+        request.destroy();
+        return;
+      }
+      chunks.push(chunk);
+    });
+    request.on("end", () => resolve(Buffer.concat(chunks)));
+    request.on("error", reject);
+  });
+}
+
+/**
+ * @param {object} [options]
+ * @param {number} [options.port]
+ * @param {string} [options.siteUrl] where the Next.js application runs (used in e-mail links)
+ * @param {boolean} [options.seed]   create the demo accounts
+ */
+export async function startLiteStack({
+  port = LITE_PORT,
+  siteUrl = "http://localhost:3000",
+  seed = true,
+} = {}) {
+  const apiUrl = `http://127.0.0.1:${port}`;
+  const database = await startLocalDatabase();
+  let postgrest;
+  let pool;
+  let server;
+
+  async function stop() {
+    await new Promise((resolve) => (server ? server.close(() => resolve()) : resolve()));
+    server?.closeAllConnections?.();
+    await postgrest?.stop();
+    await pool?.end().catch(() => {});
+    await database.stop();
+  }
+
+  try {
+    postgrest = await startPostgrest({
+      databasePort: database.port,
+      port: await freePort(),
+      jwtSecret: LITE_JWT_SECRET,
+    });
+
+    pool = new pg.Pool({
+      host: "127.0.0.1",
+      port: database.port,
+      user: database.user,
+      password: database.password,
+      database: "postgres",
+      max: 5,
+    });
+
+    const auth = createAuth({
+      pool,
+      jwtSecret: LITE_JWT_SECRET,
+      secretKey: LITE_SECRET_KEY,
+      issuer: `${apiUrl}/auth/v1`,
+      siteUrl,
+    });
+
+    // On Supabase the gateway turns an API key into a database role. Do the same here.
+    const serviceRoleToken = () =>
+      signJwt(
+        { role: "service_role", iss: "lite", exp: Math.floor(Date.now() / 1000) + 300 },
+        LITE_JWT_SECRET,
+      );
+
+    async function forwardToPostgrest(request, response, pathAndQuery, body) {
+      const apiKey = String(request.headers.apikey ?? "");
+      if (apiKey !== LITE_PUBLISHABLE_KEY && apiKey !== LITE_SECRET_KEY) {
+        response.writeHead(401, { ...CORS, "content-type": "application/json" });
+        response.end(JSON.stringify({ message: "Invalid API key" }));
+        return;
+      }
+
+      const headers = {};
+      for (const [name, value] of Object.entries(request.headers)) {
+        if (["host", "connection", "content-length", "apikey", "authorization"].includes(name))
+          continue;
+        if (typeof value === "string") headers[name] = value;
+      }
+      const given = String(request.headers.authorization ?? "").replace(/^bearer\s+/i, "");
+      if (given === LITE_SECRET_KEY || (!given && apiKey === LITE_SECRET_KEY)) {
+        headers.authorization = `Bearer ${serviceRoleToken()}`;
+      } else if (given && given !== LITE_PUBLISHABLE_KEY) {
+        headers.authorization = `Bearer ${given}`;
+      }
+
+      const upstream = await fetch(`http://127.0.0.1:${postgrest.port}${pathAndQuery}`, {
+        method: request.method,
+        headers,
+        body: ["GET", "HEAD"].includes(request.method ?? "GET") ? undefined : body,
+      });
+      const payload = Buffer.from(await upstream.arrayBuffer());
+      const responseHeaders = { ...CORS };
+      for (const [name, value] of upstream.headers) {
+        if (
+          ["transfer-encoding", "connection", "content-encoding", "content-length"].includes(name)
+        )
+          continue;
+        responseHeaders[name] = value;
+      }
+      response.writeHead(upstream.status, responseHeaders);
+      response.end(request.method === "HEAD" ? undefined : payload);
+    }
+
+    let ready = false;
+
+    server = createServer(async (request, response) => {
+      try {
+        const url = new URL(request.url ?? "/", apiUrl);
+
+        if (request.method === "OPTIONS") {
+          response.writeHead(204, CORS);
+          response.end();
+          return;
+        }
+
+        if (url.pathname === "/__lite/health") {
+          response.writeHead(ready ? 200 : 503, { "content-type": "application/json" });
+          response.end(JSON.stringify({ ready }));
+          return;
+        }
+        if (url.pathname === "/__lite/outbox") {
+          response.writeHead(200, { "content-type": "application/json" });
+          response.end(JSON.stringify(auth.outbox));
+          return;
+        }
+
+        const body = await readBody(request);
+
+        if (url.pathname.startsWith("/auth/v1/")) {
+          for (const [name, value] of Object.entries(CORS)) response.setHeader(name, value);
+          await auth.handle(
+            request,
+            response,
+            url.pathname.slice("/auth/v1".length),
+            url.searchParams,
+            body,
+          );
+          return;
+        }
+        if (url.pathname.startsWith("/rest/v1/") || url.pathname === "/rest/v1") {
+          const rest = url.pathname.slice("/rest/v1".length) || "/";
+          await forwardToPostgrest(request, response, `${rest}${url.search}`, body);
+          return;
+        }
+
+        response.writeHead(404, { "content-type": "application/json" });
+        response.end(
+          JSON.stringify({ message: "The local stack serves /auth/v1 and /rest/v1 only." }),
+        );
+      } catch (error) {
+        if (!response.headersSent) response.writeHead(500, { "content-type": "application/json" });
+        response.end(JSON.stringify({ message: String(error?.message ?? error) }));
+      }
+    });
+
+    await new Promise((resolve, reject) => {
+      server.once("error", (error) =>
+        reject(
+          error.code === "EADDRINUSE"
+            ? new Error(`Port ${port} is in use. Is the local stack already running?`)
+            : error,
+        ),
+      );
+      server.listen(port, "127.0.0.1", resolve);
+    });
+
+    if (seed) {
+      await seedDemoAccounts({
+        url: apiUrl,
+        publishableKey: LITE_PUBLISHABLE_KEY,
+        secretKey: LITE_SECRET_KEY,
+        accounts: DEMO_ACCOUNTS,
+        password: DEMO_PASSWORD,
+        clinicName: DEMO_CLINIC,
+      });
+    }
+    ready = true;
+  } catch (error) {
+    await stop().catch(() => {});
+    throw error;
+  }
+
+  return { url: apiUrl, stop };
+}
+
+function argument(name, fallback) {
+  const index = process.argv.indexOf(`--${name}`);
+  return index > -1 && process.argv[index + 1] ? process.argv[index + 1] : fallback;
+}
+
+const isMain = process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
+
+if (isMain) {
+  const port = Number(argument("port", LITE_PORT));
+  const siteUrl = argument("site-url", "http://localhost:3000");
+  const seed = !process.argv.includes("--no-seed");
+
+  let stack;
+  try {
+    stack = await startLiteStack({ port, siteUrl, seed });
+  } catch (error) {
+    console.error(`\nThe local stack could not start:\n  ${error.message}\n`);
+    process.exit(1);
+  }
+
+  const lines = [
+    "",
+    "Local stack is running (no Docker). It stands in for Supabase on this computer only.",
+    "",
+    "  Put this in .env.local, then run `npm run dev`:",
+    `    NEXT_PUBLIC_SUPABASE_URL=${stack.url}`,
+    `    NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=${LITE_PUBLISHABLE_KEY}`,
+    `    SUPABASE_SECRET_KEY=${LITE_SECRET_KEY}`,
+    "",
+  ];
+  if (seed) {
+    lines.push(`  Invented accounts, all with the password ${DEMO_PASSWORD}`);
+    for (const [role, account] of Object.entries(DEMO_ACCOUNTS)) {
+      lines.push(`    ${role.padEnd(11)} ${account.email}`);
+    }
+    lines.push("");
+  }
+  lines.push(
+    `  E-mails are not sent. Read them at ${stack.url}/__lite/outbox`,
+    "  Stop with Ctrl+C. All data is discarded when it stops.",
+    "",
+  );
+  console.log(lines.join("\n"));
+
+  let stopping = false;
+  const shutdown = async () => {
+    if (stopping) return;
+    stopping = true;
+    await stack.stop().catch(() => {});
+    process.exit(0);
+  };
+  process.on("SIGINT", shutdown);
+  process.on("SIGTERM", shutdown);
+}

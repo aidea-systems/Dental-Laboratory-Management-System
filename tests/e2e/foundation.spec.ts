@@ -4,28 +4,27 @@ import { expect, test } from "@playwright/test";
 // browser. The SRS demo scenarios get their own files from Phase 4 onward.
 
 test.describe("app shell", () => {
-  test("the home page loads in Croatian", async ({ page }) => {
+  test("the first page a visitor sees is in Croatian", async ({ page }) => {
     await page.goto("/");
+    // Nobody is signed in, so "/" leads to the login page.
+    await expect(page).toHaveURL(/\/prijava$/);
     await expect(page.locator("html")).toHaveAttribute("lang", "hr");
-    await expect(page).toHaveTitle("Dentalni laboratorij");
-    await expect(
-      page.getByRole("heading", { level: 1, name: "Dentalni laboratorij" }),
-    ).toBeVisible();
+    await expect(page).toHaveTitle("Prijava · Dentalni laboratorij");
+    await expect(page.getByRole("heading", { level: 1, name: "Prijava" })).toBeVisible();
   });
 
   test("an unknown address shows a Croatian page with a way back", async ({ page }) => {
-    const response = await page.goto("/ova-stranica-ne-postoji");
+    // /dev is open to signed-out visitors, so this reaches the not-found page itself.
+    const response = await page.goto("/dev/ova-stranica-ne-postoji");
     expect(response?.status()).toBe(404);
     await expect(page.getByText("Stranica ne postoji")).toBeVisible();
 
     await page.getByRole("link", { name: "Na početnu stranicu" }).click();
-    await expect(
-      page.getByRole("heading", { level: 1, name: "Dentalni laboratorij" }),
-    ).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: "Prijava" })).toBeVisible();
   });
 
   test("search engines are told to stay away", async ({ page }) => {
-    await page.goto("/");
+    await page.goto("/prijava");
     await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", /noindex/);
   });
 });

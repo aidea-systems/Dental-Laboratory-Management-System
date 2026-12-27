@@ -1,0 +1,37 @@
+"use client";
+
+import { useActionState } from "react";
+import { Button } from "@/components/ui/button";
+import { FormMessage } from "@/components/ui/form-message";
+import { Input } from "@/components/ui/input";
+import { t } from "@/lib/i18n";
+import { idleState, type FormState } from "@/lib/validation/form-state";
+import { forgotPasswordAction } from "../actions";
+
+export function ForgotPasswordForm() {
+  const [state, formAction, pending] = useActionState<FormState, FormData>(
+    forgotPasswordAction,
+    idleState,
+  );
+
+  if (state.status === "success") return <FormMessage state={state} />;
+
+  return (
+    <form action={formAction} noValidate className="flex flex-col gap-4">
+      <FormMessage state={state} />
+      <Input
+        label={t("common.email")}
+        name="email"
+        type="email"
+        inputMode="email"
+        autoComplete="email"
+        autoCapitalize="none"
+        defaultValue={state.values?.email}
+        error={state.fieldErrors?.email}
+      />
+      <Button type="submit" fullWidth loading={pending}>
+        {t("auth.forgot.submit")}
+      </Button>
+    </form>
+  );
+}

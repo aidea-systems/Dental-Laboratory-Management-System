@@ -1,0 +1,17 @@
+<!--
+  "Confirm your e-mail address" message, used once e-mail confirmation is switched on
+  (auth.email.enable_confirmations). Sent by Supabase Auth, so its text lives here and not
+  in messages/hr.json.
+
+  On a hosted project this file is not read: paste the same content into
+  Authentication > Emails > Confirm signup, with the subject from supabase/config.jsonc.
+-->
+<h2>Potvrdite e-poštu</h2>
+<p>Hvala na registraciji u sustav dentalnog laboratorija.</p>
+<p>
+  <a href="{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=email"
+    >Potvrdite svoju e-poštu</a
+  >
+</p>
+<p>Nakon potvrde laboratorij treba odobriti vaš račun prije nego što počnete.</p>
+<p>Ako se niste registrirali vi, zanemarite ovu poruku.</p>

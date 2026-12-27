@@ -1,0 +1,714 @@
+import { expect, test, type Page } from "@playwright/test";
+import {
+  apiClient,
+  apiSignIn,
+  authFile,
+  DEMO_ACCOUNTS,
+  DEMO_CLINIC,
+  DEMO_PASSWORD,
+  HOME,
+  latestRecoveryLink,
+  signIn,
+  uniqueEmail,
+  type DemoRole,
+} from "./support/env";
+
+// Phase 1: accounts, roles and clinics. Every "Done when" item of the phase has a test
+// here that goes through the browser, and the permission ones also go around the
+// application, straight to the API, the way a hand-written script would.
+//
+// All people and clinics are invented.
+
+const PASSWORD = "Probna-lozinka-1";
+const mainNav = (page: Page) => page.getByRole("navigation", { name: "Glavni izbornik" });
+// Next.js keeps an empty element with the alert role for its own announcements, so an
+// error message is always looked up together with its text.
+const alertWith = (page: Page, text: string) => page.getByRole("alert").filter({ hasText: text });
+
+test.describe("signed-out visitors", () => {
+  test("a protected address leads to the login page and back after signing in", async ({
+    page,
+  }) => {
+    await page.goto("/vlasnik/korisnici");
+    await expect(page).toHaveURL(/\/prijava\?next=%2Fvlasnik%2Fkorisnici$/);
+
+    await page.getByLabel("E-pošta").fill(DEMO_ACCOUNTS.owner.email);
+    await page.getByLabel("Lozinka", { exact: true }).fill(DEMO_PASSWORD);
+    await page.getByRole("button", { name: "Prijavi se" }).click();
+
+    await expect(page).toHaveURL(/\/vlasnik\/korisnici$/);
+    await expect(page.getByRole("heading", { level: 1, name: "Korisnici" })).toBeVisible();
+  });
+
+  test("the return address cannot point to another site", async ({ page }) => {
+    await page.goto("/prijava?next=https://example.com/kradja");
+    await page.getByLabel("E-pošta").fill(DEMO_ACCOUNTS.employee.email);
+    await page.getByLabel("Lozinka", { exact: true }).fill(DEMO_PASSWORD);
+    await page.getByRole("button", { name: "Prijavi se" }).click();
+    await expect(page).toHaveURL(/\/zaposlenik$/);
+  });
+
+  test("a wrong password gets a plain message and no hint about which part was wrong", async ({
+    page,
+  }) => {
+    await signIn(page, DEMO_ACCOUNTS.owner.email, "pogresna-lozinka");
+    await expect(alertWith(page, "E-pošta ili lozinka nisu točni")).toBeVisible();
+    await expect(page).toHaveURL(/\/prijava$/);
+    // What was typed is kept, except the password.
+    await expect(page.getByLabel("E-pošta")).toHaveValue(DEMO_ACCOUNTS.owner.email);
+
+    await signIn(page, "nepostojeci@lab.test", "pogresna-lozinka");
+    await expect(alertWith(page, "E-pošta ili lozinka nisu točni")).toBeVisible();
+  });
+
+  test("an empty login form says what is missing", async ({ page }) => {
+    await page.goto("/prijava");
+    await page.getByRole("button", { name: "Prijavi se" }).click();
+    await expect(page.getByText("Ovo polje je obavezno.").first()).toBeVisible();
+  });
+});
+
+test.describe("each role has its own home screen and navigation", () => {
+  const expectations: Record<Exclude<DemoRole, "pending">, { nav: string[]; bell: boolean }> = {
+    owner: { nav: ["Početna", "Ordinacije", "Korisnici", "Profil"], bell: true },
+    employee: { nav: ["Početna", "Profil"], bell: true },
+    dentist: { nav: ["Početna", "Ordinacija", "Profil"], bell: true },
+    accountant: { nav: ["Početna", "Profil"], bell: false },
+  };
+
+  for (const [role, expected] of Object.entries(expectations) as [
+    Exclude<DemoRole, "pending">,
+    { nav: string[]; bell: boolean },
+  ][]) {
+    test.describe(role, () => {
+      test.use({ storageState: authFile(role) });
+
+      test("lands on its own home and sees only its own navigation", async ({ page }) => {
+        await page.goto("/");
+        await expect(page).toHaveURL(new RegExp(`${HOME[role]}$`));
+        await expect(mainNav(page).getByRole("link")).toHaveText(expected.nav);
+        await expect(page.getByRole("link", { name: /Otvori obavijesti/ })).toHaveCount(
+          expected.bell ? 1 : 0,
+        );
+      });
+
+      test("is sent back from every other role's area", async ({ page }) => {
+        for (const other of ["/vlasnik", "/zaposlenik", "/doktor", "/racunovodstvo"]) {
+          if (other === HOME[role]) continue;
+          await page.goto(`${other}/profil`);
+          await expect(page).toHaveURL(new RegExp(`${HOME[role]}$`));
+        }
+        // Signed in already: the login page has nothing to offer.
+        await page.goto("/prijava");
+        await expect(page).toHaveURL(new RegExp(`${HOME[role]}$`));
+      });
+    });
+  }
+
+  test.describe("owner pages", () => {
+    test.use({ storageState: authFile("owner") });
+
+    test("every owner page opens", async ({ page }) => {
+      await page.goto("/vlasnik");
+      await expect(page.getByRole("heading", { name: "Čekaju odobrenje" })).toBeVisible();
+
+      await mainNav(page).getByRole("link", { name: "Ordinacije" }).click();
+      await expect(page.getByRole("heading", { level: 1, name: "Ordinacije" })).toBeVisible();
+      await expect(page.getByRole("link", { name: new RegExp(DEMO_CLINIC) })).toBeVisible();
+
+      await mainNav(page).getByRole("link", { name: "Korisnici" }).click();
+      await expect(page.getByRole("heading", { level: 1, name: "Korisnici" })).toBeVisible();
+      await expect(page.getByText(DEMO_ACCOUNTS.employee.email).first()).toBeVisible();
+
+      await page.getByRole("link", { name: /Otvori obavijesti/ }).click();
+      await expect(page.getByRole("heading", { level: 1, name: "Obavijesti" })).toBeVisible();
+
+      await mainNav(page).getByRole("link", { name: "Profil" }).click();
+      await expect(page.getByRole("heading", { level: 1, name: "Profil" })).toBeVisible();
+    });
+  });
+
+  test.describe("dentist pages", () => {
+    test.use({ storageState: authFile("dentist") });
+
+    test("a dentist sees their own clinic, read only", async ({ page }) => {
+      await page.goto("/doktor/ordinacija");
+      await expect(page.getByRole("heading", { level: 1, name: DEMO_CLINIC })).toBeVisible();
+      await expect(
+        page.getByRole("main").getByText(DEMO_ACCOUNTS.dentist.fullName, { exact: true }),
+      ).toBeVisible();
+      await expect(page.getByRole("button", { name: /Uredi/ })).toHaveCount(0);
+    });
+  });
+
+  test.describe("unfinished modules", () => {
+    test.use({ storageState: authFile("employee") });
+
+    test("are labelled Uskoro instead of pretending to work", async ({ page }) => {
+      await page.goto("/zaposlenik");
+      await expect(page.getByRole("heading", { level: 1, name: "Moji poslovi" })).toBeVisible();
+      await expect(page.getByText("Uskoro")).toBeVisible();
+    });
+  });
+});
+
+test.describe("a dentist waiting for approval", () => {
+  test.use({ storageState: authFile("pending") });
+
+  test("sees only the waiting page, whatever address they try", async ({ page }) => {
+    await page.goto("/");
+    await expect(page).toHaveURL(/\/ceka-odobrenje$/);
+    await expect(page.getByRole("heading", { level: 1, name: "Čeka odobrenje" })).toBeVisible();
+    await expect(page.getByText(DEMO_ACCOUNTS.pending.clinicName)).toBeVisible();
+
+    for (const address of [
+      "/doktor",
+      "/doktor/ordinacija",
+      "/vlasnik",
+      "/vlasnik/korisnici",
+      "/zaposlenik",
+    ]) {
+      await page.goto(address);
+      await expect(page).toHaveURL(/\/ceka-odobrenje$/);
+    }
+  });
+
+  test("reads nothing through a direct API call", async () => {
+    const api = await apiSignIn(DEMO_ACCOUNTS.pending.email, DEMO_PASSWORD);
+
+    for (const table of [
+      "clinics",
+      "dentists",
+      "invitations",
+      "notifications",
+      "audit_log",
+      "settings",
+      "counters",
+    ]) {
+      const { data, error } = await api.from(table).select("*");
+      expect(error !== null || data?.length === 0, `${table} must give nothing`).toBe(true);
+    }
+
+    // The one thing it can read: its own profile row, which is how it learns its status.
+    const own = await api.from("profiles").select("role, status");
+    expect(own.data).toEqual([{ role: "dentist", status: "pending" }]);
+
+    const promote = await api
+      .from("profiles")
+      .update({ role: "owner", status: "active" })
+      .neq("role", "owner");
+    expect(promote.error?.code).toBe("42501");
+
+    const rename = await api
+      .from("profiles")
+      .update({ full_name: "Promijenjen" })
+      .neq("role", "owner")
+      .select();
+    expect(rename.data ?? []).toHaveLength(0);
+
+    const { data: claims } = await api.auth.getClaims();
+    const approveSelf = await api.rpc("approve_dentist", {
+      p_profile_id: claims?.claims.sub,
+      p_new_clinic_name: "Moja ordinacija",
+    });
+    expect(approveSelf.error?.message).toBe("not_allowed");
+
+    const clinic = await api.from("clinics").insert({ name: "Ubačena ordinacija" });
+    expect(clinic.error?.code).toBe("42501");
+  });
+});
+
+test.describe("nobody can change their own role, status or clinic", () => {
+  for (const role of ["owner", "employee", "dentist", "accountant"] as const) {
+    test(`${role}, by calling the API directly`, async () => {
+      const api = await apiSignIn(DEMO_ACCOUNTS[role].email, DEMO_PASSWORD);
+      const { data: claims } = await api.auth.getClaims();
+      const self = claims?.claims.sub as string;
+
+      const newRole = role === "owner" ? "employee" : "owner";
+      const changeRole = await api.from("profiles").update({ role: newRole }).eq("id", self);
+      expect(changeRole.error?.code).toBe("42501");
+
+      const changeStatus = await api.from("profiles").update({ status: "pending" }).eq("id", self);
+      expect(changeStatus.error?.code).toBe("42501");
+
+      // Tying a login to a clinic is not something a direct write can do, for anyone.
+      const changeClinic = await api
+        .from("dentists")
+        .update({ profile_id: self })
+        .neq("full_name", "");
+      expect(changeClinic.error?.code).toBe("42501");
+      const moveClinic = await api
+        .from("dentists")
+        .update({ clinic_id: "00000000-0000-0000-0000-000000000000" })
+        .neq("full_name", "");
+      expect(moveClinic.error?.code).toBe("42501");
+
+      const deactivateSelf = await api.rpc("set_user_active", {
+        p_profile_id: self,
+        p_active: false,
+      });
+      expect(deactivateSelf.error?.message).toBe(
+        role === "owner" ? "cannot_change_self" : "not_allowed",
+      );
+
+      const still = await api.from("profiles").select("role, status").eq("id", self).single();
+      expect(still.data).toEqual({ role, status: "active" });
+    });
+  }
+
+  test("a registration request that asks for the owner role still makes a waiting dentist", async ({}, testInfo) => {
+    const api = apiClient();
+    const email = uniqueEmail("zli", testInfo);
+    const { error } = await api.auth.signUp({
+      email,
+      password: PASSWORD,
+      options: {
+        data: { full_name: "Zli Test", role: "owner", status: "active", is_owner: true },
+      },
+    });
+    expect(error).toBeNull();
+
+    const own = await api.from("profiles").select("role, status, full_name");
+    expect(own.data).toEqual([{ role: "dentist", status: "pending", full_name: "Zli Test" }]);
+  });
+});
+
+test.describe("self-registration and approval", () => {
+  test("a dentist registers, waits, is approved with a new clinic and gets in", async ({
+    browser,
+    page,
+  }, testInfo) => {
+    const email = uniqueEmail("novi.doktor", testInfo);
+    const name = `Doktor Novi ${testInfo.project.name} ${Date.now() % 100000}`;
+    const clinicName = `Ordinacija Nova ${testInfo.project.name} ${Date.now() % 100000}`;
+
+    // The dentist registers.
+    await page.goto("/registracija");
+    await page.getByLabel("Ime i prezime").fill(name);
+    await page.getByLabel("Naziv ordinacije").fill(clinicName);
+    await page.getByLabel("E-pošta").fill(email);
+    await page.getByLabel("Lozinka", { exact: true }).fill(PASSWORD);
+    await page.getByLabel("Ponovite lozinku").fill("nije-ista-lozinka");
+    await page.getByRole("button", { name: "Registriraj se" }).click();
+    await expect(page.getByText("Lozinke nisu jednake")).toBeVisible();
+    // What was typed is still there.
+    await expect(page.getByLabel("Ime i prezime")).toHaveValue(name);
+
+    await page.getByLabel("Lozinka", { exact: true }).fill(PASSWORD);
+    await page.getByLabel("Ponovite lozinku").fill(PASSWORD);
+    await page.getByRole("button", { name: "Registriraj se" }).click();
+    await expect(page).toHaveURL(/\/ceka-odobrenje$/);
+    await expect(page.getByText(clinicName)).toBeVisible();
+
+    // The owner is told and approves.
+    const ownerContext = await browser.newContext({ storageState: authFile("owner") });
+    const owner = await ownerContext.newPage();
+    await owner.goto("/vlasnik/obavijesti");
+    await expect(owner.getByText(`${name} čeka odobrenje računa.`)).toBeVisible();
+
+    await owner.goto("/vlasnik");
+    const card = owner.getByRole("listitem").filter({ hasText: name });
+    await expect(card).toContainText(clinicName);
+    await card.getByRole("button", { name: "Odobri" }).click();
+
+    const dialog = owner.getByRole("dialog", { name: "Odobri doktora" });
+    // The typed clinic does not exist yet, so "new clinic" is offered with the name filled in.
+    await expect(dialog.getByLabel("Naziv nove ordinacije")).toHaveValue(clinicName);
+    await dialog.getByRole("button", { name: "Odobri račun" }).click();
+    await expect(owner.getByText("Račun je odobren.")).toBeVisible();
+    await expect(owner.getByRole("listitem").filter({ hasText: name })).toHaveCount(0);
+    await ownerContext.close();
+
+    // The dentist checks again and is in, with their clinic.
+    await page.getByRole("link", { name: "Provjeri ponovno" }).click();
+    await expect(page).toHaveURL(/\/doktor$/);
+    await page.goto("/doktor/ordinacija");
+    await expect(page.getByRole("heading", { level: 1, name: clinicName })).toBeVisible();
+    await page.goto("/doktor/obavijesti");
+    await expect(page.getByText("Vaš je račun odobren. Dobro došli!")).toBeVisible();
+  });
+
+  test("a rejected dentist is told so and gets nowhere", async ({ browser, page }, testInfo) => {
+    const email = uniqueEmail("odbijeni", testInfo);
+    const name = `Doktor Odbijeni ${testInfo.project.name} ${Date.now() % 100000}`;
+
+    await page.goto("/registracija");
+    await page.getByLabel("Ime i prezime").fill(name);
+    await page.getByLabel("Naziv ordinacije").fill("Ordinacija Nepoznata");
+    await page.getByLabel("E-pošta").fill(email);
+    await page.getByLabel("Lozinka", { exact: true }).fill(PASSWORD);
+    await page.getByLabel("Ponovite lozinku").fill(PASSWORD);
+    await page.getByRole("button", { name: "Registriraj se" }).click();
+    await expect(page).toHaveURL(/\/ceka-odobrenje$/);
+
+    const ownerContext = await browser.newContext({ storageState: authFile("owner") });
+    const owner = await ownerContext.newPage();
+    await owner.goto("/vlasnik");
+    await owner
+      .getByRole("listitem")
+      .filter({ hasText: name })
+      .getByRole("button", { name: "Odbij" })
+      .click();
+    await owner
+      .getByRole("dialog", { name: "Odbiti registraciju?" })
+      .getByRole("button", { name: "Odbij registraciju" })
+      .click();
+    await expect(owner.getByText("Registracija je odbijena.")).toBeVisible();
+    await ownerContext.close();
+
+    await page.getByRole("link", { name: "Provjeri ponovno" }).click();
+    await expect(page).toHaveURL(/\/pristup-onemogucen$/);
+    await expect(page.getByText("Laboratorij nije odobrio vašu registraciju")).toBeVisible();
+    await page.goto("/doktor");
+    await expect(page).toHaveURL(/\/pristup-onemogucen$/);
+  });
+});
+
+test.describe("invitation, deactivation and reactivation", () => {
+  test("the owner invites an employee by link; deactivating them works on their next click", async ({
+    browser,
+  }, testInfo) => {
+    const email = uniqueEmail("pozvani", testInfo);
+    const name = `Zaposlenik Pozvani ${testInfo.project.name} ${Date.now() % 100000}`;
+
+    // The owner creates the invitation and copies the link.
+    const ownerContext = await browser.newContext({ storageState: authFile("owner") });
+    const owner = await ownerContext.newPage();
+    await owner.goto("/vlasnik/korisnici");
+    await owner.getByRole("button", { name: "Pozovi korisnika" }).click();
+
+    const form = owner.getByRole("dialog", { name: "Pozovi korisnika" });
+    await form.getByLabel("Ime i prezime").fill(name);
+    await form.getByLabel("E-pošta").fill("nije-eposta");
+    await form.getByRole("button", { name: "Izradi pozivnicu" }).click();
+    // The mistake is shown inside the dialog, and the name is kept.
+    await expect(form.getByText("Upišite ispravnu e-poštu")).toBeVisible();
+    await expect(form.getByLabel("Ime i prezime")).toHaveValue(name);
+    await form.getByLabel("E-pošta").fill(email);
+    await form.getByRole("button", { name: "Izradi pozivnicu" }).click();
+
+    const linkDialog = owner.getByRole("dialog", { name: "Pozivnica je spremna" });
+    const link = await linkDialog.getByLabel("Poveznica").inputValue();
+    expect(link).toMatch(/\/pozivnica\/[A-Za-z0-9_-]{43}$/);
+    await linkDialog.getByRole("button", { name: "Gotovo" }).click();
+    await expect(owner.getByRole("listitem").filter({ hasText: email })).toContainText("Aktivna");
+
+    // The invited person opens the link and chooses a password.
+    const invitedContext = await browser.newContext();
+    const invited = await invitedContext.newPage();
+    await invited.goto(link);
+    await expect(
+      invited.getByRole("heading", { level: 1, name: `Dobro došli, ${name}` }),
+    ).toBeVisible();
+    await expect(invited.getByText("Uloga: Zaposlenik")).toBeVisible();
+    await invited.getByLabel("Lozinka", { exact: true }).fill(PASSWORD);
+    await invited.getByLabel("Ponovite lozinku").fill(PASSWORD);
+    await invited.getByRole("button", { name: "Izradi račun" }).click();
+    await expect(invited).toHaveURL(/\/zaposlenik$/);
+
+    // The link works once.
+    const secondContext = await browser.newContext();
+    const second = await secondContext.newPage();
+    await second.goto(link);
+    await expect(second.getByText("Ova je pozivnica već iskorištena")).toBeVisible();
+    await secondContext.close();
+
+    // A session opened over the API before the deactivation, to check it afterwards.
+    const api = await apiSignIn(email, PASSWORD);
+    const before = await api.from("profiles").select("role, status");
+    expect(before.data).toEqual([{ role: "employee", status: "active" }]);
+
+    // The owner deactivates the account.
+    await owner.reload();
+    const row = owner
+      .getByRole("listitem")
+      .filter({ hasText: email })
+      .filter({ hasText: "Zaposlenik" })
+      .first();
+    await row.getByRole("button", { name: "Deaktiviraj" }).click();
+    await owner
+      .getByRole("dialog", { name: `Deaktivirati račun ${name}?` })
+      .getByRole("button", { name: "Deaktiviraj račun" })
+      .click();
+    await expect(owner.getByText("Račun je deaktiviran.")).toBeVisible();
+
+    // The employee's open session: the next click leads out.
+    await mainNav(invited).getByRole("link", { name: "Profil" }).click();
+    await expect(invited).toHaveURL(/\/pristup-onemogucen$/);
+    await expect(invited.getByText("Vaš je račun isključen")).toBeVisible();
+
+    // And the API session opened earlier now reads only its own status.
+    const after = await api.from("profiles").select("role, status");
+    expect(after.data).toEqual([{ role: "employee", status: "deactivated" }]);
+    const notifications = await api.from("notifications").select("id");
+    expect(notifications.data ?? []).toHaveLength(0);
+
+    // Reactivated: back in.
+    await owner
+      .getByRole("listitem")
+      .filter({ hasText: email })
+      .filter({ hasText: "Deaktiviran" })
+      .getByRole("button", { name: "Aktiviraj" })
+      .click();
+    await expect(owner.getByText("Račun je ponovno aktivan.")).toBeVisible();
+    await invited.goto("/");
+    await expect(invited).toHaveURL(/\/zaposlenik$/);
+
+    await invitedContext.close();
+    await ownerContext.close();
+  });
+
+  test.describe("managing an invitation", () => {
+    test.use({ storageState: authFile("owner") });
+
+    test("a new link replaces the old one, and a revoked invitation stops working", async ({
+      browser,
+      page,
+    }, testInfo) => {
+      const email = uniqueEmail("obnova", testInfo);
+      const name = `Računovodstvo Obnova ${testInfo.project.name} ${Date.now() % 100000}`;
+      const form = page.getByRole("dialog", { name: "Pozovi korisnika" });
+      const linkDialog = page.getByRole("dialog", { name: "Pozivnica je spremna" });
+      const rows = page.getByRole("listitem").filter({ hasText: email });
+
+      /** Invites the address through the dialog and gives back the link that is shown. */
+      async function invite(): Promise<string> {
+        await page.getByRole("button", { name: "Pozovi korisnika" }).click();
+        await form.getByLabel("Uloga").selectOption({ label: "Računovodstvo" });
+        await form.getByLabel("Ime i prezime").fill(name);
+        await form.getByLabel("E-pošta").fill(email);
+        await form.getByRole("button", { name: "Izradi pozivnicu" }).click();
+        const link = await linkDialog.getByLabel("Poveznica").inputValue();
+        expect(link).toMatch(/\/pozivnica\/[A-Za-z0-9_-]{43}$/);
+        await linkDialog.getByRole("button", { name: "Gotovo" }).click();
+        return link;
+      }
+
+      await page.goto("/vlasnik/korisnici");
+
+      // Someone who already has an account cannot be invited; the reason is in the dialog.
+      await page.getByRole("button", { name: "Pozovi korisnika" }).click();
+      await form.getByLabel("Ime i prezime").fill(name);
+      await form.getByLabel("E-pošta").fill(DEMO_ACCOUNTS.employee.email);
+      await form.getByRole("button", { name: "Izradi pozivnicu" }).click();
+      await expect(form.getByRole("alert").filter({ hasText: "već postoji" })).toBeVisible();
+      await form.getByRole("button", { name: "Odustani" }).click();
+
+      const firstLink = await invite();
+
+      // "Nova poveznica": the old link stops working, the new one works.
+      await rows.getByRole("button", { name: "Nova poveznica" }).click();
+      const secondLink = await linkDialog.getByLabel("Poveznica").inputValue();
+      expect(secondLink).not.toBe(firstLink);
+      await linkDialog.getByRole("button", { name: "Gotovo" }).click();
+
+      const visitorContext = await browser.newContext({
+        storageState: { cookies: [], origins: [] },
+      });
+      const visitor = await visitorContext.newPage();
+      await visitor.goto(firstLink);
+      await expect(
+        visitor.getByRole("heading", { level: 1, name: "Pozivnica ne vrijedi" }),
+      ).toBeVisible();
+      await visitor.goto(secondLink);
+      await expect(
+        visitor.getByRole("heading", { level: 1, name: `Dobro došli, ${name}` }),
+      ).toBeVisible();
+      await expect(visitor.getByText("Uloga: Računovodstvo")).toBeVisible();
+
+      // "Opozovi": the link that was sent is dead.
+      await rows.getByRole("button", { name: "Opozovi" }).click();
+      await page
+        .getByRole("dialog", { name: `Opozvati pozivnicu za ${name}?` })
+        .getByRole("button", { name: "Opozovi pozivnicu" })
+        .click();
+      await expect(page.getByText("Pozivnica je opozvana.")).toBeVisible();
+      await expect(rows).toContainText("Opozvana");
+      await expect(rows.getByRole("button", { name: "Nova poveznica" })).toHaveCount(0);
+      await visitor.reload();
+      await expect(visitor.getByText("Ova je pozivnica opozvana")).toBeVisible();
+      await expect(visitor.getByRole("button", { name: "Izradi račun" })).toHaveCount(0);
+
+      // Inviting the same address again is allowed, and only the newest invitation is open.
+      const thirdLink = await invite();
+      const fourthLink = await invite();
+      await expect(rows).toHaveCount(3);
+      await expect(rows.filter({ hasText: "Aktivna" })).toHaveCount(1);
+      await visitor.goto(thirdLink);
+      await expect(visitor.getByText("Ova je pozivnica opozvana")).toBeVisible();
+      await visitor.goto(fourthLink);
+      await expect(
+        visitor.getByRole("heading", { level: 1, name: `Dobro došli, ${name}` }),
+      ).toBeVisible();
+      await visitorContext.close();
+    });
+  });
+
+  test("an invitation link that was never issued is refused", async ({ page }) => {
+    await page.goto(`/pozivnica/${"A".repeat(43)}`);
+    await expect(
+      page.getByRole("heading", { level: 1, name: "Pozivnica ne vrijedi" }),
+    ).toBeVisible();
+    await page.goto("/pozivnica/kratko");
+    await expect(page.getByText("Poveznica nije ispravna")).toBeVisible();
+  });
+});
+
+test.describe("clinics and dentists", () => {
+  test.use({ storageState: authFile("owner") });
+
+  test("the owner adds a clinic, a dentist without a login, edits, invites and deactivates", async ({
+    page,
+  }, testInfo) => {
+    const clinicName = `Ordinacija Test ${testInfo.project.name} ${Date.now() % 100000}`;
+    const dentistName = `Doktor Bez Računa ${Date.now() % 100000}`;
+
+    await page.goto("/vlasnik/ordinacije");
+    await page.getByRole("button", { name: "Nova ordinacija" }).click();
+    const clinicDialog = page.getByRole("dialog", { name: "Nova ordinacija" });
+    await clinicDialog.getByLabel("Naziv ordinacije").fill(clinicName);
+    // Eleven digits, but the check digit is wrong.
+    await clinicDialog.getByLabel("OIB").fill("12345678901");
+    await clinicDialog.getByRole("button", { name: "Spremi" }).click();
+    await expect(clinicDialog.getByText("OIB nije ispravan")).toBeVisible();
+    await clinicDialog.getByLabel("OIB").fill("12345678903");
+    await clinicDialog.getByRole("button", { name: "Spremi" }).click();
+    await expect(page.getByText("Ordinacija je dodana.")).toBeVisible();
+
+    await page.getByRole("link", { name: new RegExp(clinicName) }).click();
+    await expect(page.getByRole("heading", { level: 1, name: clinicName })).toBeVisible();
+    await expect(page.getByText("12345678903")).toBeVisible();
+    await expect(page.getByText("U ovoj ordinaciji još nema doktora.")).toBeVisible();
+
+    // A dentist who has no login (D13).
+    await page.getByRole("button", { name: "Dodaj doktora" }).click();
+    const dentistDialog = page.getByRole("dialog", { name: "Dodaj doktora" });
+    await dentistDialog.getByLabel("Ime i prezime").fill(dentistName);
+    await dentistDialog.getByRole("button", { name: "Spremi" }).click();
+    await expect(page.getByText("Doktor je dodan.")).toBeVisible();
+    const dentist = page.getByRole("listitem").filter({ hasText: dentistName });
+    await expect(dentist).toContainText("Bez računa");
+
+    await dentist.getByRole("button", { name: "Uredi" }).click();
+    const editDialog = page.getByRole("dialog", { name: "Uredi doktora" });
+    await editDialog.getByLabel("Telefon").fill("091 000 111");
+    await editDialog.getByRole("button", { name: "Spremi" }).click();
+    await expect(dentist).toContainText("091 000 111");
+
+    // Inviting that dentist: role and clinic are already decided, the name is filled in.
+    await dentist.getByRole("button", { name: "Pozovi" }).click();
+    const inviteDialog = page.getByRole("dialog", { name: "Pozovi korisnika" });
+    await expect(inviteDialog.getByLabel("Ime i prezime")).toHaveValue(dentistName);
+    await expect(inviteDialog.getByLabel("Uloga")).toHaveCount(0);
+    await inviteDialog.getByLabel("E-pošta").fill(uniqueEmail("doktor.evidencija", testInfo));
+    await inviteDialog.getByRole("button", { name: "Izradi pozivnicu" }).click();
+    const linkDialog = page.getByRole("dialog", { name: "Pozivnica je spremna" });
+    await expect(linkDialog.getByLabel("Poveznica")).toHaveValue(/\/pozivnica\//);
+    await linkDialog.getByRole("button", { name: "Gotovo" }).click();
+
+    await dentist.getByRole("button", { name: "Deaktiviraj" }).click();
+    await page
+      .getByRole("dialog", { name: `Deaktivirati doktora ${dentistName}?` })
+      .getByRole("button", { name: "Deaktiviraj doktora" })
+      .click();
+    await expect(dentist).toContainText("Neaktivan");
+
+    await page.getByRole("button", { name: "Deaktiviraj ordinaciju" }).click();
+    await page
+      .getByRole("dialog", { name: `Deaktivirati ordinaciju ${clinicName}?` })
+      .getByRole("button", { name: "Deaktiviraj ordinaciju" })
+      .click();
+    await expect(page.getByText("Ordinacija je deaktivirana.")).toBeVisible();
+    await expect(page.getByRole("button", { name: "Aktiviraj ordinaciju" })).toBeVisible();
+  });
+
+  test("an address that is not a clinic shows the not-found page", async ({ page }) => {
+    await page.goto("/vlasnik/ordinacije/nije-ordinacija");
+    await expect(page.getByText("Stranica ne postoji")).toBeVisible();
+  });
+});
+
+test.describe("password, profile and log-out", () => {
+  test("a forgotten password is replaced through the link in the e-mail", async ({
+    page,
+  }, testInfo) => {
+    const email = uniqueEmail("zaboravni", testInfo);
+    const signUp = await apiClient().auth.signUp({
+      email,
+      password: PASSWORD,
+      options: { data: { full_name: "Doktor Zaboravni", clinic_name: "Ordinacija Zaboravna" } },
+    });
+    expect(signUp.error).toBeNull();
+
+    await page.goto("/zaboravljena-lozinka");
+    await page.getByLabel("E-pošta").fill(email);
+    await page.getByRole("button", { name: "Pošalji poveznicu" }).click();
+    await expect(page.getByText("Ako račun s tom e-poštom postoji")).toBeVisible();
+
+    const link = await latestRecoveryLink(email);
+    await page.goto(link);
+    // Opening the link does not spend it; pressing the button does.
+    await page.getByRole("button", { name: "Nastavi" }).click();
+    await expect(page).toHaveURL(/\/nova-lozinka$/);
+
+    const newPassword = "Sasvim-nova-lozinka-9";
+    await page.getByLabel("Nova lozinka").fill(newPassword);
+    await page.getByLabel("Ponovite lozinku").fill(newPassword);
+    await page.getByRole("button", { name: "Spremi lozinku" }).click();
+    await expect(page).toHaveURL(/\/ceka-odobrenje$/);
+
+    await page.getByRole("button", { name: "Odjavi se" }).click();
+    await expect(page).toHaveURL(/\/prijava$/);
+
+    await signIn(page, email, PASSWORD);
+    await expect(alertWith(page, "E-pošta ili lozinka nisu točni")).toBeVisible();
+    await signIn(page, email, newPassword);
+    await expect(page).toHaveURL(/\/ceka-odobrenje$/);
+
+    // The link is single-use.
+    await page.getByRole("button", { name: "Odjavi se" }).click();
+    await page.goto(link);
+    await page.getByRole("button", { name: "Nastavi" }).click();
+    await expect(alertWith(page, "Poveznica nije ispravna ili je istekla")).toBeVisible();
+  });
+
+  test("asking for a reset of an unknown address gives the same answer", async ({ page }) => {
+    await page.goto("/zaboravljena-lozinka");
+    await page.getByLabel("E-pošta").fill("nitko.takav@lab.test");
+    await page.getByRole("button", { name: "Pošalji poveznicu" }).click();
+    await expect(page.getByText("Ako račun s tom e-poštom postoji")).toBeVisible();
+  });
+
+  test.describe("signed in", () => {
+    test.use({ storageState: authFile("accountant") });
+
+    test("a user changes their own phone; the password needs the current one", async ({ page }) => {
+      const phone = `091 ${String(Date.now() % 1000000).padStart(6, "0")}`;
+      await page.goto("/racunovodstvo/profil");
+      await expect(page.getByText(DEMO_ACCOUNTS.accountant.email)).toBeVisible();
+      await page.getByLabel("Telefon").fill(phone);
+      await page.getByRole("button", { name: "Spremi", exact: true }).click();
+      await expect(page.getByText("Podaci su spremljeni.")).toBeVisible();
+      await page.reload();
+      await expect(page.getByLabel("Telefon")).toHaveValue(phone);
+
+      await page.getByLabel("Trenutačna lozinka").fill("nije-moja-lozinka");
+      await page.getByLabel("Nova lozinka").fill("Neka-druga-lozinka-3");
+      await page.getByLabel("Ponovite lozinku").fill("Neka-druga-lozinka-3");
+      await page.getByRole("button", { name: "Spremi lozinku" }).click();
+      await expect(page.getByText("Trenutačna lozinka nije točna.")).toBeVisible();
+    });
+  });
+
+  test("logging out ends the session on this device", async ({ page }) => {
+    await signIn(page, DEMO_ACCOUNTS.dentist.email, DEMO_PASSWORD);
+    await expect(page).toHaveURL(/\/doktor$/);
+    await page.goto("/doktor/profil");
+    await page.getByRole("main").getByRole("button", { name: "Odjavi se" }).click();
+    await expect(page).toHaveURL(/\/prijava$/);
+
+    await page.goto("/doktor");
+    await expect(page).toHaveURL(/\/prijava\?next=%2Fdoktor$/);
+  });
+});

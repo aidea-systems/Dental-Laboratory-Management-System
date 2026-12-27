@@ -1,6 +1,6 @@
 import "@testing-library/jest-dom/vitest";
 import { cleanup } from "@testing-library/react";
-import { afterEach } from "vitest";
+import { afterEach, vi } from "vitest";
 
 afterEach(() => {
   cleanup();
@@ -20,3 +20,7 @@ if (typeof HTMLDialogElement !== "undefined" && !HTMLDialogElement.prototype.sho
     this.dispatchEvent(new Event("close"));
   };
 }
+
+// "server-only" throws when it is loaded outside a React Server environment, which is what
+// keeps server modules out of the browser bundle. Unit tests run those modules on purpose.
+vi.mock("server-only", () => ({}));

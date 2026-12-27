@@ -1,0 +1,95 @@
+"use client";
+
+import { useState } from "react";
+import { ActionButton } from "@/components/ui/action-button";
+import { Badge, type BadgeTone } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import type { AccountStatus } from "@/lib/auth/routes";
+import { t } from "@/lib/i18n";
+import { setUserActiveAction } from "../actions";
+import type { ClinicOption, UserAccount } from "../queries";
+import { ApproveDialog } from "./approve-dialog";
+
+const STATUS_TONE: Record<AccountStatus, BadgeTone> = {
+  active: "success",
+  pending: "warning",
+  rejected: "danger",
+  deactivated: "neutral",
+};
+
+/** Every account, with the one action that fits its state. */
+export function UsersList({
+  users,
+  clinics,
+  currentUserId,
+}: {
+  users: UserAccount[];
+  clinics: ClinicOption[];
+  currentUserId: string;
+}) {
+  const [approving, setApproving] = useState<UserAccount | null>(null);
+
+  return (
+    <>
+      <ul className="flex flex-col gap-3">
+        {users.map((user) => {
+          const isSelf = user.id === currentUserId;
+          const canToggle = !isSelf && user.role !== "owner";
+
+          return (
+            <li key={user.id}>
+              <Card className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                <div className="min-w-0">
+                  <p className="flex flex-wrap items-center gap-2 text-lg font-semibold text-slate-900">
+                    <span className="truncate">{user.fullName}</span>
+                    {isSelf ? <Badge tone="brand">{t("users.you")}</Badge> : null}
+                  </p>
+                  <p className="truncate text-slate-700">{user.email}</p>
+                  <div className="mt-2 flex flex-wrap gap-2">
+                    <Badge tone="info">{t(`roles.${user.role}`)}</Badge>
+                    <Badge tone={STATUS_TONE[user.status]}>{t(`status.${user.status}`)}</Badge>
+                  </div>
+                </div>
+
+                <div className="flex shrink-0 flex-col gap-2 sm:flex-row">
+                  {canToggle && user.status === "active" ? (
+                    <ActionButton
+                      action={setUserActiveAction.bind(null, user.id, false)}
+                      successMessage={t("users.deactivated")}
+                      confirm={{
+                        title: t("users.deactivateTitle", { name: user.fullName }),
+                        description: t("users.deactivateDescription"),
+                        confirmLabel: t("users.deactivateConfirm"),
+                        tone: "danger",
+                      }}
+                    >
+                      {t("users.deactivate")}
+                    </ActionButton>
+                  ) : null}
+                  {canToggle && user.status === "deactivated" ? (
+                    <ActionButton
+                      action={setUserActiveAction.bind(null, user.id, true)}
+                      successMessage={t("users.activated")}
+                    >
+                      {t("users.activate")}
+                    </ActionButton>
+                  ) : null}
+                  {user.role === "dentist" &&
+                  (user.status === "pending" || user.status === "rejected") ? (
+                    <Button variant="secondary" onClick={() => setApproving(user)}>
+                      {t("users.approve")}
+                    </Button>
+                  ) : null}
+                </div>
+              </Card>
+            </li>
+          );
+        })}
+      </ul>
+      {approving ? (
+        <ApproveDialog candidate={approving} clinics={clinics} onClose={() => setApproving(null)} />
+      ) : null}
+    </>
+  );
+}

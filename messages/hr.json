@@ -14,7 +14,14 @@
     "yes": "Da",
     "no": "Ne",
     "optional": "(neobavezno)",
-    "comingSoon": "Uskoro"
+    "comingSoon": "Uskoro",
+    "edit": "Uredi",
+    "add": "Dodaj",
+    "email": "E-pošta",
+    "phone": "Telefon",
+    "fullName": "Ime i prezime",
+    "password": "Lozinka",
+    "welcome": "Dobar dan, {name}"
   },
   "states": {
     "emptyTitle": "Ovdje još nema ničega",
@@ -26,7 +33,13 @@
     "notFoundDescription": "Adresa je možda pogrešna ili je stranica premještena.",
     "goHome": "Na početnu stranicu",
     "unexpectedTitle": "Nešto je pošlo po zlu",
-    "unexpectedDescription": "Pokušajte ponovno. Ako se greška ponovi, javite se vlasniku laboratorija."
+    "unexpectedDescription": "Pokušajte ponovno. Ako se greška ponovi, javite se vlasniku laboratorija.",
+    "unavailable": "Sustav trenutačno nije dostupan. Pokušajte ponovno za nekoliko minuta.",
+    "rateLimited": "Previše pokušaja. Pričekajte minutu pa pokušajte ponovno.",
+    "notAllowed": "Nemate ovlasti za ovu radnju.",
+    "generic": "Radnja nije uspjela. Pokušajte ponovno.",
+    "formInvalid": "Provjerite označena polja.",
+    "notFoundRecord": "Ovaj zapis više ne postoji. Osvježite stranicu."
   },
   "validation": {
     "number": {
@@ -43,9 +56,306 @@
     "date": {
       "empty": "Upišite datum.",
       "invalid": "Ovo nije ispravan datum. Upišite ga ovako: 27.12.2026."
+    },
+    "required": "Ovo polje je obavezno.",
+    "email": "Upišite ispravnu e-poštu, na primjer ime@primjer.hr.",
+    "tooLong": "Tekst je predug. Skratite ga.",
+    "oib": "OIB nije ispravan. Ima 11 znamenki; provjerite jeste li točno prepisali broj.",
+    "phone": "Upišite ispravan broj telefona, na primjer 091 234 5678."
+  },
+  "roles": {
+    "owner": "Vlasnik",
+    "employee": "Zaposlenik",
+    "dentist": "Doktor",
+    "accountant": "Računovodstvo"
+  },
+  "status": {
+    "pending": "Čeka odobrenje",
+    "active": "Aktivan",
+    "rejected": "Odbijen",
+    "deactivated": "Deaktiviran"
+  },
+  "auth": {
+    "logout": "Odjavi se",
+    "password": {
+      "min": "Lozinka mora imati najmanje {count} znakova.",
+      "hint": "Najmanje {count} znakova.",
+      "mismatch": "Lozinke nisu jednake. Upišite ih ponovno.",
+      "confirm": "Ponovite lozinku",
+      "weak": "Lozinka je preslaba. Odaberite dužu lozinku koju je teže pogoditi.",
+      "same": "Nova lozinka mora biti drugačija od stare."
+    },
+    "login": {
+      "title": "Prijava",
+      "subtitle": "Upišite e-poštu i lozinku.",
+      "submit": "Prijavi se",
+      "forgot": "Zaboravili ste lozinku?",
+      "register": "Doktor ste i nemate račun? Registrirajte se",
+      "invalid": "E-pošta ili lozinka nisu točni. Provjerite ih i pokušajte ponovno.",
+      "emailNotConfirmed": "E-pošta još nije potvrđena. Otvorite poruku koju smo vam poslali i kliknite na poveznicu.",
+      "linkInvalid": "Poveznica više ne vrijedi. Zatražite novu."
+    },
+    "register": {
+      "title": "Registracija doktora",
+      "subtitle": "Nakon registracije laboratorij treba odobriti vaš račun.",
+      "clinicName": "Naziv ordinacije",
+      "clinicHint": "Upišite naziv ordinacije u kojoj radite.",
+      "submit": "Registriraj se",
+      "haveAccount": "Već imate račun? Prijavite se",
+      "exists": "Račun s ovom e-poštom već postoji. Prijavite se ili zatražite novu lozinku.",
+      "checkEmail": "Poslali smo vam poruku e-pošte. Kliknite na poveznicu u njoj da potvrdite adresu, a zatim se prijavite.",
+      "staffNote": "Zaposlenici laboratorija ne registriraju se ovdje. Pozivnicu dobivaju od vlasnika."
+    },
+    "forgot": {
+      "title": "Zaboravljena lozinka",
+      "subtitle": "Upišite e-poštu i poslat ćemo vam poveznicu za novu lozinku.",
+      "submit": "Pošalji poveznicu",
+      "sent": "Ako račun s tom e-poštom postoji, poslali smo poruku s poveznicom. Provjerite i neželjenu poštu.",
+      "backToLogin": "Natrag na prijavu"
+    },
+    "newPassword": {
+      "title": "Nova lozinka",
+      "subtitle": "Upišite lozinku kojom ćete se ubuduće prijavljivati.",
+      "label": "Nova lozinka",
+      "submit": "Spremi lozinku"
+    },
+    "invitation": {
+      "title": "Pozivnica",
+      "welcome": "Dobro došli, {name}",
+      "intro": "Pozvani ste u sustav laboratorija. Odaberite lozinku i možete početi.",
+      "role": "Uloga: {role}",
+      "clinic": "Ordinacija: {clinic}",
+      "email": "Prijavljivat ćete se e-poštom {email}.",
+      "submit": "Izradi račun",
+      "invalidTitle": "Pozivnica ne vrijedi",
+      "expired": "Ova je pozivnica istekla. Zamolite laboratorij da vam pošalje novu.",
+      "used": "Ova je pozivnica već iskorištena. Ako ste već izradili račun, prijavite se.",
+      "revoked": "Ova je pozivnica opozvana. Zamolite laboratorij da vam pošalje novu.",
+      "notFound": "Poveznica nije ispravna. Provjerite jeste li kopirali cijelu poveznicu.",
+      "signedIn": "Prijavljeni ste kao {name}. Odjavite se da biste prihvatili ovu pozivnicu.",
+      "emailExists": "Račun s ovom e-poštom već postoji. Prijavite se.",
+      "toLogin": "Na prijavu"
+    },
+    "pending": {
+      "title": "Čeka odobrenje",
+      "description": "Vaš je račun izrađen. Laboratorij ga treba odobriti prije nego što počnete. To obično traje do jednog radnog dana.",
+      "requestedClinic": "Ordinacija koju ste naveli: {clinic}",
+      "check": "Provjeri ponovno"
+    },
+    "blocked": {
+      "title": "Pristup nije moguć",
+      "rejected": "Laboratorij nije odobrio vašu registraciju. Ako mislite da je to greška, javite se laboratoriju.",
+      "deactivated": "Vaš je račun isključen. Ako mislite da je to greška, javite se vlasniku laboratorija."
+    },
+    "confirm": {
+      "title": "Potvrda",
+      "recovery": "Kliknite na gumb da biste odabrali novu lozinku.",
+      "email": "Kliknite na gumb da biste potvrdili svoju e-poštu.",
+      "submit": "Nastavi",
+      "invalid": "Poveznica nije ispravna ili je istekla. Zatražite novu."
     }
   },
-  "home": {
-    "inProgress": "Sustav je u izradi."
+  "nav": {
+    "main": "Glavni izbornik",
+    "home": "Početna",
+    "clinics": "Ordinacije",
+    "users": "Korisnici",
+    "notifications": "Obavijesti",
+    "profile": "Profil",
+    "clinic": "Ordinacija"
+  },
+  "owner": {
+    "home": {
+      "title": "Početna",
+      "pendingTitle": "Čekaju odobrenje",
+      "pendingEmpty": "Nema doktora koji čekaju odobrenje.",
+      "registered": "Registriran {date}",
+      "requestedClinic": "Navedena ordinacija: {clinic}",
+      "noRequestedClinic": "Ordinacija nije navedena",
+      "approve": "Odobri",
+      "reject": "Odbij"
+    },
+    "approve": {
+      "title": "Odobri doktora",
+      "description": "Povežite račun {name} s ordinacijom.",
+      "clinic": "Ordinacija",
+      "newClinicOption": "Nova ordinacija…",
+      "newClinicName": "Naziv nove ordinacije",
+      "dentistRecord": "Doktor u evidenciji",
+      "dentistRecordHint": "Ako ste ovog doktora već upisali u ordinaciju, odaberite ga ovdje da ne bude upisan dvaput.",
+      "newDentistRecord": "Upiši kao novog doktora",
+      "submit": "Odobri račun",
+      "done": "Račun je odobren.",
+      "notPending": "Ovaj račun više ne čeka odobrenje. Osvježite stranicu.",
+      "clinicRequired": "Odaberite ordinaciju ili upišite naziv nove.",
+      "clinicNotFound": "Ta ordinacija nije aktivna. Odaberite drugu.",
+      "dentistNotLinkable": "Odabrani doktor već ima račun ili ne pripada toj ordinaciji. Odaberite drugog."
+    },
+    "reject": {
+      "title": "Odbiti registraciju?",
+      "description": "{name} neće moći koristiti sustav. Odluku možete kasnije promijeniti u Korisnicima.",
+      "confirm": "Odbij registraciju",
+      "done": "Registracija je odbijena."
+    }
+  },
+  "clinics": {
+    "title": "Ordinacije",
+    "new": "Nova ordinacija",
+    "empty": "Još nema ordinacija.",
+    "emptyHint": "Dodajte prvu ordinaciju da biste mogli upisati i pozvati doktore.",
+    "name": "Naziv ordinacije",
+    "address": "Adresa",
+    "oib": "OIB",
+    "active": "Aktivna",
+    "inactive": "Neaktivna",
+    "dentistCount": {
+      "one": "{count} doktor",
+      "few": "{count} doktora",
+      "other": "{count} doktora"
+    },
+    "details": "Podaci o ordinaciji",
+    "edit": "Uredi ordinaciju",
+    "created": "Ordinacija je dodana.",
+    "saved": "Promjene su spremljene.",
+    "deactivate": "Deaktiviraj ordinaciju",
+    "activate": "Aktiviraj ordinaciju",
+    "deactivateTitle": "Deaktivirati ordinaciju {name}?",
+    "deactivateDescription": "Za ovu se ordinaciju više neće moći pozivati doktori. Podaci ostaju sačuvani i ordinaciju možete ponovno aktivirati.",
+    "deactivated": "Ordinacija je deaktivirana.",
+    "activated": "Ordinacija je ponovno aktivna.",
+    "backToList": "Sve ordinacije"
+  },
+  "dentists": {
+    "title": "Doktori",
+    "new": "Dodaj doktora",
+    "empty": "U ovoj ordinaciji još nema doktora.",
+    "hasAccount": "Ima račun",
+    "noAccount": "Bez računa",
+    "active": "Aktivan",
+    "inactive": "Neaktivan",
+    "edit": "Uredi doktora",
+    "invite": "Pozovi",
+    "added": "Doktor je dodan.",
+    "saved": "Promjene su spremljene.",
+    "deactivate": "Deaktiviraj",
+    "activate": "Aktiviraj",
+    "deactivateTitle": "Deaktivirati doktora {name}?",
+    "deactivateDescription": "Doktor se više neće moći odabrati. Ako ima račun, više neće vidjeti podatke ordinacije.",
+    "deactivateConfirm": "Deaktiviraj doktora",
+    "deactivated": "Doktor je deaktiviran.",
+    "activated": "Doktor je ponovno aktivan.",
+    "emailForInvite": "E-pošta je potrebna ako doktora želite pozvati u sustav."
+  },
+  "users": {
+    "title": "Korisnici",
+    "accounts": "Računi",
+    "you": "Vi",
+    "empty": "Još nema drugih korisnika.",
+    "deactivate": "Deaktiviraj",
+    "activate": "Aktiviraj",
+    "approve": "Odobri",
+    "deactivateTitle": "Deaktivirati račun {name}?",
+    "deactivateDescription": "Korisnik odmah gubi pristup sustavu. Račun možete kasnije ponovno aktivirati.",
+    "deactivateConfirm": "Deaktiviraj račun",
+    "deactivated": "Račun je deaktiviran.",
+    "activated": "Račun je ponovno aktivan.",
+    "cannotChangeSelf": "Vlastiti račun ne možete deaktivirati.",
+    "stateChanged": "Stanje ovog računa se u međuvremenu promijenilo. Osvježite stranicu."
+  },
+  "invitations": {
+    "title": "Pozivnice",
+    "new": "Pozovi korisnika",
+    "empty": "Nema pozivnica.",
+    "dialogTitle": "Pozovi korisnika",
+    "dialogDescription": "Osoba dobiva poveznicu na kojoj sama bira lozinku.",
+    "role": "Uloga",
+    "clinic": "Ordinacija",
+    "selectClinic": "Odaberite ordinaciju",
+    "noClinics": "Za poziv doktora prvo dodajte ordinaciju.",
+    "submit": "Izradi pozivnicu",
+    "linkTitle": "Pozivnica je spremna",
+    "linkDescription": "Pošaljite ovu poveznicu osobi {name}. Vrijedi do {date} i može se iskoristiti jednom.",
+    "linkLabel": "Poveznica",
+    "linkOnce": "Poveznica se prikazuje samo sada. Ako je izgubite, izradite novu.",
+    "copy": "Kopiraj poveznicu",
+    "copied": "Poveznica je kopirana.",
+    "copyFailed": "Kopiranje nije uspjelo. Označite poveznicu i kopirajte je ručno.",
+    "sendEmail": "Pošalji e-poštom",
+    "emailSubject": "Pozivnica u sustav dentalnog laboratorija",
+    "emailBody": "Poštovani,\n\npozvani ste u sustav dentalnog laboratorija. Otvorite ovu poveznicu i odaberite lozinku:\n\n{link}\n\nPoveznica vrijedi do {date} i može se iskoristiti jednom.",
+    "state": {
+      "open": "Aktivna",
+      "expired": "Istekla",
+      "used": "Iskorištena",
+      "revoked": "Opozvana"
+    },
+    "expires": "Vrijedi do {date}",
+    "renew": "Nova poveznica",
+    "revoke": "Opozovi",
+    "revokeTitle": "Opozvati pozivnicu za {name}?",
+    "revokeDescription": "Poveznica koju ste poslali prestaje vrijediti.",
+    "revokeConfirm": "Opozovi pozivnicu",
+    "revoked": "Pozivnica je opozvana.",
+    "emailTaken": "Korisnik s tom e-poštom već postoji. Pogledajte popis računa.",
+    "closed": "Ova je pozivnica već iskorištena ili opozvana. Osvježite stranicu.",
+    "renewed": "Nova poveznica je spremna. Stara više ne vrijedi.",
+    "dentistRecord": "Doktor u evidenciji",
+    "newDentistRecord": "Upiši kao novog doktora",
+    "done": "Gotovo"
+  },
+  "notifications": {
+    "title": "Obavijesti",
+    "empty": "Nemate obavijesti.",
+    "markAllRead": "Označi sve kao pročitano",
+    "unread": "Novo",
+    "open": "Otvori obavijesti",
+    "unreadCount": {
+      "one": "{count} nepročitana obavijest",
+      "few": "{count} nepročitane obavijesti",
+      "other": "{count} nepročitanih obavijesti"
+    },
+    "types": {
+      "dentistPending": "{name} čeka odobrenje računa.",
+      "accountApproved": "Vaš je račun odobren. Dobro došli!",
+      "invitationAccepted": "{name} je prihvatio/la pozivnicu.",
+      "unknown": "Nova obavijest."
+    }
+  },
+  "profile": {
+    "title": "Profil",
+    "details": "Moji podaci",
+    "role": "Uloga",
+    "saved": "Podaci su spremljeni.",
+    "passwordTitle": "Promjena lozinke",
+    "passwordSaved": "Lozinka je promijenjena.",
+    "logoutTitle": "Odjava",
+    "logoutDescription": "Odjavite se kad završite, osobito na zajedničkom uređaju.",
+    "currentPassword": "Trenutačna lozinka",
+    "currentPasswordWrong": "Trenutačna lozinka nije točna.",
+    "newPassword": "Nova lozinka"
+  },
+  "employee": {
+    "home": {
+      "title": "Moji poslovi",
+      "soon": "Ovdje će biti vaši poslovi. Popis se pojavljuje kad laboratorij počne unositi poslove u sustav."
+    }
+  },
+  "dentist": {
+    "home": {
+      "title": "Moji poslovi",
+      "soon": "Ovdje ćete moći slati narudžbe i pratiti izradu radova.",
+      "noClinic": "Vaš račun trenutačno nije povezan s ordinacijom. Javite se laboratoriju."
+    },
+    "clinic": {
+      "title": "Ordinacija",
+      "colleagues": "Doktori u ordinaciji",
+      "readOnly": "Podatke o ordinaciji mijenja laboratorij. Ako nešto nije točno, javite im."
+    }
+  },
+  "accountant": {
+    "home": {
+      "title": "Računi",
+      "soon": "Ovdje će biti pregled računa laboratorija."
+    }
   }
 }

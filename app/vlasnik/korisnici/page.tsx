@@ -1,0 +1,48 @@
+import { MailPlus } from "lucide-react";
+import type { Metadata } from "next";
+import { PageHeader, SectionTitle } from "@/components/layout/page-header";
+import { Card } from "@/components/ui/card";
+import { EmptyState } from "@/components/ui/empty-state";
+import { InvitationsList } from "@/features/accounts/components/invitations-list";
+import { InviteButton } from "@/features/accounts/components/invite-button";
+import { UsersList } from "@/features/accounts/components/users-list";
+import { listClinicOptions, listInvitations, listUsers } from "@/features/accounts/queries";
+import { requireRole } from "@/lib/auth/session";
+import { t } from "@/lib/i18n";
+
+export const metadata: Metadata = { title: t("users.title") };
+
+export default async function UsersPage() {
+  const owner = await requireRole("owner");
+  const [users, invitations, clinics] = await Promise.all([
+    listUsers(),
+    listInvitations(),
+    listClinicOptions(),
+  ]);
+
+  return (
+    <>
+      <PageHeader
+        title={t("users.title")}
+        action={<InviteButton clinics={clinics} label={t("invitations.new")} />}
+      />
+      <div className="flex flex-col gap-8">
+        <section>
+          <SectionTitle>{t("users.accounts")}</SectionTitle>
+          <UsersList users={users} clinics={clinics} currentUserId={owner.id} />
+        </section>
+
+        <section>
+          <SectionTitle>{t("invitations.title")}</SectionTitle>
+          {invitations.length === 0 ? (
+            <Card>
+              <EmptyState icon={<MailPlus />} title={t("invitations.empty")} />
+            </Card>
+          ) : (
+            <InvitationsList invitations={invitations} />
+          )}
+        </section>
+      </div>
+    </>
+  );
+}

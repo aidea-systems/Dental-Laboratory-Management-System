@@ -1,15 +1,22 @@
-import { Card } from "@/components/ui/card";
-import { t } from "@/lib/i18n";
+import { redirect } from "next/navigation";
+import { Suspense } from "react";
+import { LoadingState } from "@/components/ui/spinner";
+import { homePathFor, LOGIN_PATH } from "@/lib/auth/routes";
+import { getSessionUser } from "@/lib/auth/session";
 
-// Phase 0 placeholder. Phase 1 replaces it with the redirect to login or to the user's
-// own home screen.
-export default function HomePage() {
+// "/" has no content of its own: it sends each person to the home screen of their role,
+// to the waiting page, or to the login page.
+export default function RootPage() {
   return (
     <main className="flex flex-1 items-center justify-center p-4">
-      <Card className="w-full max-w-sm py-8 text-center">
-        <h1 className="text-2xl font-semibold text-slate-900">{t("app.name")}</h1>
-        <p className="mt-2 text-slate-600">{t("home.inProgress")}</p>
-      </Card>
+      <Suspense fallback={<LoadingState />}>
+        <SendToOwnHome />
+      </Suspense>
     </main>
   );
+}
+
+async function SendToOwnHome(): Promise<never> {
+  const user = await getSessionUser();
+  redirect(user ? homePathFor(user) : LOGIN_PATH);
 }

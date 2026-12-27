@@ -13,59 +13,104 @@ Croatian; code, database and documentation are in English.
 
 ## Requirements
 
-| Tool           | Version        | Needed for                             |
-| -------------- | -------------- | -------------------------------------- |
-| Node.js        | 24.15 or newer | everything                             |
-| Docker Desktop | current        | the local database (`db:*`, `test:db`) |
+| Tool           | Version        | Needed for                                               |
+| -------------- | -------------- | -------------------------------------------------------- |
+| Node.js        | 24.15 or newer | everything                                               |
+| Docker Desktop | current        | local Supabase (`db:*`, `test:db`, `db:types`). Optional |
 
 The Supabase CLI and Playwright are installed by `npm install`; nothing is installed globally.
 
 ## Run it
 
+The app needs a database and a login service. There are three ways to give it one.
+
+### 1. Without Docker (quickest)
+
 ```bash
 npm install
-npm run dev
+npm run lite        # terminal 1: a local stand-in for Supabase, with invented accounts
 ```
 
-Open http://localhost:3000. The base components are shown at http://localhost:3000/dev/ui
-(development only).
-
-## Local database
-
-Needs Docker Desktop running.
+`npm run lite` prints three lines for `.env.local` and the demo accounts (one per role, plus a
+dentist waiting for approval). Copy `.env.example` to `.env.local`, paste the three lines, then:
 
 ```bash
-npm run db:start   # start local Supabase and apply all migrations
-npm run db:reset   # rebuild the database from migrations and seed.sql
+npm run dev         # terminal 2
+```
+
+Open http://localhost:3000 and sign in with one of the printed accounts.
+
+What it is: a real PostgreSQL 17 and a real PostgREST (the program behind Supabase's data
+API), so the permission rules are exactly the ones a real project enforces, plus a small
+stand-in for Supabase Auth (`scripts/lite/auth.mjs`). E-mails are not sent; read them at
+the `/__lite/outbox` address it prints. Everything is discarded when it stops. It is for
+development and tests only.
+
+### 2. Local Supabase (needs Docker Desktop)
+
+```bash
+npm run db:start    # start local Supabase and apply all migrations; prints URL and keys
+npm run db:reset    # rebuild the database from migrations and seed.sql
 npm run db:stop
 ```
 
-From Phase 1 the app needs environment variables. Copy the example and fill in the keys
-printed by `npm run db:start`:
+Put the printed URL, publishable key and secret key in `.env.local`, run
+`npm run setup:owner`, then `npm run dev`. E-mails arrive in the local inbox at
+http://127.0.0.1:54324.
+
+### 3. A hosted Supabase project
+
+1. Create the project in an EU region (BUILD_PHASES 3.1).
+2. Apply the migrations: `npx supabase link --project-ref <ref>`, then `npx supabase db push`.
+3. In the dashboard, under Authentication:
+   - **URL Configuration:** set the Site URL to the address of the app.
+   - **Emails:** paste `supabase/templates/recovery.html` into "Reset password" and
+     `supabase/templates/confirmation.html` into "Confirm signup" (subjects are in
+     `supabase/config.jsonc`). Without this, the links in e-mails do not lead to the app.
+   - **Passwords:** minimum length 8.
+   - Decide whether new dentists must confirm their e-mail address ("Confirm email").
+4. Put the URL and the two keys in `.env.local` (and in the hosting platform's settings).
+   The secret key is server-only: never commit it and never send it in a chat.
+5. Create the owner: `npm run setup:owner`.
+
+## The first owner
 
 ```bash
-cp .env.example .env.local
+npm run setup:owner
 ```
+
+Asks for a name, an e-mail address and a password (at least 12 characters, not shown while
+typing) and creates the laboratory owner on the project named in `.env.local`. This is the
+only way to become an owner: registration always creates a dentist who waits for approval,
+and nobody can be invited as owner. A second owner is refused. Everyone else is added by
+the owner inside the app (Korisnici > Pozovi korisnika).
 
 ## Tests
 
 ```bash
-npm run check      # lint, types, formatting and unit tests: run before every commit
-npm run test       # unit and component tests (Vitest)
-npm run test:db    # database and permission tests (pgTAP); needs the local database
-npm run test:e2e   # end-to-end tests (Playwright); builds and starts the app itself
+npm run check         # lint, types, formatting and unit tests: run before every commit
+npm run test          # unit and component tests (Vitest)
+npm run test:db:lite  # database and permission tests (pgTAP) on a throwaway Postgres, no Docker
+npm run test:db       # the same files on local Supabase; needs Docker. The reference, run by CI
+npm run test:e2e      # end-to-end tests (Playwright); starts the local stack and the app itself
 ```
 
 First time only, download the test browser: `npx playwright install chromium`.
 
+`npm run test:e2e` runs against the Docker-free stack by default. To run it against a real
+Supabase, set `E2E_SUPABASE_URL`, `E2E_SUPABASE_PUBLISHABLE_KEY` and
+`E2E_SUPABASE_SECRET_KEY` (see `playwright.config.ts`). Use a throwaway project: the tests
+create accounts.
+
 Other commands: `npm run lint`, `npm run typecheck`, `npm run format`, `npm run build`,
-`npm run start`.
+`npm run start`, `npm run db:types` (regenerates `lib/supabase/database.types.ts`; needs
+local Supabase).
 
 ## Continuous integration and preview
 
 `.github/workflows/ci.yml` runs all three test suites on every pull request and on `main`.
-A preview is deployed by connecting the repository to a hosting platform such as Vercel;
-the app needs no environment variables until Phase 1.
+A preview is deployed by connecting the repository to a hosting platform such as Vercel and
+setting the three variables from `.env.example` there.
 
 ## Project layout
 
@@ -73,10 +118,15 @@ the app needs no environment variables until Phase 1.
 app/                 pages and layouts (Next.js App Router)
 components/ui/       base components: button, input, select, card, badge, dialog,
                      bottom sheet, toast, empty, loading and error states
-features/<domain>/   queries, actions, schemas and components per domain (from Phase 1)
+features/<domain>/   queries, actions, schemas and components per domain
+lib/auth/            who is signed in, role checks, where each role belongs
+lib/supabase/        Supabase clients (browser, server, admin) and database types
+lib/validation/      shared form rules and the form-state helper
 lib/format/          Croatian dates, money and the decimal comma
 lib/i18n/            typed access to the interface text
 messages/hr.json     ALL interface text
-supabase/            migrations, pgTAP tests, seed data, local configuration
+proxy.ts             keeps the session fresh; sends signed-out visitors to the login page
+scripts/             the owner set-up script, the Docker-free database and local stack
+supabase/            migrations, pgTAP tests, e-mail templates, seed data, configuration
 tests/e2e/           Playwright tests; one file per SRS demo scenario from Phase 4
 ```

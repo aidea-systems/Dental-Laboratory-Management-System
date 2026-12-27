@@ -1,0 +1,165 @@
+import { Building2, CircleUser, House, Users } from "lucide-react";
+import { Suspense, type ReactNode } from "react";
+import { LoadingState } from "@/components/ui/spinner";
+import { LogoutButton } from "@/features/auth/components/logout-button";
+import { NotificationBell } from "@/features/notifications/components/notification-bell";
+import { unreadNotificationCount } from "@/features/notifications/queries";
+import type { UserRole } from "@/lib/auth/routes";
+import { requireRole } from "@/lib/auth/session";
+import { t } from "@/lib/i18n";
+import { NavLinks, type NavItem } from "./nav-links";
+
+const icon = "size-6 shrink-0";
+
+/**
+ * Navigation per role (SRS 3). Only what works today is listed: an item appears when its
+ * module is built, never before (BUILD_PHASES rule 9).
+ */
+const NAVIGATION: Record<UserRole, NavItem[]> = {
+  owner: [
+    {
+      href: "/vlasnik",
+      label: t("nav.home"),
+      icon: <House aria-hidden="true" className={icon} />,
+      exact: true,
+    },
+    {
+      href: "/vlasnik/ordinacije",
+      label: t("nav.clinics"),
+      icon: <Building2 aria-hidden="true" className={icon} />,
+    },
+    {
+      href: "/vlasnik/korisnici",
+      label: t("nav.users"),
+      icon: <Users aria-hidden="true" className={icon} />,
+    },
+    {
+      href: "/vlasnik/profil",
+      label: t("nav.profile"),
+      icon: <CircleUser aria-hidden="true" className={icon} />,
+    },
+  ],
+  employee: [
+    {
+      href: "/zaposlenik",
+      label: t("nav.home"),
+      icon: <House aria-hidden="true" className={icon} />,
+      exact: true,
+    },
+    {
+      href: "/zaposlenik/profil",
+      label: t("nav.profile"),
+      icon: <CircleUser aria-hidden="true" className={icon} />,
+    },
+  ],
+  dentist: [
+    {
+      href: "/doktor",
+      label: t("nav.home"),
+      icon: <House aria-hidden="true" className={icon} />,
+      exact: true,
+    },
+    {
+      href: "/doktor/ordinacija",
+      label: t("nav.clinic"),
+      icon: <Building2 aria-hidden="true" className={icon} />,
+    },
+    {
+      href: "/doktor/profil",
+      label: t("nav.profile"),
+      icon: <CircleUser aria-hidden="true" className={icon} />,
+    },
+  ],
+  accountant: [
+    {
+      href: "/racunovodstvo",
+      label: t("nav.home"),
+      icon: <House aria-hidden="true" className={icon} />,
+      exact: true,
+    },
+    {
+      href: "/racunovodstvo/profil",
+      label: t("nav.profile"),
+      icon: <CircleUser aria-hidden="true" className={icon} />,
+    },
+  ],
+};
+
+/** Roles that receive notifications (SRS 15). The accountant does not. */
+const NOTIFICATIONS_PATH = {
+  owner: "/vlasnik/obavijesti",
+  employee: "/zaposlenik/obavijesti",
+  dentist: "/doktor/obavijesti",
+  accountant: null,
+} as const;
+
+/**
+ * The frame of a role's area. Nothing of it is shown until the visitor is confirmed to be
+ * an active user with this role; anyone else is redirected to where they belong.
+ *
+ * This runs once per full page load. It is NOT what protects the pages: each page and each
+ * action calls `requireRole` itself, and the database checks every row.
+ */
+async function Shell({ role, children }: { role: UserRole; children: ReactNode }) {
+  const user = await requireRole(role);
+  const items = NAVIGATION[role];
+  const notificationsPath = NOTIFICATIONS_PATH[role];
+  const unread = notificationsPath ? await unreadNotificationCount().catch(() => 0) : 0;
+
+  return (
+    <div className="flex min-h-dvh flex-1 flex-col md:flex-row">
+      <aside className="hidden border-r border-slate-200 bg-white md:flex md:w-64 md:shrink-0 md:flex-col">
+        <div className="px-5 pt-6 pb-4">
+          <p className="text-lg font-semibold text-slate-900">{t("app.name")}</p>
+          <p className="text-sm text-slate-600">{t(`roles.${role}`)}</p>
+        </div>
+        <nav aria-label={t("nav.main")} className="flex-1 px-3">
+          <NavLinks items={items} variant="side" />
+        </nav>
+        <div className="flex flex-col gap-3 border-t border-slate-200 p-4">
+          <p className="truncate text-sm font-medium text-slate-800">{user.fullName}</p>
+          <LogoutButton fullWidth />
+        </div>
+      </aside>
+
+      <div className="flex min-w-0 flex-1 flex-col">
+        <header className="sticky top-0 z-10 flex h-14 items-center justify-between gap-3 border-b border-slate-200 bg-white px-4 md:px-8">
+          <p className="truncate font-semibold text-slate-900 md:hidden">{t("app.name")}</p>
+          <p className="hidden truncate text-slate-600 md:block">
+            {t("common.welcome", { name: user.fullName })}
+          </p>
+          {notificationsPath ? (
+            <NotificationBell href={notificationsPath} initialCount={unread} />
+          ) : null}
+        </header>
+
+        <main className="flex-1 px-4 pt-5 pb-24 md:px-8 md:pt-8 md:pb-10">
+          <div className="mx-auto w-full max-w-4xl">
+            <Suspense fallback={<LoadingState />}>{children}</Suspense>
+          </div>
+        </main>
+      </div>
+
+      <nav
+        aria-label={t("nav.main")}
+        className="fixed inset-x-0 bottom-0 z-10 border-t border-slate-200 bg-white pb-[env(safe-area-inset-bottom)] md:hidden"
+      >
+        <NavLinks items={items} variant="bottom" />
+      </nav>
+    </div>
+  );
+}
+
+export function RoleShell({ role, children }: { role: UserRole; children: ReactNode }) {
+  return (
+    <Suspense
+      fallback={
+        <div className="flex flex-1 items-center justify-center p-4">
+          <LoadingState />
+        </div>
+      }
+    >
+      <Shell role={role}>{children}</Shell>
+    </Suspense>
+  );
+}

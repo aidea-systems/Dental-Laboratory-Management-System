@@ -1,0 +1,18 @@
+<!--
+  Password-reset e-mail. Sent by Supabase Auth, so its text lives here and not in
+  messages/hr.json. The link opens a page with one button (app/(auth)/auth/confirm); the
+  one-time code is used when the button is pressed, so mail scanners that open links
+  automatically cannot spend it.
+
+  On a hosted project this file is not read: paste the same content into
+  Authentication > Emails > Reset password, with the subject from supabase/config.jsonc.
+-->
+<h2>Nova lozinka</h2>
+<p>Zatražili ste novu lozinku za sustav dentalnog laboratorija.</p>
+<p>
+  <a href="{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=recovery"
+    >Odaberite novu lozinku</a
+  >
+</p>
+<p>Poveznica vrijedi jedan sat i može se iskoristiti jednom.</p>
+<p>Ako novu lozinku niste tražili vi, zanemarite ovu poruku. Vaša lozinka ostaje ista.</p>

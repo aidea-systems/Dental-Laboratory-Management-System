@@ -1,0 +1,163 @@
+// Account set-up through the same doors the application uses: the Auth admin API and the
+// database functions. Shared by `npm run setup:owner`, the local stack and the e2e tests.
+
+import { createClient } from "@supabase/supabase-js";
+import { createHash, randomBytes } from "node:crypto";
+
+const noSession = { auth: { persistSession: false, autoRefreshToken: false } };
+
+/** Must stay identical to hashInvitationToken in lib/auth/invitation-token.ts. */
+export function hashInvitationToken(token) {
+  return createHash("sha256").update(token).digest("hex");
+}
+
+export function adminClient(url, secretKey) {
+  return createClient(url, secretKey, noSession);
+}
+
+export function publicClient(url, publishableKey) {
+  return createClient(url, publishableKey, noSession);
+}
+
+function fail(step, error) {
+  const detail = error?.code
+    ? `${error.message} (${error.code})`
+    : (error?.message ?? String(error));
+  return new Error(`${step}: ${detail}`);
+}
+
+/**
+ * Removes a login whose second set-up step failed, so no half-made account stays behind.
+ * If even that fails, the caller is told: such an account would be a dentist waiting for
+ * approval that nobody asked for.
+ */
+async function removeHalfMadeLogin(admin, userId, email) {
+  const removed = await admin.auth.admin.deleteUser(userId);
+  if (!removed.error) return "";
+  return (
+    ` A login for ${email} was left behind and could not be removed ` +
+    `(${removed.error.message}). Delete it in the Supabase dashboard under ` +
+    `Authentication > Users.`
+  );
+}
+
+/**
+ * Creates the laboratory owner. Refused by the database when an owner already exists.
+ * If the second step fails, the half-made login is removed again.
+ */
+export async function createOwner({ url, secretKey, email, password, fullName }) {
+  const admin = adminClient(url, secretKey);
+
+  const created = await admin.auth.admin.createUser({
+    email,
+    password,
+    email_confirm: true,
+    user_metadata: { full_name: fullName },
+    app_metadata: { onboarding: "setup" },
+  });
+  if (created.error) throw fail("Could not create the login", created.error);
+
+  const userId = created.data.user.id;
+  const promoted = await admin.rpc("bootstrap_owner", { p_user_id: userId });
+  if (promoted.error) {
+    const leftover = await removeHalfMadeLogin(admin, userId, email);
+    const error = fail("Could not make the account an owner", promoted.error);
+    error.message += leftover;
+    error.leftover = leftover !== "";
+    throw error;
+  }
+  return userId;
+}
+
+/** Invites someone as the signed-in owner and accepts the invitation on their behalf. */
+async function inviteAndAccept({ admin, owner, email, password, fullName, role, clinicId }) {
+  const token = randomBytes(32).toString("base64url");
+  const tokenHash = hashInvitationToken(token);
+
+  const invited = await owner.rpc("create_invitation", {
+    p_email: email,
+    p_role: role,
+    p_full_name: fullName,
+    p_token_hash: tokenHash,
+    p_clinic_id: clinicId ?? null,
+  });
+  if (invited.error) throw fail(`Could not invite ${email}`, invited.error);
+
+  const created = await admin.auth.admin.createUser({
+    email,
+    password,
+    email_confirm: true,
+    app_metadata: { onboarding: "invitation" },
+  });
+  if (created.error) throw fail(`Could not create the login for ${email}`, created.error);
+
+  const redeemed = await admin.rpc("redeem_invitation", {
+    p_token_hash: tokenHash,
+    p_user_id: created.data.user.id,
+  });
+  if (redeemed.error) {
+    const leftover = await removeHalfMadeLogin(admin, created.data.user.id, email);
+    const error = fail(`Could not accept the invitation for ${email}`, redeemed.error);
+    error.message += leftover;
+    throw error;
+  }
+}
+
+/**
+ * One account per role plus a dentist waiting for approval, all invented. Safe to call
+ * again: if the demo owner can already sign in, nothing is changed.
+ */
+export async function seedDemoAccounts({
+  url,
+  publishableKey,
+  secretKey,
+  accounts,
+  password,
+  clinicName,
+}) {
+  const owner = publicClient(url, publishableKey);
+
+  const existing = await owner.auth.signInWithPassword({ email: accounts.owner.email, password });
+  if (!existing.error) return { created: false };
+
+  await createOwner({
+    url,
+    secretKey,
+    email: accounts.owner.email,
+    password,
+    fullName: accounts.owner.fullName,
+  });
+
+  const signedIn = await owner.auth.signInWithPassword({ email: accounts.owner.email, password });
+  if (signedIn.error) throw fail("The new owner could not sign in", signedIn.error);
+
+  const clinic = await owner.from("clinics").insert({ name: clinicName }).select("id").single();
+  if (clinic.error) throw fail("Could not create the demo clinic", clinic.error);
+
+  const admin = adminClient(url, secretKey);
+  const invite = (account, role, clinicId) =>
+    inviteAndAccept({
+      admin,
+      owner,
+      password,
+      role,
+      clinicId,
+      email: account.email,
+      fullName: account.fullName,
+    });
+
+  await invite(accounts.employee, "employee");
+  await invite(accounts.accountant, "accountant");
+  await invite(accounts.dentist, "dentist", clinic.data.id);
+
+  const pending = await publicClient(url, publishableKey).auth.signUp({
+    email: accounts.pending.email,
+    password,
+    options: {
+      data: { full_name: accounts.pending.fullName, clinic_name: accounts.pending.clinicName },
+    },
+  });
+  if (pending.error) throw fail("Could not register the waiting dentist", pending.error);
+
+  return { created: true };
+}

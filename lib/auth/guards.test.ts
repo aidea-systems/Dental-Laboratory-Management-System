@@ -1,0 +1,152 @@
+import { readdirSync, readFileSync } from "node:fs";
+import path from "node:path";
+import { describe, expect, it } from "vitest";
+import { ROLE_HOME, type UserRole } from "./routes";
+
+// Standing guards, read from the source files themselves.
+//
+// A layout does not run again when a user moves between pages, so the role is checked at
+// the top of EVERY page and EVERY Server Action. This test fails as soon as someone adds a
+// page or an action and forgets the check. (The database refuses the data regardless, but
+// a page that renders for the wrong role is still a fault.)
+
+const root = path.resolve(__dirname, "..", "..");
+
+function filesUnder(directory: string, matches: (name: string) => boolean): string[] {
+  const found: string[] = [];
+  for (const entry of readdirSync(directory, { withFileTypes: true })) {
+    const full = path.join(directory, entry.name);
+    if (entry.isDirectory()) found.push(...filesUnder(full, matches));
+    else if (matches(entry.name)) found.push(full);
+  }
+  return found;
+}
+
+const relative = (file: string) => path.relative(root, file).replaceAll("\\", "/");
+const ROLES = Object.keys(ROLE_HOME) as UserRole[];
+
+describe("role areas", () => {
+  for (const role of ROLES) {
+    const area = path.join(root, "app", ROLE_HOME[role].slice(1));
+
+    it(`every page under ${ROLE_HOME[role]} asks for the ${role} role, and no other`, () => {
+      const pages = filesUnder(area, (name) => name === "page.tsx");
+      expect(pages.length).toBeGreaterThan(0);
+      for (const page of pages) {
+        const source = readFileSync(page, "utf8");
+        const asked = [...source.matchAll(/requireRole\(\s*"([a-z]+)"\s*\)/g)].map((m) => m[1]);
+        expect(asked, relative(page)).toEqual([role]);
+      }
+    });
+
+    it(`the layout of ${ROLE_HOME[role]} is the ${role} shell`, () => {
+      const source = readFileSync(path.join(area, "layout.tsx"), "utf8");
+      expect(source).toContain(`<RoleShell role="${role}">`);
+    });
+
+    it(`route handlers under ${ROLE_HOME[role]} would need the same check`, () => {
+      // None exist in Phase 1. When one is added, extend this test to read it.
+      expect(filesUnder(area, (name) => name === "route.ts")).toEqual([]);
+    });
+  }
+});
+
+describe("server actions", () => {
+  // Actions a signed-out visitor must be able to call, each with what protects it instead.
+  const PUBLIC_ACTIONS: Record<string, string> = {
+    signInAction: "checks e-mail and password",
+    registerAction: "always creates a pending dentist (database trigger)",
+    forgotPasswordAction: "same answer whether or not the account exists",
+    confirmEmailLinkAction: "needs the one-time code from the e-mail",
+    setNewPasswordAction: "needs a verified session; changes only that user's own password",
+    acceptInvitationAction: "needs the secret from the invitation link",
+  };
+  const GUARD = /^\s*(?:const \w+ = )?await (requireRole\("[a-z]+"\)|requireActiveUser\(\));/;
+
+  const actionFiles = [
+    ...filesUnder(path.join(root, "features"), (name) => /\.tsx?$/.test(name)),
+    ...filesUnder(path.join(root, "app"), (name) => /\.tsx?$/.test(name)),
+    ...filesUnder(path.join(root, "lib"), (name) => /\.tsx?$/.test(name)),
+    ...filesUnder(path.join(root, "components"), (name) => /\.tsx?$/.test(name)),
+  ].filter((file) => /^\s*["']use server["'];?\s*$/m.test(readFileSync(file, "utf8")));
+
+  it("live only in the feature folders, one file per feature", () => {
+    expect(actionFiles.map(relative).sort()).toEqual([
+      "features/accounts/actions.ts",
+      "features/auth/actions.ts",
+      "features/clinics/actions.ts",
+      "features/notifications/actions.ts",
+    ]);
+  });
+
+  it("check the user before doing anything else", () => {
+    const seen: string[] = [];
+    for (const file of actionFiles) {
+      const source = readFileSync(file, "utf8");
+      // "use server" must open the file: inside a function it would create an inline action
+      // this test does not read.
+      expect(source.trimStart().startsWith('"use server";'), relative(file)).toBe(true);
+
+      const exported = [...source.matchAll(/^export (?:async )?function (\w+)\(/gm)];
+      expect(exported.length, relative(file)).toBeGreaterThan(0);
+      // Nothing else may be exported from an action file: every export is callable from
+      // the browser.
+      const exportLines = source.split("\n").filter((line) => line.startsWith("export "));
+      expect(exportLines.length, relative(file)).toBe(exported.length);
+
+      for (const match of exported) {
+        const name = match[1] as string;
+        seen.push(name);
+        if (name in PUBLIC_ACTIONS) continue;
+
+        // The first statement of the body: the line after the signature's closing "{".
+        const body = source.slice(match.index).split(/\)(?:: [^{]+)? \{\n/)[1] ?? "";
+        const firstLine = body.split("\n")[0] ?? "";
+        expect(firstLine, `${relative(file)}: ${name} must start with a role check`).toMatch(GUARD);
+
+        // Owner screens only in Phase 1: anything under accounts/ and clinics/ is the owner's.
+        if (/features\/(accounts|clinics)\//.test(relative(file))) {
+          expect(firstLine, `${relative(file)}: ${name}`).toContain('requireRole("owner")');
+        }
+      }
+    }
+
+    // The list of public actions has no stale names in it.
+    for (const name of Object.keys(PUBLIC_ACTIONS)) expect(seen, name).toContain(name);
+  });
+});
+
+describe("the secret key", () => {
+  // It bypasses Row Level Security (BUILD_PHASES 3.1: account administration and scheduled
+  // jobs only). Every file that may use it is named here, so a new use is a decision
+  // somebody made, not something that slipped in.
+  const ALLOWED = [
+    "app/(auth)/pozivnica/[token]/page.tsx", // looks an invitation up for a signed-out visitor
+    "features/auth/actions.ts", // accepts an invitation: creates the login
+  ];
+
+  const sources = ["app", "components", "features", "lib"].flatMap((folder) =>
+    filesUnder(path.join(root, folder), (name) => /\.tsx?$/.test(name) && !/\.test\./.test(name)),
+  );
+
+  it("is imported only by the invitation page and the invitation action", () => {
+    const users = sources
+      .filter((file) => /from "@\/lib\/supabase\/admin"/.test(readFileSync(file, "utf8")))
+      .map(relative)
+      .sort();
+    expect(users).toEqual([...ALLOWED].sort());
+  });
+
+  it("is read from the environment in one module, which cannot reach the browser", () => {
+    const readers = sources
+      .filter((file) => readFileSync(file, "utf8").includes("SUPABASE_SECRET_KEY"))
+      .map(relative);
+    expect(readers).toEqual(["lib/supabase/admin.ts"]);
+    const admin = readFileSync(path.join(root, "lib/supabase/admin.ts"), "utf8");
+    expect(admin.trimStart().startsWith('import "server-only";')).toBe(true);
+    // A NEXT_PUBLIC_ name would be copied into the browser bundle.
+    for (const file of sources) {
+      expect(readFileSync(file, "utf8"), relative(file)).not.toMatch(/NEXT_PUBLIC_\w*SECRET/);
+    }
+  });
+});

@@ -1,0 +1,171 @@
+"use server";
+
+import { refresh } from "next/cache";
+import { newInvitationToken } from "@/lib/auth/invitation-token";
+import { requireRole } from "@/lib/auth/session";
+import { t } from "@/lib/i18n";
+import { databaseErrorMessage } from "@/lib/supabase/errors";
+import { createClient } from "@/lib/supabase/server";
+import { text } from "@/lib/validation/fields";
+import {
+  errorState,
+  formValues,
+  invalidState,
+  successState,
+  type FormState,
+} from "@/lib/validation/form-state";
+import { isUuid } from "@/features/clinics/queries";
+import { approveDentistSchema, invitationSchema, NEW_CLINIC } from "./schemas";
+import type { InvitationLink } from "./types";
+
+// Every action here calls a database function as the signed-in owner. The function checks
+// the role again, makes the change in one transaction and writes the audit entry
+// (BUILD_PHASES 4.1). The secret key is not used anywhere in this file.
+
+export async function approveDentistAction(
+  profileId: string,
+  _previous: FormState,
+  formData: FormData,
+): Promise<FormState> {
+  await requireRole("owner");
+  const values = formValues(formData);
+  if (!isUuid(profileId)) return errorState(t("errors.notFoundRecord"), values);
+
+  const parsed = approveDentistSchema.safeParse({
+    clinicId: text(formData, "clinicId"),
+    newClinicName: text(formData, "newClinicName"),
+    dentistId: text(formData, "dentistId"),
+  });
+  if (!parsed.success) return invalidState(parsed.error, values);
+
+  const isNewClinic = parsed.data.clinicId === NEW_CLINIC;
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("approve_dentist", {
+    p_profile_id: profileId,
+    p_clinic_id: isNewClinic ? null : parsed.data.clinicId,
+    p_new_clinic_name: isNewClinic ? parsed.data.newClinicName : null,
+    p_dentist_id: isNewClinic || parsed.data.dentistId === "" ? null : parsed.data.dentistId,
+  });
+  if (error) return errorState(databaseErrorMessage(error), values);
+
+  refresh();
+  return successState(t("owner.approve.done"));
+}
+
+export async function rejectDentistAction(profileId: string): Promise<FormState> {
+  await requireRole("owner");
+  if (!isUuid(profileId)) return errorState(t("errors.notFoundRecord"));
+
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("reject_dentist", { p_profile_id: profileId });
+  if (error) return errorState(databaseErrorMessage(error));
+
+  refresh();
+  return successState();
+}
+
+/**
+ * Deactivating changes the account's status in the database. From that moment the
+ * policies give that person nothing, whatever session they still hold, so it works on
+ * their next request without waiting for a token to expire.
+ */
+export async function setUserActiveAction(profileId: string, active: boolean): Promise<FormState> {
+  await requireRole("owner");
+  if (!isUuid(profileId)) return errorState(t("errors.notFoundRecord"));
+
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("set_user_active", {
+    p_profile_id: profileId,
+    p_active: active,
+  });
+  if (error) return errorState(databaseErrorMessage(error));
+
+  refresh();
+  return successState();
+}
+
+async function invitationLink(
+  invitationId: string,
+  token: string,
+): Promise<FormState<InvitationLink>> {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("invitations")
+    .select("full_name, email, expires_at")
+    .eq("id", invitationId)
+    .single();
+  if (error) return errorState(databaseErrorMessage(error));
+
+  refresh();
+  return successState(undefined, {
+    token,
+    fullName: data.full_name,
+    email: data.email,
+    expiresAt: data.expires_at,
+  });
+}
+
+export async function createInvitationAction(
+  _previous: FormState<InvitationLink>,
+  formData: FormData,
+): Promise<FormState<InvitationLink>> {
+  await requireRole("owner");
+  const values = formValues(formData);
+  const parsed = invitationSchema.safeParse({
+    role: text(formData, "role"),
+    fullName: text(formData, "fullName"),
+    email: text(formData, "email"),
+    phone: text(formData, "phone"),
+    clinicId: text(formData, "clinicId"),
+    dentistId: text(formData, "dentistId"),
+  });
+  if (!parsed.success) return invalidState(parsed.error, values);
+
+  const isDentist = parsed.data.role === "dentist";
+  // The secret goes into the link; only its hash goes to the database.
+  const { token, tokenHash } = newInvitationToken();
+
+  const supabase = await createClient();
+  const { data: invitationId, error } = await supabase.rpc("create_invitation", {
+    p_email: parsed.data.email,
+    p_role: parsed.data.role,
+    p_full_name: parsed.data.fullName,
+    p_token_hash: tokenHash,
+    p_clinic_id: isDentist ? parsed.data.clinicId : null,
+    p_dentist_id: isDentist && parsed.data.dentistId !== "" ? parsed.data.dentistId : null,
+    p_phone: parsed.data.phone,
+  });
+  if (error) return errorState(databaseErrorMessage(error), values);
+
+  return invitationLink(invitationId, token);
+}
+
+/** A fresh link for an invitation that was not used. The old link stops working. */
+export async function renewInvitationAction(
+  invitationId: string,
+): Promise<FormState<InvitationLink>> {
+  await requireRole("owner");
+  if (!isUuid(invitationId)) return errorState(t("errors.notFoundRecord"));
+
+  const { token, tokenHash } = newInvitationToken();
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("renew_invitation", {
+    p_invitation_id: invitationId,
+    p_token_hash: tokenHash,
+  });
+  if (error) return errorState(databaseErrorMessage(error));
+
+  return invitationLink(invitationId, token);
+}
+
+export async function revokeInvitationAction(invitationId: string): Promise<FormState> {
+  await requireRole("owner");
+  if (!isUuid(invitationId)) return errorState(t("errors.notFoundRecord"));
+
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("revoke_invitation", { p_invitation_id: invitationId });
+  if (error) return errorState(databaseErrorMessage(error));
+
+  refresh();
+  return successState();
+}

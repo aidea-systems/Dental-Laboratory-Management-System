@@ -29,16 +29,20 @@
 
 ## Commands
 
-| Command             | What it does                                                 |
-| ------------------- | ------------------------------------------------------------ |
-| `npm run dev`       | Development server on http://localhost:3000                  |
-| `npm run check`     | Lint, types, formatting, unit tests. Run before every commit |
-| `npm run test`      | Vitest: logic and components                                 |
-| `npm run test:db`   | pgTAP: permissions and database functions. Needs Docker      |
-| `npm run test:e2e`  | Playwright against a production build                        |
-| `npm run typecheck` | `next typegen` then `tsc --noEmit`                           |
-| `npm run format`    | Prettier                                                     |
-| `npm run db:start`  | Local Supabase (Docker). Also `db:stop`, `db:reset`          |
+| Command                | What it does                                                                                                    |
+| ---------------------- | --------------------------------------------------------------------------------------------------------------- |
+| `npm run dev`          | Development server on http://localhost:3000. Needs `.env.local`                                                 |
+| `npm run lite`         | Docker-free local stack (Postgres, PostgREST, stand-in Auth) with demo accounts; prints the `.env.local` values |
+| `npm run check`        | Lint, types, formatting, unit tests. Run before every commit                                                    |
+| `npm run test`         | Vitest: logic and components                                                                                    |
+| `npm run test:db`      | pgTAP: permissions and database functions. Needs Docker                                                         |
+| `npm run test:db:lite` | The same pgTAP files on a throwaway Postgres, no Docker                                                         |
+| `npm run test:e2e`     | Playwright against a production build and the local stack                                                       |
+| `npm run typecheck`    | `next typegen` then `tsc --noEmit`                                                                              |
+| `npm run format`       | Prettier                                                                                                        |
+| `npm run db:start`     | Local Supabase (Docker). Also `db:stop`, `db:reset`                                                             |
+| `npm run db:types`     | Regenerate `lib/supabase/database.types.ts`. Needs Docker                                                       |
+| `npm run setup:owner`  | Create the laboratory owner (the only way to get one)                                                           |
 
 ## Conventions
 
@@ -81,12 +85,61 @@ directly: the helpers give identical text on server and client.
 - Log out with a full page load (`window.location.href`), so no client state survives.
 - `error.tsx` receives `{ error, retry }`.
 
+**Accounts and permissions.**
+
+- Every page and every Server Action starts with `await requireRole("<role>")`, or
+  `requireActiveUser()` for what every role has (`lib/auth/session.ts`). A layout is not
+  enough: layouts do not run again on navigation. `lib/auth/guards.test.ts` fails when a
+  page or action misses the check; an action a signed-out visitor may call must be added to
+  its list with the reason.
+- Role and status come only from the `profiles` table, read on every request by
+  `getSessionUser()`. Never from `user_metadata`, never cached across requests, never
+  `getSession()` on the server.
+- Server code gets its client from `lib/supabase/server.ts`. It calls `io()` first, so
+  nothing that depends on a session is prerendered. A server component that fetches
+  without reading cookies must call `await io()` itself (see `app/(auth)/pozivnica`).
+- The secret key (`lib/supabase/admin.ts`) is used for invitations only: the invitation
+  page looks one up, and the action that accepts it creates the login. A test lists the
+  files allowed to import it. Ask before adding another.
+- Each role has its own folder: `/vlasnik`, `/zaposlenik`, `/doktor`, `/racunovodstvo`.
+  Navigation (`components/layout/nav-links.tsx`) lists only pages that work.
+
+**Forms and actions.**
+
+- A Server Action returns a `FormState` (`lib/validation/form-state.ts`): one plain
+  sentence, field errors, and the typed values so the form keeps them. Passwords are never
+  sent back.
+- Validate with Zod using the shared rules in `lib/validation/fields.ts`; their limits match
+  the database constraints.
+- Turn Supabase errors into text with `databaseErrorMessage` / `authErrorMessage`
+  (`lib/supabase/errors.ts`). Database functions raise short codes (`email_taken`); add
+  each new code to the map there.
+- `FormDialog` for a form in a dialog, `ActionButton` for a one-click action (with an
+  optional confirmation).
+
+**Database.**
+
+- Helper functions live in the `private` schema (not reachable through the API). Functions
+  in `public` that only the server may call are granted to `service_role` alone.
+- Every table: `revoke all` from `public`, `anon`, `authenticated`, then grant exactly what
+  is needed (column by column for updates). Policies are written `to authenticated`.
+- Audited tables get the `private.audit_row_change` trigger; a function names its action
+  with `private.set_audit_action('dentist.approved')`. `audit_log` is append-only.
+- `lib/supabase/database.types.ts` is hand-written in the generated shape until
+  `npm run db:types` can run. Keep it in step with each migration.
+
 **Tests.**
 
 - Vitest files sit next to the code as `*.test.ts(x)`.
 - Playwright: find elements with `getByRole` (it skips hidden pages); add
   `.filter({ visible: true })` to any other locator. Projects: `desktop` and `mobile`
   (375 px).
+- A Playwright test never signs out or changes one of the shared demo accounts
+  (`scripts/lite/config.mjs`); it makes its own with `uniqueEmail`. Look an error up as
+  `getByRole("alert").filter({ hasText })`: Next.js has an empty alert element of its own.
+- pgTAP files are plain SQL (no psql `\` commands), so they also run through
+  `npm run test:db:lite`. One file covers every table for every role
+  (`010_accounts_permissions.test.sql`); extend it with each new table.
 - pgTAP files go in `supabase/tests/`. `000_foundation.test.sql` holds standing guards
   (RLS on every table, no security definer function open to anon) that must keep passing.
 
