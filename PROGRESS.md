@@ -9,6 +9,20 @@ Current state of the build. Updated at the end of every phase (BUILD_PHASES 1.1 
 | 2     | Templates, jobs, job numbers         | **Built and tested on this machine.** Uses the defaults for Q1 and Q3. Not yet run against a real Supabase project. |
 | 3-15  |                                      | Not started. Phase 3 (files) needs Supabase Storage: see "Known issues and risks".                                  |
 
+## Hosted set-up (2026-12-27, after Phase 2)
+
+- **GitHub:** private repository `aidea-systems/Dental-Laboratory-Management-System`, `main`
+  pushed. The first CI run is the first time CI has ever run.
+- **Supabase:** project in Frankfurt (`eu-central-1`), linked with the CLI. Both migrations
+  applied with `supabase db push`. Checked: the API refuses every table to a visitor who is
+  not signed in.
+- **Types:** `lib/supabase/database.types.ts` is now generated from that project
+  (`npm run db:types:remote`). It described the same schema as the hand-written file; the
+  only change needed in the code was to leave empty optional values out of three Phase 1
+  calls instead of sending null (same effect in the database).
+- **Not done yet:** Vercel, Site URL and e-mail templates, the owner account, and any
+  test run against the hosted project.
+
 ---
 
 ## Phase 2: Templates and jobs
@@ -99,13 +113,12 @@ are skipped in the phone project; 2 are phone-only tests skipped on desktop.
 
 Everything listed under Phase 1 still applies, and Phase 2 adds to it:
 
-1. **The new migration on Supabase.** It has only been applied to the Docker-free Postgres.
-2. **Generated types for the new tables and functions.** Written by hand again
-   (`npm run db:types` needs Docker).
-3. **The calendar button on real phones.** The date field itself is plain text and was
+1. **The app against the hosted project.** The migrations are applied and the types are
+   generated from it (see "Hosted set-up"), but no screen has been used against it yet.
+2. **The calendar button on real phones.** The date field itself is plain text and was
    tested; the button opens the device's own calendar, which the tests cannot see. Check on
    an iPhone and an Android phone (it is part of the Phase 9 device check at the latest).
-4. **Speed with many jobs.** The list was tried with a few dozen jobs, not thousands. It
+3. **Speed with many jobs.** The list was tried with a few dozen jobs, not thousands. It
    shows the first 200 open jobs; filters and search come in Phase 8.
 
 ### Needed from the project owner
@@ -198,8 +211,8 @@ Phase 1 as "works here", not as "works on Supabase".
    thin imitation of Supabase's roles (`scripts/db/supabase-shim.sql`). Four checks run as
    the role Supabase Auth uses; where the runner may not become that role they are
    reported as skipped rather than failed.
-3. **Generated database types.** `lib/supabase/database.types.ts` is written by hand. Run
-   `npm run db:types` once Docker is installed and review the difference.
+3. **Generated database types.** Done: generated from the hosted project (see "Hosted
+   set-up").
 4. **E-mail confirmation switched on.** The code path exists (message "check your e-mail",
    link to `/auth/confirm`), but every test ran with confirmation off.
 5. **E-mail templates on a hosted project.** They must be pasted into the dashboard

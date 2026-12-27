@@ -230,7 +230,7 @@ export async function acceptInvitationAction(
       p_token_hash: tokenHash,
       p_user_id: userId,
       p_full_name: parsed.data.fullName,
-      p_phone: parsed.data.phone,
+      p_phone: parsed.data.phone ?? undefined,
     });
     if (redeemed.error) {
       const removed = await admin.auth.admin.deleteUser(userId);

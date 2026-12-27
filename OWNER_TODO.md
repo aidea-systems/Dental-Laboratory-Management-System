@@ -25,8 +25,8 @@ The quickest way to make Phase 3 (files) testable: about 20 minutes, no account 
 - [ ] Install Docker Desktop and start it.
 - [ ] In the project folder run `npm run db:start`. It prints a URL and two keys.
 - [ ] Run `npm run test:db`. **Worked if:** every file says `ok`.
-- [ ] Run `npm run db:types`, then `git diff lib/supabase/database.types.ts`. The file was
-      written by hand so far; tell Claude if the difference is more than formatting.
+- [ ] Run `npm run db:types`, then `git diff lib/supabase/database.types.ts`. Only
+      formatting should differ (the file is generated from the hosted project already).
 - [ ] Run the browser tests against it (PowerShell):
       `$env:E2E_SUPABASE_URL="http://127.0.0.1:54321"`, then set
       `E2E_SUPABASE_PUBLISHABLE_KEY` and `E2E_SUPABASE_SECRET_KEY` to the printed keys, then
@@ -35,17 +35,17 @@ The quickest way to make Phase 3 (files) testable: about 20 minutes, no account 
 
 ## 2. GitHub
 
-- [ ] Create a **private** repository (no README, no licence: the project has its own files).
-- [ ] In the project folder:
+- [x] Create a **private** repository (no README, no licence: the project has its own files).
+- [x] In the project folder:
       `git remote add origin <address of the repository>` and `git push -u origin main`.
 - [ ] Open the repository's "Actions" tab. **Worked if:** the run called "CI" is green. If it
       is red, send Claude the failing step; CI has never run before.
 
 ## 3. Supabase project (the real database)
 
-- [ ] Create a project in an **EU region** (Frankfurt is the usual choice). Save the database
+- [x] Create a project in an **EU region** (Frankfurt is the usual choice). Save the database
       password in a password manager.
-- [ ] Apply the database: `npx supabase link --project-ref <ref>`, then `npx supabase db push`.
+- [x] Apply the database: `npx supabase link --project-ref <ref>`, then `npx supabase db push`.
 - [ ] In the dashboard, under Authentication:
   - [ ] URL configuration: set the Site URL to the address of the app (from step 4).
   - [ ] E-mail templates: paste `supabase/templates/recovery.html` into "Reset password" and
@@ -54,7 +54,7 @@ The quickest way to make Phase 3 (files) testable: about 20 minutes, no account 
   - [ ] Minimum password length: 8.
   - [ ] Decide: must a dentist confirm their e-mail address after registering? (Recommended:
         yes. Tell Claude what you chose.)
-- [ ] Copy `.env.example` to `.env.local` and fill in the project URL, the publishable key
+- [x] Copy `.env.example` to `.env.local` and fill in the project URL, the publishable key
       and the secret key (Project Settings, API keys). **Never** put the secret key in a
       chat, an e-mail or git.
 - [ ] Create the owner account: `npm run setup:owner`.

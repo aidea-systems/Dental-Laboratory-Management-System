@@ -42,9 +42,9 @@ export async function approveDentistAction(
   const supabase = await createClient();
   const { error } = await supabase.rpc("approve_dentist", {
     p_profile_id: profileId,
-    p_clinic_id: isNewClinic ? null : parsed.data.clinicId,
-    p_new_clinic_name: isNewClinic ? parsed.data.newClinicName : null,
-    p_dentist_id: isNewClinic || parsed.data.dentistId === "" ? null : parsed.data.dentistId,
+    p_clinic_id: isNewClinic ? undefined : parsed.data.clinicId,
+    p_new_clinic_name: isNewClinic ? (parsed.data.newClinicName ?? undefined) : undefined,
+    p_dentist_id: isNewClinic || parsed.data.dentistId === "" ? undefined : parsed.data.dentistId,
   });
   if (error) return errorState(databaseErrorMessage(error), values);
 
@@ -131,9 +131,10 @@ export async function createInvitationAction(
     p_role: parsed.data.role,
     p_full_name: parsed.data.fullName,
     p_token_hash: tokenHash,
-    p_clinic_id: isDentist ? parsed.data.clinicId : null,
-    p_dentist_id: isDentist && parsed.data.dentistId !== "" ? parsed.data.dentistId : null,
-    p_phone: parsed.data.phone,
+    p_clinic_id: isDentist ? (parsed.data.clinicId ?? undefined) : undefined,
+    p_dentist_id:
+      isDentist && parsed.data.dentistId !== "" ? (parsed.data.dentistId ?? undefined) : undefined,
+    p_phone: parsed.data.phone ?? undefined,
   });
   if (error) return errorState(databaseErrorMessage(error), values);
 

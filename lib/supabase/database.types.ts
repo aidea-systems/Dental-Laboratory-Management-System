@@ -1,14 +1,11 @@
-// HAND-WRITTEN in the shape `supabase gen types typescript` produces, because the generator
-// needs a running Supabase (Docker), which the build machine does not have yet.
-//
-// Once Docker is available, replace this file with the generated one:
-//   npm run db:start && npm run db:types
-// and commit the result. The two must describe the same schema; if `npm run typecheck`
-// fails after regenerating, this file had drifted from the migrations.
-
 export type Json = string | number | boolean | null | { [key: string]: Json | undefined } | Json[];
 
 export type Database = {
+  // Allows to automatically instantiate createClient with right options
+  // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
+  __InternalSupabase: {
+    PostgrestVersion: "17.2";
+  };
   public: {
     Tables: {
       audit_log: {
@@ -22,6 +19,7 @@ export type Database = {
           entity_type: string;
           id: string;
         };
+        ComputedFields: never;
         Insert: {
           action: string;
           actor_id?: string | null;
@@ -65,6 +63,7 @@ export type Database = {
           phone: string | null;
           updated_at: string;
         };
+        ComputedFields: never;
         Insert: {
           address?: string | null;
           created_at?: string;
@@ -108,6 +107,7 @@ export type Database = {
           updated_at: string;
           value: number;
         };
+        ComputedFields: never;
         Insert: {
           created_at?: string;
           created_by?: string | null;
@@ -147,6 +147,7 @@ export type Database = {
           profile_id: string | null;
           updated_at: string;
         };
+        ComputedFields: never;
         Insert: {
           clinic_id: string;
           created_at?: string;
@@ -212,6 +213,7 @@ export type Database = {
           used_at: string | null;
           used_by: string | null;
         };
+        ComputedFields: never;
         Insert: {
           clinic_id?: string | null;
           created_at?: string;
@@ -279,17 +281,18 @@ export type Database = {
         Row: {
           actor_id: string | null;
           created_at: string;
-          details: Json;
+          details: NonNullable<Json>;
           id: string;
           job_id: string;
           type: string;
           visible_to_dentist: boolean;
           visible_to_employees: boolean;
         };
+        ComputedFields: never;
         Insert: {
           actor_id?: string | null;
           created_at?: string;
-          details?: Json;
+          details?: NonNullable<Json>;
           id?: string;
           job_id: string;
           type: string;
@@ -299,7 +302,7 @@ export type Database = {
         Update: {
           actor_id?: string | null;
           created_at?: string;
-          details?: Json;
+          details?: NonNullable<Json>;
           id?: string;
           job_id?: string;
           type?: string;
@@ -332,6 +335,7 @@ export type Database = {
           job_id: string;
           updated_at: string;
         };
+        ComputedFields: never;
         Insert: {
           created_at?: string;
           created_by?: string | null;
@@ -376,6 +380,7 @@ export type Database = {
           patient_reference: string | null;
           updated_at: string;
         };
+        ComputedFields: never;
         Insert: {
           case_description?: string | null;
           created_at?: string;
@@ -431,6 +436,7 @@ export type Database = {
           status: Database["public"]["Enums"]["stage_status"];
           updated_at: string;
         };
+        ComputedFields: never;
         Insert: {
           assignee_id?: string | null;
           completed_at?: string | null;
@@ -513,6 +519,7 @@ export type Database = {
           updated_at: string;
           work_type_id: string;
         };
+        ComputedFields: never;
         Insert: {
           archived_at?: string | null;
           clinic_id: string;
@@ -603,17 +610,18 @@ export type Database = {
           created_by: string | null;
           id: string;
           job_id: string | null;
-          payload: Json;
+          payload: NonNullable<Json>;
           read_at: string | null;
           recipient_id: string;
           type: string;
         };
+        ComputedFields: never;
         Insert: {
           created_at?: string;
           created_by?: string | null;
           id?: string;
           job_id?: string | null;
-          payload?: Json;
+          payload?: NonNullable<Json>;
           read_at?: string | null;
           recipient_id: string;
           type: string;
@@ -623,7 +631,7 @@ export type Database = {
           created_by?: string | null;
           id?: string;
           job_id?: string | null;
-          payload?: Json;
+          payload?: NonNullable<Json>;
           read_at?: string | null;
           recipient_id?: string;
           type?: string;
@@ -662,6 +670,7 @@ export type Database = {
           name: string;
           updated_at: string;
         };
+        ComputedFields: never;
         Insert: {
           created_at?: string;
           created_by?: string | null;
@@ -703,6 +712,7 @@ export type Database = {
           status: Database["public"]["Enums"]["account_status"];
           updated_at: string;
         };
+        ComputedFields: never;
         Insert: {
           created_at?: string;
           created_by?: string | null;
@@ -744,15 +754,16 @@ export type Database = {
           id: string;
           key: string;
           updated_at: string;
-          value: Json;
+          value: NonNullable<Json>;
         };
+        ComputedFields: never;
         Insert: {
           created_at?: string;
           created_by?: string | null;
           id?: string;
           key: string;
           updated_at?: string;
-          value: Json;
+          value: NonNullable<Json>;
         };
         Update: {
           created_at?: string;
@@ -760,7 +771,7 @@ export type Database = {
           id?: string;
           key?: string;
           updated_at?: string;
-          value?: Json;
+          value?: NonNullable<Json>;
         };
         Relationships: [
           {
@@ -783,6 +794,7 @@ export type Database = {
           sequence: number;
           template_id: string;
         };
+        ComputedFields: never;
         Insert: {
           created_at?: string;
           created_by?: string | null;
@@ -829,6 +841,7 @@ export type Database = {
           name: string;
           updated_at: string;
         };
+        ComputedFields: never;
         Insert: {
           created_at?: string;
           created_by?: string | null;
@@ -862,24 +875,21 @@ export type Database = {
     Functions: {
       approve_dentist: {
         Args: {
-          p_clinic_id?: string | null;
-          p_dentist_id?: string | null;
-          p_new_clinic_name?: string | null;
+          p_clinic_id?: string;
+          p_dentist_id?: string;
+          p_new_clinic_name?: string;
           p_profile_id: string;
         };
         Returns: string;
       };
-      bootstrap_owner: {
-        Args: { p_user_id: string };
-        Returns: undefined;
-      };
+      bootstrap_owner: { Args: { p_user_id: string }; Returns: undefined };
       create_invitation: {
         Args: {
-          p_clinic_id?: string | null;
-          p_dentist_id?: string | null;
+          p_clinic_id?: string;
+          p_dentist_id?: string;
           p_email: string;
           p_full_name: string;
-          p_phone?: string | null;
+          p_phone?: string;
           p_role: Database["public"]["Enums"]["user_role"];
           p_token_hash: string;
         };
@@ -909,27 +919,24 @@ export type Database = {
       get_invitation: {
         Args: { p_token_hash: string };
         Returns: {
-          clinic_name: string | null;
+          clinic_name: string;
           email: string;
           full_name: string;
-          phone: string | null;
+          phone: string;
           role: Database["public"]["Enums"]["user_role"];
           state: string;
         }[];
       };
       redeem_invitation: {
         Args: {
-          p_full_name?: string | null;
-          p_phone?: string | null;
+          p_full_name?: string;
+          p_phone?: string;
           p_token_hash: string;
           p_user_id: string;
         };
         Returns: Database["public"]["Enums"]["user_role"];
       };
-      reject_dentist: {
-        Args: { p_profile_id: string };
-        Returns: undefined;
-      };
+      reject_dentist: { Args: { p_profile_id: string }; Returns: undefined };
       renew_invitation: {
         Args: { p_invitation_id: string; p_token_hash: string };
         Returns: undefined;
@@ -995,11 +1002,136 @@ export type Database = {
   };
 };
 
-type PublicSchema = Database["public"];
+type DatabaseWithoutInternals = Omit<Database, "__InternalSupabase">;
 
-export type Tables<Name extends keyof PublicSchema["Tables"]> = PublicSchema["Tables"][Name]["Row"];
-export type TablesInsert<Name extends keyof PublicSchema["Tables"]> =
-  PublicSchema["Tables"][Name]["Insert"];
-export type TablesUpdate<Name extends keyof PublicSchema["Tables"]> =
-  PublicSchema["Tables"][Name]["Update"];
-export type Enums<Name extends keyof PublicSchema["Enums"]> = PublicSchema["Enums"][Name];
+type DefaultSchema = DatabaseWithoutInternals[Extract<keyof Database, "public">];
+
+export type Tables<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof (DefaultSchema["Tables"] & DefaultSchema["Views"])
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals;
+  }
+    ? keyof (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
+        DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])
+    : never) = never,
+> = DefaultSchemaTableNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals;
+}
+  ? (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
+      DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])[TableName] extends {
+      Row: infer R;
+    }
+    ? R
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof (DefaultSchema["Tables"] & DefaultSchema["Views"])
+    ? (DefaultSchema["Tables"] & DefaultSchema["Views"])[DefaultSchemaTableNameOrOptions] extends {
+        Row: infer R;
+      }
+      ? R
+      : never
+    : never;
+
+export type TablesInsert<
+  DefaultSchemaTableNameOrOptions extends
+    keyof DefaultSchema["Tables"] | { schema: keyof DatabaseWithoutInternals },
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals;
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
+    : never) = never,
+> = DefaultSchemaTableNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals;
+}
+  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
+      Insert: infer I;
+    }
+    ? I
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
+    ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
+        Insert: infer I;
+      }
+      ? I
+      : never
+    : never;
+
+export type TablesUpdate<
+  DefaultSchemaTableNameOrOptions extends
+    keyof DefaultSchema["Tables"] | { schema: keyof DatabaseWithoutInternals },
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals;
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
+    : never) = never,
+> = DefaultSchemaTableNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals;
+}
+  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
+      Update: infer U;
+    }
+    ? U
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
+    ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
+        Update: infer U;
+      }
+      ? U
+      : never
+    : never;
+
+export type Enums<
+  DefaultSchemaEnumNameOrOptions extends
+    keyof DefaultSchema["Enums"] | { schema: keyof DatabaseWithoutInternals },
+  EnumName extends (DefaultSchemaEnumNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals;
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"]
+    : never) = never,
+> = DefaultSchemaEnumNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals;
+}
+  ? DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"][EnumName]
+  : DefaultSchemaEnumNameOrOptions extends keyof DefaultSchema["Enums"]
+    ? DefaultSchema["Enums"][DefaultSchemaEnumNameOrOptions]
+    : never;
+
+export type CompositeTypes<
+  PublicCompositeTypeNameOrOptions extends
+    keyof DefaultSchema["CompositeTypes"] | { schema: keyof DatabaseWithoutInternals },
+  CompositeTypeName extends (PublicCompositeTypeNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals;
+  }
+    ? keyof DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"]
+    : never) = never,
+> = PublicCompositeTypeNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals;
+}
+  ? DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"][CompositeTypeName]
+  : PublicCompositeTypeNameOrOptions extends keyof DefaultSchema["CompositeTypes"]
+    ? DefaultSchema["CompositeTypes"][PublicCompositeTypeNameOrOptions]
+    : never;
+
+export const Constants = {
+  public: {
+    Enums: {
+      account_status: ["pending", "active", "rejected", "deactivated"],
+      job_closed_reason: ["rejected", "cancelled"],
+      job_priority: ["normal", "high", "urgent"],
+      job_status: ["inquiry", "started", "correction", "done"],
+      stage_kind: ["production", "prototype_approval"],
+      stage_status: [
+        "pending",
+        "available",
+        "in_progress",
+        "awaiting_owner",
+        "awaiting_dentist",
+        "paused",
+        "completed",
+        "superseded",
+      ],
+      user_role: ["owner", "employee", "dentist", "accountant"],
+    },
+  },
+} as const;

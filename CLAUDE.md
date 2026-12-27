@@ -32,20 +32,21 @@
 
 ## Commands
 
-| Command                | What it does                                                                                                    |
-| ---------------------- | --------------------------------------------------------------------------------------------------------------- |
-| `npm run dev`          | Development server on http://localhost:3000. Needs `.env.local`                                                 |
-| `npm run lite`         | Docker-free local stack (Postgres, PostgREST, stand-in Auth) with demo accounts; prints the `.env.local` values |
-| `npm run check`        | Lint, types, formatting, unit tests. Run before every commit                                                    |
-| `npm run test`         | Vitest: logic and components                                                                                    |
-| `npm run test:db`      | pgTAP: permissions and database functions. Needs Docker                                                         |
-| `npm run test:db:lite` | The same pgTAP files on a throwaway Postgres, no Docker                                                         |
-| `npm run test:e2e`     | Playwright against a production build and the local stack                                                       |
-| `npm run typecheck`    | `next typegen` then `tsc --noEmit`                                                                              |
-| `npm run format`       | Prettier                                                                                                        |
-| `npm run db:start`     | Local Supabase (Docker). Also `db:stop`, `db:reset`                                                             |
-| `npm run db:types`     | Regenerate `lib/supabase/database.types.ts`. Needs Docker                                                       |
-| `npm run setup:owner`  | Create the laboratory owner (the only way to get one)                                                           |
+| Command                   | What it does                                                                                                    |
+| ------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| `npm run dev`             | Development server on http://localhost:3000. Needs `.env.local`                                                 |
+| `npm run lite`            | Docker-free local stack (Postgres, PostgREST, stand-in Auth) with demo accounts; prints the `.env.local` values |
+| `npm run check`           | Lint, types, formatting, unit tests. Run before every commit                                                    |
+| `npm run test`            | Vitest: logic and components                                                                                    |
+| `npm run test:db`         | pgTAP: permissions and database functions. Needs Docker                                                         |
+| `npm run test:db:lite`    | The same pgTAP files on a throwaway Postgres, no Docker                                                         |
+| `npm run test:e2e`        | Playwright against a production build and the local stack                                                       |
+| `npm run typecheck`       | `next typegen` then `tsc --noEmit`                                                                              |
+| `npm run format`          | Prettier                                                                                                        |
+| `npm run db:start`        | Local Supabase (Docker). Also `db:stop`, `db:reset`                                                             |
+| `npm run db:types`        | Regenerate `lib/supabase/database.types.ts` from local Supabase. Needs Docker                                   |
+| `npm run db:types:remote` | The same, from the linked hosted project. No Docker                                                             |
+| `npm run setup:owner`     | Create the laboratory owner (the only way to get one)                                                           |
 
 ## Conventions
 
@@ -146,8 +147,9 @@ directly: the helpers give identical text on server and client.
   is needed (column by column for updates). Policies are written `to authenticated`.
 - Audited tables get the `private.audit_row_change` trigger; a function names its action
   with `private.set_audit_action('dentist.approved')`. `audit_log` is append-only.
-- `lib/supabase/database.types.ts` is hand-written in the generated shape until
-  `npm run db:types` can run. Keep it in step with each migration.
+- `lib/supabase/database.types.ts` is generated, never edited by hand. After each
+  migration is applied, regenerate it: `npm run db:types:remote` (the linked hosted
+  project) or `npm run db:types` (local Supabase, needs Docker).
 - An optional parameter of a database function has `default null`; the app leaves an empty
   value out (`value ?? undefined`) instead of sending null.
 - Row Level Security hides rows, not columns. What one role may read and another may not
