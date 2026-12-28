@@ -61,7 +61,25 @@ describe("server actions", () => {
     setNewPasswordAction: "needs a verified session; changes only that user's own password",
     acceptInvitationAction: "needs the secret from the invitation link",
   };
-  const GUARD = /^\s*(?:const \w+ = )?await (requireRole\("[a-z]+"\)|requireActiveUser\(\));/;
+  const GUARD =
+    /^\s*(?:const \w+ = )?await (requireRole\("[a-z]+"\)|requireAnyRole\("[a-z]+"(?:, "[a-z]+")+\)|requireActiveUser\(\));/;
+
+  // In these features an action is the owner's unless it is named here, with exactly who
+  // else may call it. The database decides again for every call (a dentist reaches only
+  // the open inquiries of their own clinic); this list is so that opening an action to
+  // another role is a decision somebody wrote down.
+  const OWNER_FEATURES = /features\/(accounts|clinics|files|inquiries|jobs|templates|work-types)\//;
+  const NOT_OWNER_ONLY: Record<string, string> = {
+    // A dentist sends, corrects and answers an inquiry (Phase 4).
+    submitInquiryAction: 'requireRole("dentist")',
+    updateInquiryAction: 'requireRole("dentist")',
+    answerInquiryInfoAction: 'requireRole("dentist")',
+    // A dentist adds files to an open inquiry, and downloads what the clinic may read.
+    startUploadAction: 'requireAnyRole("owner", "dentist")',
+    finishUploadAction: 'requireAnyRole("owner", "dentist")',
+    cancelUploadAction: 'requireAnyRole("owner", "dentist")',
+    getDownloadUrlAction: 'requireAnyRole("owner", "dentist")',
+  };
 
   const actionFiles = [
     ...filesUnder(path.join(root, "features"), (name) => /\.tsx?$/.test(name)),
@@ -76,6 +94,7 @@ describe("server actions", () => {
       "features/auth/actions.ts",
       "features/clinics/actions.ts",
       "features/files/actions.ts",
+      "features/inquiries/actions.ts",
       "features/jobs/actions.ts",
       "features/notifications/actions.ts",
       "features/templates/actions.ts",
@@ -108,17 +127,17 @@ describe("server actions", () => {
         const firstLine = body.split("\n")[0] ?? "";
         expect(firstLine, `${relative(file)}: ${name} must start with a role check`).toMatch(GUARD);
 
-        // Owner screens only so far: everything in these features is the owner's. When a
-        // feature gets an action for another role (jobs and files will, with the dentist
-        // portal and the employee screens), take it out of this list and name the owner's
-        // actions.
-        if (/features\/(accounts|clinics|files|jobs|templates|work-types)\//.test(relative(file))) {
-          expect(firstLine, `${relative(file)}: ${name}`).toContain('requireRole("owner")');
+        if (OWNER_FEATURES.test(relative(file))) {
+          expect(firstLine.trim(), `${relative(file)}: ${name}`).toBe(
+            `await ${NOT_OWNER_ONLY[name] ?? 'requireRole("owner")'};`,
+          );
         }
       }
     }
 
-    // The list of public actions has no stale names in it.
+    // Neither list has a stale name in it.
+    for (const name of Object.keys(NOT_OWNER_ONLY)) expect(seen, name).toContain(name);
+
     for (const name of Object.keys(PUBLIC_ACTIONS)) expect(seen, name).toContain(name);
   });
 });

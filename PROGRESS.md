@@ -8,7 +8,8 @@ Current state of the build. Updated at the end of every phase (BUILD_PHASES 1.1 
 | 1     | Login, roles, clinics, approval      | **Built and tested on this machine.** On the real Supabase project, creating the owner, invitations and signing in as every role worked (2026-12-27). Registration, e-mails and password reset have not run there. |
 | 2     | Templates, jobs, job numbers         | **Built and tested on this machine.** Uses the defaults for Q1 and Q3. On the real project jobs were created and the job card was used as part of the file check; its other screens have not run there.            |
 | 3     | Files: upload, versions, sharing     | **Built and tested, on this machine and against the real Supabase Storage** (2026-12-27). Not tried: a real phone, files near the size limit.                                                                      |
-| 4-15  |                                      | Not started.                                                                                                                                                                                                       |
+| 4     | Dentist inquiry                      | **Built and tested on this machine** (2026-12-28). Its migration is **not applied to the real Supabase project yet**. Not tried: a real phone.                                                                     |
+| 5-15  |                                      | Not started.                                                                                                                                                                                                       |
 
 ## Hosted set-up (2026-12-27, after Phase 2)
 
@@ -28,7 +29,145 @@ Current state of the build. Updated at the end of every phase (BUILD_PHASES 1.1 
   deleted and the database was rebuilt from the three migrations. **The project is empty
   again**: no login, no profile, no object; the bucket `clinic-files` exists. The types
   were generated again and matched what had been written by hand.
+- **After Phase 4:** the migration `20261228100000_dentist_inquiries.sql` is **not applied
+  there yet** (it needs the owner's yes). `lib/supabase/database.types.ts` was extended by
+  hand in the generator's own shape for what that migration adds; generate it again
+  (`npm run db:types:remote`) once the migration is applied, and compare.
 - **Not done yet:** Vercel, Site URL and e-mail templates, the owner account.
+
+---
+
+## Phase 4: Dentist inquiry
+
+Built on 2026-12-28. A short plan was stated at the start and building went on without a
+separate approval (rule 2), so every choice is listed under "Decisions made in Phase 4".
+The owner asked to come back later to what Phase 3 left open (Vercel, the Auth settings,
+the owner account, "Prestani dijeliti", deleting files, the Supabase plan); the defaults
+were used. Q2 has no answer yet; the default (a dentist sees the clinic's jobs) is used.
+
+### Done when
+
+- [x] **Playwright passes scenarios 1 and 5.**
+      _Scenario 1_ (`tests/e2e/scenario-1-dentist-inquiry.spec.ts`), at desktop size and
+      at 375 px: a dentist signs in, sends an inquiry in three steps, the inquiry gets a
+      number and the status UPIT, the dentist adds an STL file and a photograph, the owner
+      finds it in the notifications and under "Upiti", downloads the STL (the same bytes),
+      accepts it with a template, an expected date, a priority and an instruction, and the
+      job is ZAPOČETO with the template's stages, the first one open. The dentist is told
+      and sees the job in production, without the instruction, the priority, the list of
+      stages or anyone's name.
+      _Scenario 5_ (`tests/e2e/scenario-5-owner-creates-job.spec.ts`): the owner enters a
+      job by hand, chooses a template, the job is ZAPOČETO at once, the owner adds an STL
+      file and a photograph; the job is among the jobs and never among the inquiries, and
+      the clinic's dentist finds it in production without having sent anything.
+- [x] **Accepting twice (two tabs) creates one set of stages.** In the browser: two tabs
+      with the dialog open; the first accepts, the second is told inside the dialog that
+      the inquiry is already accepted, and the job has three stages. Over the API: six
+      requests at the same instant, exactly one succeeds, five are refused, and there is
+      one set of stages, one entry in the history and one notification. In the database
+      (`080_inquiry_functions.test.sql`): a second call is refused. The function locks the
+      job's row before it looks at it; the unique (job, sequence) of stages is a second
+      barrier.
+- [x] **Employees never see inquiries.** Asked every way the API allows, as an employee,
+      as the accountant and as a dentist of another clinic: the row by its id, by its
+      number, by status and clinic; the patient; the question and the answer; the history;
+      notifications; and every function that acts on an inquiry. Nothing comes back and
+      nothing changes (`scenario-1` spec and `070_inquiry_permissions.test.sql`, which
+      also covers a waiting dentist, a deactivated account, a dentist who left the clinic
+      and a visitor who is not signed in). Once accepted, an employee sees the job, and
+      still neither the patient nor what the laboratory and the clinic said to each other.
+
+**What "checked" means here.** On this machine only: a real PostgreSQL 17 and a real
+PostgREST with all four migrations, the stand-ins for Supabase Auth and Storage, and a
+production build of the app in a real browser. Nothing of Phase 4 has run on the real
+Supabase project.
+
+### What was built
+
+- [x] The dentist's home is the list of the clinic's jobs: what the laboratory is waiting
+      for at the top ("Čeka vaš odgovor"), then open inquiries and jobs, then closed ones.
+      Each row says in words where the job stands. "Samo moji" narrows the list to the
+      dentist's own jobs.
+- [x] "Novi upit" in three steps made for a phone: what is to be made, the patient, a last
+      look. Only the kind of work is required. What is typed is kept on the device until
+      it is sent, so a closed page loses nothing. Next to the description: "Ne upisujte
+      ime pacijenta ovdje".
+- [x] A dentist's page of a job: the state and what is expected, the order, the patient,
+      what was said with the laboratory, the files, and the course of events. While the
+      inquiry is open the dentist can correct it ("Uredi upit") and add STL files,
+      photographs and attachments.
+- [x] The owner's "Upiti" (a tab of "Poslovi", with the number waiting, and on the owner's
+      home page): accept (template, expected date, priority, instruction for the
+      laboratory), ask for information, reject with a reason.
+- [x] The dentist answers a request for information; the inquiry then waits for the owner
+      again.
+- [x] Notifications in both directions, each a link to its job: a new inquiry and an
+      answer go to the owner; accepted, rejected and "more information needed" go to the
+      dentist.
+- [x] A file the clinic uploaded is marked "Dodala ordinacija" on the owner's card, is
+      always visible to the clinic, and cannot be unshared.
+- [x] One migration (`20261228100000_dentist_inquiries.sql`): `jobs.needs_info`,
+      `job_files.from_clinic`, the table `job_inquiry_messages`, seven functions for
+      inquiries, and the four file functions opened to dentists for open inquiries. With
+      permission tests (`070`) and function tests (`080`).
+
+**Not in this phase** (rule 3): a dentist approving a prototype or asking for a correction
+(Phase 7, scenarios 3 and 4), messages on a job in production (Phase 7), employees'
+screens (Phase 5), e-mail for notifications.
+
+### Found by the tests and fixed
+
+1. **"Dalje" on the second step sent the inquiry.** The "Dalje" button and the "Pošalji
+   upit" button were one element that changed its type while it was being pressed, so
+   the dentist never saw the last step. They are two elements now.
+2. **A dialog's success could pass without a word.** When accepting or rejecting removed
+   the buttons that had opened the dialog, the message "Upit je prihvaćen" never
+   appeared. `FormDialog` now reports success from the action itself. This is a shared
+   component; all earlier dialogs use it and their tests pass.
+3. **Enter did nothing in the form.** It now means "next" in a one-line field.
+
+### Test results (local, Windows, Node 24.19)
+
+| Suite                        | Result                                                               |
+| ---------------------------- | -------------------------------------------------------------------- |
+| `npm run lint`               | pass                                                                 |
+| `npm run typecheck`          | pass                                                                 |
+| `npm run format:check`       | pass                                                                 |
+| `npm run test` (Vitest)      | 324 passed (27 files)                                                |
+| `npm run test:db:lite`       | 932 passed (9 files; 123 inquiry permissions, 147 inquiry functions) |
+| `npm run test:e2e`           | 153 passed, 14 skipped (see below)                                   |
+| `npm run build`              | pass, 40 routes                                                      |
+| `npm run test:db` (Supabase) | **not run** (no Docker)                                              |
+| Real Supabase project        | **not run**: the migration is not applied there                      |
+
+The 14 skipped browser tests: 11 that only call the API run once (in the desktop project)
+and are skipped in the phone project; 3 are phone-only tests skipped on desktop. One
+earlier test was changed: a dentist's upload to a job in production is now refused with
+"this inquiry is not open" instead of "not allowed" (`files.spec.ts` and
+`050_files_permissions.test.sql`).
+
+### Not verified yet
+
+Everything listed under Phases 1 to 3 still applies, and Phase 4 adds to it:
+
+1. **Nothing of this phase has run on the real Supabase project.** The migration is not
+   applied there. The file functions it replaces were checked there in Phase 3 in their
+   earlier form; the new form (dentists uploading) has run only against the stand-in for
+   Storage, which asks the database the same permission questions.
+2. **A real phone.** The form in steps, the draft, and a photograph from the camera were
+   tried at 375 px in a desktop browser only.
+3. **`lib/supabase/database.types.ts` was extended by hand** for this migration. The type
+   checker and every test agree with it, but it has not been generated.
+4. **Many inquiries.** The lists were tried with a handful; "Upiti" shows 200 at most.
+
+### Needed from the project owner
+
+1. **A yes to applying the migration** to the Supabase project (`OWNER_TODO.md` section 3).
+2. **Five questions** in `OWNER_TODO.md` section 6, marked "New in Phase 4": whether a
+   dentist may change a colleague's inquiry, when a dentist may add files, whether the
+   owner should be able to correct an inquiry before accepting, where a draft is kept,
+   and files from dentists not being checked for viruses.
+3. **Try an inquiry on a phone** once the app has an address (`OWNER_TODO.md` section 4).
 
 ---
 
@@ -574,6 +713,32 @@ These are choices the SRS and BUILD_PHASES left open. Each can be revisited.
 | P77 | A stored file tells caches not to reuse it without asking again (`cacheControl` 0).                                                                                                                                                                                                                                                      | Files of jobs can be patient data and should not stay fresh in a browser's cache. It does not govern Supabase's CDN (measured; see "Known issues and risks").                                |
 | P78 | The real project was used once, while empty and with the owner's agreement, for a check with invented accounts and files, and was emptied again afterwards.                                                                                                                                                                              | It is the only real Storage available without Docker, and the check cannot be repeated there once the owner account exists.                                                                  |
 
+## Decisions made in Phase 4
+
+| #   | Decision                                                                                                                                                                                                                                                                                                                                                  | Why                                                                                                                                                                                                                 |
+| --- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| P79 | An inquiry is a job with the status UPIT, in the same table and the same numbering. It gets its number when it is sent, and has no stages and no template until it is accepted.                                                                                                                                                                           | BUILD_PHASES 4.6 and SRS 5.1. One card, one history and one number from the first message to the invoice.                                                                                                           |
+| P80 | **The draft of an inquiry is kept in the browser** of the device it was typed on, under the id of the account: text only, 30 days at most, removed when the inquiry is sent and when the person logs out. Nothing is stored in the database until the inquiry is sent.                                                                                    | The number is given at sending (4.6), so there is no row to keep a draft in. A draft can hold a patient's name and must not stay on a shared computer. Cost: a draft does not follow the dentist to another device. |
+| P81 | Files are added on the inquiry's own page, right after sending, not inside the form.                                                                                                                                                                                                                                                                      | A stored file belongs to a job (its path holds the job's id), and the job exists once the inquiry is sent. The last step of the form says so.                                                                       |
+| P82 | The clinic and the dentist of an inquiry are read from the account by the database. The functions a dentist calls have no parameter for either; a dentist whose account is not tied to an active clinic cannot send one.                                                                                                                                  | BUILD_PHASES Phase 4, "Watch out".                                                                                                                                                                                  |
+| P83 | **Any active dentist of the clinic may correct, answer and add files to a colleague's open inquiry.** Notifications about it go to the dentist named on it.                                                                                                                                                                                               | Follows the default for Q2 (a dentist sees colleagues' jobs) and D8. A colleague covering for someone on leave can answer the laboratory. Question for the owner.                                                   |
+| P84 | "The laboratory needs more information" is a flag on the job (`needs_info`, D11), possible only on an open inquiry. The question, the answer and the reason of a rejection are rows of a new table, `job_inquiry_messages`, which nothing can change or delete and only the owner and the clinic's dentists can read.                                     | Employees can read `jobs`, and such a text can name the patient. `external_comments` belongs to Phase 7 (rule 3).                                                                                                   |
+| P85 | A rejection needs a reason, closes the inquiry for good (`closed_reason` rejected) and keeps its number. The dentist sends a new inquiry if things change.                                                                                                                                                                                                | SRS 4.1. A number is never reused (4.6).                                                                                                                                                                            |
+| P86 | **The owner cannot change an inquiry before accepting it.** When accepting, the owner sets the template, the expected date, the priority and the instruction for the laboratory; from then on "Uredi podatke" works as on any job.                                                                                                                        | Until then it is the clinic's own order, and two people editing one text would overwrite each other. The owner can ask the dentist to correct it. Question for the owner.                                           |
+| P87 | Accepting locks the job's row first, so of two requests the second finds the inquiry already accepted and is refused with a sentence that says so. The unique (job, sequence) of stages is a second barrier.                                                                                                                                              | "Done when": accepting twice creates one set of stages.                                                                                                                                                             |
+| P88 | **A dentist uploads only while the inquiry is open.** A file from the clinic is marked as such, is always visible to the clinic, and the owner cannot stop sharing it. A dentist adds a new STL version only to a file the clinic uploaded. An upload that was started before the inquiry was accepted may still finish.                                  | After acceptance the job is the laboratory's; photographs for a correction come with Phase 7. A clinic must not lose sight of what it sent. Question for the owner.                                                 |
+| P89 | A dentist cannot ask for a date that has already passed. The check applies when the date is new or changed, so an old inquiry can still be corrected.                                                                                                                                                                                                     | An obvious slip of the finger, caught where it is made.                                                                                                                                                             |
+| P90 | A dentist reads the history of a job through a database function that returns only the entries meant for dentists and never who in the laboratory did something ("Laboratorij"). Dentists get no access to the history table itself.                                                                                                                      | D5. Row Level Security hides rows, not columns, and the row of an entry holds the person who made it.                                                                                                               |
+| P91 | A dentist sees: the status, the name of the current stage, the expected date, the order, the patient, the conversation, the clinic's and the shared files. Not: the priority, the instruction for the laboratory, the list of stages, the names of the laboratory's people.                                                                               | SRS 8.4 and D5.                                                                                                                                                                                                     |
+| P92 | Lists never show patient data: not the dentist's list, not the owner's list of inquiries.                                                                                                                                                                                                                                                                 | A list is often open on a screen other people can see.                                                                                                                                                              |
+| P93 | Notifications: a new inquiry and an answer go to every active owner; accepted, rejected and "more information needed" go to the dentist named on the job. A correction of an inquiry sends none. A notification holds the job's number and the names of the clinic and the dentist, never the patient or the text of a message, and is a link to the job. | BUILD_PHASES Phase 4. A correction is visible on the inquiry and in its history; a notification for every saved change would bury the ones that matter.                                                             |
+| P94 | The owner's list "Poslovi" no longer holds inquiries. They have their own tab, "Upiti", with the number waiting for a decision, the one that has waited longest first, and the recently rejected ones below. The ones to decide are also on the owner's home page.                                                                                        | An inquiry asks for a decision; a job in production asks for work. Mixed in one list the inquiries are overlooked.                                                                                                  |
+| P95 | The links of a dentist's pictures are valid for ten minutes (the owner's for an hour).                                                                                                                                                                                                                                                                    | A link works until it runs out, whatever happens to the permission meanwhile (Phase 3). A page left open longer shows broken pictures until it is loaded again; downloading still works.                            |
+| P96 | The dentist's navigation is "Poslovi", "Novi upit", "Ordinacija", "Profil": four items, all on the phone's bar.                                                                                                                                                                                                                                           | BUILD_PHASES 3.4. "Novi upit" is the thing a dentist comes to do.                                                                                                                                                   |
+| P97 | New helper `requireAnyRole(...)` for an action two roles share (uploading and downloading files: owner and dentist). The guard test names every action that is not the owner's alone.                                                                                                                                                                     | Opening an action to another role stays a decision somebody wrote down.                                                                                                                                             |
+| P98 | `FormDialog` reports success from the action itself instead of from an effect.                                                                                                                                                                                                                                                                            | Found by the tests: a success that removes the dialog's parent from the page was never announced.                                                                                                                   |
+| P99 | The generated types were extended by hand for this migration, in the generator's own shape, because the migration is not applied to the hosted project.                                                                                                                                                                                                   | Every change to the hosted project needs the owner's yes. To be generated again after it is applied.                                                                                                                |
+
 ---
 
 ## Known issues and risks
@@ -618,11 +783,13 @@ These are choices the SRS and BUILD_PHASES left open. Each can be revisited.
   already fetched. It cannot be switched off from the app. Closing it would mean that
   dentists never read Storage with their own session and every link is made by the server
   with the secret key after the app's own check, which BUILD_PHASES does not allow as it
-  stands (the secret key is for accounts and scheduled jobs only). **Decide before Phase
-  4**, when dentists get their file screens.
+  stands (the secret key is for accounts and scheduled jobs only). The owner chose to come
+  back to this after Phase 4; dentists now have their file screens and read Storage with
+  their own session, as in Phase 3. A file the clinic uploaded itself cannot be unshared,
+  so this concerns only files the owner shares and then stops sharing.
 - **A download link works until it runs out**, whatever happens to the permission
-  meanwhile: one minute for a download, one hour for a gallery picture. Only the owner has
-  a gallery so far; for dentists (Phase 4) the gallery links should be short.
+  meanwhile: one minute for a download, one hour for a picture in the owner's gallery, ten
+  minutes in a dentist's (P95).
 - **This Supabase project refuses a file over 50 MB** (measured), whatever
   `max_file_size_mb` says. The app then says the file is too large. Decide the plan
   before real scans (Q13).
@@ -636,8 +803,9 @@ These are choices the SRS and BUILD_PHASES left open. Each can be revisited.
   while the page stays open; after a reload the file has to be chosen again (the browser
   asks before leaving). An unfinished upload is tidied after 24 hours (P66).
 - **Uploads are not checked for viruses**, and a file's content is not compared with its
-  extension. Only the owner uploads so far; decide before dentists upload (Phase 4) or at
-  the latest in Phase 10.
+  extension. **Since Phase 4 dentists upload too**, so a file from outside the laboratory
+  reaches the owner's computer protected only by that computer's own software. Decide in
+  Phase 10 at the latest (`OWNER_TODO.md` section 6).
 - **The instruction for the laboratory is not where the data model puts it** (P40). Anything
   written later from the data model alone must read it from `job_lab_instructions`.
 - **Employees can read jobs but not the names of clinics and dentists** (P47). Phase 5 must
@@ -645,6 +813,15 @@ These are choices the SRS and BUILD_PHASES left open. Each can be revisited.
 - **The calendar button of a date field is untested on real phones.** Typing the date
   always works.
 - **A job list longer than 200 open jobs is cut**, with a line saying so. Phase 8 adds
-  filters and search.
+  filters and search. The same holds for the owner's inquiries and a dentist's list.
+- **The Phase 4 migration is not on the real Supabase project.** The app built from the
+  current code asks for columns and functions that do not exist there until it is applied.
+- **A dentist's draft lives on one device** (P80). It does not follow the dentist to
+  another device or browser, and a browser set to forget everything on closing loses it.
+- **A page does not update by itself.** A dentist who has an inquiry open does not see that
+  it was accepted until the page is loaded again or something is done on it; an action
+  that comes too late is refused with a sentence, and closing the dialog reloads the page.
+- **A dentist who is moved to another clinic keeps no access to the old clinic's
+  inquiries**, also the ones they sent (the same rule as for jobs, Phase 2).
 - **Stopping the browser tests prints a database "connection reset" message** from the
   Docker-free stack, after the results. It is the stack shutting down, not a failure.

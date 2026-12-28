@@ -2,7 +2,7 @@
 
 import { refresh } from "next/cache";
 import { isUuid } from "@/features/clinics/queries";
-import { requireRole } from "@/lib/auth/session";
+import { requireAnyRole, requireRole } from "@/lib/auth/session";
 import { t } from "@/lib/i18n";
 import { databaseErrorMessage } from "@/lib/supabase/errors";
 import { createClient } from "@/lib/supabase/server";
@@ -20,8 +20,13 @@ import {
 // is about to arrive, the browser sends the bytes straight to Storage, `finishUploadAction`
 // confirms that they arrived. The bytes never pass through this server.
 //
-// Every change goes through a database function, which checks that the caller is the owner
-// and writes the job history. Nothing here writes to a table or to Storage.
+// Every change goes through a database function, which checks who is calling and writes
+// the job history. Nothing here writes to a table or to Storage.
+//
+// Uploading and downloading are shared by two roles: the owner, for any job, and a dentist,
+// for an inquiry of their own clinic that is still open (uploading) and for the files
+// shared with their clinic (downloading). Which of the two applies is decided in the
+// database, not here. Sharing and the "final" mark are the owner's alone.
 
 /** How long a download link works: long enough for the browser to start the download. */
 const DOWNLOAD_SECONDS = 60;
@@ -30,7 +35,7 @@ const DOWNLOAD_SECONDS = 60;
 export async function startUploadAction(
   input: StartUploadInput,
 ): Promise<FormState<StartedUpload>> {
-  await requireRole("owner");
+  await requireAnyRole("owner", "dentist");
   const parsed = startUploadSchema.safeParse(input);
   if (!parsed.success) return errorState(t("files.errors.nameInvalid"));
   const file = parsed.data;
@@ -63,7 +68,7 @@ export async function startUploadAction(
  * arrived, and then this succeeds.
  */
 export async function finishUploadAction(versionId: string): Promise<FormState> {
-  await requireRole("owner");
+  await requireAnyRole("owner", "dentist");
   if (!isUuid(versionId)) return errorState(t("files.errors.notFound"));
 
   const supabase = await createClient();
@@ -76,7 +81,7 @@ export async function finishUploadAction(versionId: string): Promise<FormState> 
 
 /** The person gave up on an upload that has not finished. */
 export async function cancelUploadAction(versionId: string): Promise<FormState<CancelledUpload>> {
-  await requireRole("owner");
+  await requireAnyRole("owner", "dentist");
   if (!isUuid(versionId)) return successState(undefined, { removed: true });
 
   const supabase = await createClient();
@@ -129,7 +134,7 @@ export async function setFinalVersionAction(versionId: string, final: boolean): 
  * link, so a link exists only for a file the caller may read.
  */
 export async function getDownloadUrlAction(versionId: string): Promise<FormState<DownloadLink>> {
-  await requireRole("owner");
+  await requireAnyRole("owner", "dentist");
   if (!isUuid(versionId)) return errorState(t("files.errors.notFound"));
 
   const supabase = await createClient();

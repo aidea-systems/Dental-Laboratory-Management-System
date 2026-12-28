@@ -11,8 +11,8 @@ import { DownloadButton, NewVersionButton, PhotoTile, SharedBadge } from "./file
 import { AddFilesButton, DropArea, UploadList, UploadQueueProvider } from "./upload-queue";
 
 // "Datoteke" on the owner's job card (SRS 4.3, 11): STL files with their versions,
-// photographs, attachments. Only the owner's screen has it in this phase; the dentist's
-// arrives with the dentist portal, and an employee never sees these files (SRS 7.7).
+// photographs, attachments. The dentist's screen has its own, simpler list
+// (`clinic-job-files.tsx`); an employee never sees these files (SRS 7.7).
 
 const addedBy = (version: JobFileVersion) =>
   t("files.uploadedBy", {
@@ -20,9 +20,13 @@ const addedBy = (version: JobFileVersion) =>
     time: formatDateTime(version.uploadedAt),
   });
 
-/** "Podijeli s ordinacijom" (D8), or its opposite. */
+/**
+ * "Podijeli s ordinacijom" (D8), or its opposite. Not offered for a file the clinic
+ * uploaded itself: that one cannot be hidden from the clinic.
+ */
 function ShareButton({ file }: { file: JobFile }) {
   const shared = file.sharedWithClinic;
+  if (file.fromClinic) return null;
   return (
     <ActionButton
       action={setFileSharedAction.bind(null, file.id, !shared)}
@@ -46,7 +50,7 @@ function StlFile({ file, canAdd }: { file: JobFile; canAdd: boolean }) {
     <li className="rounded-xl border border-slate-200 bg-slate-50 p-3">
       <div className="flex flex-wrap items-center gap-2">
         <p className="font-semibold break-words text-slate-900">{file.name}</p>
-        <SharedBadge shared={file.sharedWithClinic} />
+        <SharedBadge shared={file.sharedWithClinic} fromClinic={file.fromClinic} />
       </div>
       {/* Every version stays, newest first (SRS 11.1). */}
       <ol className="mt-3 flex flex-col gap-3">
@@ -112,7 +116,7 @@ function Attachment({ file }: { file: JobFile }) {
     <li className="rounded-xl border border-slate-200 bg-slate-50 p-3">
       <div className="flex flex-wrap items-center gap-2">
         <p className="font-semibold break-words text-slate-900">{file.name}</p>
-        <SharedBadge shared={file.sharedWithClinic} />
+        <SharedBadge shared={file.sharedWithClinic} fromClinic={file.fromClinic} />
       </div>
       <p className="text-sm text-slate-600">
         {`${formatFileSize(version.sizeBytes)} · ${addedBy(version)}`}
@@ -150,6 +154,7 @@ function FileList({
               name={file.name}
               details={`${formatFileSize(version.sizeBytes)} · ${addedBy(version)}`}
               shared={file.sharedWithClinic}
+              fromClinic={file.fromClinic}
               previewUrl={file.previewUrl}
             />
           );

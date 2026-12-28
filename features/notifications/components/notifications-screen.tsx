@@ -1,4 +1,6 @@
-import { BellOff } from "lucide-react";
+import { BellOff, ChevronRight } from "lucide-react";
+import type { Route } from "next";
+import Link from "next/link";
 import { PageHeader } from "@/components/layout/page-header";
 import { ActionButton } from "@/components/ui/action-button";
 import { Badge } from "@/components/ui/badge";
@@ -8,11 +10,33 @@ import { formatDateTime } from "@/lib/format";
 import { t } from "@/lib/i18n";
 import { markAllNotificationsReadAction } from "../actions";
 import { describeNotification } from "../describe";
-import { listNotifications } from "../queries";
+import { listNotifications, type NotificationItem } from "../queries";
 
-/** The notification list, the same for every role that receives notifications. */
-export async function NotificationsScreen() {
+/** Where each role opens a job. An employee's job screens arrive with Phase 5. */
+const JOB_PATH = {
+  owner: "/vlasnik/poslovi",
+  dentist: "/doktor/poslovi",
+  employee: null,
+} as const;
+
+function NotificationText({ notification }: { notification: NotificationItem }) {
+  return (
+    <div className="min-w-0 flex-1">
+      <p className={notification.readAt ? "text-slate-700" : "font-semibold text-slate-900"}>
+        {describeNotification(notification.type, notification.payload)}
+      </p>
+      <p className="mt-1 text-sm text-slate-600">{formatDateTime(notification.createdAt)}</p>
+    </div>
+  );
+}
+
+/**
+ * The notification list, the same for every role that receives notifications. A
+ * notification about a job is a link to that job, in the area of the role that reads it.
+ */
+export async function NotificationsScreen({ role }: { role: keyof typeof JOB_PATH }) {
   const notifications = await listNotifications();
+  const jobPath = JOB_PATH[role];
   const hasUnread = notifications.some((notification) => notification.readAt === null);
 
   return (
@@ -33,27 +57,32 @@ export async function NotificationsScreen() {
         </Card>
       ) : (
         <ul className="flex flex-col gap-2">
-          {notifications.map((notification) => (
-            <li key={notification.id}>
-              <Card className="flex items-start justify-between gap-3">
-                <div className="min-w-0">
-                  <p
-                    className={
-                      notification.readAt ? "text-slate-700" : "font-semibold text-slate-900"
-                    }
+          {notifications.map((notification) => {
+            const unread = notification.readAt ? null : (
+              <Badge tone="brand">{t("notifications.unread")}</Badge>
+            );
+            return (
+              <li key={notification.id}>
+                {jobPath && notification.jobId ? (
+                  <Link
+                    href={`${jobPath}/${notification.jobId}` as Route}
+                    className="block rounded-2xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700"
                   >
-                    {describeNotification(notification.type, notification.payload)}
-                  </p>
-                  <p className="mt-1 text-sm text-slate-600">
-                    {formatDateTime(notification.createdAt)}
-                  </p>
-                </div>
-                {notification.readAt ? null : (
-                  <Badge tone="brand">{t("notifications.unread")}</Badge>
+                    <Card className="flex min-h-16 items-center justify-between gap-3 hover:border-brand-300">
+                      <NotificationText notification={notification} />
+                      {unread}
+                      <ChevronRight aria-hidden="true" className="size-6 shrink-0 text-slate-400" />
+                    </Card>
+                  </Link>
+                ) : (
+                  <Card className="flex items-start justify-between gap-3">
+                    <NotificationText notification={notification} />
+                    {unread}
+                  </Card>
                 )}
-              </Card>
-            </li>
-          ))}
+              </li>
+            );
+          })}
         </ul>
       )}
     </>

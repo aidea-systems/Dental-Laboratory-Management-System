@@ -1,0 +1,142 @@
+import "server-only";
+
+import { isUuid } from "@/features/clinics/queries";
+import type { Json } from "@/lib/supabase/database.types";
+import { createClient } from "@/lib/supabase/server";
+import type { JobClosedReason, JobStatus } from "./labels";
+
+// Jobs as a dentist sees them (SRS 8.4). Every query runs as the signed-in dentist, so Row
+// Level Security gives the jobs of the dentist's own clinic and nothing else (D4).
+//
+// Left out on purpose: the priority (the laboratory's own ordering), the stages and who
+// works on them (D5: only the name of the current stage), and the laboratory's instruction
+// for its employees, which a dentist cannot read at all.
+
+export interface ClinicJobListItem {
+  id: string;
+  number: string;
+  status: JobStatus;
+  closedReason: JobClosedReason | null;
+  needsInfo: boolean;
+  workTypeName: string;
+  dentistName: string;
+  /** Sent by, or registered for, the dentist who is signed in. */
+  isMine: boolean;
+  receivedDate: string;
+  requestedDate: string | null;
+  expectedDate: string | null;
+  currentStageName: string | null;
+}
+
+export interface ClinicHistoryItem {
+  id: string;
+  type: string;
+  details: Json;
+  /** Null for anything the laboratory did: its people are never named to a clinic (D5). */
+  actorName: string | null;
+  createdAt: string;
+}
+
+export interface ClinicJobDetail extends ClinicJobListItem {
+  description: string | null;
+  workTypeId: string;
+  isArchived: boolean;
+  patientName: string | null;
+  patientReference: string | null;
+  caseDescription: string | null;
+  history: ClinicHistoryItem[];
+}
+
+export const CLINIC_JOB_LIST_LIMIT = 200;
+
+/** The jobs of the clinic that are not archived, the newest first. */
+export async function listClinicJobs(userId: string): Promise<ClinicJobListItem[]> {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("jobs")
+    .select(
+      `id, number, status, closed_reason, needs_info, received_date, requested_date,
+       expected_date, current_stage_name,
+       dentist:dentists!jobs_dentist_in_clinic(full_name, profile_id),
+       work_type:work_types!jobs_work_type_id_fkey(name)`,
+    )
+    .is("archived_at", null)
+    .order("created_at", { ascending: false })
+    .limit(CLINIC_JOB_LIST_LIMIT);
+  if (error) throw new Error(`Could not load the clinic's jobs: ${error.message}`);
+
+  return data.map((job) => ({
+    id: job.id,
+    number: job.number,
+    status: job.status,
+    closedReason: job.closed_reason,
+    needsInfo: job.needs_info,
+    workTypeName: job.work_type.name,
+    dentistName: job.dentist.full_name,
+    isMine: job.dentist.profile_id === userId,
+    receivedDate: job.received_date,
+    requestedDate: job.requested_date,
+    expectedDate: job.expected_date,
+    currentStageName: job.current_stage_name,
+  }));
+}
+
+/** One job of the clinic. Null when it does not exist or belongs to another clinic. */
+export async function getClinicJob(id: string, userId: string): Promise<ClinicJobDetail | null> {
+  if (!isUuid(id)) return null;
+  const supabase = await createClient();
+
+  const [job, patient, history] = await Promise.all([
+    supabase
+      .from("jobs")
+      .select(
+        `id, number, status, closed_reason, needs_info, description, received_date,
+         requested_date, expected_date, current_stage_name, archived_at, work_type_id,
+         dentist:dentists!jobs_dentist_in_clinic(full_name, profile_id),
+         work_type:work_types!jobs_work_type_id_fkey(name)`,
+      )
+      .eq("id", id)
+      .maybeSingle(),
+    supabase
+      .from("job_patient_data")
+      .select("patient_name, patient_reference, case_description")
+      .eq("job_id", id)
+      .maybeSingle(),
+    // Not the history table itself, which a dentist cannot read: a function that returns
+    // the entries meant for the clinic, without the names of laboratory staff.
+    supabase.rpc("job_history_for_dentist", { p_job_id: id }),
+  ]);
+  if (job.error) throw new Error(`Could not load the job: ${job.error.message}`);
+  if (patient.error) throw new Error(`Could not load patient data: ${patient.error.message}`);
+  if (history.error) throw new Error(`Could not load the history: ${history.error.message}`);
+  if (!job.data) return null;
+
+  const data = job.data;
+  return {
+    id: data.id,
+    number: data.number,
+    status: data.status,
+    closedReason: data.closed_reason,
+    needsInfo: data.needs_info,
+    workTypeId: data.work_type_id,
+    workTypeName: data.work_type.name,
+    dentistName: data.dentist.full_name,
+    isMine: data.dentist.profile_id === userId,
+    receivedDate: data.received_date,
+    requestedDate: data.requested_date,
+    expectedDate: data.expected_date,
+    currentStageName: data.current_stage_name,
+    description: data.description,
+    isArchived: data.archived_at !== null,
+    patientName: patient.data?.patient_name ?? null,
+    patientReference: patient.data?.patient_reference ?? null,
+    caseDescription: patient.data?.case_description ?? null,
+    history: history.data.map((entry) => ({
+      id: entry.id,
+      type: entry.type,
+      details: entry.details,
+      actorName: entry.by_laboratory ? null : entry.actor_name,
+      createdAt: entry.created_at,
+    })),
+  };
+}

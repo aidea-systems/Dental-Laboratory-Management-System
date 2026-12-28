@@ -37,6 +37,45 @@ export const STAGE_STATUS_TONE: Record<StageStatus, BadgeTone> = {
   superseded: "neutral",
 };
 
+/**
+ * Where a job stands as its clinic sees it, and so what is expected of the dentist
+ * (BUILD_PHASES Phase 4: "clear status and what is expected of them").
+ */
+export type ClinicJobState =
+  "needsInfo" | "waiting" | "rejected" | "cancelled" | "inProduction" | "correction" | "done";
+
+export function clinicJobState(job: {
+  status: JobStatus;
+  closedReason: JobClosedReason | null;
+  needsInfo: boolean;
+}): ClinicJobState {
+  if (job.closedReason === "rejected") return "rejected";
+  if (job.closedReason === "cancelled") return "cancelled";
+  if (job.status === "inquiry") return job.needsInfo ? "needsInfo" : "waiting";
+  if (job.status === "correction") return "correction";
+  return job.status === "done" ? "done" : "inProduction";
+}
+
+/** Only "the laboratory is waiting for you" stands out; the rest is information. */
+export const CLINIC_STATE_TONE: Record<ClinicJobState, BadgeTone> = {
+  needsInfo: "warning",
+  waiting: "info",
+  rejected: "danger",
+  cancelled: "neutral",
+  inProduction: "brand",
+  correction: "warning",
+  done: "success",
+};
+
+/** True while the clinic can still correct the inquiry, add files to it and answer. */
+export function isOpenInquiry(job: {
+  status: JobStatus;
+  closedReason: JobClosedReason | null;
+  isArchived: boolean;
+}): boolean {
+  return job.status === "inquiry" && job.closedReason === null && !job.isArchived;
+}
+
 /** Stages nobody has started on: the only ones the owner can still edit on a job. */
 export function isPendingStage(status: StageStatus): boolean {
   return status === "pending";
@@ -50,6 +89,8 @@ const HISTORY_FIELDS = [
   "requested_date",
   "expected_date",
   "priority",
+  // Named only in entries the clinic itself made, which employees never see.
+  "patient",
 ] as const;
 
 type HistoryField = (typeof HISTORY_FIELDS)[number];
@@ -101,6 +142,27 @@ export function describeJobEvent(type: string, details: Json): string {
       return t("jobs.history.patientUpdated");
     case "job.stages_changed":
       return t("jobs.history.stagesChanged");
+    // An inquiry (Phase 4). What was asked, answered or given as a reason is not in the
+    // history: it is in the messages of the inquiry, which employees cannot read.
+    case "inquiry.submitted":
+      return t("jobs.history.inquirySubmitted");
+    case "inquiry.updated": {
+      const fields = detail(details, "fields");
+      const names = Array.isArray(fields)
+        ? fields.filter(isHistoryField).map((field) => t(`jobs.history.fields.${field}`))
+        : [];
+      return names.length > 0
+        ? t("jobs.history.inquiryUpdated", { fields: names.join(", ") })
+        : t("jobs.history.inquiryUpdatedPlain");
+    }
+    case "inquiry.info_requested":
+      return t("jobs.history.inquiryInfoRequested");
+    case "inquiry.info_answered":
+      return t("jobs.history.inquiryInfoAnswered");
+    case "inquiry.accepted":
+      return t("jobs.history.inquiryAccepted");
+    case "inquiry.rejected":
+      return t("jobs.history.inquiryRejected");
     // A file entry says what kind of file it was, never its name: a file name can hold
     // the name of a patient.
     case "file.added":

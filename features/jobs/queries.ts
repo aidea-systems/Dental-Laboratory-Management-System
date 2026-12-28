@@ -62,6 +62,8 @@ export interface JobDetail {
   deadline: string | null;
   currentStageName: string | null;
   closedReason: JobClosedReason | null;
+  /** D11: the laboratory asked the clinic for more information and waits for the answer. */
+  needsInfo: boolean;
   isArchived: boolean;
   clinicId: string;
   clinicName: string;
@@ -103,7 +105,8 @@ export const JOB_LIST_LIMIT = 200;
 /**
  * Jobs that are not archived, rejected or cancelled, in the default order (SRS 14.3):
  * urgent, then high, then normal; within a priority the nearest deadline first, and jobs
- * without a deadline last.
+ * without a deadline last. Inquiries are not jobs yet and have a list of their own
+ * (`features/inquiries/queries.ts`).
  */
 export async function listJobs(): Promise<JobList> {
   const supabase = await createClient();
@@ -118,6 +121,7 @@ export async function listJobs(): Promise<JobList> {
     )
     .is("archived_at", null)
     .is("closed_at", null)
+    .neq("status", "inquiry")
     .order("priority", { ascending: false })
     .order("deadline", { ascending: true, nullsFirst: false })
     .order("created_at", { ascending: true })
@@ -151,7 +155,7 @@ export async function getJob(id: string): Promise<JobDetail | null> {
       .select(
         `id, number, status, priority, description, received_date, requested_date,
          expected_date, deadline, current_stage_name, closed_reason, closed_at, archived_at,
-         clinic_id, dentist_id, work_type_id,
+         needs_info, clinic_id, dentist_id, work_type_id,
          clinic:clinics!jobs_clinic_id_fkey(name),
          dentist:dentists!jobs_dentist_in_clinic(full_name),
          work_type:work_types!jobs_work_type_id_fkey(name),
@@ -220,6 +224,7 @@ export async function getJob(id: string): Promise<JobDetail | null> {
     deadline: data.deadline,
     currentStageName: data.current_stage_name,
     closedReason: data.closed_reason,
+    needsInfo: data.needs_info,
     isArchived: data.archived_at !== null,
     clinicId: data.clinic_id,
     clinicName: data.clinic.name,

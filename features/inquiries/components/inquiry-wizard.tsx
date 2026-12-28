@@ -1,0 +1,397 @@
+"use client";
+
+import { ArrowLeft, ArrowRight, RotateCcw, Send } from "lucide-react";
+import { useRouter } from "next/navigation";
+import {
+  useActionState,
+  useEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type FormEvent,
+  type KeyboardEvent,
+  type ReactNode,
+} from "react";
+import { Button } from "@/components/ui/button";
+import { Card, CardDescription } from "@/components/ui/card";
+import { DateInput } from "@/components/ui/date-input";
+import { FormMessage } from "@/components/ui/form-message";
+import { Input, Textarea } from "@/components/ui/input";
+import { Select } from "@/components/ui/select";
+import { LoadingState } from "@/components/ui/spinner";
+import { useToast } from "@/components/ui/toast";
+import type { Option } from "@/features/jobs/queries";
+import { formatDate, parseDate, todayInZagreb } from "@/lib/format";
+import { t } from "@/lib/i18n";
+import { idleState, type FormState } from "@/lib/validation/form-state";
+import { submitInquiryAction } from "../actions";
+import {
+  clearDraft,
+  draftKey,
+  EMPTY_INQUIRY,
+  parseDraft,
+  saveDraft,
+  type InquiryDraft,
+  type InquiryField,
+  type InquiryValues,
+} from "../draft";
+import type { SubmittedInquiry } from "../schemas";
+
+// "Novi upit" (SRS 4.1, Method A) in three short steps, made for a phone: what is to be
+// made, the patient, and a last look before sending. What is typed is kept on the device
+// until the inquiry is sent, so closing the page by mistake loses nothing.
+//
+// There is no field for the clinic: the database takes it from the account.
+
+/** Which fields each step holds: an error from the server opens the step it belongs to. */
+const STEP_FIELDS: readonly (readonly InquiryField[])[] = [
+  ["workTypeId", "requestedDate", "description"],
+  ["patientName", "patientReference", "caseDescription"],
+  [],
+];
+const STEP_TITLES = [
+  t("inquiries.form.steps.work"),
+  t("inquiries.form.steps.patient"),
+  t("inquiries.form.steps.review"),
+] as const;
+const LAST_STEP = STEP_FIELDS.length - 1;
+
+/** Storage does not announce changes made in this tab, and the form does not need it to. */
+const subscribeToNothing = () => () => {};
+
+/**
+ * What is stored for this account: `undefined` until the browser has been asked (on the
+ * server and while the page is being attached), then the stored text, or "" for none.
+ */
+function useStoredDraft(userId: string): string | undefined {
+  return useSyncExternalStore(
+    subscribeToNothing,
+    () => {
+      try {
+        return window.localStorage.getItem(draftKey(userId)) ?? "";
+      } catch {
+        return "";
+      }
+    },
+    () => undefined,
+  );
+}
+
+function ReviewLine({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <div>
+      <dt className="text-sm text-slate-600">{label}</dt>
+      <dd className="break-words whitespace-pre-line text-slate-900">{children}</dd>
+    </div>
+  );
+}
+
+function WizardForm({
+  userId,
+  workTypes,
+  initial,
+  onDone,
+}: {
+  userId: string;
+  workTypes: Option[];
+  initial: InquiryDraft | null;
+  /** The form is finished with, sent or started over: the next one must be empty. */
+  onDone: () => void;
+}) {
+  const router = useRouter();
+  const toast = useToast();
+  const [values, setValues] = useState<InquiryValues>(() => {
+    const start = initial?.values ?? EMPTY_INQUIRY;
+    // A kind of work that was switched off since the draft was written cannot be sent.
+    const known = workTypes.some((workType) => workType.id === start.workTypeId);
+    const only = workTypes.length === 1 ? (workTypes[0]?.id ?? "") : "";
+    return { ...start, workTypeId: known ? start.workTypeId : only };
+  });
+  const [step, setStep] = useState(initial?.step ?? 0);
+  // Whether this form began from a draft. Kept from the first drawing: the draft written
+  // while typing must not make the notice appear half-way through.
+  const [restored] = useState(initial !== null);
+  /** Problems found before sending, by field. The server's own come back in `state`. */
+  const [stepErrors, setStepErrors] = useState<Partial<Record<InquiryField, string>>>({});
+  const heading = useRef<HTMLHeadingElement>(null);
+
+  const [state, formAction, pending] = useActionState<FormState<SubmittedInquiry>, FormData>(
+    async (previous, formData) => {
+      const result = await submitInquiryAction(previous, formData);
+      if (result.status === "success") {
+        clearDraft(window.localStorage, userId);
+        if (result.message) toast.success(result.message);
+        router.push(result.data ? `/doktor/poslovi/${result.data.id}` : "/doktor");
+        onDone();
+      } else if (result.fieldErrors) {
+        const errors = result.fieldErrors;
+        const first = STEP_FIELDS.findIndex((fields) => fields.some((field) => field in errors));
+        if (first >= 0) setStep(first);
+      }
+      return result;
+    },
+    idleState as FormState<SubmittedInquiry>,
+  );
+
+  // The draft follows every change. Nothing typed means nothing kept.
+  useEffect(() => {
+    saveDraft(window.localStorage, userId, { values, step });
+  }, [userId, values, step]);
+
+  // A new step starts at its title: a screen reader announces it, and a phone scrolls to it.
+  const shownStep = useRef(step);
+  useEffect(() => {
+    if (shownStep.current === step) return;
+    shownStep.current = step;
+    heading.current?.focus();
+  }, [step]);
+
+  function set(field: InquiryField, value: string) {
+    setValues((current) => ({ ...current, [field]: value }));
+    setStepErrors((current) => ({ ...current, [field]: undefined }));
+  }
+
+  const errorOf = (field: InquiryField) => stepErrors[field] ?? state.fieldErrors?.[field];
+
+  /** What can be checked without the server, so that a mistake is shown on its own step. */
+  function problemsOfStep(index: number): Partial<Record<InquiryField, string>> {
+    const problems: Partial<Record<InquiryField, string>> = {};
+    if (index !== 0) return problems;
+    if (!values.workTypeId) problems.workTypeId = t("inquiries.form.workTypeRequired");
+    if (values.requestedDate.trim() !== "") {
+      const date = parseDate(values.requestedDate);
+      if (!date.ok) problems.requestedDate = t("validation.date.invalid");
+      else if (date.value < todayInZagreb())
+        problems.requestedDate = t("inquiries.form.dateInPast");
+    }
+    return problems;
+  }
+
+  function goNext() {
+    const problems = problemsOfStep(step);
+    setStepErrors(problems);
+    if (Object.keys(problems).length === 0) setStep((current) => Math.min(current + 1, LAST_STEP));
+  }
+
+  // Enter in a one-line field means "next" until the last step. (In a larger text it is a
+  // new line, on a button it presses the button.)
+  function onKeyDown(event: KeyboardEvent<HTMLFormElement>) {
+    if (event.key !== "Enter" || step === LAST_STEP || event.nativeEvent.isComposing) return;
+    if (!(event.target instanceof HTMLInputElement)) return;
+    event.preventDefault();
+    goNext();
+  }
+
+  // Whatever a browser or a phone's keyboard does, nothing is sent before the last step.
+  function onSubmit(event: FormEvent<HTMLFormElement>) {
+    if (step === LAST_STEP) return;
+    event.preventDefault();
+    goNext();
+  }
+
+  const workTypeName = workTypes.find((workType) => workType.id === values.workTypeId)?.name;
+  const requested = parseDate(values.requestedDate);
+  const or = (value: string) => (value.trim() === "" ? t("common.notEntered") : value.trim());
+
+  return (
+    <form
+      action={formAction}
+      onSubmit={onSubmit}
+      onKeyDown={onKeyDown}
+      noValidate
+      className="flex flex-col gap-4"
+    >
+      {restored ? (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-blue-300 bg-blue-50 px-4 py-3 text-blue-900">
+          <p role="status">{t("inquiries.form.draftRestored")}</p>
+          <Button
+            variant="secondary"
+            icon={<RotateCcw aria-hidden="true" className="size-5" />}
+            onClick={() => {
+              clearDraft(window.localStorage, userId);
+              onDone();
+            }}
+          >
+            {t("inquiries.form.startOver")}
+          </Button>
+        </div>
+      ) : null}
+
+      <FormMessage reveal state={state.status === "error" ? state : { status: "idle" }} />
+
+      <Card>
+        <p className="text-sm font-medium text-slate-600">
+          {t("inquiries.form.step", { current: step + 1, total: STEP_FIELDS.length })}
+        </p>
+        <h2
+          ref={heading}
+          tabIndex={-1}
+          className="scroll-mt-20 text-lg font-semibold text-slate-900 outline-none"
+        >
+          {STEP_TITLES[step]}
+        </h2>
+
+        {/* Every step stays in the form, so all of it is sent; only one is shown. */}
+        <div hidden={step !== 0} className="mt-4 flex flex-col gap-4">
+          <Select
+            label={t("jobs.fields.workType")}
+            name="workTypeId"
+            placeholder={t("inquiries.form.selectWorkType")}
+            value={values.workTypeId}
+            onChange={(event) => set("workTypeId", event.target.value)}
+            error={errorOf("workTypeId")}
+          >
+            {workTypes.map((workType) => (
+              <option key={workType.id} value={workType.id}>
+                {workType.name}
+              </option>
+            ))}
+          </Select>
+          <Textarea
+            label={t("jobs.fields.description")}
+            name="description"
+            optional
+            hint={t("inquiries.form.descriptionHint")}
+            maxLength={4000}
+            rows={4}
+            value={values.description}
+            onChange={(event) => set("description", event.target.value)}
+            error={errorOf("description")}
+          />
+          <DateInput
+            label={t("inquiries.form.requestedDate")}
+            name="requestedDate"
+            optional
+            hint={t("inquiries.form.requestedDateHint")}
+            defaultValue={values.requestedDate}
+            onTextChange={(text) => set("requestedDate", text)}
+            error={errorOf("requestedDate")}
+          />
+        </div>
+
+        <div hidden={step !== 1} className="mt-4 flex flex-col gap-4">
+          <CardDescription>{t("inquiries.form.patientHint")}</CardDescription>
+          <Input
+            label={t("jobs.fields.patientName")}
+            name="patientName"
+            optional
+            maxLength={160}
+            autoComplete="off"
+            value={values.patientName}
+            onChange={(event) => set("patientName", event.target.value)}
+            error={errorOf("patientName")}
+          />
+          <Input
+            label={t("jobs.fields.patientReference")}
+            name="patientReference"
+            optional
+            maxLength={80}
+            autoComplete="off"
+            value={values.patientReference}
+            onChange={(event) => set("patientReference", event.target.value)}
+            error={errorOf("patientReference")}
+          />
+          <Textarea
+            label={t("jobs.fields.caseDescription")}
+            name="caseDescription"
+            optional
+            maxLength={4000}
+            rows={4}
+            value={values.caseDescription}
+            onChange={(event) => set("caseDescription", event.target.value)}
+            error={errorOf("caseDescription")}
+          />
+        </div>
+
+        <div hidden={step !== LAST_STEP} className="mt-4 flex flex-col gap-4">
+          <CardDescription>{t("inquiries.form.reviewHint")}</CardDescription>
+          <dl className="grid gap-x-6 gap-y-3 sm:grid-cols-2">
+            <ReviewLine label={t("jobs.fields.workType")}>
+              {workTypeName ?? t("common.notEntered")}
+            </ReviewLine>
+            <ReviewLine label={t("inquiries.form.requestedDate")}>
+              {requested.ok ? formatDate(requested.value) : or(values.requestedDate)}
+            </ReviewLine>
+            <div className="sm:col-span-2">
+              <ReviewLine label={t("jobs.fields.description")}>{or(values.description)}</ReviewLine>
+            </div>
+            <ReviewLine label={t("jobs.fields.patientName")}>{or(values.patientName)}</ReviewLine>
+            <ReviewLine label={t("jobs.fields.patientReference")}>
+              {or(values.patientReference)}
+            </ReviewLine>
+            <div className="sm:col-span-2">
+              <ReviewLine label={t("jobs.fields.caseDescription")}>
+                {or(values.caseDescription)}
+              </ReviewLine>
+            </div>
+          </dl>
+          <p className="rounded-xl bg-slate-100 px-4 py-3 text-slate-800">
+            {t("inquiries.form.filesAfter")}
+          </p>
+        </div>
+      </Card>
+
+      <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-between">
+        {step > 0 ? (
+          <Button
+            variant="secondary"
+            icon={<ArrowLeft aria-hidden="true" className="size-5" />}
+            disabled={pending}
+            onClick={() => setStep((current) => Math.max(current - 1, 0))}
+          >
+            {t("inquiries.form.back")}
+          </Button>
+        ) : (
+          <span />
+        )}
+        {/* Two buttons with their own keys, so that "Dalje" and "Pošalji upit" are never
+            the same element: a press on "Dalje" that turned into a submit button under the
+            finger would send the inquiry before the last step was seen. */}
+        {step < LAST_STEP ? (
+          <Button
+            key="next"
+            icon={<ArrowRight aria-hidden="true" className="size-5" />}
+            onClick={goNext}
+          >
+            {t("inquiries.form.next")}
+          </Button>
+        ) : (
+          <Button
+            key="submit"
+            type="submit"
+            loading={pending}
+            icon={<Send aria-hidden="true" className="size-5" />}
+          >
+            {t("inquiries.form.submit")}
+          </Button>
+        )}
+      </div>
+
+      <p className="text-sm text-slate-600">{t("inquiries.form.draftNote")}</p>
+    </form>
+  );
+}
+
+/**
+ * The form with its draft. Next.js keeps a page it navigates away from, with everything
+ * typed into it: after an inquiry is sent (or the person starts over) the form is replaced
+ * by a fresh one, so "Novi upit" opens empty the next time.
+ */
+export function InquiryWizard({ userId, workTypes }: { userId: string; workTypes: Option[] }) {
+  const [version, setVersion] = useState(0);
+  const stored = useStoredDraft(userId);
+
+  // Until the browser has been asked for a draft there is nothing to show: a form that
+  // appeared empty and then filled itself in would be worse than a short wait.
+  if (stored === undefined) return <LoadingState />;
+
+  return (
+    <WizardForm
+      key={version}
+      userId={userId}
+      workTypes={workTypes}
+      initial={parseDraft(stored || null, LAST_STEP)}
+      onDone={() => setVersion((current) => current + 1)}
+    />
+  );
+}

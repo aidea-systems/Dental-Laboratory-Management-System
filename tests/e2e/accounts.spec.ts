@@ -86,7 +86,7 @@ test.describe("each role has its own home screen and navigation", () => {
   const expectations: Record<Exclude<DemoRole, "pending">, { nav: string[]; bell: boolean }> = {
     owner: { nav: OWNER_NAV.desktop, bell: true },
     employee: { nav: ["Početna", "Profil"], bell: true },
-    dentist: { nav: ["Početna", "Ordinacija", "Profil"], bell: true },
+    dentist: { nav: ["Poslovi", "Novi upit", "Ordinacija", "Profil"], bell: true },
     accountant: { nav: ["Početna", "Profil"], bell: false },
   };
 

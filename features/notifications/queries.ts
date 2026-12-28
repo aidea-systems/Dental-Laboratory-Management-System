@@ -7,6 +7,8 @@ export interface NotificationItem {
   id: string;
   type: string;
   payload: Json;
+  /** The job the notification is about, when it is about one. */
+  jobId: string | null;
   readAt: string | null;
   createdAt: string;
 }
@@ -16,7 +18,7 @@ export async function listNotifications(limit = 50): Promise<NotificationItem[]>
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("notifications")
-    .select("id, type, payload, read_at, created_at")
+    .select("id, type, payload, job_id, read_at, created_at")
     .order("created_at", { ascending: false })
     .limit(limit);
   if (error) throw new Error(`Could not load notifications: ${error.message}`);
@@ -25,6 +27,7 @@ export async function listNotifications(limit = 50): Promise<NotificationItem[]>
     id: row.id,
     type: row.type,
     payload: row.payload,
+    jobId: row.job_id,
     readAt: row.read_at,
     createdAt: row.created_at,
   }));

@@ -7,5 +7,5 @@ export const metadata: Metadata = { title: t("notifications.title") };
 
 export default async function NotificationsPage() {
   await requireRole("employee");
-  return <NotificationsScreen />;
+  return <NotificationsScreen role="employee" />;
 }

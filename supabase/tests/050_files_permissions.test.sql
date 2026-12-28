@@ -454,7 +454,8 @@ select is(tests.removed(tests.path('a_photo')), 0::bigint, 'dentist A: cannot de
 select is(tests.objects(), 3::bigint, 'dentist A: nothing was replaced or deleted');
 select throws_ok(
   format('select * from public.start_file_upload(%L, %L, %L, 10)', tests.id('job_a'), 'photo', 'a.jpg'),
-  '42501', 'not_allowed', 'dentist A: cannot upload yet (arrives with the dentist portal)'
+  'P0001', 'inquiry_not_open',
+  'dentist A: cannot add a file to a job in production (only to an open inquiry, see 070)'
 );
 select throws_ok(
   format('select public.set_file_shared(%L, true)', tests.id('a_private_file')),

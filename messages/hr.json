@@ -169,7 +169,8 @@
     "jobs": "Poslovi",
     "templates": "Predlošci",
     "workTypes": "Vrste radova",
-    "more": "Više"
+    "more": "Više",
+    "newInquiry": "Novi upit"
   },
   "owner": {
     "home": {
@@ -325,7 +326,12 @@
       "dentistPending": "{name} čeka odobrenje računa.",
       "accountApproved": "Vaš je račun odobren. Dobro došli!",
       "invitationAccepted": "{name} je prihvatio/la pozivnicu.",
-      "unknown": "Nova obavijest."
+      "unknown": "Nova obavijest.",
+      "inquiryNew": "Novi upit {number}: {clinic}, {dentist}.",
+      "inquiryInfoAnswered": "Ordinacija {clinic} odgovorila je na vaše pitanje o upitu {number}.",
+      "inquiryAccepted": "Laboratorij je prihvatio upit {number}. Posao je započet.",
+      "inquiryRejected": "Laboratorij je odbio upit {number}. Razlog pročitajte u upitu.",
+      "inquiryInfoRequested": "Laboratorij traži dodatne podatke za upit {number}."
     }
   },
   "profile": {
@@ -540,7 +546,8 @@
         "lab_instruction": "uputa za laboratorij",
         "requested_date": "rok koji traži doktor",
         "expected_date": "očekivani završetak",
-        "priority": "prioritet"
+        "priority": "prioritet",
+        "patient": "podaci o pacijentu"
       },
       "fileAdded": {
         "stl": "Dodana je STL datoteka.",
@@ -559,7 +566,14 @@
         "attachment": "Privitak više nije podijeljen s ordinacijom."
       },
       "fileFinalMarked": "Verzija {version} STL datoteke označena je kao konačna.",
-      "fileFinalUnmarked": "Uklonjena je oznaka konačne verzije STL datoteke."
+      "fileFinalUnmarked": "Uklonjena je oznaka konačne verzije STL datoteke.",
+      "inquirySubmitted": "Upit je poslan laboratoriju.",
+      "inquiryUpdated": "Ordinacija je promijenila: {fields}.",
+      "inquiryUpdatedPlain": "Ordinacija je promijenila upit.",
+      "inquiryInfoRequested": "Laboratorij je zatražio dodatne podatke.",
+      "inquiryInfoAnswered": "Ordinacija je odgovorila na pitanje laboratorija.",
+      "inquiryAccepted": "Upit je prihvaćen. Posao je započet.",
+      "inquiryRejected": "Upit je odbijen."
     },
     "errors": {
       "dentistNotFound": "Taj doktor nije aktivan u odabranoj ordinaciji. Odaberite drugog.",
@@ -570,7 +584,7 @@
   },
   "files": {
     "title": "Datoteke",
-    "note": "Datoteke vidite samo vi. Ordinacija vidi datoteku tek kad je podijelite s njom. Zaposlenici ne vide ove datoteke.",
+    "note": "Datoteke koje dodate vidite samo vi, sve dok ih ne podijelite s ordinacijom. Datoteke koje doda ordinacija vide i ona i vi. Zaposlenici ne vide ove datoteke.",
     "archivedNote": "Posao je arhiviran pa se datoteke više ne mogu dodavati.",
     "category": {
       "stl": "STL datoteke",
@@ -651,7 +665,15 @@
       "notFound": "Ova datoteka više ne postoji. Osvježite stranicu.",
       "noVersions": "Samo STL datoteke mogu imati više verzija.",
       "uploadIncomplete": "Datoteka nije prenesena do kraja. Pokušajte ponovno.",
-      "downloadFailed": "Datoteku trenutačno nije moguće preuzeti. Pokušajte ponovno."
+      "downloadFailed": "Datoteku trenutačno nije moguće preuzeti. Pokušajte ponovno.",
+      "fromClinic": "Ovu je datoteku dodala ordinacija, pa je ordinacija uvijek vidi."
+    },
+    "fromClinic": "Dodala ordinacija",
+    "laboratory": "Laboratorij",
+    "clinic": {
+      "none": "Laboratorij još nije podijelio datoteke s ordinacijom.",
+      "noteOpen": "Dodajte STL datoteke, fotografije i nalaze. Vide ih vlasnik laboratorija i doktori vaše ordinacije. Dodavati ih možete dok laboratorij ne prihvati upit.",
+      "noteClosed": "Datoteke koje je dodala vaša ordinacija i one koje je laboratorij podijelio s vama."
     }
   },
   "employee": {
@@ -663,19 +685,179 @@
   "dentist": {
     "home": {
       "title": "Moji poslovi",
-      "soon": "Ovdje ćete moći slati narudžbe i pratiti izradu radova.",
-      "noClinic": "Vaš račun trenutačno nije povezan s ordinacijom. Javite se laboratoriju."
+      "noClinic": "Vaš račun trenutačno nije povezan s ordinacijom. Javite se laboratoriju.",
+      "new": "Novi upit",
+      "empty": "Još nemate poslova.",
+      "emptyHint": "Pošaljite laboratoriju prvi upit.",
+      "emptyMine": "Nemate svojih poslova. Odaberite „Svi poslovi ordinacije” da vidite poslove kolega.",
+      "filterLabel": "Prikaz poslova",
+      "filterAll": "Svi poslovi ordinacije",
+      "filterMine": "Samo moji",
+      "waitingForYou": "Čeka vaš odgovor",
+      "open": "Poslovi i upiti",
+      "closed": "Zatvoreno"
     },
     "clinic": {
       "title": "Ordinacija",
       "colleagues": "Doktori u ordinaciji",
       "readOnly": "Podatke o ordinaciji mijenja laboratorij. Ako nešto nije točno, javite im."
+    },
+    "jobs": {
+      "backToList": "Moji poslovi",
+      "sent": "Poslano {date}",
+      "sentLabel": "Poslano",
+      "expected": "Očekivani završetak {date}",
+      "requested": "Željeni rok {date}",
+      "order": "Narudžba",
+      "patientNote": "Vide samo vlasnik laboratorija i doktori vaše ordinacije.",
+      "history": "Tijek posla",
+      "state": {
+        "needsInfo": "Laboratorij čeka vaš odgovor",
+        "waiting": "Čeka odgovor laboratorija",
+        "rejected": "Laboratorij je odbio upit",
+        "cancelled": "Posao je otkazan",
+        "inProduction": "U izradi",
+        "correction": "Korekcija u tijeku",
+        "done": "Rad je gotov"
+      },
+      "stateHint": {
+        "needsInfo": "Laboratorij treba još podataka prije nego što prihvati upit. Pročitajte pitanje i odgovorite.",
+        "waiting": "Laboratorij još nije odgovorio na upit. Do tada ga možete mijenjati i dodavati datoteke.",
+        "rejected": "Laboratorij neće izraditi ovaj rad. Razlog je naveden u nastavku.",
+        "cancelled": "Ovaj je posao otkazan.",
+        "inProduction": "Laboratorij je prihvatio upit i radi na njemu.",
+        "correction": "Laboratorij radi na korekciji.",
+        "done": "Laboratorij je završio rad."
+      }
     }
   },
   "accountant": {
     "home": {
       "title": "Računi",
       "soon": "Ovdje će biti pregled računa laboratorija."
+    }
+  },
+  "inquiries": {
+    "title": "Upiti",
+    "backToList": "Svi upiti",
+    "tabs": {
+      "label": "Poslovi i upiti",
+      "jobs": "Poslovi u radu",
+      "inquiries": "Upiti",
+      "toDecide": {
+        "one": "{count} upit čeka vašu odluku",
+        "few": "{count} upita čekaju vašu odluku",
+        "other": "{count} upita čeka vašu odluku"
+      }
+    },
+    "list": {
+      "empty": "Nema upita koji čekaju.",
+      "emptyHint": "Kad doktor pošalje upit, pojavit će se ovdje.",
+      "waitingForClinic": "Čeka odgovor ordinacije",
+      "toDecide": "Čeka vašu odluku",
+      "received": "Zaprimljen {date}",
+      "requested": "Željeni rok {date}",
+      "rejectedTitle": "Nedavno odbijeni upiti",
+      "limited": "Prikazano je prvih {count} upita."
+    },
+    "home": {
+      "title": "Upiti koji čekaju vašu odluku",
+      "all": "Svi upiti",
+      "empty": "Nema upita koji čekaju vašu odluku.",
+      "more": "Još {count} čeka. Otvorite sve upite."
+    },
+    "decide": {
+      "title": "Upit čeka vašu odluku",
+      "hint": "Prihvatite ga, zatražite dodatne podatke ili ga odbijte.",
+      "waitingTitle": "Čeka se odgovor ordinacije",
+      "waitingHint": "Zatražili ste dodatne podatke. Upit možete prihvatiti ili odbiti i prije odgovora."
+    },
+    "accept": {
+      "button": "Prihvati upit",
+      "title": "Prihvati upit {number}",
+      "description": "Posao počinje odmah: faze se kopiraju iz predloška, a ordinacija dobiva obavijest.",
+      "templateRequired": "Odaberite predložak izrade.",
+      "requestedNote": "Doktor traži rok {date}. Kad je upisan, ovaj datum vrijedi kao rok.",
+      "submit": "Prihvati i započni posao",
+      "done": "Upit je prihvaćen. Posao je započet.",
+      "noTemplates": "Upit ne možete prihvatiti jer nema aktivnog predloška izrade. Izradite ga ovdje:"
+    },
+    "ask": {
+      "button": "Zatraži podatke",
+      "title": "Zatraži dodatne podatke za {number}",
+      "description": "Upit ostaje otvoren. Ordinacija dobiva obavijest i može odgovoriti.",
+      "field": "Što trebate znati",
+      "hint": "Ovaj tekst vidi ordinacija. Zaposlenici ga ne vide.",
+      "submit": "Pošalji pitanje",
+      "done": "Pitanje je poslano ordinaciji."
+    },
+    "reject": {
+      "button": "Odbij upit",
+      "title": "Odbij upit {number}",
+      "description": "Upit se zatvara i ne može se ponovno otvoriti. Ordinacija dobiva obavijest i vidi razlog.",
+      "field": "Razlog odbijanja",
+      "hint": "Ovaj tekst vidi ordinacija.",
+      "submit": "Odbij upit",
+      "done": "Upit je odbijen. Ordinacija je obaviještena."
+    },
+    "messages": {
+      "title": "Dogovor oko upita",
+      "note": "Pitanja laboratorija i odgovori ordinacije. Vide ih vlasnik laboratorija i doktori ordinacije.",
+      "laboratory": "Laboratorij",
+      "clinic": "Ordinacija",
+      "kind": {
+        "info_request": "Laboratorij traži dodatne podatke",
+        "info_answer": "Odgovor ordinacije",
+        "rejection": "Razlog odbijanja"
+      }
+    },
+    "form": {
+      "title": "Novi upit",
+      "forClinic": "Upit šaljete u ime ordinacije {clinic}.",
+      "step": "Korak {current} od {total}",
+      "steps": {
+        "work": "Što treba izraditi",
+        "patient": "Pacijent",
+        "review": "Pregled i slanje"
+      },
+      "workTypeRequired": "Odaberite vrstu rada.",
+      "selectWorkType": "Odaberite vrstu rada",
+      "descriptionHint": "Što treba izraditi: zubi, materijal, boja. Ne upisujte ime pacijenta ovdje: ovaj opis vide i tehničari u laboratoriju.",
+      "requestedDate": "Željeni rok",
+      "requestedDateHint": "Do kada vam rad treba. Laboratorij će vam javiti svoj rok.",
+      "dateInPast": "Taj je datum već prošao. Upišite današnji ili kasniji datum.",
+      "patientHint": "Podatke o pacijentu vide samo vlasnik laboratorija i doktori vaše ordinacije. Tehničari ih ne vide.",
+      "reviewHint": "Provjerite podatke. Upit možete mijenjati i nakon slanja, sve dok ga laboratorij ne prihvati.",
+      "filesAfter": "STL datoteke i fotografije dodajete odmah nakon slanja, na stranici upita.",
+      "back": "Natrag",
+      "next": "Dalje",
+      "submit": "Pošalji upit",
+      "sent": "Upit {number} je poslan laboratoriju.",
+      "sentPlain": "Upit je poslan laboratoriju.",
+      "draftRestored": "Nastavljate upit koji ste ranije započeli.",
+      "startOver": "Počni ispočetka",
+      "draftNote": "Ono što upišete čuva se na ovom uređaju dok ne pošaljete upit ili se ne odjavite. Datoteke dodajete nakon slanja.",
+      "noWorkTypes": "Laboratorij još nije upisao vrste radova, pa upit zasad ne možete poslati. Javite se laboratoriju."
+    },
+    "edit": {
+      "button": "Uredi upit",
+      "title": "Uredi upit {number}",
+      "saved": "Promjene su spremljene."
+    },
+    "answer": {
+      "button": "Odgovori laboratoriju",
+      "title": "Odgovor laboratoriju za {number}",
+      "description": "Ako treba, prije odgovora ispravite upit ili dodajte datoteke.",
+      "field": "Vaš odgovor",
+      "submit": "Pošalji odgovor",
+      "sent": "Odgovor je poslan laboratoriju."
+    },
+    "errors": {
+      "clinicInactive": "Vaša ordinacija trenutačno nije aktivna u laboratoriju. Javite se laboratoriju.",
+      "notOpen": "Laboratorij je ovaj upit u međuvremenu prihvatio ili odbio, pa ga više ne možete mijenjati. Osvježite stranicu.",
+      "closed": "Ovaj je upit već odbijen. Osvježite stranicu.",
+      "alreadyAccepted": "Ovaj je upit već prihvaćen i posao je započet. Osvježite stranicu.",
+      "infoNotRequested": "Laboratorij trenutačno ne čeka vaš odgovor. Osvježite stranicu."
     }
   }
 }

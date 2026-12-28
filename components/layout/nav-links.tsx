@@ -18,8 +18,11 @@ export interface NavItem {
    * ("side"). Left out: in both.
    */
   only?: "side" | "bottom";
-  /** Other addresses on which the item counts as the current one ("Više" and its pages). */
-  covers?: Route[];
+  /**
+   * Other addresses on which the item counts as the current one: "Više" and its pages, or
+   * a list and the pages opened from it. A beginning of an address, not always a page.
+   */
+  covers?: string[];
 }
 
 function isUnder(pathname: string, href: string): boolean {
@@ -27,10 +30,9 @@ function isUnder(pathname: string, href: string): boolean {
 }
 
 function isActive(pathname: string, item: NavItem): boolean {
-  if (item.exact) return pathname === item.href;
-  return (
-    isUnder(pathname, item.href) || (item.covers ?? []).some((href) => isUnder(pathname, href))
-  );
+  const covered = (item.covers ?? []).some((href) => isUnder(pathname, href));
+  if (item.exact) return pathname === item.href || covered;
+  return isUnder(pathname, item.href) || covered;
 }
 
 /**

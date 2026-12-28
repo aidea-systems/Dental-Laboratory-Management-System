@@ -402,6 +402,7 @@ export type Database = {
           clinic_id: string;
           created_at: string;
           created_by: string | null;
+          from_clinic: boolean;
           id: string;
           job_id: string;
           name: string;
@@ -414,6 +415,7 @@ export type Database = {
           clinic_id: string;
           created_at?: string;
           created_by?: string | null;
+          from_clinic?: boolean;
           id?: string;
           job_id: string;
           name: string;
@@ -425,6 +427,7 @@ export type Database = {
           clinic_id?: string;
           created_at?: string;
           created_by?: string | null;
+          from_clinic?: boolean;
           id?: string;
           job_id?: string;
           name?: string;
@@ -452,6 +455,49 @@ export type Database = {
             isOneToOne: false;
             referencedRelation: "jobs";
             referencedColumns: ["id", "clinic_id"];
+          },
+        ];
+      };
+      job_inquiry_messages: {
+        Row: {
+          body: string;
+          created_at: string;
+          created_by: string | null;
+          id: string;
+          job_id: string;
+          kind: Database["public"]["Enums"]["inquiry_message_kind"];
+        };
+        ComputedFields: never;
+        Insert: {
+          body: string;
+          created_at?: string;
+          created_by?: string | null;
+          id?: string;
+          job_id: string;
+          kind: Database["public"]["Enums"]["inquiry_message_kind"];
+        };
+        Update: {
+          body?: string;
+          created_at?: string;
+          created_by?: string | null;
+          id?: string;
+          job_id?: string;
+          kind?: Database["public"]["Enums"]["inquiry_message_kind"];
+        };
+        Relationships: [
+          {
+            foreignKeyName: "job_inquiry_messages_created_by_fkey";
+            columns: ["created_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "job_inquiry_messages_job_id_fkey";
+            columns: ["job_id"];
+            isOneToOne: false;
+            referencedRelation: "jobs";
+            referencedColumns: ["id"];
           },
         ];
       };
@@ -639,6 +685,7 @@ export type Database = {
           description: string | null;
           expected_date: string | null;
           id: string;
+          needs_info: boolean;
           number: string;
           priority: Database["public"]["Enums"]["job_priority"];
           received_date: string;
@@ -663,6 +710,7 @@ export type Database = {
           description?: string | null;
           expected_date?: string | null;
           id?: string;
+          needs_info?: boolean;
           number: string;
           priority?: Database["public"]["Enums"]["job_priority"];
           received_date?: string;
@@ -686,6 +734,7 @@ export type Database = {
           description?: string | null;
           expected_date?: string | null;
           id?: string;
+          needs_info?: boolean;
           number?: string;
           priority?: Database["public"]["Enums"]["job_priority"];
           received_date?: string;
@@ -1002,6 +1051,20 @@ export type Database = {
       [_ in never]: never;
     };
     Functions: {
+      accept_inquiry: {
+        Args: {
+          p_expected_date?: string;
+          p_job_id: string;
+          p_lab_instruction?: string;
+          p_priority?: Database["public"]["Enums"]["job_priority"];
+          p_template_id: string;
+        };
+        Returns: undefined;
+      };
+      answer_inquiry_info: {
+        Args: { p_job_id: string; p_message: string };
+        Returns: undefined;
+      };
       approve_dentist: {
         Args: {
           p_clinic_id?: string;
@@ -1058,6 +1121,17 @@ export type Database = {
           state: string;
         }[];
       };
+      job_history_for_dentist: {
+        Args: { p_job_id: string };
+        Returns: {
+          actor_name: string;
+          by_laboratory: boolean;
+          created_at: string;
+          details: Json;
+          id: string;
+          type: string;
+        }[];
+      };
       redeem_invitation: {
         Args: {
           p_full_name?: string;
@@ -1068,8 +1142,16 @@ export type Database = {
         Returns: Database["public"]["Enums"]["user_role"];
       };
       reject_dentist: { Args: { p_profile_id: string }; Returns: undefined };
+      reject_inquiry: {
+        Args: { p_job_id: string; p_reason: string };
+        Returns: undefined;
+      };
       renew_invitation: {
         Args: { p_invitation_id: string; p_token_hash: string };
+        Returns: undefined;
+      };
+      request_inquiry_info: {
+        Args: { p_job_id: string; p_message: string };
         Returns: undefined;
       };
       revoke_invitation: {
@@ -1118,6 +1200,29 @@ export type Database = {
           version_id: string;
         }[];
       };
+      submit_inquiry: {
+        Args: {
+          p_case_description?: string;
+          p_description?: string;
+          p_patient_name?: string;
+          p_patient_reference?: string;
+          p_requested_date?: string;
+          p_work_type_id: string;
+        };
+        Returns: string;
+      };
+      update_inquiry: {
+        Args: {
+          p_case_description?: string;
+          p_description?: string;
+          p_job_id: string;
+          p_patient_name?: string;
+          p_patient_reference?: string;
+          p_requested_date?: string;
+          p_work_type_id: string;
+        };
+        Returns: undefined;
+      };
       update_job: {
         Args: {
           p_case_description?: string;
@@ -1140,6 +1245,7 @@ export type Database = {
       file_category: "stl" | "photo" | "attachment";
       file_upload_status: "pending" | "ready";
       file_visibility: "private" | "clinic";
+      inquiry_message_kind: "info_request" | "info_answer" | "rejection";
       job_closed_reason: "rejected" | "cancelled";
       job_priority: "normal" | "high" | "urgent";
       job_status: "inquiry" | "started" | "correction" | "done";
@@ -1279,6 +1385,7 @@ export const Constants = {
       file_category: ["stl", "photo", "attachment"],
       file_upload_status: ["pending", "ready"],
       file_visibility: ["private", "clinic"],
+      inquiry_message_kind: ["info_request", "info_answer", "rejection"],
       job_closed_reason: ["rejected", "cancelled"],
       job_priority: ["normal", "high", "urgent"],
       job_status: ["inquiry", "started", "correction", "done"],

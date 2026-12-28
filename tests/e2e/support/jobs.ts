@@ -97,14 +97,23 @@ export async function newJob(
   return { id: created.data as string, clinicId: place.clinicId };
 }
 
+export interface OwnDentist extends ClinicAndDentist {
+  /** The dentist's own API session. */
+  api: SupabaseClient;
+  clinicName: string;
+  /** For signing in on screen. The account belongs to one test, which may log it out. */
+  email: string;
+  password: string;
+}
+
 /**
  * A second clinic with an approved dentist who can sign in: the dentist registers, the
- * owner approves the account with a new clinic. Returns the dentist's own API session.
+ * owner approves the account with a new clinic.
  */
 export async function newClinicWithDentist(
   owner: SupabaseClient,
   testInfo: TestInfo,
-): Promise<ClinicAndDentist & { api: SupabaseClient }> {
+): Promise<OwnDentist> {
   const email = uniqueEmail("doktor.druga", testInfo);
   const password = "Druga-ordinacija-1";
   const dentistName = uniqueName("Doktor Druge", testInfo);
@@ -135,6 +144,44 @@ export async function newClinicWithDentist(
     clinicId: record.data?.clinic_id as string,
     dentistId: record.data?.id as string,
     dentistName,
+    clinicName,
+    email,
+    password,
     api: await apiSignIn(email, password),
   };
+}
+
+export interface NewInquiry {
+  id: string;
+  number: string;
+}
+
+/**
+ * An inquiry sent over the API by a dentist, the way "Novi upit" sends it. The clinic is
+ * not among the things sent: the database takes it from the dentist's account.
+ */
+export async function newInquiry(
+  dentist: SupabaseClient,
+  workTypeId: string,
+  details: {
+    description?: string;
+    requestedDate?: string;
+    patientName?: string;
+    patientReference?: string;
+    caseDescription?: string;
+  } = {},
+): Promise<NewInquiry> {
+  const sent = await dentist.rpc("submit_inquiry", {
+    p_work_type_id: workTypeId,
+    p_description: details.description,
+    p_requested_date: details.requestedDate,
+    p_patient_name: details.patientName,
+    p_patient_reference: details.patientReference,
+    p_case_description: details.caseDescription,
+  });
+  expect(sent.error, "submit_inquiry").toBeNull();
+  const id = sent.data as string;
+  const row = await dentist.from("jobs").select("number").eq("id", id).single();
+  expect(row.error, "the inquiry just sent").toBeNull();
+  return { id, number: row.data?.number as string };
 }

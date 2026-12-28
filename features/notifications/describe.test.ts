@@ -18,6 +18,31 @@ describe("describeNotification", () => {
     );
   });
 
+  it("tells the owner about a new inquiry: number, clinic and dentist", () => {
+    expect(
+      describeNotification("inquiry_new", {
+        number: "JOB-0042",
+        clinic: "Ordinacija Proba",
+        dentist: "dr. Iva Proba",
+      }),
+    ).toBe("Novi upit JOB-0042: Ordinacija Proba, dr. Iva Proba.");
+    expect(
+      describeNotification("inquiry_info_answered", {
+        number: "JOB-0042",
+        clinic: "Ordinacija Proba",
+        dentist: "dr. Iva Proba",
+      }),
+    ).toBe("Ordinacija Ordinacija Proba odgovorila je na vaše pitanje o upitu JOB-0042.");
+  });
+
+  it("tells the dentist what the laboratory decided, by the number of the inquiry", () => {
+    for (const type of ["inquiry_accepted", "inquiry_rejected", "inquiry_info_requested"]) {
+      const sentence = describeNotification(type, { number: "JOB-0042" });
+      expect(sentence).toContain("JOB-0042");
+      expect(sentence).not.toBe(t("notifications.types.unknown"));
+    }
+  });
+
   it("copes with a payload that is not what it expects", () => {
     for (const payload of [null, "text", 5, ["a"], { full_name: 7 }, {}]) {
       expect(() => describeNotification("dentist_pending", payload)).not.toThrow();

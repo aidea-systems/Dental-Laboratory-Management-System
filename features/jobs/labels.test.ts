@@ -2,7 +2,10 @@ import { describe, expect, it } from "vitest";
 import { t } from "@/lib/i18n";
 import messages from "@/messages/hr.json";
 import {
+  CLINIC_STATE_TONE,
+  clinicJobState,
   describeJobEvent,
+  isOpenInquiry,
   JOB_PRIORITIES,
   JOB_STATUS_TONE,
   PRIORITY_TONE,
@@ -48,7 +51,7 @@ describe("describeJobEvent", () => {
   });
 
   it("names every field the database can report", () => {
-    // The same names as in public.update_job.
+    // The same names as in public.update_job and public.update_inquiry ("patient").
     const reported = [
       "dentist",
       "work_type",
@@ -57,12 +60,37 @@ describe("describeJobEvent", () => {
       "requested_date",
       "expected_date",
       "priority",
+      "patient",
     ];
     expect(Object.keys(messages.jobs.history.fields).sort()).toEqual([...reported].sort());
     const sentence = describeJobEvent("job.updated", { fields: reported });
     for (const name of Object.values(messages.jobs.history.fields)) {
       expect(sentence).toContain(name);
     }
+  });
+
+  it("tells the story of an inquiry", () => {
+    expect(describeJobEvent("inquiry.submitted", {})).toBe(t("jobs.history.inquirySubmitted"));
+    expect(describeJobEvent("inquiry.info_requested", {})).toBe(
+      t("jobs.history.inquiryInfoRequested"),
+    );
+    expect(describeJobEvent("inquiry.info_answered", {})).toBe(
+      t("jobs.history.inquiryInfoAnswered"),
+    );
+    expect(describeJobEvent("inquiry.accepted", { stages: 6 })).toBe(
+      t("jobs.history.inquiryAccepted"),
+    );
+    expect(describeJobEvent("inquiry.rejected", {})).toBe(t("jobs.history.inquiryRejected"));
+  });
+
+  it("says what the clinic changed in an inquiry, by name and never by value", () => {
+    expect(describeJobEvent("inquiry.updated", { fields: ["work_type", "patient"] })).toBe(
+      "Ordinacija je promijenila: vrsta rada, podaci o pacijentu.",
+    );
+    expect(describeJobEvent("inquiry.updated", { fields: [] })).toBe(
+      t("jobs.history.inquiryUpdatedPlain"),
+    );
+    expect(describeJobEvent("inquiry.updated", null)).toBe(t("jobs.history.inquiryUpdatedPlain"));
   });
 
   it("says what kind of file an entry is about, and never its name", () => {
@@ -99,5 +127,46 @@ describe("describeJobEvent", () => {
     expect(describeJobEvent("job.updated", null)).toBe(t("jobs.history.updatedPlain"));
     expect(describeJobEvent("job.updated", ["priority"])).toBe(t("jobs.history.updatedPlain"));
     expect(describeJobEvent("stage.completed", {})).toBe(t("jobs.history.unknown"));
+  });
+});
+
+describe("clinicJobState", () => {
+  const open = { closedReason: null, needsInfo: false } as const;
+
+  it("an inquiry waits for the laboratory, or for the clinic when a question is open", () => {
+    expect(clinicJobState({ ...open, status: "inquiry" })).toBe("waiting");
+    expect(clinicJobState({ ...open, status: "inquiry", needsInfo: true })).toBe("needsInfo");
+  });
+
+  it("a closed job says why it closed, whatever its status was", () => {
+    expect(clinicJobState({ status: "inquiry", closedReason: "rejected", needsInfo: false })).toBe(
+      "rejected",
+    );
+    expect(clinicJobState({ status: "started", closedReason: "cancelled", needsInfo: false })).toBe(
+      "cancelled",
+    );
+  });
+
+  it("an accepted job is in production, in correction or done", () => {
+    expect(clinicJobState({ ...open, status: "started" })).toBe("inProduction");
+    expect(clinicJobState({ ...open, status: "correction" })).toBe("correction");
+    expect(clinicJobState({ ...open, status: "done" })).toBe("done");
+  });
+
+  it("every state has a name, an explanation and a colour", () => {
+    const states = Object.keys(CLINIC_STATE_TONE).sort();
+    expect(Object.keys(messages.dentist.jobs.state).sort()).toEqual(states);
+    expect(Object.keys(messages.dentist.jobs.stateHint).sort()).toEqual(states);
+  });
+});
+
+describe("isOpenInquiry", () => {
+  const inquiry = { status: "inquiry", closedReason: null, isArchived: false } as const;
+
+  it("is true only until the laboratory decides", () => {
+    expect(isOpenInquiry(inquiry)).toBe(true);
+    expect(isOpenInquiry({ ...inquiry, status: "started" })).toBe(false);
+    expect(isOpenInquiry({ ...inquiry, closedReason: "rejected" })).toBe(false);
+    expect(isOpenInquiry({ ...inquiry, isArchived: true })).toBe(false);
   });
 });

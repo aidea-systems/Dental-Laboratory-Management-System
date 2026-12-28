@@ -6,6 +6,9 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardDescription, CardTitle } from "@/components/ui/card";
 import { LoadingState } from "@/components/ui/spinner";
 import { JobFiles } from "@/features/files/components/job-files";
+import { InquiryDecision } from "@/features/inquiries/components/inquiry-decision";
+import { InquiryMessages } from "@/features/inquiries/components/inquiry-messages";
+import { listInquiryMessages, listTemplateOptions } from "@/features/inquiries/queries";
 import {
   JobStatusBadge,
   PriorityBadge,
@@ -33,26 +36,42 @@ function Fact({ label, children, wide }: { label: string; children: ReactNode; w
 // The job card (SRS 4.3): overview, patient, the laboratory's instruction, files, stages
 // and history. Sections that have nothing behind them yet (messages, documents, finances)
 // are not shown at all; each arrives with its own phase.
+//
+// An inquiry a dentist sent is the same card before the job exists: it has no stages and
+// no instruction yet, and at its top the owner decides: accept, ask for more, or reject.
 export default async function JobPage({ params }: PageProps<"/vlasnik/poslovi/[id]">) {
   await requireRole("owner");
   const { id } = await params;
   const job = await getJob(id);
   if (!job) notFound();
 
-  const [editOptions, stageNames] = await Promise.all([
-    job.canEdit ? getJobEditOptions(job) : null,
+  const isInquiry = job.status === "inquiry";
+  const toDecide = isInquiry && job.canEdit;
+  const [editOptions, stageNames, messages, templates] = await Promise.all([
+    // An inquiry is the clinic's to correct until it is accepted; then the owner's.
+    job.canEdit && !isInquiry ? getJobEditOptions(job) : null,
     job.canEditStages ? listStageNames() : null,
+    listInquiryMessages(job.id, "owner"),
+    toDecide ? listTemplateOptions() : null,
   ]);
   const upcoming = upcomingStagesOf(job.stages);
   const hasPatientData = Boolean(job.patientName || job.patientReference || job.caseDescription);
 
   return (
     <>
-      <BackLink href="/vlasnik/poslovi">{t("jobs.backToList")}</BackLink>
+      {isInquiry ? (
+        <BackLink href="/vlasnik/poslovi/upiti">{t("inquiries.backToList")}</BackLink>
+      ) : (
+        <BackLink href="/vlasnik/poslovi">{t("jobs.backToList")}</BackLink>
+      )}
       <div className="mb-6 flex flex-wrap items-center gap-x-3 gap-y-2">
         <h1 className="text-2xl font-semibold text-slate-900">{job.number}</h1>
         <JobStatusBadge status={job.status} />
-        <PriorityBadge priority={job.priority} />
+        {/* The priority is the owner's to set, when the inquiry is accepted. */}
+        {isInquiry ? null : <PriorityBadge priority={job.priority} />}
+        {job.needsInfo ? (
+          <Badge tone="warning">{t("inquiries.list.waitingForClinic")}</Badge>
+        ) : null}
         {job.closedReason ? (
           <Badge tone="danger">{t(`jobs.closedReason.${job.closedReason}`)}</Badge>
         ) : null}
@@ -60,6 +79,18 @@ export default async function JobPage({ params }: PageProps<"/vlasnik/poslovi/[i
       </div>
 
       <div className="flex flex-col gap-6">
+        {toDecide && templates ? (
+          <Card className="border-brand-300">
+            <CardTitle>
+              {job.needsInfo ? t("inquiries.decide.waitingTitle") : t("inquiries.decide.title")}
+            </CardTitle>
+            <CardDescription className="mt-1 mb-4">
+              {job.needsInfo ? t("inquiries.decide.waitingHint") : t("inquiries.decide.hint")}
+            </CardDescription>
+            <InquiryDecision inquiry={job} templates={templates} />
+          </Card>
+        ) : null}
+
         <Card>
           <div className="flex flex-wrap items-center justify-between gap-3">
             <CardTitle>{t("jobs.card.overview")}</CardTitle>
@@ -69,8 +100,12 @@ export default async function JobPage({ params }: PageProps<"/vlasnik/poslovi/[i
             <Fact label={t("jobs.fields.clinic")}>{job.clinicName}</Fact>
             <Fact label={t("jobs.fields.dentist")}>{job.dentistName}</Fact>
             <Fact label={t("jobs.fields.workType")}>{job.workTypeName}</Fact>
-            <Fact label={t("jobs.fields.template")}>{job.templateName}</Fact>
-            <Fact label={t("jobs.fields.currentStage")}>{job.currentStageName}</Fact>
+            {isInquiry ? null : (
+              <>
+                <Fact label={t("jobs.fields.template")}>{job.templateName}</Fact>
+                <Fact label={t("jobs.fields.currentStage")}>{job.currentStageName}</Fact>
+              </>
+            )}
             <Fact label={t("jobs.fields.receivedDate")}>{formatDate(job.receivedDate)}</Fact>
             <Fact label={t("jobs.fields.requestedDate")}>{formatDate(job.requestedDate)}</Fact>
             <Fact label={t("jobs.fields.expectedDate")}>{formatDate(job.expectedDate)}</Fact>
@@ -99,13 +134,18 @@ export default async function JobPage({ params }: PageProps<"/vlasnik/poslovi/[i
           )}
         </Card>
 
-        <Card>
-          <CardTitle>{t("jobs.fields.labInstruction")}</CardTitle>
-          <CardDescription className="mt-1">{t("jobs.card.labInstructionNote")}</CardDescription>
-          <p className="mt-4 break-words whitespace-pre-line text-slate-900">
-            {job.labInstruction ?? t("jobs.card.noInstruction")}
-          </p>
-        </Card>
+        <InquiryMessages messages={messages} viewer="owner" />
+
+        {/* Written when the inquiry is accepted: until then there is nothing to show. */}
+        {isInquiry ? null : (
+          <Card>
+            <CardTitle>{t("jobs.fields.labInstruction")}</CardTitle>
+            <CardDescription className="mt-1">{t("jobs.card.labInstructionNote")}</CardDescription>
+            <p className="mt-4 break-words whitespace-pre-line text-slate-900">
+              {job.labInstruction ?? t("jobs.card.noInstruction")}
+            </p>
+          </Card>
+        )}
 
         {/* The files load on their own: the rest of the card does not wait for the links
             to the photographs. */}
@@ -120,65 +160,68 @@ export default async function JobPage({ params }: PageProps<"/vlasnik/poslovi/[i
           <JobFiles jobId={job.id} canAdd={!job.isArchived} />
         </Suspense>
 
-        <Card>
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <CardTitle>{t("jobs.card.stages")}</CardTitle>
-            {stageNames ? (
-              <EditStagesButton job={job} upcoming={upcoming} suggestions={stageNames} />
-            ) : null}
-          </div>
-          <ol className="mt-4 flex flex-col gap-2">
-            {job.stages.map((stage) => (
-              <li
-                key={stage.id}
-                className="flex gap-3 rounded-xl border border-slate-200 bg-slate-50 p-3"
-              >
-                <span
-                  aria-hidden="true"
-                  className="flex size-8 shrink-0 items-center justify-center rounded-full bg-white text-sm font-semibold text-slate-700 ring-1 ring-slate-300"
+        {/* An inquiry has no stages: they are copied from a template when it is accepted. */}
+        {job.stages.length === 0 ? null : (
+          <Card>
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <CardTitle>{t("jobs.card.stages")}</CardTitle>
+              {stageNames ? (
+                <EditStagesButton job={job} upcoming={upcoming} suggestions={stageNames} />
+              ) : null}
+            </div>
+            <ol className="mt-4 flex flex-col gap-2">
+              {job.stages.map((stage) => (
+                <li
+                  key={stage.id}
+                  className="flex gap-3 rounded-xl border border-slate-200 bg-slate-50 p-3"
                 >
-                  {stage.sequence}
-                </span>
-                <div className="min-w-0 flex-1">
-                  <p className="flex flex-wrap items-center gap-2">
-                    <span className="font-semibold break-words text-slate-900">{stage.name}</span>
-                    <StageStatusBadge status={stage.status} />
-                    {stage.kind === "prototype_approval" ? (
-                      <Badge tone="info">{t("stages.kind.prototype_approval")}</Badge>
-                    ) : null}
-                    {stage.round > 1 ? (
-                      <Badge>{t("jobs.card.round", { round: stage.round })}</Badge>
-                    ) : null}
-                  </p>
-                  {stage.description ? (
-                    <p className="break-words whitespace-pre-line text-slate-700">
-                      {stage.description}
-                    </p>
-                  ) : null}
-                  {stage.assigneeName || stage.startedAt || stage.completedAt ? (
-                    <p className="mt-1 flex flex-wrap gap-x-4 text-sm text-slate-600">
-                      {stage.assigneeName ? (
-                        <span>{t("jobs.card.assignee", { name: stage.assigneeName })}</span>
+                  <span
+                    aria-hidden="true"
+                    className="flex size-8 shrink-0 items-center justify-center rounded-full bg-white text-sm font-semibold text-slate-700 ring-1 ring-slate-300"
+                  >
+                    {stage.sequence}
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <p className="flex flex-wrap items-center gap-2">
+                      <span className="font-semibold break-words text-slate-900">{stage.name}</span>
+                      <StageStatusBadge status={stage.status} />
+                      {stage.kind === "prototype_approval" ? (
+                        <Badge tone="info">{t("stages.kind.prototype_approval")}</Badge>
                       ) : null}
-                      {stage.startedAt ? (
-                        <span>
-                          {t("jobs.card.startedAt", { time: formatDateTime(stage.startedAt) })}
-                        </span>
-                      ) : null}
-                      {stage.completedAt ? (
-                        <span>
-                          {t("jobs.card.completedAt", {
-                            time: formatDateTime(stage.completedAt),
-                          })}
-                        </span>
+                      {stage.round > 1 ? (
+                        <Badge>{t("jobs.card.round", { round: stage.round })}</Badge>
                       ) : null}
                     </p>
-                  ) : null}
-                </div>
-              </li>
-            ))}
-          </ol>
-        </Card>
+                    {stage.description ? (
+                      <p className="break-words whitespace-pre-line text-slate-700">
+                        {stage.description}
+                      </p>
+                    ) : null}
+                    {stage.assigneeName || stage.startedAt || stage.completedAt ? (
+                      <p className="mt-1 flex flex-wrap gap-x-4 text-sm text-slate-600">
+                        {stage.assigneeName ? (
+                          <span>{t("jobs.card.assignee", { name: stage.assigneeName })}</span>
+                        ) : null}
+                        {stage.startedAt ? (
+                          <span>
+                            {t("jobs.card.startedAt", { time: formatDateTime(stage.startedAt) })}
+                          </span>
+                        ) : null}
+                        {stage.completedAt ? (
+                          <span>
+                            {t("jobs.card.completedAt", {
+                              time: formatDateTime(stage.completedAt),
+                            })}
+                          </span>
+                        ) : null}
+                      </p>
+                    ) : null}
+                  </div>
+                </li>
+              ))}
+            </ol>
+          </Card>
+        )}
 
         <Card>
           <CardTitle>{t("jobs.card.history")}</CardTitle>

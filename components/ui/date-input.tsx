@@ -17,6 +17,8 @@ export interface DateInputProps extends FieldProps {
   name: string;
   /** What the field starts with: a database date (`2026-12-27`) or text typed earlier. */
   defaultValue?: string | null;
+  /** Told the text of the field whenever it changes, for a form that keeps a draft. */
+  onTextChange?: (text: string) => void;
   disabled?: boolean;
   wrapperClassName?: string;
 }
@@ -45,12 +47,17 @@ export function DateInput({
   optional,
   name,
   defaultValue,
+  onTextChange,
   disabled,
   wrapperClassName,
 }: DateInputProps) {
   const id = useId();
   const { describedBy } = fieldIds(id, { hint, error });
-  const [text, setText] = useState(() => asTyped(defaultValue));
+  const [text, setTextState] = useState(() => asTyped(defaultValue));
+  const setText = (value: string) => {
+    setTextState(value);
+    onTextChange?.(value);
+  };
   const calendar = useRef<HTMLInputElement>(null);
   const parsed = parseDate(text);
 

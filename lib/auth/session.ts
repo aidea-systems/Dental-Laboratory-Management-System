@@ -91,6 +91,17 @@ export async function requireRole(role: UserRole): Promise<SessionUser> {
   return user;
 }
 
+/**
+ * An ACTIVE user with one of these roles. For an action two roles share: the files of a job
+ * are added by the owner and, while it is still an inquiry, by the clinic's dentists. The
+ * database function behind the action decides what each of them may do.
+ */
+export async function requireAnyRole(...roles: UserRole[]): Promise<SessionUser> {
+  const user = await requireUser();
+  if (user.status !== "active" || !roles.includes(user.role)) redirect(homePathFor(user));
+  return user;
+}
+
 /** An active user of any role. For pages every role has, such as the profile. */
 export async function requireActiveUser(): Promise<SessionUser> {
   const user = await requireUser();

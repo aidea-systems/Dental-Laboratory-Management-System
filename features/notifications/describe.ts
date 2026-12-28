@@ -19,6 +19,25 @@ export function describeNotification(type: string, payload: Json): string {
       return t("notifications.types.accountApproved");
     case "invitation_accepted":
       return t("notifications.types.invitationAccepted", { name: field(payload, "full_name") });
+    // Inquiries (Phase 4). The payload names the job, the clinic and the dentist; it never
+    // holds anything about the patient, nor the text of a question or a reason.
+    case "inquiry_new":
+      return t("notifications.types.inquiryNew", {
+        number: field(payload, "number"),
+        clinic: field(payload, "clinic"),
+        dentist: field(payload, "dentist"),
+      });
+    case "inquiry_info_answered":
+      return t("notifications.types.inquiryInfoAnswered", {
+        number: field(payload, "number"),
+        clinic: field(payload, "clinic"),
+      });
+    case "inquiry_accepted":
+      return t("notifications.types.inquiryAccepted", { number: field(payload, "number") });
+    case "inquiry_rejected":
+      return t("notifications.types.inquiryRejected", { number: field(payload, "number") });
+    case "inquiry_info_requested":
+      return t("notifications.types.inquiryInfoRequested", { number: field(payload, "number") });
     default:
       return t("notifications.types.unknown");
   }

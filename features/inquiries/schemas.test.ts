@@ -1,0 +1,125 @@
+import { describe, expect, it } from "vitest";
+import { t } from "@/lib/i18n";
+import { fieldErrors } from "@/lib/validation/form-state";
+import {
+  acceptInquirySchema,
+  inquiryMessageSchema,
+  inquirySchema,
+  MAX_INQUIRY_MESSAGE_LENGTH,
+} from "./schemas";
+
+// Invented ids.
+const workTypeId = "33333333-3333-4333-8333-333333333333";
+const templateId = "44444444-4444-4444-8444-444444444444";
+
+/** What the form sends when nothing optional is filled in. */
+const emptyInquiry = {
+  requestedDate: "",
+  description: "",
+  patientName: "",
+  patientReference: "",
+  caseDescription: "",
+};
+
+describe("inquirySchema", () => {
+  it("needs only the kind of work", () => {
+    const parsed = inquirySchema.safeParse({ workTypeId, ...emptyInquiry });
+    expect(parsed.success).toBe(true);
+    expect(parsed.data).toEqual({
+      workTypeId,
+      requestedDate: null,
+      description: null,
+      patientName: null,
+      patientReference: null,
+      caseDescription: null,
+    });
+  });
+
+  it("says to choose the kind of work when none is chosen", () => {
+    const parsed = inquirySchema.safeParse({ workTypeId: "", ...emptyInquiry });
+    expect(parsed.success).toBe(false);
+    if (!parsed.success) {
+      expect(fieldErrors(parsed.error).workTypeId).toBe(t("inquiries.form.workTypeRequired"));
+    }
+  });
+
+  it("has no field for the clinic or the dentist: they come from the account", () => {
+    const parsed = inquirySchema.safeParse({
+      workTypeId,
+      ...emptyInquiry,
+      clinicId: "55555555-5555-4555-8555-555555555555",
+      dentistId: "66666666-6666-4666-8666-666666666666",
+    });
+    expect(parsed.success).toBe(true);
+    expect(parsed.data).not.toHaveProperty("clinicId");
+    expect(parsed.data).not.toHaveProperty("dentistId");
+  });
+
+  it("reads the date the way it is typed and hands it on as the database wants it", () => {
+    const parsed = inquirySchema.safeParse({
+      workTypeId,
+      ...emptyInquiry,
+      requestedDate: "27.12.2027.",
+    });
+    expect(parsed.data?.requestedDate).toBe("2027-12-27");
+    expect(
+      inquirySchema.safeParse({ workTypeId, ...emptyInquiry, requestedDate: "31.2.2027." }).success,
+    ).toBe(false);
+  });
+
+  it("keeps to the limits of the database", () => {
+    const tooLong = (field: keyof typeof emptyInquiry, length: number) =>
+      inquirySchema.safeParse({ workTypeId, ...emptyInquiry, [field]: "a".repeat(length) }).success;
+    expect(tooLong("description", 4000)).toBe(true);
+    expect(tooLong("description", 4001)).toBe(false);
+    expect(tooLong("patientName", 161)).toBe(false);
+    expect(tooLong("patientReference", 81)).toBe(false);
+    expect(tooLong("caseDescription", 4001)).toBe(false);
+  });
+});
+
+describe("acceptInquirySchema", () => {
+  const accepted = { templateId, expectedDate: "", priority: "normal", labInstruction: "" };
+
+  it("needs only the template", () => {
+    const parsed = acceptInquirySchema.safeParse(accepted);
+    expect(parsed.data).toEqual({
+      templateId,
+      expectedDate: null,
+      priority: "normal",
+      labInstruction: null,
+    });
+  });
+
+  it("says to choose a template when none is chosen", () => {
+    const parsed = acceptInquirySchema.safeParse({ ...accepted, templateId: "" });
+    expect(parsed.success).toBe(false);
+    if (!parsed.success) {
+      expect(fieldErrors(parsed.error).templateId).toBe(t("inquiries.accept.templateRequired"));
+    }
+  });
+
+  it("refuses a priority that does not exist", () => {
+    expect(acceptInquirySchema.safeParse({ ...accepted, priority: "odmah" }).success).toBe(false);
+  });
+});
+
+describe("inquiryMessageSchema", () => {
+  it("needs some text: a rejection has a reason, a question has a question", () => {
+    expect(inquiryMessageSchema.safeParse({ message: "" }).success).toBe(false);
+    expect(inquiryMessageSchema.safeParse({ message: "   " }).success).toBe(false);
+    expect(inquiryMessageSchema.safeParse({ message: " Koja boja? " }).data).toEqual({
+      message: "Koja boja?",
+    });
+  });
+
+  it("keeps to the length the database allows", () => {
+    expect(
+      inquiryMessageSchema.safeParse({ message: "a".repeat(MAX_INQUIRY_MESSAGE_LENGTH) }).success,
+    ).toBe(true);
+    expect(
+      inquiryMessageSchema.safeParse({ message: "a".repeat(MAX_INQUIRY_MESSAGE_LENGTH + 1) })
+        .success,
+    ).toBe(false);
+  });
+});

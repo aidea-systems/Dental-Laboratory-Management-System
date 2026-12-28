@@ -93,6 +93,12 @@ directly: the helpers give identical text on server and client.
   space and the name, so it reads "Preuzmi model.stl, verzija 2" (see `DownloadButton`).
 - A file field never shows the browser's own button (it says "Choose File" in the browser's
   language): hide the input and open it from a `Button`, as `NewVersionButton` does.
+- Two buttons that take each other's place (a "Dalje" and a submit button in a form with
+  steps) each get their own `key`. Without it React keeps one element and changes its
+  type under the finger, and the press on "Dalje" sends the form.
+- `FormDialog` calls `onSuccess` from the action itself, so it also runs when the success
+  removes whatever opened the dialog (an accepted inquiry has no "accept" button any
+  more). Do not move it into an effect.
 
 **Next.js 16 with Cache Components.** `cacheComponents` and `partialPrefetching` are on.
 
@@ -103,6 +109,9 @@ directly: the helpers give identical text on server and client.
   after success, so the form is empty the next time (`features/jobs/components/new-job-form.tsx`).
 - Use `useId()` for element ids; a hard-coded id can collide with a hidden page.
 - Log out with a full page load (`window.location.href`), so no client state survives.
+- Anything kept in the browser's own storage (the draft of an inquiry,
+  `features/inquiries/draft.ts`) is kept under the id of the account, holds text only, and
+  is removed by `LogoutButton`. A new kind of stored data must be removed there too.
 - `error.tsx` receives `{ error, retry }`.
 
 **Accounts and permissions.**
@@ -111,7 +120,9 @@ directly: the helpers give identical text on server and client.
   `requireActiveUser()` for what every role has (`lib/auth/session.ts`). A layout is not
   enough: layouts do not run again on navigation. `lib/auth/guards.test.ts` fails when a
   page or action misses the check; an action a signed-out visitor may call must be added to
-  its list with the reason.
+  its list with the reason. An action two roles share starts with
+  `await requireAnyRole("owner", "dentist")`. In the features the owner manages, the test
+  takes every action to be the owner's unless it is named in its `NOT_OWNER_ONLY` list.
 - Role and status come only from the `profiles` table, read on every request by
   `getSessionUser()`. Never from `user_metadata`, never cached across requests, never
   `getSession()` on the server.
@@ -124,7 +135,9 @@ directly: the helpers give identical text on server and client.
 - Each role has its own folder: `/vlasnik`, `/zaposlenik`, `/doktor`, `/racunovodstvo`.
   Navigation (`components/layout/nav-links.tsx`) lists only pages that work. The bar at the
   bottom of a phone holds four items at most: mark the rest `only: "side"` and reach them
-  through a "Više" page (`only: "bottom"`, `covers: [...]`), as the owner's does.
+  through a "Više" page (`only: "bottom"`, `covers: [...]`), as the owner's does. `covers`
+  holds beginnings of addresses, and an `exact` item still counts them (the dentist's
+  "Poslovi" is `/doktor` and covers `/doktor/poslovi`).
 
 **Forms and actions.**
 
@@ -160,8 +173,19 @@ directly: the helpers give identical text on server and client.
 - Row Level Security hides rows, not columns. What one role may read and another may not
   goes in its own table: `job_patient_data` (owner and the clinic's dentists),
   `job_lab_instructions` (owner and employees). Never add such a column to `jobs`.
-- A job is created and changed only by `create_job`, `update_job` and `save_job_stages`.
-  Each writes to `job_events`; an entry names what changed, never the values.
+- A job is created and changed only by `create_job`, `update_job` and `save_job_stages`,
+  and an inquiry by `submit_inquiry`, `update_inquiry`, `answer_inquiry_info` (dentist)
+  and `accept_inquiry`, `reject_inquiry`, `request_inquiry_info` (owner). Each writes to
+  `job_events`; an entry names what changed, never the values.
+- An inquiry is a row of `jobs` with status `inquiry` and no stages. Employees cannot read
+  it until it is accepted. What the laboratory and the clinic say to each other about it
+  (a question, an answer, the reason of a rejection) is in `job_inquiry_messages`, which
+  only the owner and the clinic's dentists read.
+- Whatever a dentist creates takes its clinic and its dentist from the account
+  (`private.current_dentist_id()`). A function a dentist calls has no parameter for either.
+- A dentist reads the history of a job only through `job_history_for_dentist()`: the
+  entries marked for dentists, with nobody of the laboratory named (D5). Dentists have no
+  policy on `job_events`.
 
 **Files and Storage.**
 
@@ -180,6 +204,10 @@ directly: the helpers give identical text on server and client.
   optimiser would keep copies of patient photographs.
 - What may be uploaded (extensions, size) is in `features/files/rules.ts` and in the
   migration; `rules.test.ts` fails when the two lists differ.
+- A dentist uploads only while the clinic's inquiry is still open. Such a file has
+  `job_files.from_clinic` set, is always visible to the clinic, and the owner cannot stop
+  sharing it. A dentist's picture links live 10 minutes, the owner's one hour
+  (`PREVIEW_SECONDS`).
 - The local stack's Storage (`scripts/lite/storage.mjs`) serves only the requests the app
   uses. A new kind of Storage call must be added there, and it must keep asking the
   database for every permission.
@@ -205,13 +233,22 @@ directly: the helpers give identical text on server and client.
 - Tests run in parallel against one database: never assert on a whole table ("the list has
   3 rows"), only on rows the test made.
 - `tests/e2e/support/jobs.ts` makes what a test needs to start from: `newJob`,
-  `ownCatalogue`, `newClinicWithDentist`. File contents are made up in the test
-  (`invented` in `files.spec.ts`); never commit a real scan or photograph.
+  `ownCatalogue`, `newClinicWithDentist`, `newInquiry`. File contents are made up in the
+  test (`invented`); never commit a real scan or photograph.
+- From Phase 4 each SRS demo scenario has its own file, `tests/e2e/scenario-N-*.spec.ts`,
+  with the phase's "Done when" items beside it. Their shared locators and file helpers are
+  in `tests/e2e/support/screen.ts`. A test that needs a dentist's screen makes its own
+  clinic and dentist (`newClinicWithDentist`) and signs in on the login page
+  (`signInDentist`): that dentist's list holds only the test's own jobs, and the test may
+  log out.
 - pgTAP files are plain SQL (no psql `\` commands), so they also run through
   `npm run test:db:lite`. Each phase has one file that covers its tables for every role
   (`010_accounts_permissions`, `030_jobs_permissions`, `050_files_permissions`, which
-  also covers `storage.objects`) and one for its functions (`020_account_functions`,
-  `040_job_functions`, `060_file_functions`).
+  also covers `storage.objects`, `070_inquiry_permissions`) and one for its functions
+  (`020_account_functions`, `040_job_functions`, `060_file_functions`,
+  `080_inquiry_functions`).
+- A pgTAP file runs in one transaction, so every `now()` in it is the same instant: never
+  look for "the last" row by its time. Find an event by its type and details.
 - pgTAP files go in `supabase/tests/`. `000_foundation.test.sql` holds standing guards
   (RLS on every table, no security definer function open to anon) that must keep passing.
 

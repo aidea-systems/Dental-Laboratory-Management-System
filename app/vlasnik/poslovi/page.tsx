@@ -5,6 +5,8 @@ import { PageHeader } from "@/components/layout/page-header";
 import { buttonClasses } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
+import { JobsTabs } from "@/features/inquiries/components/inquiry-list";
+import { countInquiriesToDecide } from "@/features/inquiries/queries";
 import { JobStatusBadge, PriorityBadge } from "@/features/jobs/components/job-badges";
 import { listJobs } from "@/features/jobs/queries";
 import { requireRole } from "@/lib/auth/session";
@@ -26,13 +28,17 @@ function NewJobLink() {
 // that have no deadline last in their priority (SRS 14.3). Boards, the table with filters
 // and the calendar arrive with the owner's views (Phase 8). No patient data is shown here:
 // this screen is often open on a monitor other people can see.
+//
+// Inquiries are not in this list: they are not jobs until the owner accepts them, and have
+// the tab next to this one.
 export default async function JobsPage() {
   await requireRole("owner");
-  const { jobs, total } = await listJobs();
+  const [{ jobs, total }, toDecide] = await Promise.all([listJobs(), countInquiriesToDecide()]);
 
   return (
     <>
       <PageHeader title={t("jobs.title")} action={<NewJobLink />} />
+      <JobsTabs current="jobs" toDecide={toDecide} />
       {jobs.length === 0 ? (
         <Card>
           <EmptyState

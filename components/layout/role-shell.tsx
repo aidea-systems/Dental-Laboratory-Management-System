@@ -3,6 +3,7 @@ import {
   CircleUser,
   ClipboardList,
   Ellipsis,
+  FilePlus2,
   House,
   ListChecks,
   Shapes,
@@ -95,10 +96,18 @@ const NAVIGATION: Record<UserRole, NavItem[]> = {
   ],
   dentist: [
     {
+      // The home is the list of jobs (SRS 3.3: "My Jobs"), and stays the current item on
+      // the page of a job opened from it.
       href: "/doktor",
-      label: t("nav.home"),
-      icon: <House aria-hidden="true" className={icon} />,
+      label: t("nav.jobs"),
+      icon: <ClipboardList aria-hidden="true" className={icon} />,
       exact: true,
+      covers: ["/doktor/poslovi"],
+    },
+    {
+      href: "/doktor/novi-upit",
+      label: t("nav.newInquiry"),
+      icon: <FilePlus2 aria-hidden="true" className={icon} />,
     },
     {
       href: "/doktor/ordinacija",

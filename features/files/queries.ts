@@ -22,6 +22,10 @@ export interface JobFileVersion {
   description: string | null;
   sizeBytes: number;
   isFinal: boolean;
+  /**
+   * For the owner: the name of whoever uploaded it. For a dentist: the name of a colleague
+   * of the clinic, and null for anyone in the laboratory (D5).
+   */
   uploaderName: string | null;
   uploadedAt: string;
 }
@@ -31,6 +35,8 @@ export interface JobFile {
   category: FileCategory;
   name: string;
   sharedWithClinic: boolean;
+  /** Uploaded by the clinic itself: always shared with it (D8). */
+  fromClinic: boolean;
   /** Newest first. Never empty: a file whose first upload is not finished is not listed. */
   versions: [JobFileVersion, ...JobFileVersion[]];
   /** For a photograph the browser can show: a link to the picture, valid for an hour. */
@@ -39,8 +45,15 @@ export interface JobFile {
 
 export type JobFiles = Record<FileCategory, JobFile[]>;
 
-/** How long the link to a picture shown on the page works. */
-const PREVIEW_SECONDS = 60 * 60;
+/** Who the list is made for: it decides whose names are shown and how long links live. */
+export type FileViewer = "owner" | "dentist";
+
+/**
+ * How long the link to a picture shown on the page works. A link cannot be taken back, so
+ * a dentist's is short: after the owner stops sharing a file, the pictures already on a
+ * dentist's screen stop loading within ten minutes.
+ */
+const PREVIEW_SECONDS: Record<FileViewer, number> = { owner: 60 * 60, dentist: 10 * 60 };
 
 /** The largest file the laboratory accepts, in bytes (the `max_file_size_mb` setting). */
 export async function getMaxFileSizeBytes(): Promise<number> {
@@ -55,8 +68,8 @@ export async function getMaxFileSizeBytes(): Promise<number> {
   return (valid ? megabytes : DEFAULT_MAX_FILE_SIZE_MB) * 1024 * 1024;
 }
 
-/** The files of a job, by section, in the order they were added. */
-export async function listJobFiles(jobId: string): Promise<JobFiles> {
+/** The files of a job the caller may see, by section, in the order they were added. */
+export async function listJobFiles(jobId: string, viewer: FileViewer = "owner"): Promise<JobFiles> {
   const result: JobFiles = { stl: [], photo: [], attachment: [] };
   if (!isUuid(jobId)) return result;
   const supabase = await createClient();
@@ -64,7 +77,7 @@ export async function listJobFiles(jobId: string): Promise<JobFiles> {
   const files = await supabase
     .from("job_files")
     .select(
-      `id, category, name, visibility, created_at,
+      `id, category, name, visibility, from_clinic, created_at,
        versions:job_file_versions!job_file_versions_file_id_fkey(
          id, version, original_name, extension, description, size_bytes, is_final, status,
          bucket, storage_path, uploaded_by, completed_at
@@ -79,10 +92,22 @@ export async function listJobFiles(jobId: string): Promise<JobFiles> {
     ...new Set(files.data.flatMap((file) => file.versions.map((version) => version.uploaded_by))),
   ];
   const names = new Map<string, string>();
-  if (uploaderIds.length > 0) {
+  if (uploaderIds.length > 0 && viewer === "owner") {
     const people = await supabase.from("profiles").select("id, full_name").in("id", uploaderIds);
     if (people.error) throw new Error(`Could not load names: ${people.error.message}`);
     for (const person of people.data) names.set(person.id, person.full_name);
+  }
+  if (uploaderIds.length > 0 && viewer === "dentist") {
+    // A dentist can read the dentists of the own clinic and nobody's profile but their own:
+    // an upload by anyone else stays without a name and is shown as the laboratory's.
+    const colleagues = await supabase
+      .from("dentists")
+      .select("profile_id, full_name")
+      .in("profile_id", uploaderIds);
+    if (colleagues.error) throw new Error(`Could not load names: ${colleagues.error.message}`);
+    for (const colleague of colleagues.data) {
+      if (colleague.profile_id) names.set(colleague.profile_id, colleague.full_name);
+    }
   }
 
   // Pictures to show, by bucket (there is one bucket today; the column allows more).
@@ -120,6 +145,7 @@ export async function listJobFiles(jobId: string): Promise<JobFiles> {
       category: file.category,
       name: file.name,
       sharedWithClinic: file.visibility === "clinic",
+      fromClinic: file.from_clinic,
       versions: [toVersion(newest), ...older.map(toVersion)],
       previewUrl: null,
     });
@@ -130,7 +156,9 @@ export async function listJobFiles(jobId: string): Promise<JobFiles> {
   const links = new Map<string, string>();
   await Promise.all(
     [...previewPaths].map(async ([bucket, paths]) => {
-      const signed = await supabase.storage.from(bucket).createSignedUrls(paths, PREVIEW_SECONDS);
+      const signed = await supabase.storage
+        .from(bucket)
+        .createSignedUrls(paths, PREVIEW_SECONDS[viewer]);
       if (signed.error) {
         console.error("Could not make picture links:", signed.error.message);
         return;

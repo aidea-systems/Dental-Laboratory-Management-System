@@ -15,6 +15,11 @@ Do the steps in this order. Each one says how you know it worked.
 > a stand-in that applies the real permission rules. On 2026-12-27 they were also checked
 > once on your Supabase project, with invented accounts and files that were removed again;
 > `PROGRESS.md` (Phase 3, "What the real Supabase Storage showed") has the results.
+>
+> **Phase 4 (dentist inquiries) is not on your Supabase project yet.** Its database change
+> (`20261228100000_dentist_inquiries.sql`) is tested on this computer only. Until it is
+> applied there, the app built from the current code does not work against your project:
+> say "yes" when Claude asks to apply it.
 
 ---
 
@@ -65,6 +70,7 @@ no account needed.
       more.
 - [ ] After every phase that changes the database, the new migration has to be applied to
       this project (`npx supabase db push`). Claude does it, and asks you first each time.
+      **Waiting now:** the Phase 4 migration (dentist inquiries).
 - [ ] Create the owner account: `npm run setup:owner`.
 - [ ] Run `npm run dev`, open http://localhost:3000 and sign in. **Worked if:** you land on
       the owner's home page.
@@ -83,6 +89,11 @@ no account needed.
       really get. Switch to flight mode for a few seconds during the STL upload.
       **Worked if:** every file arrives and can be downloaded again. Use invented or empty
       objects only, no patient.
+- [ ] **A dentist's inquiry on a phone** (Phase 4). Sign in as a dentist on a phone and send
+      an invented inquiry with "Novi upit": three short steps, then add a photo taken with
+      the camera on the inquiry's page. Half-way through the form close the browser and
+      open it again. **Worked if:** the form continues where you stopped, the inquiry gets
+      a number, and you (as the owner) find it under "Poslovi", "Upiti".
 
 ## 5. Resend (sending e-mail)
 
@@ -121,12 +132,41 @@ first three are the expensive ones (BUILD_PHASES section 7).
       clinic from that moment. It cannot take back a copy a dentist has already downloaded,
       and Supabase may hand that same dentist the same copy again for a while (measured on
       your project). Nobody gets a file they had not already downloaded. Making it stricter
-      is possible but changes one of the build rules (how download links are made); say
-      whether you want that before Phase 4.
+      is possible but changes one of the build rules (how download links are made). Phase
+      4 was built without that change, as you asked to come back to it later: a dentist's
+      own uploads cannot be hidden from the clinic anyway, so this still concerns only the
+      files **you** share and then stop sharing.
 - [ ] **New in Phase 3: which kinds of file do you really receive?** Accepted now: STL;
       photos (JPG, PNG, WebP, HEIC); as attachments also PDF, PLY, OBJ, 3MF, DICOM, ZIP,
       Word, Excel and text. Anything else is refused.
 - [ ] **Q2** Should a dentist see the jobs of colleagues in the same clinic? Default: yes.
+      Built in since Phase 4: a dentist's list shows the whole clinic's jobs, with "Samo
+      moji" to narrow it.
+- [ ] **New in Phase 4: may a dentist change a colleague's inquiry?** Today any dentist of
+      the clinic may correct an inquiry a colleague sent, answer the laboratory's question
+      about it and add files, until you accept it (it follows from Q2). The notifications
+      go only to the dentist named on the inquiry. The other choice: only the dentist who
+      sent it.
+- [ ] **New in Phase 4: when may a dentist add files?** Today only while the inquiry is
+      waiting for your answer. Once you accept it, the dentist sees the files but cannot
+      add more; photographs for a correction come with Phase 7. Say if dentists should be
+      able to add files to a job in production.
+- [ ] **New in Phase 4: may you correct an inquiry before accepting it?** Today you cannot:
+      it is the dentist's text until you accept. You can ask the dentist to correct it
+      ("Zatraži podatke"), and after accepting you edit the job as any other. When
+      accepting you choose the template, the expected date, the priority and the
+      instruction for the laboratory.
+- [ ] **New in Phase 4: a dentist's unfinished inquiry is kept on that device only.** What
+      a dentist has typed and not sent is kept in the browser, so a closed page loses
+      nothing; it is removed when the inquiry is sent, when the dentist logs out, and
+      after 30 days. It does not follow the dentist to another device, and files are added
+      after sending. The other choice is keeping drafts in the database (more work, and
+      drafts with patient names would then sit on the server).
+- [ ] **New in Phase 4: files from dentists are not checked for viruses.** Until now only
+      you uploaded. A dentist's file is limited by its extension and its size, and nothing
+      looks inside it. Your computers' own protection is what stands between a bad file
+      and the laboratory. A check on upload is possible (a paid service or an own
+      scanner); decide by Phase 10.
 - [ ] **Q4** Can every employee do every stage? What are the real production templates?
       Default: yes; the examples from the specification.
 - [ ] **Q5** May a LOT entered by an employee be used before you review it? Are expired LOTs
@@ -159,6 +199,11 @@ Each phase lists the choices made where the documents were silent, in `PROGRESS.
   - **P67** A file cannot be deleted (see the question in section 6).
   - **P65** The photo gallery shows the full photographs; small preview pictures are a paid
     Supabase feature.
+- [ ] Phase 4: P79 to P99. Four to read first:
+  - **P80** A dentist's draft is kept in the browser of that device (see section 6).
+  - **P83** Any dentist of a clinic may correct a colleague's inquiry (see section 6).
+  - **P86** You cannot change an inquiry before accepting it (see section 6).
+  - **P88** A dentist adds files only until the inquiry is accepted (see section 6).
 
 ## 8. Before any real patient data
 

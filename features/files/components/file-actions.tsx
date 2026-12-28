@@ -1,6 +1,6 @@
 "use client";
 
-import { CircleAlert, Download, FilePlus2, ImageOff, Share2, Undo2 } from "lucide-react";
+import { Building2, CircleAlert, Download, FilePlus2, ImageOff, Share2, Undo2 } from "lucide-react";
 import { useId, useRef, useState, useTransition, type ReactNode } from "react";
 import { ActionButton } from "@/components/ui/action-button";
 import { Badge } from "@/components/ui/badge";
@@ -31,8 +31,18 @@ function startDownload(url: string) {
   link.remove();
 }
 
-/** Whether the clinic can see a file. Text and icon, never colour alone. */
-export function SharedBadge({ shared }: { shared: boolean }) {
+/**
+ * Whether the clinic can see a file. Text and icon, never colour alone. A file the clinic
+ * uploaded itself says so instead: it is always visible to the clinic (D8).
+ */
+export function SharedBadge({ shared, fromClinic }: { shared: boolean; fromClinic?: boolean }) {
+  if (fromClinic) {
+    return (
+      <Badge tone="info" icon={<Building2 aria-hidden="true" />}>
+        {t("files.fromClinic")}
+      </Badge>
+    );
+  }
   return shared ? (
     <Badge tone="info" icon={<Share2 aria-hidden="true" />}>
       {t("files.shared")}
@@ -191,13 +201,20 @@ export interface PhotoTileProps {
   /** Size, who added it and when, already as text. */
   details: string;
   shared: boolean;
+  /** Uploaded by the clinic itself: it cannot be hidden from the clinic. */
+  fromClinic?: boolean;
+  /**
+   * The owner's view: says who can see the photograph and offers to share it. Left out on
+   * a dentist's screen, where every photograph shown is one the clinic can see.
+   */
+  manage?: boolean;
   /** Null for a picture the browser cannot show (HEIC), or when no link could be made. */
   previewUrl: string | null;
 }
 
 /**
- * One photograph in the gallery. A tap opens it large, with the buttons to download it and
- * to share it with the clinic.
+ * One photograph in the gallery. A tap opens it large, with the button to download it and,
+ * for the owner, the one to share it with the clinic.
  */
 export function PhotoTile({
   fileId,
@@ -205,6 +222,8 @@ export function PhotoTile({
   name,
   details,
   shared,
+  fromClinic = false,
+  manage = true,
   previewUrl,
 }: PhotoTileProps) {
   const toast = useToast();
@@ -286,9 +305,11 @@ export function PhotoTile({
       <p className="truncate text-sm text-slate-800" title={name}>
         {name}
       </p>
-      <p>
-        <SharedBadge shared={shared} />
-      </p>
+      {manage ? (
+        <p>
+          <SharedBadge shared={shared} fromClinic={fromClinic} />
+        </p>
+      ) : null}
       {open ? (
         <Dialog
           open
@@ -310,25 +331,27 @@ export function PhotoTile({
               >
                 {t("files.download")}
               </Button>
-              <Button
-                variant="secondary"
-                icon={
-                  shared ? (
-                    <Undo2 aria-hidden="true" className="size-5" />
-                  ) : (
-                    <Share2 aria-hidden="true" className="size-5" />
-                  )
-                }
-                disabled={pending}
-                onClick={() =>
-                  run(setFileSharedAction.bind(null, fileId, !shared), () => {
-                    close();
-                    toast.success(shared ? t("files.unsharedDone") : t("files.sharedDone"));
-                  })
-                }
-              >
-                {shared ? t("files.unshare") : t("files.share")}
-              </Button>
+              {manage && !fromClinic ? (
+                <Button
+                  variant="secondary"
+                  icon={
+                    shared ? (
+                      <Undo2 aria-hidden="true" className="size-5" />
+                    ) : (
+                      <Share2 aria-hidden="true" className="size-5" />
+                    )
+                  }
+                  disabled={pending}
+                  onClick={() =>
+                    run(setFileSharedAction.bind(null, fileId, !shared), () => {
+                      close();
+                      toast.success(shared ? t("files.unsharedDone") : t("files.sharedDone"));
+                    })
+                  }
+                >
+                  {shared ? t("files.unshare") : t("files.share")}
+                </Button>
+              ) : null}
               <Button variant="ghost" disabled={pending} onClick={close}>
                 {t("common.close")}
               </Button>
@@ -337,9 +360,11 @@ export function PhotoTile({
         >
           <div className="flex flex-col gap-3">
             {large}
-            <p>
-              <SharedBadge shared={shared} />
-            </p>
+            {manage ? (
+              <p>
+                <SharedBadge shared={shared} fromClinic={fromClinic} />
+              </p>
+            ) : null}
             {error ? (
               <p role="alert" className="flex items-start gap-1.5 font-medium text-red-700">
                 <CircleAlert aria-hidden="true" className="mt-0.5 size-5 shrink-0" />

@@ -1,0 +1,160 @@
+import type { Metadata } from "next";
+import { notFound } from "next/navigation";
+import { Suspense, type ReactNode } from "react";
+import { BackLink } from "@/components/layout/back-link";
+import { Card, CardDescription, CardTitle } from "@/components/ui/card";
+import { LoadingState } from "@/components/ui/spinner";
+import { ClinicJobFiles } from "@/features/files/components/clinic-job-files";
+import {
+  AnswerInquiryButton,
+  EditInquiryButton,
+} from "@/features/inquiries/components/clinic-inquiry-actions";
+import { InquiryMessages } from "@/features/inquiries/components/inquiry-messages";
+import { listInquiryMessages, listWorkTypeOptions } from "@/features/inquiries/queries";
+import { getClinicJob } from "@/features/jobs/clinic-queries";
+import { ClinicStateBadge } from "@/features/jobs/components/clinic-job-row";
+import { JobStatusBadge } from "@/features/jobs/components/job-badges";
+import { clinicJobState, describeJobEvent, isOpenInquiry } from "@/features/jobs/labels";
+import { requireRole } from "@/lib/auth/session";
+import { EMPTY_VALUE, formatDate, formatDateTime } from "@/lib/format";
+import { t } from "@/lib/i18n";
+import { cn } from "@/lib/utils/cn";
+
+export const metadata: Metadata = { title: t("dentist.home.title") };
+
+function Fact({ label, children, wide }: { label: string; children: ReactNode; wide?: boolean }) {
+  return (
+    <div className={wide ? "sm:col-span-2" : undefined}>
+      <dt className="text-sm text-slate-600">{label}</dt>
+      <dd className="break-words whitespace-pre-line text-slate-900">{children ?? EMPTY_VALUE}</dd>
+    </div>
+  );
+}
+
+// A job as its clinic sees it (SRS 8.4): where it stands and what is expected of the
+// dentist, the order itself, the patient, what was said with the laboratory, the files and
+// the course of events. Nothing of the laboratory's inner work is here: no stages beyond
+// the name of the current one, no names of its people, no instruction for its employees.
+export default async function ClinicJobPage({ params }: PageProps<"/doktor/poslovi/[id]">) {
+  const user = await requireRole("dentist");
+  const { id } = await params;
+  const job = await getClinicJob(id, user.id);
+  if (!job) notFound();
+
+  const state = clinicJobState(job);
+  const open = isOpenInquiry(job);
+  const [messages, workTypes] = await Promise.all([
+    listInquiryMessages(job.id, "dentist"),
+    open ? listWorkTypeOptions(job.workTypeId) : null,
+  ]);
+  // The question the clinic is asked to answer: the last one the laboratory sent.
+  const question = job.needsInfo
+    ? messages.filter((message) => message.kind === "info_request").at(-1)
+    : undefined;
+  const hasPatientData = Boolean(job.patientName || job.patientReference || job.caseDescription);
+
+  return (
+    <>
+      <BackLink href="/doktor">{t("dentist.jobs.backToList")}</BackLink>
+      <div className="mb-6 flex flex-wrap items-center gap-x-3 gap-y-2">
+        <h1 className="text-2xl font-semibold text-slate-900">{job.number}</h1>
+        <JobStatusBadge status={job.status} />
+        <ClinicStateBadge state={state} />
+      </div>
+
+      <div className="flex flex-col gap-6">
+        {/* First on the page: where the job stands and what, if anything, to do about it. */}
+        <Card
+          className={cn(
+            state === "needsInfo" && "border-amber-400 bg-amber-50",
+            state === "rejected" && "border-red-300 bg-red-50",
+          )}
+        >
+          <CardTitle>{t(`dentist.jobs.state.${state}`)}</CardTitle>
+          <p className="mt-1 text-slate-800">{t(`dentist.jobs.stateHint.${state}`)}</p>
+          {question ? (
+            <>
+              <p className="mt-3 rounded-xl border border-amber-300 bg-white p-3 break-words whitespace-pre-line text-slate-900">
+                {question.body}
+              </p>
+              <div className="mt-3 flex flex-wrap gap-2">
+                <AnswerInquiryButton inquiry={job} />
+              </div>
+            </>
+          ) : null}
+          {state === "inProduction" || state === "correction" || state === "done" ? (
+            <dl className="mt-3 grid gap-x-6 gap-y-3 sm:grid-cols-2">
+              {state === "done" ? null : (
+                <Fact label={t("jobs.fields.currentStage")}>{job.currentStageName}</Fact>
+              )}
+              <Fact label={t("jobs.fields.expectedDate")}>{formatDate(job.expectedDate)}</Fact>
+            </dl>
+          ) : null}
+        </Card>
+
+        <Card>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <CardTitle>{t("dentist.jobs.order")}</CardTitle>
+            {open && workTypes ? <EditInquiryButton inquiry={job} workTypes={workTypes} /> : null}
+          </div>
+          <dl className="mt-4 grid gap-x-6 gap-y-3 sm:grid-cols-2">
+            <Fact label={t("jobs.fields.workType")}>{job.workTypeName}</Fact>
+            <Fact label={t("jobs.fields.dentist")}>{job.dentistName}</Fact>
+            <Fact label={t("dentist.jobs.sentLabel")}>{formatDate(job.receivedDate)}</Fact>
+            <Fact label={t("inquiries.form.requestedDate")}>{formatDate(job.requestedDate)}</Fact>
+            <Fact label={t("jobs.fields.description")} wide>
+              {job.description}
+            </Fact>
+          </dl>
+        </Card>
+
+        <Card>
+          <CardTitle>{t("jobs.card.patient")}</CardTitle>
+          <CardDescription className="mt-1">{t("dentist.jobs.patientNote")}</CardDescription>
+          {hasPatientData ? (
+            <dl className="mt-4 grid gap-x-6 gap-y-3 sm:grid-cols-2">
+              <Fact label={t("jobs.fields.patientName")}>{job.patientName}</Fact>
+              <Fact label={t("jobs.fields.patientReference")}>{job.patientReference}</Fact>
+              <Fact label={t("jobs.fields.caseDescription")} wide>
+                {job.caseDescription}
+              </Fact>
+            </dl>
+          ) : (
+            <p className="mt-4 text-slate-700">{t("jobs.card.noPatient")}</p>
+          )}
+        </Card>
+
+        <InquiryMessages messages={messages} viewer="dentist" />
+
+        {/* The files load on their own: the rest of the page does not wait for the links
+            to the photographs. */}
+        <Suspense
+          fallback={
+            <Card>
+              <CardTitle>{t("files.title")}</CardTitle>
+              <LoadingState />
+            </Card>
+          }
+        >
+          <ClinicJobFiles jobId={job.id} canAdd={open} />
+        </Suspense>
+
+        {job.history.length > 0 ? (
+          <Card>
+            <CardTitle>{t("dentist.jobs.history")}</CardTitle>
+            <ul className="mt-4 flex flex-col gap-3">
+              {job.history.map((entry) => (
+                <li key={entry.id} className="border-l-2 border-slate-200 pl-3">
+                  <p className="text-slate-900">{describeJobEvent(entry.type, entry.details)}</p>
+                  <p className="text-sm text-slate-600">
+                    {`${entry.actorName ?? t("inquiries.messages.laboratory")} · ${formatDateTime(entry.createdAt)}`}
+                  </p>
+                </li>
+              ))}
+            </ul>
+          </Card>
+        ) : null}
+      </div>
+    </>
+  );
+}

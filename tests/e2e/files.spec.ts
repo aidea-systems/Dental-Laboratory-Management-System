@@ -641,17 +641,29 @@ test.describe("who can reach a file", () => {
     const listedB = await dentistA.storage.from(BUCKET).list(`${jobB.clinicId}/${jobB.id}`);
     expect(listedB.data ?? []).toEqual([]);
 
-    // A dentist cannot change sharing, mark versions or upload (uploads arrive in Phase 4).
+    // A dentist cannot change sharing or mark versions.
     for (const [name, args] of [
       ["set_file_shared", { p_file_id: privateA.fileId, p_shared: true }],
       ["set_final_version", { p_version_id: sharedA.versionId, p_final: true }],
-      [
-        "start_file_upload",
-        { p_job_id: jobA.id, p_category: "photo", p_original_name: "a.jpg", p_size_bytes: 10 },
-      ],
     ] as const) {
       expect((await dentistA.rpc(name, args)).error?.code, `dentist: ${name}`).toBe("42501");
     }
+    // A dentist uploads only to an inquiry that is still open (Phase 4). This job is in
+    // production, and the other one belongs to another clinic.
+    const upload = { p_category: "photo", p_original_name: "a.jpg", p_size_bytes: 10 } as const;
+    const toOwnJob = await dentistA.rpc("start_file_upload", { p_job_id: jobA.id, ...upload });
+    expect(toOwnJob.error?.message, "dentist: upload to a job in production").toBe(
+      "inquiry_not_open",
+    );
+    const toOtherClinic = await dentistA.rpc("start_file_upload", { p_job_id: jobB.id, ...upload });
+    expect(toOtherClinic.error, "dentist: upload to another clinic's job").not.toBeNull();
+    expect(toOtherClinic.error?.message).not.toBe("inquiry_not_open");
+    const pending = await owner
+      .from("job_file_versions")
+      .select("id, job_files!inner(job_id)")
+      .in("job_files.job_id", [jobA.id, jobB.id])
+      .eq("status", "pending");
+    expect(pending.data ?? [], "no upload was started").toEqual([]);
   });
 
   test("the accountant, an account waiting for approval and a visitor get nothing", async ({}, testInfo) => {

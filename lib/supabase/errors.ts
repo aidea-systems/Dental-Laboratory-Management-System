@@ -48,6 +48,17 @@ const DATABASE_MESSAGES: Record<string, MessageKey> = {
   file_not_found: "files.errors.notFound",
   file_has_no_versions: "files.errors.noVersions",
   upload_incomplete: "files.errors.uploadIncomplete",
+  // Inquiries (Phase 4).
+  clinic_missing: "dentist.home.noClinic",
+  clinic_inactive: "inquiries.errors.clinicInactive",
+  date_in_past: "inquiries.form.dateInPast",
+  inquiry_not_open: "inquiries.errors.notOpen",
+  inquiry_closed: "inquiries.errors.closed",
+  inquiry_already_accepted: "inquiries.errors.alreadyAccepted",
+  message_required: "validation.required",
+  message_too_long: "validation.tooLong",
+  info_not_requested: "inquiries.errors.infoNotRequested",
+  file_from_clinic: "files.errors.fromClinic",
 };
 
 /** Every code our database functions can raise has a sentence here (checked by a test). */
