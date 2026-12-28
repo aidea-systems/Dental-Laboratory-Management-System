@@ -142,6 +142,26 @@ describe("describeNotification", () => {
     expect(describeNotification("stage_paused", payload)).toContain("„Glazura“");
   });
 
+  it("tells of a finished job, its delivery and its deadline: the number and the day", () => {
+    const payload = { number: "JOB-0042", deadline: "2026-12-30" };
+    expect(describeNotification("job_completed", payload)).toBe(
+      t("notifications.types.jobCompleted", { number: "JOB-0042" }),
+    );
+    for (const type of ["job_completed", "job_ready_for_collection", "job_out_for_delivery"]) {
+      const sentence = describeNotification(type, payload);
+      expect(sentence).toContain("JOB-0042");
+      expect(sentence).not.toBe(t("notifications.types.unknown"));
+    }
+    for (const type of ["job_deadline_approaching", "job_deadline_overdue"]) {
+      const sentence = describeNotification(type, payload);
+      expect(sentence).toContain("JOB-0042");
+      expect(sentence).toContain("30.12.2026.");
+    }
+    expect(describeNotification("job_deadline_approaching", payload)).not.toBe(
+      describeNotification("job_deadline_overdue", payload),
+    );
+  });
+
   it("copes with a payload that is not what it expects", () => {
     for (const payload of [null, "text", 5, ["a"], { full_name: 7 }, {}]) {
       expect(() => describeNotification("dentist_pending", payload)).not.toThrow();

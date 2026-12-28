@@ -1,4 +1,5 @@
 import { ChevronRight, Hourglass } from "lucide-react";
+import type { Route } from "next";
 import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
@@ -7,8 +8,8 @@ import { t, tPlural } from "@/lib/i18n";
 import { cn } from "@/lib/utils/cn";
 import type { InquiryListItem } from "../queries";
 
-// The owner's view of inquiries: the list itself, and the two tabs that lead from the jobs
-// in production to the inquiries and back. No patient data is shown in a list: this screen
+// The owner's view of inquiries: the list itself, and the tabs that lead from one view of
+// the jobs to another. No patient data is shown in a list: this screen
 // is often open on a monitor other people can see.
 
 /** One inquiry in the owner's list. */
@@ -68,48 +69,52 @@ export function InquiryList({ inquiries }: { inquiries: InquiryListItem[] }) {
 const tabClasses = (active: boolean) =>
   cn(
     "flex min-h-12 flex-1 items-center justify-center gap-2 rounded-lg px-3 text-center font-medium",
-    "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700",
+    "whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2",
+    "focus-visible:outline-brand-700",
     active ? "bg-white text-brand-900 shadow-sm" : "text-slate-700 hover:text-slate-900",
   );
 
+export type JobsView = "jobs" | "board" | "stages" | "calendar" | "inquiries" | "archive";
+
+const VIEWS: { view: JobsView; href: Route; label: string }[] = [
+  { view: "jobs", href: "/vlasnik/poslovi", label: t("inquiries.tabs.jobs") },
+  { view: "board", href: "/vlasnik/poslovi/statusi", label: t("overview.views.board") },
+  { view: "stages", href: "/vlasnik/poslovi/faze", label: t("overview.views.stages") },
+  { view: "calendar", href: "/vlasnik/poslovi/kalendar", label: t("overview.views.calendar") },
+  { view: "inquiries", href: "/vlasnik/poslovi/upiti", label: t("inquiries.tabs.inquiries") },
+  { view: "archive", href: "/vlasnik/poslovi/arhiva", label: t("overview.views.archive") },
+];
+
 /**
- * "Poslovi u radu" and "Upiti", above both lists. The number is how many inquiries wait
- * for the owner's decision; it is read out in full, not as a bare digit.
+ * The owner's views of the jobs (SRS 17), above each of them: the list, the two boards,
+ * the calendar, the inquiries and the archive. On a phone the row scrolls sideways. The
+ * number is how many inquiries wait for the owner's decision; it is read out in full, not
+ * as a bare digit.
  */
-export function JobsTabs({
-  current,
-  toDecide,
-}: {
-  current: "jobs" | "inquiries";
-  toDecide: number;
-}) {
+export function JobsTabs({ current, toDecide }: { current: JobsView; toDecide: number }) {
   return (
     <nav aria-label={t("inquiries.tabs.label")} className="mb-6">
-      <ul className="flex gap-1 rounded-xl bg-slate-200 p-1">
-        <li className="flex flex-1">
-          <Link
-            href="/vlasnik/poslovi"
-            aria-current={current === "jobs" ? "page" : undefined}
-            className={tabClasses(current === "jobs")}
-          >
-            {t("inquiries.tabs.jobs")}
-          </Link>
-        </li>
-        <li className="flex flex-1">
-          <Link
-            href="/vlasnik/poslovi/upiti"
-            aria-current={current === "inquiries" ? "page" : undefined}
-            className={tabClasses(current === "inquiries")}
-          >
-            {t("inquiries.tabs.inquiries")}
-            {toDecide > 0 ? (
-              <Badge tone="warning">
-                <span aria-hidden="true">{toDecide}</span>
-                <span className="sr-only">{tPlural("inquiries.tabs.toDecide", toDecide)}</span>
-              </Badge>
-            ) : null}
-          </Link>
-        </li>
+      {/* `relative`: the row scrolls sideways on a phone, and the label for screen readers
+          inside a tab is positioned. Without it that label would count as part of the
+          page, not of this row, and make the whole page wider than the screen. */}
+      <ul className="relative flex gap-1 overflow-x-auto rounded-xl bg-slate-200 p-1">
+        {VIEWS.map(({ view, href, label }) => (
+          <li key={view} className="flex flex-1">
+            <Link
+              href={href}
+              aria-current={current === view ? "page" : undefined}
+              className={tabClasses(current === view)}
+            >
+              {label}
+              {view === "inquiries" && toDecide > 0 ? (
+                <Badge tone="warning">
+                  <span aria-hidden="true">{toDecide}</span>
+                  <span className="sr-only">{tPlural("inquiries.tabs.toDecide", toDecide)}</span>
+                </Badge>
+              ) : null}
+            </Link>
+          </li>
+        ))}
       </ul>
     </nav>
   );

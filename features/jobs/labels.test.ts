@@ -4,6 +4,7 @@ import messages from "@/messages/hr.json";
 import {
   CLINIC_STATE_TONE,
   clinicJobState,
+  isFinishedForClinic,
   isWaitingForClinic,
   describeJobEvent,
   isOpenInquiry,
@@ -201,10 +202,60 @@ describe("clinicJobState", () => {
     expect(isWaitingForClinic("inProduction")).toBe(false);
   });
 
+  it("a finished job says where its delivery stands (SRS 13.1)", () => {
+    const done = { ...open, status: "done" } as const;
+    expect(clinicJobState({ ...done, deliveryStatus: "completed" })).toBe("done");
+    expect(clinicJobState({ ...done, deliveryStatus: null })).toBe("done");
+    expect(clinicJobState({ ...done, deliveryStatus: "ready_for_collection" })).toBe(
+      "readyForCollection",
+    );
+    expect(clinicJobState({ ...done, deliveryStatus: "out_for_delivery" })).toBe("outForDelivery");
+    expect(clinicJobState({ ...done, deliveryStatus: "delivered" })).toBe("delivered");
+    // The delivery record of an earlier round says nothing about a job back in production.
+    expect(clinicJobState({ ...open, status: "started", deliveryStatus: "delivered" })).toBe(
+      "inProduction",
+    );
+    expect(clinicJobState({ ...open, status: "correction", deliveryStatus: "delivered" })).toBe(
+      "correction",
+    );
+    // Work that waits to be collected asks something of the clinic.
+    expect(isWaitingForClinic("readyForCollection")).toBe(true);
+    expect(isWaitingForClinic("outForDelivery")).toBe(false);
+    for (const state of ["done", "readyForCollection", "outForDelivery", "delivered"] as const) {
+      expect(isFinishedForClinic(state)).toBe(true);
+    }
+    expect(isFinishedForClinic("inProduction")).toBe(false);
+    expect(isFinishedForClinic("correction")).toBe(false);
+  });
+
   it("every state has a name, an explanation and a colour", () => {
     const states = Object.keys(CLINIC_STATE_TONE).sort();
     expect(Object.keys(messages.dentist.jobs.state).sort()).toEqual(states);
     expect(Object.keys(messages.dentist.jobs.stateHint).sort()).toEqual(states);
+  });
+});
+
+describe("describeJobEvent for delivery and the archive", () => {
+  it("names the method and the status, never a person or a time", () => {
+    expect(describeJobEvent("delivery.method_changed", { method: "courier" })).toBe(
+      t("jobs.history.deliveryMethodChanged", { method: "Kurir" }),
+    );
+    expect(describeJobEvent("delivery.status_changed", { status: "ready_for_collection" })).toBe(
+      t("jobs.history.deliveryStatusChanged", { status: "Spremno za preuzimanje" }),
+    );
+    expect(describeJobEvent("job.delivered", { method: "collection" })).toContain(
+      "Doktor preuzima u laboratoriju",
+    );
+    expect(describeJobEvent("job.archived", {})).toBe(t("jobs.history.archived"));
+    expect(describeJobEvent("job.restored", null)).toBe(t("jobs.history.restored"));
+  });
+
+  it("copes with details it does not know", () => {
+    expect(describeJobEvent("delivery.method_changed", { method: "post" })).toBe(
+      t("jobs.history.unknown"),
+    );
+    expect(describeJobEvent("delivery.status_changed", {})).toBe(t("jobs.history.unknown"));
+    expect(() => describeJobEvent("job.delivered", null)).not.toThrow();
   });
 });
 

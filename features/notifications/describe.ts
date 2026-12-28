@@ -1,3 +1,4 @@
+import { formatDate } from "@/lib/format";
 import { t } from "@/lib/i18n";
 import type { Json } from "@/lib/supabase/database.types";
 
@@ -137,6 +138,26 @@ export function describeNotification(type: string, payload: Json): string {
       return t("notifications.types.stageSuperseded", {
         number: field(payload, "number"),
         stage: field(payload, "stage"),
+      });
+    // Completion, delivery and deadlines (Phase 8). The payload names the job and, for a
+    // deadline, the date.
+    case "job_completed":
+      return t("notifications.types.jobCompleted", { number: field(payload, "number") });
+    case "job_ready_for_collection":
+      return t("notifications.types.jobReadyForCollection", {
+        number: field(payload, "number"),
+      });
+    case "job_out_for_delivery":
+      return t("notifications.types.jobOutForDelivery", { number: field(payload, "number") });
+    case "job_deadline_approaching":
+      return t("notifications.types.jobDeadlineApproaching", {
+        number: field(payload, "number"),
+        date: formatDate(field(payload, "deadline")),
+      });
+    case "job_deadline_overdue":
+      return t("notifications.types.jobDeadlineOverdue", {
+        number: field(payload, "number"),
+        date: formatDate(field(payload, "deadline")),
       });
     default:
       return t("notifications.types.unknown");

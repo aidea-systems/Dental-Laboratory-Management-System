@@ -1,4 +1,11 @@
 import type { BadgeTone } from "@/components/ui/badge";
+import {
+  deliveryMethodName,
+  deliveryStatusName,
+  isDeliveryMethod,
+  isDeliveryStatus,
+  type DeliveryStatus,
+} from "@/features/delivery/labels";
 import { t } from "@/lib/i18n";
 import type { Enums, Json } from "@/lib/supabase/database.types";
 
@@ -49,7 +56,10 @@ export type ClinicJobState =
   | "inProduction"
   | "awaitingApproval"
   | "correction"
-  | "done";
+  | "done"
+  | "readyForCollection"
+  | "outForDelivery"
+  | "delivered";
 
 export function clinicJobState(job: {
   status: JobStatus;
@@ -57,19 +67,36 @@ export function clinicJobState(job: {
   needsInfo: boolean;
   /** The laboratory sent a prototype and waits for the dentist's answer (SRS 9.1). */
   awaitingApproval?: boolean;
+  /** Where the delivery of a finished job stands (SRS 13.1). */
+  deliveryStatus?: DeliveryStatus | null;
 }): ClinicJobState {
   if (job.closedReason === "rejected") return "rejected";
   if (job.closedReason === "cancelled") return "cancelled";
   if (job.status === "inquiry") return job.needsInfo ? "needsInfo" : "waiting";
   // A job is in correction exactly while a request waits for the laboratory's decision.
   if (job.status === "correction") return "correction";
-  if (job.status === "done") return "done";
+  if (job.status === "done") {
+    if (job.deliveryStatus === "ready_for_collection") return "readyForCollection";
+    if (job.deliveryStatus === "out_for_delivery") return "outForDelivery";
+    if (job.deliveryStatus === "delivered") return "delivered";
+    return "done";
+  }
   return job.awaitingApproval ? "awaitingApproval" : "inProduction";
 }
 
 /** The states that ask something of the dentist: they come first in the list. */
 export function isWaitingForClinic(state: ClinicJobState): boolean {
-  return state === "needsInfo" || state === "awaitingApproval";
+  return state === "needsInfo" || state === "awaitingApproval" || state === "readyForCollection";
+}
+
+/** A finished job, wherever its delivery stands. */
+export function isFinishedForClinic(state: ClinicJobState): boolean {
+  return (
+    state === "done" ||
+    state === "readyForCollection" ||
+    state === "outForDelivery" ||
+    state === "delivered"
+  );
 }
 
 /** What waits for the dentist stands out; the rest is information. */
@@ -82,6 +109,9 @@ export const CLINIC_STATE_TONE: Record<ClinicJobState, BadgeTone> = {
   awaitingApproval: "warning",
   correction: "warning",
   done: "success",
+  readyForCollection: "warning",
+  outForDelivery: "info",
+  delivered: "success",
 };
 
 /** True while the clinic can still correct the inquiry, add files to it and answer. */
@@ -253,6 +283,29 @@ export function describeJobEvent(type: string, details: Json): string {
       return t("jobs.history.correctionDeclined");
     case "internal_file.added":
       return t("jobs.history.internalFileAdded");
+    // Delivery and archive (Phase 8).
+    case "delivery.method_changed": {
+      const method = textDetail(details, "method");
+      return isDeliveryMethod(method)
+        ? t("jobs.history.deliveryMethodChanged", { method: deliveryMethodName(method) })
+        : t("jobs.history.unknown");
+    }
+    case "delivery.status_changed": {
+      const status = textDetail(details, "status");
+      return isDeliveryStatus(status)
+        ? t("jobs.history.deliveryStatusChanged", { status: deliveryStatusName(status) })
+        : t("jobs.history.unknown");
+    }
+    case "job.delivered": {
+      const method = textDetail(details, "method");
+      return t("jobs.history.delivered", {
+        method: deliveryMethodName(isDeliveryMethod(method) ? method : null),
+      });
+    }
+    case "job.archived":
+      return t("jobs.history.archived");
+    case "job.restored":
+      return t("jobs.history.restored");
     // A file entry says what kind of file it was, never its name: a file name can hold
     // the name of a patient.
     case "file.added":

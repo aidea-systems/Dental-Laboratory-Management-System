@@ -1,6 +1,8 @@
 import "server-only";
 
 import { isUuid } from "@/features/clinics/queries";
+import type { DeliveryMethod, DeliveryStatus } from "@/features/delivery/labels";
+import { clinicDeliveryStatuses, getClinicDelivery } from "@/features/delivery/queries";
 import type { Json } from "@/lib/supabase/database.types";
 import { createClient } from "@/lib/supabase/server";
 import type { JobClosedReason, JobStatus } from "./labels";
@@ -28,6 +30,8 @@ export interface ClinicJobListItem {
   currentStageName: string | null;
   /** The laboratory sent a prototype and waits for the dentist's answer. */
   awaitingApproval: boolean;
+  /** Where the delivery of the job stands; null while it has no delivery record. */
+  deliveryStatus: DeliveryStatus | null;
 }
 
 export interface ClinicHistoryItem {
@@ -46,6 +50,8 @@ export interface ClinicJobDetail extends ClinicJobListItem {
   patientName: string | null;
   patientReference: string | null;
   caseDescription: string | null;
+  deliveryMethod: DeliveryMethod | null;
+  deliveredAt: string | null;
   history: ClinicHistoryItem[];
 }
 
@@ -77,6 +83,10 @@ export async function listClinicJobs(userId: string): Promise<ClinicJobListItem[
     .order("created_at", { ascending: false })
     .limit(CLINIC_JOB_LIST_LIMIT);
   if (error) throw new Error(`Could not load the clinic's jobs: ${error.message}`);
+  // Only a finished job has a delivery worth showing.
+  const deliveries = await clinicDeliveryStatuses(
+    data.filter((job) => job.status === "done").map((job) => job.id),
+  );
 
   return data.map((job) => ({
     id: job.id,
@@ -92,6 +102,7 @@ export async function listClinicJobs(userId: string): Promise<ClinicJobListItem[
     expectedDate: job.expected_date,
     currentStageName: job.current_stage_name,
     awaitingApproval: awaiting.has(job.id),
+    deliveryStatus: deliveries.get(job.id) ?? null,
   }));
 }
 
@@ -100,7 +111,7 @@ export async function getClinicJob(id: string, userId: string): Promise<ClinicJo
   if (!isUuid(id)) return null;
   const supabase = await createClient();
 
-  const [job, patient, history, awaiting] = await Promise.all([
+  const [job, patient, history, awaiting, delivery] = await Promise.all([
     supabase
       .from("jobs")
       .select(
@@ -120,6 +131,7 @@ export async function getClinicJob(id: string, userId: string): Promise<ClinicJo
     // the entries meant for the clinic, without the names of laboratory staff.
     supabase.rpc("job_history_for_dentist", { p_job_id: id }),
     jobsAwaitingApproval(id),
+    getClinicDelivery(id),
   ]);
   if (job.error) throw new Error(`Could not load the job: ${job.error.message}`);
   if (patient.error) throw new Error(`Could not load patient data: ${patient.error.message}`);
@@ -142,6 +154,9 @@ export async function getClinicJob(id: string, userId: string): Promise<ClinicJo
     expectedDate: data.expected_date,
     currentStageName: data.current_stage_name,
     awaitingApproval: awaiting.has(data.id),
+    deliveryStatus: delivery?.status ?? null,
+    deliveryMethod: delivery?.method ?? null,
+    deliveredAt: delivery?.deliveredAt ?? null,
     description: data.description,
     isArchived: data.archived_at !== null,
     patientName: patient.data?.patient_name ?? null,

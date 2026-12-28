@@ -3,7 +3,9 @@ import {
   CircleUser,
   ListChecks,
   MessageSquareText,
+  MessagesSquare,
   Package,
+  Settings,
   Shapes,
   Users,
 } from "lucide-react";
@@ -21,6 +23,12 @@ const icon = "size-6 shrink-0 text-slate-600";
 
 /** The owner's pages that do not fit in the bar at the bottom of a phone (SRS 3.1). */
 const PAGES: { href: Route; title: string; description: string; icon: ReactNode }[] = [
+  {
+    href: "/vlasnik/poruke",
+    title: t("nav.messages"),
+    description: t("more.messages"),
+    icon: <MessagesSquare aria-hidden="true" className={icon} />,
+  },
   {
     href: "/vlasnik/materijali",
     title: t("nav.materials"),
@@ -50,6 +58,12 @@ const PAGES: { href: Route; title: string; description: string; icon: ReactNode 
     title: t("nav.users"),
     description: t("more.users"),
     icon: <Users aria-hidden="true" className={icon} />,
+  },
+  {
+    href: "/vlasnik/postavke",
+    title: t("nav.settings"),
+    description: t("more.settings"),
+    icon: <Settings aria-hidden="true" className={icon} />,
   },
   {
     href: "/vlasnik/profil",

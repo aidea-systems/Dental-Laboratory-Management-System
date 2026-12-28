@@ -13,10 +13,12 @@ import {
   heading,
   invented,
   JOB_NUMBER,
+  jobsTab,
   NO_SCREEN,
   ONE_PIXEL_PNG,
   ownerWindow,
   rowOf,
+  searchJobs,
   section,
   shown,
   signInDentist,
@@ -141,11 +143,14 @@ test.describe("scenario 1: a dentist submits a job", () => {
     await owner.goto("/vlasnik/poslovi/upiti");
     await expect(rowOf(owner, number)).toContainText("Čeka vašu odluku");
     await expect(rowOf(owner, number)).toContainText(dentist.clinicName);
-    // Not among the jobs in production: it is not one yet.
-    await owner.getByRole("link", { name: "Poslovi u radu" }).click();
-    await expect(heading(owner, "Poslovi")).toBeVisible();
+    // Not among the jobs in production: it is not one yet. A search finds it, as what it is.
+    await owner.goto(`/vlasnik/poslovi?ordinacija=${dentist.clinicId}`);
+    await expect(shown(owner, "Nema poslova koji odgovaraju.")).toBeVisible();
     await expect(rowOf(owner, number)).toHaveCount(0);
-    await owner.getByRole("link", { name: /^Upiti/ }).click();
+    await jobsTab(owner, "Popis").click();
+    await searchJobs(owner, number);
+    await expect(rowOf(owner, number)).toContainText("UPIT");
+    await jobsTab(owner, /^Upiti/).click();
     await rowOf(owner, number).click();
 
     await expect(heading(owner, number)).toBeVisible();
@@ -221,7 +226,8 @@ test.describe("scenario 1: a dentist submits a job", () => {
     await owner.goto("/vlasnik/poslovi/upiti");
     await expect(heading(owner, "Poslovi")).toBeVisible();
     await expect(rowOf(owner, number)).toHaveCount(0);
-    await owner.getByRole("link", { name: "Poslovi u radu" }).click();
+    await jobsTab(owner, "Popis").click();
+    await searchJobs(owner, number);
     await expect(rowOf(owner, number)).toBeVisible();
 
     // The dentist is told, and sees where the job stands: nothing internal to the laboratory.

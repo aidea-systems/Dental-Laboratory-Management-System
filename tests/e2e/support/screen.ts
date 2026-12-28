@@ -111,6 +111,23 @@ export const jobCard = (page: Page, number: string) =>
     .getByRole("listitem")
     .filter({ has: rowOf(page, number) });
 
+/**
+ * Searches the owner's list of jobs (or the archive), as a person would: the list is
+ * shared by every test and comes in pages, so a test looks for its own job by its number
+ * or by a name only it uses.
+ */
+export async function searchJobs(page: Page, text: string) {
+  await page.getByRole("searchbox", { name: "Pretraga" }).fill(text);
+  await button(page, "Traži").click();
+  await expect(page).toHaveURL(/[?&]q=/);
+}
+
+/** The tabs above the owner's lists of jobs: "Popis", "Statusi", "Faze", "Kalendar", "Upiti", "Arhiva". */
+export const jobsTab = (page: Page, name: string | RegExp) =>
+  page
+    .getByRole("navigation", { name: "Poslovi i upiti" })
+    .getByRole("link", { name, exact: true });
+
 /** A success message: the toast that confirms an action. */
 export const statusWith = (page: Page, text: string) =>
   page.getByRole("status").filter({ hasText: text });

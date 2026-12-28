@@ -12,6 +12,7 @@ import {
   JOB_NUMBER,
   ONE_PIXEL_PNG,
   rowOf,
+  searchJobs,
   section,
   shown,
   signInDentist,
@@ -91,6 +92,7 @@ test.describe("scenario 5: the owner creates a job directly", () => {
 
     // Among the jobs in production, and not among the inquiries.
     await page.getByRole("link", { name: "Svi poslovi" }).click();
+    await searchJobs(page, number);
     await expect(rowOf(page, number)).toBeVisible();
     await page.getByRole("link", { name: /^Upiti/ }).click();
     await expect(page).toHaveURL(/\/vlasnik\/poslovi\/upiti$/);

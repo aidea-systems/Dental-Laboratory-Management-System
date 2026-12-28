@@ -58,7 +58,15 @@
     "jobNotOpen": "Ovo je moguće tek kad upit postane posao, i samo dok posao nije zatvoren.",
     "stageNotAwaitingOwner": "Ova faza više ne čeka vlasnika. Osvježite stranicu.",
     "reviewNotPending": "Ovaj prototip više ne čeka odobrenje. Osvježite stranicu.",
-    "correctionAlreadyResolved": "O ovom je zahtjevu već odlučeno. Osvježite stranicu."
+    "correctionAlreadyResolved": "O ovom je zahtjevu već odlučeno. Osvježite stranicu.",
+    "jobNotFinished": "Posao još nije gotov. Ovo je moguće tek kad je završena zadnja faza.",
+    "jobNotDelivered": "Posao još nije isporučen. Prvo ga označite kao isporučen.",
+    "jobNotArchived": "Ovaj posao nije u arhivi. Osvježite stranicu.",
+    "alreadyDelivered": "Posao je već označen kao isporučen. Osvježite stranicu.",
+    "deliveryMethodRequired": "Prvo odaberite način isporuke.",
+    "deliveryStatusInvalid": "Taj status ne odgovara načinu isporuke ili stanju posla. Osvježite stranicu i pokušajte ponovno.",
+    "warningDaysInvalid": "Upišite cijeli broj dana, od 0 do 30.",
+    "deliveryNothingGiven": "Odaberite način ili status isporuke pa pokušajte ponovno."
   },
   "validation": {
     "number": {
@@ -193,7 +201,8 @@
     "activity": "Moja aktivnost",
     "phrases": "Brze napomene",
     "materials": "Materijali",
-    "messages": "Poruke"
+    "messages": "Poruke",
+    "settings": "Postavke"
   },
   "owner": {
     "home": {
@@ -372,7 +381,12 @@
       "correctionDeclined": "Laboratorij nije prihvatio korekciju za posao {number}. Objašnjenje pročitajte na poslu.",
       "stagePaused": "Faza „{stage}“ na poslu {number} je pauzirana: doktor traži korekciju. Čeka se odluka vlasnika.",
       "stageResumed": "Faza „{stage}“ na poslu {number} se nastavlja. Pročitajte uputu vlasnika.",
-      "stageSuperseded": "Posao {number} vraćen je na drugu fazu. Faza „{stage}“ više nije kod vas."
+      "stageSuperseded": "Posao {number} vraćen je na drugu fazu. Faza „{stage}“ više nije kod vas.",
+      "jobCompleted": "Posao {number} je gotov.",
+      "jobReadyForCollection": "Posao {number} je spreman za preuzimanje.",
+      "jobOutForDelivery": "Posao {number} je poslan na dostavu.",
+      "jobDeadlineApproaching": "Rok se približava: posao {number} treba biti gotov {date}.",
+      "jobDeadlineOverdue": "Posao {number} kasni: rok je bio {date}."
     }
   },
   "profile": {
@@ -395,7 +409,9 @@
     "users": "Računi i pozivnice.",
     "profile": "Vaši podaci, lozinka i odjava.",
     "phrases": "Gotove rečenice za napomenu uz završenu fazu.",
-    "materials": "Zalihe, LOT-ovi, nabava i utrošak po poslovima."
+    "materials": "Zalihe, LOT-ovi, nabava i utrošak po poslovima.",
+    "messages": "Razgovori s ordinacijama, po poslovima.",
+    "settings": "Koliko dana prije roka stiže upozorenje."
   },
   "workTypes": {
     "title": "Vrste radova",
@@ -642,7 +658,12 @@
       "correctionReturned": "Korekcija je prihvaćena. Posao se nastavlja od faze „{stage}“.",
       "correctionReturnedPlain": "Korekcija je prihvaćena. Posao je vraćen u proizvodnju.",
       "correctionDeclined": "Laboratorij nije prihvatio korekciju.",
-      "internalFileAdded": "Dodana je interna datoteka."
+      "internalFileAdded": "Dodana je interna datoteka.",
+      "deliveryMethodChanged": "Način isporuke: {method}.",
+      "deliveryStatusChanged": "Status isporuke: {status}.",
+      "delivered": "Posao je isporučen. Način isporuke: {method}.",
+      "archived": "Posao je premješten u arhivu.",
+      "restored": "Posao je vraćen iz arhive."
     },
     "errors": {
       "dentistNotFound": "Taj doktor nije aktivan u odabranoj ordinaciji. Odaberite drugog.",
@@ -784,7 +805,10 @@
         "inProduction": "U izradi",
         "correction": "Korekcija čeka odluku laboratorija",
         "done": "Rad je gotov",
-        "awaitingApproval": "Prototip čeka vaše odobrenje"
+        "awaitingApproval": "Prototip čeka vaše odobrenje",
+        "readyForCollection": "Spremno za preuzimanje",
+        "outForDelivery": "Na dostavi",
+        "delivered": "Isporučeno"
       },
       "stateHint": {
         "needsInfo": "Laboratorij treba još podataka prije nego što prihvati upit. Pročitajte pitanje i odgovorite.",
@@ -794,9 +818,14 @@
         "inProduction": "Laboratorij je prihvatio upit i radi na njemu.",
         "correction": "Laboratorij je dobio vaš zahtjev i još nije odlučio. Dok je zahtjev otvoren, fotografije i datoteke možete dodati u dijelu „Datoteke“.",
         "done": "Laboratorij je završio rad. Ako nešto ipak treba promijeniti, zatražite korekciju.",
-        "awaitingApproval": "Pregledajte prototip. Ako je u redu, odobrite ga i laboratorij nastavlja izradu. Ako nije, zatražite korekciju."
+        "awaitingApproval": "Pregledajte prototip. Ako je u redu, odobrite ga i laboratorij nastavlja izradu. Ako nije, zatražite korekciju.",
+        "readyForCollection": "Rad je gotov i čeka vas. Možete ga preuzeti u laboratoriju.",
+        "outForDelivery": "Rad je gotov i poslan. Na putu je do vas.",
+        "delivered": "Rad vam je isporučen. Ako nešto ipak treba promijeniti, zatražite korekciju."
       },
-      "correctionHint": "Ako na radu nešto treba promijeniti, zatražite korekciju. Laboratorij dobiva obavijest."
+      "correctionHint": "Ako na radu nešto treba promijeniti, zatražite korekciju. Laboratorij dobiva obavijest.",
+      "deliveredOn": "Isporučeno",
+      "deliveryMethod": "Način isporuke"
     }
   },
   "accountant": {
@@ -810,7 +839,7 @@
     "backToList": "Svi upiti",
     "tabs": {
       "label": "Poslovi i upiti",
-      "jobs": "Poslovi u radu",
+      "jobs": "Popis",
       "inquiries": "Upiti",
       "toDecide": {
         "one": "{count} upit čeka vašu odluku",
@@ -1442,6 +1471,10 @@
       "details": "{size} · {name}, {date}",
       "download": "Preuzmi",
       "listLabel": "Interne datoteke"
+    },
+    "ownerInbox": {
+      "description": "Razgovori s ordinacijama, po poslovima. Najnoviji je na vrhu.",
+      "emptyHint": "Poruku ordinaciji pišete na kartici posla, u dijelu „Poruke s ordinacijom“."
     }
   },
   "reviews": {
@@ -1559,6 +1592,255 @@
       "declineReason": "Objašnjenje laboratorija: {reason}",
       "instruction": "Uputa zaposlenicima: {instruction}",
       "stage": "Nastavak od faze „{stage}“"
+    }
+  },
+  "delivery": {
+    "title": "Isporuka",
+    "method": {
+      "label": "Način isporuke",
+      "choose": "Odaberite način isporuke",
+      "none": "Nije odabran",
+      "collection": "Doktor preuzima u laboratoriju",
+      "owner_delivery": "Vlasnik dostavlja osobno",
+      "courier": "Kurir",
+      "saved": "Način isporuke je spremljen."
+    },
+    "status": {
+      "label": "Status isporuke",
+      "waiting": "Čeka završetak izrade",
+      "completed": "Gotovo u laboratoriju",
+      "ready_for_collection": "Spremno za preuzimanje",
+      "out_for_delivery": "Na dostavi",
+      "delivered": "Isporučeno",
+      "saved": "Status isporuke je promijenjen."
+    },
+    "waitingHint": "Status se sam mijenja u „Gotovo u laboratoriju“ kad se završi zadnja faza. Način isporuke možete odabrati već sada.",
+    "methodFirst": "Odaberite način isporuke. Nakon toga možete promijeniti status i označiti isporuku.",
+    "markReady": "Spremno za preuzimanje",
+    "markOut": "Poslano na dostavu",
+    "backToCompleted": "Vrati na „Gotovo u laboratoriju“",
+    "markDelivered": "Označi kao isporučeno",
+    "confirm": {
+      "title": "Označiti posao {number} kao isporučen?",
+      "description": "Zapisat će se današnji datum i vrijeme, vaše ime i način isporuke: {method}.",
+      "button": "Označi kao isporučeno"
+    },
+    "delivered": "Posao je označen kao isporučen.",
+    "deliveredAt": "Isporučeno",
+    "confirmedBy": "Isporuku potvrdio",
+    "undo": {
+      "button": "Poništi isporuku",
+      "title": "Poništiti isporuku posla {number}?",
+      "description": "Datum i potvrda isporuke se brišu, a posao se vraća na „Gotovo u laboratoriju“. U povijesti posla ostaje zapis.",
+      "confirm": "Poništi isporuku",
+      "done": "Isporuka je poništena."
+    },
+    "earlier": "Ranije isporuke",
+    "earlierItem": "{date} · {method}",
+    "earlierNote": "Nakon te isporuke posao je vraćen u izradu radi korekcije.",
+    "archive": {
+      "button": "Premjesti u arhivu",
+      "hint": "Posao je isporučen. U arhivi ostaje sve što je uz njega zapisano i možete ga vratiti.",
+      "closedHint": "Posao je zatvoren. Možete ga premjestiti u arhivu.",
+      "done": "Posao je premješten u arhivu.",
+      "bannerTitle": "Posao je u arhivi",
+      "bannerDescription": "Dok je u arhivi, na njemu se ništa ne može mijenjati. Sve što je zapisano i dalje je ovdje.",
+      "restore": "Vrati iz arhive",
+      "restored": "Posao je vraćen iz arhive."
+    }
+  },
+  "overview": {
+    "views": {
+      "label": "Prikazi poslova",
+      "board": "Statusi",
+      "stages": "Faze",
+      "calendar": "Kalendar",
+      "archive": "Arhiva"
+    },
+    "search": {
+      "label": "Pretraga",
+      "placeholder": "Broj, pacijent, ordinacija, LOT, datum…",
+      "submit": "Traži",
+      "hint": "Traži po broju posla, ordinaciji, doktoru, pacijentu, oznaci pacijenta, opisu, vrsti rada, LOT-u i datumu (npr. 27.12.2026.). Kvačice nisu važne: „zivkovic“ nalazi i „Živković“. Pretraga gleda i arhivu i zatvorene poslove."
+    },
+    "filters": {
+      "title": "Filtri",
+      "show": "Filtri i redoslijed",
+      "status": "Status",
+      "anyStatus": "Svi statusi",
+      "production": "U izradi (započeto i korekcija)",
+      "clinic": "Ordinacija",
+      "anyClinic": "Sve ordinacije",
+      "workType": "Vrsta rada",
+      "anyWorkType": "Sve vrste rada",
+      "employee": "Zaposlenik",
+      "anyEmployee": "Svi zaposlenici",
+      "priority": "Prioritet",
+      "anyPriority": "Svi prioriteti",
+      "due": "Rok",
+      "anyDue": "Svi rokovi",
+      "overdue": "Kasni",
+      "soon": "Rok uskoro",
+      "noDeadline": "Bez roka",
+      "delivery": "Isporuka",
+      "anyDelivery": "Sve",
+      "toDeliver": "Čeka isporuku",
+      "delivered": "Isporučeno",
+      "sort": "Poredaj po",
+      "direction": "Smjer",
+      "clear": "Ukloni filtre",
+      "active": "Uključeno:",
+      "stage": "Faza: {name}",
+      "completedMonth": "Završeno ovaj mjesec",
+      "searchFor": "Pretraga: {query}"
+    },
+    "sort": {
+      "default": "Prioritet, pa rok",
+      "number": "Broj posla",
+      "clinic": "Ordinacija",
+      "dentist": "Doktor",
+      "work_type": "Vrsta rada",
+      "status": "Status",
+      "stage": "Faza",
+      "assignee": "Zaposlenik",
+      "deadline": "Rok",
+      "priority": "Prioritet",
+      "received": "Zaprimljeno",
+      "archived": "Arhivirano",
+      "ascending": "Uzlazno",
+      "descending": "Silazno",
+      "sortBy": "Poredaj po: {column}",
+      "sortedAscending": "{column}, poredano uzlazno. Poredaj silazno.",
+      "sortedDescending": "{column}, poredano silazno. Poredaj uzlazno."
+    },
+    "list": {
+      "found": {
+        "one": "{count} posao",
+        "few": "{count} posla",
+        "other": "{count} poslova"
+      },
+      "empty": "Nema poslova koji odgovaraju.",
+      "emptyHint": "Promijenite pretragu ili uklonite filtre.",
+      "page": "Stranica {page} od {pages}",
+      "pages": "Stranice popisa",
+      "previous": "Prethodna",
+      "next": "Sljedeća",
+      "noAssignee": "Nitko",
+      "overdue": "Kasni",
+      "delivered": "Isporučeno",
+      "toDeliver": "Čeka isporuku",
+      "archivedOn": "U arhivi od {date}"
+    },
+    "board": {
+      "title": "Poslovi po statusu",
+      "description": "Samo za pregled. Status se mijenja na kartici posla, jer svaka promjena traži svoje podatke.",
+      "empty": "Nema poslova.",
+      "more": "Prikaži sve ({count})",
+      "count": {
+        "one": "{count} posao",
+        "few": "{count} posla",
+        "other": "{count} poslova"
+      }
+    },
+    "stages": {
+      "title": "Poslovi po fazama",
+      "description": "Faze istog naziva iz različitih predložaka su jedan stupac. Samo za pregled: faza se završava na kartici posla.",
+      "none": "Bez aktivne faze",
+      "empty": "Nijedan posao nije u izradi.",
+      "free": "Čeka da je netko preuzme",
+      "limited": "Prikazano je prvih {count} poslova u izradi."
+    },
+    "calendar": {
+      "title": "Kalendar rokova",
+      "description": "Poslovi po datumu roka: očekivani završetak, a ako ga nema, rok koji traži doktor.",
+      "previous": "Prethodni mjesec",
+      "next": "Sljedeći mjesec",
+      "thisMonth": "Ovaj mjesec",
+      "heading": "{month} {year}.",
+      "empty": "U ovom mjesecu nijedan posao nema rok.",
+      "today": "Danas",
+      "dayLabel": "{weekday}, {date}",
+      "limited": "Prikazano je prvih {count} poslova ovog mjeseca.",
+      "weekdays": {
+        "1": "Ponedjeljak",
+        "2": "Utorak",
+        "3": "Srijeda",
+        "4": "Četvrtak",
+        "5": "Petak",
+        "6": "Subota",
+        "7": "Nedjelja"
+      },
+      "weekdaysShort": {
+        "1": "Pon",
+        "2": "Uto",
+        "3": "Sri",
+        "4": "Čet",
+        "5": "Pet",
+        "6": "Sub",
+        "7": "Ned"
+      },
+      "months": {
+        "1": "Siječanj",
+        "2": "Veljača",
+        "3": "Ožujak",
+        "4": "Travanj",
+        "5": "Svibanj",
+        "6": "Lipanj",
+        "7": "Srpanj",
+        "8": "Kolovoz",
+        "9": "Rujan",
+        "10": "Listopad",
+        "11": "Studeni",
+        "12": "Prosinac"
+      }
+    },
+    "archive": {
+      "title": "Arhiva",
+      "description": "Isporučeni i zatvoreni poslovi koje ste premjestili u arhivu. Sve o njima ostaje zapisano.",
+      "empty": "Arhiva je prazna.",
+      "emptyHint": "Posao se premješta u arhivu na njegovoj kartici, nakon isporuke."
+    },
+    "dashboard": {
+      "numbers": "Stanje poslova",
+      "active": "Aktivni poslovi",
+      "inquiries": "Novi upiti",
+      "completedMonth": "Završeno ovaj mjesec",
+      "overdue": "Kasne",
+      "soonToday": "Rok je danas",
+      "soon": {
+        "one": "Rok u idući {count} dan",
+        "few": "Rok u iduća {count} dana",
+        "other": "Rok u idućih {count} dana"
+      },
+      "corrections": "Korekcije čekaju odluku",
+      "toDeliver": "Čekaju isporuku",
+      "unread": "Nepročitani razgovori",
+      "byStage": "Poslovi po fazama",
+      "byStageEmpty": "Nijedan posao nije u izradi.",
+      "workload": "Zaposlenici",
+      "workloadHint": "Koliko faza svatko trenutačno ima kod sebe.",
+      "workloadEmpty": "Nema aktivnih zaposlenika.",
+      "stagesHeld": {
+        "one": "{count} faza",
+        "few": "{count} faze",
+        "other": "{count} faza"
+      },
+      "jobsInStage": {
+        "one": "{count} posao",
+        "few": "{count} posla",
+        "other": "{count} poslova"
+      },
+      "recent": "Nedavne aktivnosti",
+      "recentEmpty": "Još nema aktivnosti.",
+      "loadFailed": "Pregled se nije učitao."
+    },
+    "settings": {
+      "title": "Postavke",
+      "warningTitle": "Upozorenje prije roka",
+      "warningDescription": "Koliko dana prije roka želite obavijest da se rok približava. Obavijest da posao kasni stiže uvijek, jednom po poslu.",
+      "warningLabel": "Dana prije roka",
+      "warningHint": "Od 0 do 30. Nula znači: tek na sam dan roka.",
+      "saved": "Postavka je spremljena."
     }
   }
 }

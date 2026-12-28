@@ -361,20 +361,29 @@ export interface ClinicJob extends NewJob {
 /**
  * A started job in a clinic of the test's own, so that the test's dentist sees it and
  * nobody else's dentist does. Urgent, so it is near the top of every list. With
- * `prototype` its second stage is a prototype approval.
+ * `prototype` its second stage is a prototype approval; `stageNames` gives it stages of
+ * the test's own, and `expectedDate` a deadline (the owner may enter one that has passed).
  */
 export async function newClinicJob(
   owner: SupabaseClient,
   testInfo: TestInfo,
   clinic: ClinicAndDentist,
-  details: { prototype?: boolean; patientName?: string; labInstruction?: string } = {},
+  details: {
+    prototype?: boolean;
+    patientName?: string;
+    labInstruction?: string;
+    stageNames?: string[];
+    expectedDate?: string;
+    priority?: "normal" | "high" | "urgent";
+    description?: string;
+  } = {},
 ): Promise<ClinicJob> {
   const stages = details.prototype
     ? PROTOTYPE_STAGES.map((name, index) => ({
         name,
         kind: index === 1 ? "prototype_approval" : "production",
       }))
-    : PLAIN_STAGES.map((name) => ({ name, kind: "production" }));
+    : (details.stageNames ?? PLAIN_STAGES).map((name) => ({ name, kind: "production" }));
   const [workTypeId, template] = await Promise.all([
     addWorkType(owner, uniqueName("Most", testInfo)),
     owner.rpc("save_template", { p_name: uniqueName("Predložak", testInfo), p_stages: stages }),
@@ -386,9 +395,11 @@ export async function newClinicJob(
     p_dentist_id: clinic.dentistId,
     p_work_type_id: workTypeId,
     p_template_id: template.data as string,
-    p_priority: "urgent",
+    p_priority: details.priority ?? "urgent",
     p_patient_name: details.patientName,
     p_lab_instruction: details.labInstruction,
+    p_expected_date: details.expectedDate,
+    p_description: details.description,
   });
   expect(created.error, "create_job").toBeNull();
   const id = created.data as string;
@@ -419,6 +430,28 @@ export async function completeStage(api: SupabaseClient, stageId: string, note =
     p_materials: [],
   });
   expect(completed.error, "complete_stage").toBeNull();
+}
+
+/**
+ * Takes a job through all of its stages over the API, as the owner, with no material
+ * used: the job is GOTOVO afterwards and its delivery record says "completed".
+ */
+export async function finishJob(owner: SupabaseClient, job: { id: string; stageIds: string[] }) {
+  for (const stageId of job.stageIds) await completeStage(owner, stageId);
+  const state = await owner.from("jobs").select("status").eq("id", job.id).single();
+  expect(state.data?.status, "the job after its last stage").toBe("done");
+}
+
+/** The delivery record of a job that counts now (SRS 13). */
+export async function deliveryOf(owner: SupabaseClient, jobId: string) {
+  const delivery = await owner
+    .from("deliveries")
+    .select("method, status, delivered_at, confirmed_by")
+    .eq("job_id", jobId)
+    .eq("is_current", true)
+    .maybeSingle();
+  expect(delivery.error, "the delivery").toBeNull();
+  return delivery.data;
 }
 
 /** The stages of a job as the database holds them, by round and position. */

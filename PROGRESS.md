@@ -12,7 +12,8 @@ Current state of the build. Updated at the end of every phase (BUILD_PHASES 1.1 
 | 5     | Production by employees              | **Built and tested on this machine** (2026-12-28). Its migration is **not applied to the real Supabase project yet**, nor is Phase 4's. Not tried: a real phone.                                                   |
 | 6     | Materials and LOTs                   | **Built and tested on this machine** (2026-12-28). Its migration is **not applied to the real Supabase project yet**, nor are those of Phases 4 and 5. Not tried: a real phone, the real Storage for documents.    |
 | 7     | Messages, prototypes, corrections    | **Built and tested on this machine** (2026-12-28). Its migration is **not applied to the real Supabase project yet**, nor are those of Phases 4, 5 and 6. Not tried: a real phone.                                 |
-| 8-15  |                                      | Not started.                                                                                                                                                                                                       |
+| 8     | Delivery, archive, overview          | **Built and tested on this machine** (2026-12-28). Its migration is **not applied to the real Supabase project yet**, nor are those of Phases 4 to 7. Not tried: a real phone.                                     |
+| 9-15  |                                      | Not started.                                                                                                                                                                                                       |
 
 ## Hosted set-up (2026-12-27, after Phase 2)
 
@@ -46,9 +47,202 @@ Current state of the build. Updated at the end of every phase (BUILD_PHASES 1.1 
   is **not applied there either**: four migrations are waiting, to be applied in order. It
   also creates a third private bucket, `internal-files`. The types file was extended by
   hand again.
-- **Not pushed:** the commits of Phases 4, 5, 6 and 7 are on this computer only; the push
-  to GitHub needs the owner's yes.
+- **After Phase 8:** the migration `20261230100000_delivery_archive_overview.sql` is
+  **not applied there either**: five migrations are waiting, to be applied in order. The
+  types file was extended by hand again.
+- **Not pushed:** the commits of Phases 4, 5, 6, 7 and 8 are on this computer only; the
+  push to GitHub needs the owner's yes.
 - **Not done yet:** Vercel, Site URL and e-mail templates, the owner account.
+
+---
+
+## Phase 8: Delivery, archive and overview
+
+Built on 2026-12-28. A short plan was stated at the start and building went on without a
+separate approval (rule 2), so every choice is listed under "Decisions made in Phase 8".
+The owner's "go phase 8" came while Phase 7 was being built, together with "go phase 9"
+and "go phase 10"; none of them answered the question about pushing to GitHub and applying
+the waiting migrations, so neither was done.
+
+### Done when
+
+- [x] **Playwright passes scenario 6.**
+      `tests/e2e/scenario-6-completion-delivery.spec.ts`, on a desktop and at 375 px, step
+      by step as the specification lists them: an employee completes the stages, the last
+      one on screen ("Ovo je zadnja faza. Nakon nje posao je gotov."); the job is GOTOVO;
+      it is gone from the employee's lists; the owner chooses the method and moves the
+      delivery to "Spremno za preuzimanje", which the dentist sees and is told; the owner
+      presses "Označi kao isporučeno", is asked once, and the moment, the owner's name and
+      the method are recorded; the owner moves the job to the archive, finds it there by
+      its number, opens it with everything that was written, and takes it back out. Two
+      more tests: work that is sent ("Na dostavi") and a delivery marked by mistake and
+      taken back; a correction after delivery, which starts a new delivery record and
+      keeps the old one (BUILD_PHASES 4.4, point 4).
+- [x] **A finished job disappears from employee lists immediately.** In the same test:
+      the page the "Završi fazu" form returns to no longer has the job, nor have
+      "Dostupni" and "Svi poslovi"; the job's own address says "Ovaj posao više nije među
+      poslovima u izradi."; and a direct read of the job and of its delivery through the
+      API, as that employee, gives nothing. The rule is in the database (an employee reads
+      a job only while it is ZAPOČETO or KOREKCIJA), so there is nothing to wait for;
+      `150_delivery_permissions` checks it for every role.
+- [x] **Lists and search stay fast with 5,000 generated jobs.**
+      `supabase/tests/170_scale.test.sql` generates 5,000 jobs (4,000 archived, 600
+      finished, 400 in production; 15,000 stages, 4,600 deliveries, 2,000 uses of a LOT)
+      and requires each call to answer in under 500 ms. Measured here, fastest of three:
+
+      | Call                                              | Time    |
+      | ------------------------------------------------- | ------- |
+      | Search by LOT, by patient, by reference, no match | 85 ms   |
+      | Everything, sorted by clinic                      | 32 ms   |
+      | Dashboard                                         | 15 ms   |
+      | Archive, last page                                | 10 ms   |
+      | List, first page and page 9                       | 7 ms    |
+      | Both boards                                       | 6 ms    |
+      | Calendar month, search by date                    | 3 ms    |
+      | An employee's lists                               | 2 ms    |
+      | A dentist's list, the deadline check              | under 1 |
+
+      A page never draws more than 50 rows (boards and calendar 500 at most), so what
+      grows with the number of jobs is the query. **The search reads every job**: its time
+      grows in step with their number (about 85 ms at 5,000, so about a second at 60,000).
+      The next step then is a stored search text with a trigram index; it is not built.
+      **Not measured:** the real Supabase project, and a browser drawing a list on a phone.
+
+- [x] **No amount of money appears on the dashboard.** `tests/e2e/overview.spec.ts`
+      looks through the whole dashboard for a currency sign or name, with jobs, a finished
+      job and an overdue job of its own on it. `owner_dashboard()` returns counts and
+      names only (`160_delivery_functions` fails if what it returns names a price, a
+      cost, an amount or a currency), and the page reads nothing from the tables that
+      hold prices.
+
+**Watch out** (BUILD_PHASES Phase 8):
+
+- _One deadline notification per job per event, not one every day._ The database keeps
+  what it announced (`deadline_notices`, one row per job and kind). The check can run any
+  number of times: a database test runs it again and finds nothing new, and a browser
+  test opens the application twice and runs the check by hand, and the owner has one
+  notification.
+- _If the owner changes the deadline, the check starts again._ A trigger on the job
+  forgets its notices when the deadline changes, whichever function changed it. Tested
+  in the database: a job announced as overdue, moved to a later day, is announced again
+  when that day comes near and again when it passes.
+- _Kanban drag and drop is not included._ Both boards are read-only; a browser test
+  checks that nothing on them can be dragged. A card opens the job, where each change is
+  made with its own data.
+
+### What was built
+
+- [x] **Delivery on the owner's job card** (SRS 13): the method (doctor collects, owner
+      delivers, courier), where the delivery stands, "Spremno za preuzimanje" or "Poslano
+      na dostavu", "Označi kao isporučeno" with a question first, "Poništi isporuku", and
+      earlier deliveries of a job that came back for a correction.
+- [x] **Archive** (SRS 13.3, 21.2): "Premjesti u arhivu" on a delivered job and on a
+      rejected or cancelled one, the tab "Arhiva" with its own search, and "Vrati iz
+      arhive". An archived job opens with everything and can be changed by nobody.
+- [x] **Dashboard** (SRS 16): eight numbers that each open their list, jobs by stage,
+      what each employee holds, the inquiries and accounts that wait, recent activity. No
+      charts, no money, no patient.
+- [x] **Four views of the jobs** (SRS 17): the table ("Popis") with search, eight
+      filters, sorting by every column and pages; the status board; the phase board
+      (D22); the calendar by deadline.
+- [x] **Search** (SRS 21.1) over the job number, clinic, dentist, patient name, patient
+      reference, description, type of work, LOT number, date received and date of
+      completion (and the deadline), without regard to capitals or diacritics.
+- [x] **Deadline check** (SRS 15.4): approaching and overdue, once per job and event; the
+      warning period on the new page "Postavke".
+- [x] **For the dentist** (SRS 15.3): "Rad je gotov", "Spremno za preuzimanje", "Na
+      dostavi", "Isporučeno" on the list and on the job, the day of delivery and the
+      method, and a notification for the first three.
+- [x] **"Poruke" for the owner**: the conversations with clinics, newest first, with what
+      is unread.
+- [x] **Database**: one migration, `20261230100000_delivery_archive_overview.sql`: tables
+      `deliveries` and `deadline_notices` with Row Level Security; `set_delivery_status`,
+      `mark_delivered`, `archive_job`, `restore_job`, `set_deadline_warning_days`,
+      `run_deadline_check`, `owner_jobs`, `owner_dashboard`; a trigger that keeps the
+      delivery record and the deadline notices in step with the job.
+
+### Found by the tests and fixed
+
+- **The list was slow before it was measured.** With 5,000 jobs the first version of the
+  search took about 180 ms and every list about 100 ms: a helper function was called for
+  every row, and the LOT search ran once per job. Folding and the stage key are now
+  written into the query, and matching LOTs are looked up once. Lists take 7 ms.
+- **A sentence was missing for one refusal** (`delivery_nothing_given`); the test that
+  compares the error codes of the migrations with the sentences found it.
+- **Nine columns did not fit the page.** Every page is laid out in a column of 56rem,
+  right for text and forms. The table, the boards and the calendar now grow sideways on
+  a wide screen (`components/layout/wide.tsx`), and the table with headings starts at
+  1280 px; below that each job is a card.
+- **On a phone the bar at the bottom could not be pressed while an inquiry waited.** The
+  row of tabs above the lists scrolls sideways since it has six tabs. The count on the
+  "Upiti" tab has a label for screen readers, which is a positioned element; inside a
+  scrolling row that was not itself a positioned container it counted as part of the page
+  and made every page with the tabs 22 px wider than the screen. A browser then no longer
+  lets the fixed bar be pressed. It showed only while an inquiry waited, so three attempts
+  to reproduce it with jobs but without a waiting inquiry found nothing; an earlier test
+  of the navigation failed in two of the first four full runs. The row is now a positioned container, and a test
+  measures every page of the owner's views with an inquiry waiting.
+- **A search finds an inquiry**, marked UPIT. The first version of the test expected the
+  opposite; the behaviour was kept and the test and P190 were corrected.
+- **Earlier tests that changed:** the tab "Poslovi u radu" is "Popis" (scenario 1); the
+  owner's list comes in pages, so a test finds its job by searching or narrows the list
+  to its own type of work (`jobs.spec.ts`, scenario 1); the owner's navigation has
+  "Poruke" and "Postavke" (`accounts.spec.ts`).
+
+### Test results (local, Windows, Node 24.19)
+
+| Suite                        | Result                                                            |
+| ---------------------------- | ----------------------------------------------------------------- |
+| `npm run lint`               | pass                                                              |
+| `npm run typecheck`          | pass                                                              |
+| `npm run format:check`       | pass                                                              |
+| `npm run test` (Vitest)      | 467 passed (40 files)                                             |
+| `npm run test:db:lite`       | 1898 passed (18 files; 39, 121 and 19 in the three new ones)      |
+| `npm run test:e2e`           | 214 passed, 19 skipped (see below)                                |
+| `npm run build`              | pass, 56 routes                                                   |
+| `npm run test:db` (Supabase) | **not run** (no Docker)                                           |
+| Real Supabase project        | **not run**: none of the five waiting migrations is applied there |
+
+The 19 skipped browser tests are, as before, 16 API-only tests skipped in the phone
+project and the 3 phone-only tests skipped on desktop. The suite was run five times in
+this phase. The first full run had 7 failures: 6 in earlier tests that expected the old
+list (see above) and the navigation test described above; the fourth and the fifth run
+passed whole, the fifth after the fix for the tabs and with its new test.
+
+### Not verified yet
+
+Everything listed under Phases 1 to 7 still applies, and Phase 8 adds to it:
+
+1. **Nothing of this phase has run on the real Supabase project.** Five migrations are
+   waiting. The timings above are from this computer's Postgres.
+2. **A real phone.** Everything was tried at 375 px in a desktop browser. The six tabs
+   above the lists scroll sideways on a phone; the boards and the calendar become one
+   column. Not tried on a device.
+3. **A screen full of jobs.** The dashboard, the boards and the calendar were looked at
+   with the jobs the tests make, not with a laboratory's real load. The status board
+   shows 30 cards a column; the phase board and a calendar month stop at 500 jobs and
+   say so.
+4. **The deadline check when nobody opens the application.** It runs when the owner
+   opens it (P183). If the owner does not open it for a week, the notices of that week
+   come at once on the next visit; the dashboard and the lists are right at any time,
+   because they count from the dates themselves.
+5. **Midnight.** "Today" is the day in Zagreb, in the database and in the app. The tests
+   ran in the daytime; the minutes around midnight and the two nights a year when the
+   clock changes were covered only by the unit tests of the date helpers.
+6. **Search in other alphabets.** Folding knows the Croatian letters and the common
+   Western European ones. A name in another script is found only as it is written.
+7. **Two owners at once.** Marking a delivery locks the job, and marking it twice is
+   refused (tested one after the other, not at the same instant).
+8. **`lib/supabase/database.types.ts` was extended by hand** for this migration too.
+
+### Needed from the project owner
+
+1. **A yes to pushing the five commits to GitHub and to applying the five migrations** to
+   the Supabase project (`OWNER_TODO.md` sections 2 and 3).
+2. **Five questions** in `OWNER_TODO.md` section 6, marked "New in Phase 8": whether the
+   deadline check should also run on a schedule, whether a delivery may be taken back,
+   whether a clinic should still list archived jobs, whether the dentist should be told
+   on delivery, and whether the owner wants a notification when a job is finished.
 
 ---
 
@@ -1377,6 +1571,40 @@ the owner's to change.
 
 ---
 
+## Decisions made in Phase 8
+
+The plan was stated and building went on without a separate approval, so each of these is
+the owner's to change.
+
+| #    | Decision                                                                                                                                                                                                                                                                                                                                                                                                                      | Why                                                                                                                                                                                                                                                                                                                              |
+| ---- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| P175 | "Isporučeno" is where the delivery stands, not a fifth status of the job: a delivered job is still GOTOVO.                                                                                                                                                                                                                                                                                                                    | D10: four statuses. BUILD_PHASES 4.2 writes "(delivered)" in brackets.                                                                                                                                                                                                                                                           |
+| P176 | A job has one delivery record that counts. It is "Čeka završetak izrade" while the job is made and becomes "Gotovo u laboratoriju" by itself when the last stage is completed. From then on the owner moves it by hand. The method can be chosen at any time.                                                                                                                                                                 | SRS 13.1: the first two statuses describe production, the owner changes the status manually.                                                                                                                                                                                                                                     |
+| P177 | The step before delivery follows the method: work the dentist collects becomes "Spremno za preuzimanje", work that is brought or sent goes "Na dostavi". The step can be skipped. Choosing a method that no longer fits the status takes the status back to "Gotovo u laboratoriju".                                                                                                                                          | "Ready for collection" by courier would tell the clinic something untrue.                                                                                                                                                                                                                                                        |
+| P178 | "Označi kao isporučeno" needs a method, asks once, and records the moment, the owner and the method. No signature.                                                                                                                                                                                                                                                                                                            | SRS 13.2.                                                                                                                                                                                                                                                                                                                        |
+| P179 | A delivery marked by mistake can be taken back ("Poništi isporuku", after a question). The history of the job and the audit log keep both entries.                                                                                                                                                                                                                                                                            | A wrong press must not need the database to be edited by hand. Question for the owner.                                                                                                                                                                                                                                           |
+| P180 | A job goes to the archive once it is delivered, or when it was rejected or cancelled. Archiving asks nothing first, because "Vrati iz arhive" undoes it with one press. While archived, nothing on the job can be changed; everything written stays readable.                                                                                                                                                                 | SRS 13.3, 21.2; D18 (after archiving, restore first).                                                                                                                                                                                                                                                                            |
+| P181 | A correction accepted after the job was finished or delivered retires the delivery record and starts a new one with the same method. The old one stays and is listed under "Ranije isporuke".                                                                                                                                                                                                                                 | BUILD_PHASES 4.4, point 4. This closes P168.                                                                                                                                                                                                                                                                                     |
+| P182 | The dentist is told when the job is finished, when it is ready for collection and when it is sent; not when it is delivered. The dentist sees where the delivery stands, the day it was delivered and the method, and no name from the laboratory.                                                                                                                                                                            | SRS 15.3; D5. Someone who has just received the work needs no notification. Question for the owner.                                                                                                                                                                                                                              |
+| P183 | The deadline check runs when the owner opens the application, and again when it comes back to the foreground after an hour or more. Nothing runs on a schedule.                                                                                                                                                                                                                                                               | The notices are shown inside the application only, so checking when the owner looks gives the same result. A scheduler would need the secret key in a new place (the rule says to ask first) or a database extension the local stack does not have. Question for the owner; it has to change when notices also go out by e-mail. |
+| P184 | The check looks at jobs in production (ZAPOČETO, KOREKCIJA). A job is announced once when its deadline is near and once when it has passed; the database remembers what it announced. Changing the deadline forgets both, so the check starts again. The warning period is a setting on the new page "Postavke": 0 to 30 days, 2 to begin with.                                                                               | BUILD_PHASES Phase 8 "Watch out"; SRS 15.4 ("2 days by default, adjustable").                                                                                                                                                                                                                                                    |
+| P185 | The dashboard has eight numbers, each a link to the list it counts: active jobs, new inquiries, overdue, deadline near, corrections waiting for a decision, waiting for delivery, unread conversations, finished this month. Under them: jobs by stage, what each employee holds, the inquiries and accounts that wait, and recent activity. Three of the numbers (corrections, delivery, conversations) are not in SRS 16.1. | SRS 16.1, 16.3. The three extra numbers are the other things that wait for the owner.                                                                                                                                                                                                                                            |
+| P186 | The dashboard shows no amount of money, no patient and no text of a message. Recent activity says what happened on which job.                                                                                                                                                                                                                                                                                                 | SRS 16.2; BUILD_PHASES 3.4. The screen often stands open in the office.                                                                                                                                                                                                                                                          |
+| P187 | "Active" means ZAPOČETO and KOREKCIJA. "Overdue" is a job in production whose deadline is before today; "deadline near" is one whose deadline is today or within the warning period. "Finished this month" counts by the day of completion in Zagreb and keeps counting a job after it is archived.                                                                                                                           | D12, BUILD_PHASES 3.3. A job does not stop having been finished this month when it is archived.                                                                                                                                                                                                                                  |
+| P188 | The owner's list is driven by the address: the search, every filter, the order and the page are part of it, in Croatian. A list shows 50 jobs a page. The tab "Poslovi u radu" is now "Popis", next to "Statusi", "Faze", "Kalendar", "Upiti" and "Arhiva".                                                                                                                                                                   | So that a number on the dashboard can link to exactly its list (SRS 16.3), and a list can be bookmarked.                                                                                                                                                                                                                         |
+| P189 | The search folds letters with a function of its own, not a database extension: "zivkovic" finds "Živković". Every word typed must be found in the job taken together (number, clinic, dentist, type of work, description, patient name, patient reference), or all in the number of one LOT used on the job. Something typed as a date finds jobs received, due or finished on that day.                                      | SRS 21.1; BUILD_PHASES Phase 8. An extension would have to be switched on in every Supabase project and is missing on the local stack.                                                                                                                                                                                           |
+| P190 | A list without a search holds the active jobs: not archived, not closed, not inquiries (those have their own tab). A search looks everywhere: the archive, closed jobs and inquiries as well, each marked as what it is ("Arhivirano", "Odbijen", "UPIT"). "Finished this month" also counts archived jobs.                                                                                                                   | D10: closed jobs leave the boards and stay searchable. Someone looking for a patient should find the inquiry too.                                                                                                                                                                                                                |
+| P191 | Lists, boards, the calendar and the dashboard never show a patient. The search finds a job by the patient; the name is read on the job card.                                                                                                                                                                                                                                                                                  | BUILD_PHASES 3.4: minimal patient data on lists.                                                                                                                                                                                                                                                                                 |
+| P192 | Both boards are for looking only: no drag and drop. The status board shows the first 30 jobs of a column, with a link to all of them. The phase board groups by the name of the current stage without case, extra spaces and marks, and puts the columns in the order the stages usually come in a job.                                                                                                                       | BUILD_PHASES Phase 8 (each move has its own required data); D22. Marks are ignored as well, so "Zavrsna obrada" and "Završna obrada" are one column.                                                                                                                                                                             |
+| P193 | The calendar shows one month of jobs by their deadline: jobs being made and finished ones, not archived or closed ones. A month grid on a wide screen, a list of days on a phone.                                                                                                                                                                                                                                             | SRS 17; D12.                                                                                                                                                                                                                                                                                                                     |
+| P194 | The owner has a page "Poruke" (the conversations with clinics, newest first) and a page "Postavke". On a phone both are behind "Više".                                                                                                                                                                                                                                                                                        | P173 left the list of conversations for this phase.                                                                                                                                                                                                                                                                              |
+| P195 | "Lists and search stay fast with 5,000 jobs" is proved in the database: a test generates 5,000 jobs and requires every call of every list to answer in under half a second. A page never draws more than 50 rows (boards and calendar: 500 at most).                                                                                                                                                                          | The browser tests share one database and cannot fill it; what grows with the number of jobs is the query, not the page.                                                                                                                                                                                                          |
+| P196 | A clinic's own list still hides archived jobs, as since Phase 4.                                                                                                                                                                                                                                                                                                                                                              | Not decided by either document. Question for the owner.                                                                                                                                                                                                                                                                          |
+| P197 | The generated types were extended by hand again, for this migration.                                                                                                                                                                                                                                                                                                                                                          | As P99, P123, P151 and P174.                                                                                                                                                                                                                                                                                                     |
+| P198 | The table, the boards and the calendar use the width of a wide screen (up to 76rem); every other page keeps its column of 56rem. The table with sortable headings is shown from 1280 px; on anything narrower each job is a card with the same facts, and the order is chosen in "Filtri i redoslijed".                                                                                                                       | Nine columns (SRS 17) do not fit a column made for reading.                                                                                                                                                                                                                                                                      |
+
+---
+
 ## Known issues and risks
 
 - **Text typed while a dialog's answer is arriving is lost.** A dialog form that is
@@ -1459,20 +1687,29 @@ the owner's to change.
 - **A stage stays with an employee whose account was switched off** (P121) until somebody
   takes it over or the owner moves it. Nothing warns the owner about it yet.
 - **An employee's unfinished note lives on one device** (P113), like a dentist's draft.
-- **The owner is told nothing about production** (P118): no notification when a stage is
-  taken, completed or taken over, or when a job is done. The job card and its history
-  show it; the overview comes in Phase 8.
+- **The owner gets no notification about production** (P118): none when a stage is
+  taken, completed or taken over, or when a job is done. Since Phase 8 the home page shows
+  it ("Nedavne aktivnosti", "Čekaju isporuku", jobs by stage, what each employee holds).
+  Question for the owner.
+- **Deadlines are checked when the owner opens the application** (P183), not at a fixed
+  hour. Enough while notices are shown in the application only; it must change before
+  any notice goes out by e-mail.
+- **The search reads every job.** About 85 ms with 5,000 jobs on this computer, growing
+  in step with their number. A stored search text with a trigram index is the next step,
+  when a laboratory gets near some tens of thousands of jobs.
+- **A clinic's list hides archived jobs** (P196): once the owner archives a delivered
+  job, the dentist no longer finds it in the list.
 - **"Moja aktivnost" shows the last 50 completed stages**, without search or dates to
   choose.
 - **The quick reasons for taking over are fixed** (P106); the quick phrases for notes are
   the owner's. No phrase exists until the owner adds one.
 - **The calendar button of a date field is untested on real phones.** Typing the date
   always works.
-- **A job list longer than 200 open jobs is cut**, with a line saying so. Phase 8 adds
-  filters and search. The same holds for the owner's inquiries and a dentist's list.
-- **The migrations of Phases 4, 5 and 6 are not on the real Supabase project.** The app
+- **The owner's inquiries and a dentist's list show the first 200**, with a line saying
+  so. The owner's list of jobs has pages, filters and search since Phase 8.
+- **The migrations of Phases 4 to 8 are not on the real Supabase project.** The app
   built from the current code asks for columns and functions that do not exist there until
-  all three are applied, in order.
+  all five are applied, in order.
 - **The cost of a past job changes when a LOT's price is corrected** (P131). Nothing keeps
   the figure as it was on the day of use. Decide before Phase 14 builds on it.
 - **An exception for an expired LOT stays until the owner removes it** (P135); every use of

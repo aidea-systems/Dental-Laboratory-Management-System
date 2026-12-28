@@ -9,6 +9,7 @@ import {
   uniqueName,
 } from "./support/env";
 import { addTemplate, demoClinic, ownCatalogue, ownerApi } from "./support/jobs";
+import { searchJobs } from "./support/screen";
 
 // Phase 2: templates and jobs. Every "Done when" item of the phase has a test here:
 //   - a job is created in under a minute with only the required fields;
@@ -119,6 +120,7 @@ test.describe("the owner creates and manages jobs", () => {
     // The job is on the list, and the form starts empty the next time.
     const number = await heading(page, JOB_NUMBER).innerText();
     await page.getByRole("link", { name: "Svi poslovi" }).click();
+    await searchJobs(page, number);
     await expect(
       page.getByRole("link", { name: new RegExp("^" + number + "(?!\\d)") }),
     ).toBeVisible();
@@ -323,7 +325,9 @@ test.describe("the owner creates and manages jobs", () => {
       numbers.set(label, job.data?.number as string);
     }
 
-    await page.goto("/vlasnik/poslovi");
+    // The list is shared by every test and comes in pages: this one looks at its own
+    // type of work, which leaves the usual order as it is.
+    await page.goto(`/vlasnik/poslovi?vrsta=${workTypeId}`);
     const rows = page.getByRole("main").getByRole("listitem").filter({ hasText: workTypeName });
     await expect(rows).toHaveCount(wanted.length);
     // The first piece of text in a row is the job number.
@@ -345,10 +349,13 @@ test.describe("the owner creates and manages jobs", () => {
 
     // Priority is said in words, never by colour alone; "Normalno" is not repeated on every row.
     await expect(rows.first().getByText("Hitno", { exact: true })).toBeVisible();
-    await expect(rows.first().getByText("Rok 02.04.2027.")).toBeVisible();
+    await expect(rows.first()).toContainText("Rok: 02.04.2027.");
     await expect(rows.nth(2).getByText("Bez roka")).toBeVisible();
-    await expect(rows.last().getByText("Normalno")).toHaveCount(0);
-    await expect(rows.last().getByText("Faza: Priprema")).toBeVisible();
+    // On a phone "Normalno" is left out; in the table of a wide screen the column says it.
+    await expect(rows.last().getByText("Normalno").filter({ visible: true })).toHaveCount(
+      testInfo.project.name === "mobile" ? 0 : 1,
+    );
+    await expect(rows.last()).toContainText("Faza: Priprema");
   });
 });
 

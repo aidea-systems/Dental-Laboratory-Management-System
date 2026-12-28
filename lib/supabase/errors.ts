@@ -77,6 +77,15 @@ const DATABASE_MESSAGES: Record<string, MessageKey> = {
   reason_too_long: "validation.tooLong",
   // Messages, approvals and corrections (Phase 7).
   job_not_open: "errors.jobNotOpen",
+  // Delivery, archive and deadlines (Phase 8).
+  job_not_finished: "errors.jobNotFinished",
+  job_not_delivered: "errors.jobNotDelivered",
+  job_not_archived: "errors.jobNotArchived",
+  already_delivered: "errors.alreadyDelivered",
+  delivery_method_required: "errors.deliveryMethodRequired",
+  delivery_status_invalid: "errors.deliveryStatusInvalid",
+  delivery_nothing_given: "errors.deliveryNothingGiven",
+  warning_days_invalid: "errors.warningDaysInvalid",
   source_required: "reviews.source.required",
   stage_not_awaiting_owner: "errors.stageNotAwaitingOwner",
   review_not_found: "errors.notFoundRecord",

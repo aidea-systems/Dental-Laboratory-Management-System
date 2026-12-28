@@ -16,11 +16,12 @@ Do the steps in this order. Each one says how you know it worked.
 > once on your Supabase project, with invented accounts and files that were removed again;
 > `PROGRESS.md` (Phase 3, "What the real Supabase Storage showed") has the results.
 >
-> **Phases 4, 5, 6 and 7 are not on your Supabase project yet, and not on GitHub.** Their
-> database changes (`20261228100000_dentist_inquiries.sql`,
-> `20261228200000_production.sql`, `20261228300000_materials_and_lots.sql` and
-> `20261229100000_communication_prototypes_corrections.sql`) are tested on this computer
-> only, and their four commits are on this computer only. Until the changes are applied,
+> **Phases 4, 5, 6, 7 and 8 are not on your Supabase project yet, and not on GitHub.**
+> Their database changes (`20261228100000_dentist_inquiries.sql`,
+> `20261228200000_production.sql`, `20261228300000_materials_and_lots.sql`,
+> `20261229100000_communication_prototypes_corrections.sql` and
+> `20261230100000_delivery_archive_overview.sql`) are tested on this computer only, and
+> their five commits are on this computer only. Until the changes are applied,
 > the app built from the current code does not work against your project: say "yes" when
 > Claude asks to push and to apply them.
 
@@ -74,8 +75,9 @@ no account needed.
 - [ ] After every phase that changes the database, the new migration has to be applied to
       this project (`npx supabase db push`). Claude does it, and asks you first each time.
       **Waiting now:** the Phase 4 migration (dentist inquiries), the Phase 5 migration
-      (production by employees), the Phase 6 migration (materials and LOTs) and the
-      Phase 7 migration (messages, prototypes, corrections), in that order. Phase 6 also
+      (production by employees), the Phase 6 migration (materials and LOTs), the
+      Phase 7 migration (messages, prototypes, corrections) and the Phase 8 migration
+      (delivery, archive, overview), in that order. Phase 6 also
       creates a second private place for files, `documents`, for invoices and delivery
       notes, and Phase 7 a third, `internal-files`, for the laboratory's own files of a
       job.
@@ -271,6 +273,25 @@ first three are the expensive ones (BUILD_PHASES section 7).
       stage, and never your instruction for the employees. When you decline, the dentist
       reads your explanation. Say if the name of the stage should stay inside the
       laboratory.
+- [ ] **New in Phase 8: should deadlines also be checked while nobody is looking?**
+      Today the app checks the deadlines when you open it, and tells you once per job
+      that a deadline is near and once that it has passed. That is enough while the
+      notices are only shown inside the app. If you want them by e-mail, or at a fixed
+      hour, the check has to run on a schedule: say so.
+- [ ] **New in Phase 8: may a delivery be taken back?** Today "Poništi isporuku" puts a
+      job you marked as delivered by mistake back to "Gotovo u laboratoriju"; the history
+      keeps both entries. Say if a delivery should be final.
+- [ ] **New in Phase 8: should a clinic still list its archived jobs?** Today a job you
+      move to the archive leaves the dentist's list (they can no longer open it from
+      there). Say if dentists should keep seeing their delivered work after you archive
+      it.
+- [ ] **New in Phase 8: should the dentist be told on delivery?** Today the dentist is
+      told when the work is finished, when it is ready for collection and when it is
+      sent, and not when you mark it as delivered.
+- [ ] **New in Phase 8: do you want a notification when a job is finished?** Today you
+      see it on the home page ("Čekaju isporuku" and "Nedavne aktivnosti"), without a
+      notification of its own. The same holds for every completed stage (the question
+      from Phase 5).
 - [ ] **Q6** A current declaration as a sample, and who confirms its text. (Phase 13)
 - [ ] **Q7** How long is each kind of record kept? Which products count as implantable?
 - [ ] **Q8** Is the laboratory in the VAT system? What issues e-invoices today? (Phase 12)
@@ -338,6 +359,21 @@ Each phase lists the choices made where the documents were silent, in `PROGRESS.
     job, even if you already returned another request of the same job to production.
   - **P164** Returning a job to an earlier stage never reopens finished stages: new ones
     are made ("Krug 2") and the unfinished old ones are marked "Zamijenjena".
+
+- [ ] Phase 8: P175 to P197. Six to read first:
+  - **P175** "Isporučeno" is not a fifth status: a delivered job stays GOTOVO, and its
+    delivery says where it is.
+  - **P180** A job can go to the archive once it is delivered (or was rejected or
+    cancelled). Nothing on an archived job can be changed until you take it back out.
+  - **P183** Deadlines are checked when you open the app, not at a fixed hour (see
+    section 6).
+  - **P185** The home page has three numbers the specification does not list:
+    corrections waiting for your decision, jobs waiting for delivery, unread
+    conversations.
+  - **P189** The search needs every word you type to be found on the job; a date finds
+    jobs received, due or finished on that day.
+  - **P191** No list, board or calendar shows a patient's name. The search finds a job
+    by the patient; the name is on the job card.
 
 ## 8. Before any real patient data
 

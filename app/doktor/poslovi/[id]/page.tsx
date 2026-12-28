@@ -21,7 +21,13 @@ import { listInquiryMessages, listWorkTypeOptions } from "@/features/inquiries/q
 import { getClinicJob } from "@/features/jobs/clinic-queries";
 import { ClinicStateBadge } from "@/features/jobs/components/clinic-job-row";
 import { JobStatusBadge } from "@/features/jobs/components/job-badges";
-import { clinicJobState, describeJobEvent, isOpenInquiry } from "@/features/jobs/labels";
+import { deliveryMethodName } from "@/features/delivery/labels";
+import {
+  clinicJobState,
+  describeJobEvent,
+  isFinishedForClinic,
+  isOpenInquiry,
+} from "@/features/jobs/labels";
 import { requireRole } from "@/lib/auth/session";
 import { EMPTY_VALUE, formatDate, formatDateTime } from "@/lib/format";
 import { t } from "@/lib/i18n";
@@ -53,6 +59,7 @@ export default async function ClinicJobPage({ params }: PageProps<"/doktor/poslo
   if (!job) notFound();
 
   const state = clinicJobState(job);
+  const finished = isFinishedForClinic(state);
   const open = isOpenInquiry(job);
   // Past the inquiry, and neither closed nor archived: the clinic can write to the
   // laboratory and ask for a correction, also after the work is done (D18).
@@ -83,7 +90,9 @@ export default async function ClinicJobPage({ params }: PageProps<"/doktor/poslo
         {/* First on the page: where the job stands and what, if anything, to do about it. */}
         <Card
           className={cn(
-            (state === "needsInfo" || state === "awaitingApproval") &&
+            (state === "needsInfo" ||
+              state === "awaitingApproval" ||
+              state === "readyForCollection") &&
               "border-amber-400 bg-amber-50",
             state === "rejected" && "border-red-300 bg-red-50",
           )}
@@ -119,12 +128,21 @@ export default async function ClinicJobPage({ params }: PageProps<"/doktor/poslo
           {state === "inProduction" ||
           state === "awaitingApproval" ||
           state === "correction" ||
-          state === "done" ? (
+          finished ? (
             <dl className="mt-3 grid gap-x-6 gap-y-3 sm:grid-cols-2">
-              {state === "done" ? null : (
+              {finished ? null : (
                 <Fact label={t("jobs.fields.currentStage")}>{job.currentStageName}</Fact>
               )}
-              <Fact label={t("jobs.fields.expectedDate")}>{formatDate(job.expectedDate)}</Fact>
+              {state === "delivered" ? (
+                <Fact label={t("dentist.jobs.deliveredOn")}>{formatDate(job.deliveredAt)}</Fact>
+              ) : (
+                <Fact label={t("jobs.fields.expectedDate")}>{formatDate(job.expectedDate)}</Fact>
+              )}
+              {finished && job.deliveryMethod ? (
+                <Fact label={t("dentist.jobs.deliveryMethod")}>
+                  {deliveryMethodName(job.deliveryMethod)}
+                </Fact>
+              ) : null}
             </dl>
           ) : null}
         </Card>

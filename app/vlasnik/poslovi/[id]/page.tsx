@@ -15,6 +15,11 @@ import {
   ReturnCorrectionButton,
 } from "@/features/corrections/components/review-actions";
 import { ReviewHistory } from "@/features/corrections/components/review-history";
+import {
+  ArchiveClosedCard,
+  ArchivedBanner,
+  DeliveryCard,
+} from "@/features/delivery/components/delivery-card";
 import { planStagesOf } from "@/features/corrections/plan";
 import { listCorrections, listReviews } from "@/features/corrections/queries";
 import { JobFiles } from "@/features/files/components/job-files";
@@ -133,6 +138,20 @@ export default async function JobPage({ params }: PageProps<"/vlasnik/poslovi/[i
   const nextStage = nextStageOf(job.stages);
   const next = nextStage ? { name: nextStage.name, kind: nextStage.kind } : null;
   const hasPatientData = Boolean(job.patientName || job.patientReference || job.caseDescription);
+  // SRS 13: how the work leaves the laboratory. On a finished job it is the next thing to
+  // do, so it comes first; while the job is being made it sits further down.
+  const delivery =
+    isInquiry || job.closedReason ? null : (
+      <DeliveryCard
+        job={{
+          id: job.id,
+          number: job.number,
+          status: job.status,
+          isArchived: job.isArchived,
+          closedReason: job.closedReason,
+        }}
+      />
+    );
 
   return (
     <>
@@ -156,6 +175,8 @@ export default async function JobPage({ params }: PageProps<"/vlasnik/poslovi/[i
       </div>
 
       <div className="flex flex-col gap-6">
+        {job.isArchived ? <ArchivedBanner jobId={job.id} /> : null}
+        {job.closedReason && !job.isArchived ? <ArchiveClosedCard jobId={job.id} /> : null}
         {toDecide && templates ? (
           <Card className="border-brand-300">
             <CardTitle>
@@ -219,6 +240,8 @@ export default async function JobPage({ params }: PageProps<"/vlasnik/poslovi/[i
             </ul>
           </Card>
         ) : null}
+
+        {job.status === "done" ? delivery : null}
 
         <Card>
           <div className="flex flex-wrap items-center justify-between gap-3">
@@ -427,6 +450,8 @@ export default async function JobPage({ params }: PageProps<"/vlasnik/poslovi/[i
             options={materialOptions}
           />
         ) : null}
+
+        {job.status === "done" ? null : delivery}
 
         {assignments ? <AssignmentHistory assignments={assignments} /> : null}
 

@@ -291,6 +291,111 @@ export type Database = {
           },
         ];
       };
+      deadline_notices: {
+        Row: {
+          created_at: string;
+          deadline: string;
+          id: string;
+          job_id: string;
+          kind: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          deadline: string;
+          id?: string;
+          job_id: string;
+          kind: string;
+        };
+        Update: {
+          created_at?: string;
+          deadline?: string;
+          id?: string;
+          job_id?: string;
+          kind?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "deadline_notices_job_id_fkey";
+            columns: ["job_id"];
+            isOneToOne: false;
+            referencedRelation: "jobs";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      deliveries: {
+        Row: {
+          clinic_id: string;
+          confirmed_by: string | null;
+          created_at: string;
+          created_by: string | null;
+          delivered_at: string | null;
+          id: string;
+          is_current: boolean;
+          job_id: string;
+          method: Database["public"]["Enums"]["delivery_method"] | null;
+          status: Database["public"]["Enums"]["delivery_status"];
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          clinic_id: string;
+          confirmed_by?: string | null;
+          created_at?: string;
+          created_by?: string | null;
+          delivered_at?: string | null;
+          id?: string;
+          is_current?: boolean;
+          job_id: string;
+          method?: Database["public"]["Enums"]["delivery_method"] | null;
+          status?: Database["public"]["Enums"]["delivery_status"];
+          updated_at?: string;
+        };
+        Update: {
+          clinic_id?: string;
+          confirmed_by?: string | null;
+          created_at?: string;
+          created_by?: string | null;
+          delivered_at?: string | null;
+          id?: string;
+          is_current?: boolean;
+          job_id?: string;
+          method?: Database["public"]["Enums"]["delivery_method"] | null;
+          status?: Database["public"]["Enums"]["delivery_status"];
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "deliveries_clinic_id_fkey";
+            columns: ["clinic_id"];
+            isOneToOne: false;
+            referencedRelation: "clinics";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "deliveries_confirmed_by_fkey";
+            columns: ["confirmed_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "deliveries_created_by_fkey";
+            columns: ["created_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "deliveries_job_in_clinic";
+            columns: ["job_id"];
+            isOneToOne: false;
+            referencedRelation: "jobs";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       dentists: {
         Row: {
           clinic_id: string;
@@ -1954,6 +2059,12 @@ export type Database = {
         };
         Returns: undefined;
       };
+      archive_job: {
+        Args: {
+          p_job_id: string;
+        };
+        Returns: undefined;
+      };
       cancel_internal_file: {
         Args: {
           p_file_id: string;
@@ -2083,6 +2194,13 @@ export type Database = {
           job_id: string;
         }[];
       };
+      mark_delivered: {
+        Args: {
+          p_job_id: string;
+          p_method?: Database["public"]["Enums"]["delivery_method"];
+        };
+        Returns: undefined;
+      };
       mark_external_comments_read: {
         Args: {
           p_job_id: string;
@@ -2111,6 +2229,56 @@ export type Database = {
           note: string;
           stage_id: string;
           stage_name: string;
+        }[];
+      };
+      owner_dashboard: {
+        Args: never;
+        Returns: Json;
+      };
+      owner_jobs: {
+        Args: {
+          p_assignee_id?: string;
+          p_clinic_id?: string;
+          p_completed_from?: string;
+          p_deadline_from?: string;
+          p_deadline_to?: string;
+          p_delivery?: string;
+          p_descending?: boolean;
+          p_due?: string;
+          p_limit?: number;
+          p_offset?: number;
+          p_priority?: Database["public"]["Enums"]["job_priority"];
+          p_query?: string;
+          p_scope?: string;
+          p_sort?: string;
+          p_stage_key?: string;
+          p_statuses?: Database["public"]["Enums"]["job_status"][];
+          p_work_type_id?: string;
+        };
+        Returns: {
+          archived_at: string;
+          assignee_id: string;
+          assignee_name: string;
+          clinic_id: string;
+          clinic_name: string;
+          closed_reason: Database["public"]["Enums"]["job_closed_reason"];
+          completed_at: string;
+          current_stage_name: string;
+          deadline: string;
+          delivery_method: Database["public"]["Enums"]["delivery_method"];
+          delivery_status: Database["public"]["Enums"]["delivery_status"];
+          dentist_name: string;
+          id: string;
+          needs_info: boolean;
+          number: string;
+          priority: Database["public"]["Enums"]["job_priority"];
+          received_date: string;
+          stage_key: string;
+          stage_sequence: number;
+          stage_status: Database["public"]["Enums"]["stage_status"];
+          status: Database["public"]["Enums"]["job_status"];
+          total: number;
+          work_type_name: string;
         }[];
       };
       production_staff: {
@@ -2183,6 +2351,12 @@ export type Database = {
         };
         Returns: undefined;
       };
+      restore_job: {
+        Args: {
+          p_job_id: string;
+        };
+        Returns: undefined;
+      };
       reverse_inventory_transaction: {
         Args: { p_allow_negative?: boolean; p_reason: string; p_transaction_id: string };
         Returns: undefined;
@@ -2190,6 +2364,10 @@ export type Database = {
       revoke_invitation: {
         Args: { p_invitation_id: string };
         Returns: undefined;
+      };
+      run_deadline_check: {
+        Args: never;
+        Returns: number;
       };
       save_job_stages: {
         Args: { p_job_id: string; p_stages: Json };
@@ -2217,6 +2395,20 @@ export type Database = {
           p_job_id: string;
         };
         Returns: string;
+      };
+      set_deadline_warning_days: {
+        Args: {
+          p_days: number;
+        };
+        Returns: undefined;
+      };
+      set_delivery_status: {
+        Args: {
+          p_job_id: string;
+          p_method?: Database["public"]["Enums"]["delivery_method"];
+          p_status?: Database["public"]["Enums"]["delivery_status"];
+        };
+        Returns: undefined;
       };
       set_file_shared: {
         Args: { p_file_id: string; p_shared: boolean };
@@ -2349,6 +2541,9 @@ export type Database = {
       comment_channel: "external" | "internal";
       correction_status: "open" | "returned" | "declined";
       decision_source: "portal" | "phone" | "email" | "in_person";
+      delivery_method: "collection" | "owner_delivery" | "courier";
+      delivery_status:
+        "waiting" | "completed" | "ready_for_collection" | "out_for_delivery" | "delivered";
       file_category: "stl" | "photo" | "attachment";
       file_upload_status: "pending" | "ready";
       file_visibility: "private" | "clinic";
@@ -2496,6 +2691,14 @@ export const Constants = {
       comment_channel: ["external", "internal"],
       correction_status: ["open", "returned", "declined"],
       decision_source: ["portal", "phone", "email", "in_person"],
+      delivery_method: ["collection", "owner_delivery", "courier"],
+      delivery_status: [
+        "waiting",
+        "completed",
+        "ready_for_collection",
+        "out_for_delivery",
+        "delivered",
+      ],
       file_category: ["stl", "photo", "attachment"],
       file_upload_status: ["pending", "ready"],
       file_visibility: ["private", "clinic"],

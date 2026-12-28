@@ -12,6 +12,7 @@ import {
   MessageSquareText,
   MessagesSquare,
   Package,
+  Settings,
   Shapes,
   Users,
 } from "lucide-react";
@@ -50,6 +51,12 @@ const NAVIGATION: Record<UserRole, NavItem[]> = {
       icon: <Building2 aria-hidden="true" className={icon} />,
     },
     {
+      href: "/vlasnik/poruke",
+      label: t("nav.messages"),
+      icon: <MessagesSquare aria-hidden="true" className={icon} />,
+      only: "side",
+    },
+    {
       href: "/vlasnik/materijali",
       label: t("nav.materials"),
       icon: <Package aria-hidden="true" className={icon} />,
@@ -80,18 +87,26 @@ const NAVIGATION: Record<UserRole, NavItem[]> = {
       only: "side",
     },
     {
+      href: "/vlasnik/postavke",
+      label: t("nav.settings"),
+      icon: <Settings aria-hidden="true" className={icon} />,
+      only: "side",
+    },
+    {
       href: "/vlasnik/profil",
       label: t("nav.profile"),
       icon: <CircleUser aria-hidden="true" className={icon} />,
       only: "side",
     },
     {
-      // On a phone the six pages above are reached through this one (SRS 3.1, "More").
+      // On a phone the pages marked "side" are reached through this one (SRS 3.1, "More").
       href: "/vlasnik/vise",
       label: t("nav.more"),
       icon: <Ellipsis aria-hidden="true" className={icon} />,
       only: "bottom",
       covers: [
+        "/vlasnik/poruke",
+        "/vlasnik/postavke",
         "/vlasnik/materijali",
         "/vlasnik/predlosci",
         "/vlasnik/vrste-radova",

@@ -99,6 +99,14 @@ directly: the helpers give identical text on server and client.
   into view. `FormDialog` does this already.
 - `BackLink` (`components/layout/back-link.tsx`) at the top of a page that is reached from
   a list.
+- A page that needs width (a table, a board, a calendar) wraps its content in `Wide`
+  (`components/layout/wide.tsx`); every other page keeps the column of 56rem. The table
+  of jobs has headings from 1280 px (`xl:`); below that each job is a card.
+- A row that scrolls sideways (`overflow-x-auto`) is also `relative`. An `sr-only` label
+  inside it is a positioned element; without `relative` it counts as part of the page
+  and makes the page wider than a phone, where the bar at the bottom then cannot be
+  pressed. When Playwright says that something in the page "intercepts pointer events"
+  of the bottom bar, measure `document.documentElement.scrollWidth` first.
 - A button that repeats on a page (one per file, per version) names what it acts on for
   screen readers: the visible text is followed by a `<span className="sr-only">` holding a
   space and the name, so it reads "Preuzmi model.stl, verzija 2" (see `DownloadButton`).
@@ -183,6 +191,11 @@ directly: the helpers give identical text on server and client.
   material step of "Završi fazu" is sent the same way, in the field `materials`, and read
   with `readStageMaterials` and `checkStageMaterials`
   (`features/materials/stage-materials.ts`).
+- The owner's list of jobs is driven by the address (`features/overview/filters.ts`):
+  the search, the filters, the order and the page are query parameters in Croatian.
+  Link to a list with `jobListPath(base, { due: "overdue" })`, never with a query string
+  written by hand; a control that changes a filter pushes a new address and keeps no
+  state. Lists, boards, the calendar and the dashboard show no patient and no money.
 - A financial figure is never part of a page as it loads (BUILD_PHASES 3.4). The section
   is closed every time, and its button calls an action that reads the figures
   (`MaterialCost` in `features/materials/components/job-materials.tsx`).
@@ -262,6 +275,23 @@ directly: the helpers give identical text on server and client.
   owner tells the employees is in `correction_instructions` (owner and employees). Never
   put the instruction on the request: dentists read that table (D3).
 - An approval stage has no `completed_by`: `prototype_reviews` says who approved.
+- A delivery changes only through `set_delivery_status` and `mark_delivered`, and the
+  archive through `archive_job` and `restore_job` (owner only). The delivery record
+  follows the job by a trigger (`private.follow_job_change`): "completed" when the last
+  stage is done, a new record when a finished job goes back to production (the old one
+  stays, `is_current = false`). Never write `deliveries` directly. "Delivered" is where
+  the delivery stands, never a status of the job (D10): a delivered job is `done`.
+- Everything the owner lists (the table, both boards, the calendar, the search, the
+  archive) comes from `owner_jobs()`, and the dashboard from `owner_dashboard()`. A new
+  filter or order is a parameter of `owner_jobs` (its ORDER BY is chosen from a fixed
+  list, never built from what was sent). Neither returns a price or anything of a patient.
+- The search folds letters with `private.fold` (no extension: the local stack has none
+  and every Supabase project would need it switched on). Stages are grouped by
+  `private.stage_key` (D22).
+- A deadline is announced once per job and kind: `run_deadline_check` writes
+  `deadline_notices` and the notifications, and the trigger forgets a job's notices
+  when its deadline changes. It runs when the owner opens the application
+  (`DeadlineCheck` in the owner's layout), not on a schedule.
 
 **Files and Storage.**
 
@@ -344,10 +374,16 @@ directly: the helpers give identical text on server and client.
   (`010_accounts_permissions`, `030_jobs_permissions`, `050_files_permissions`, which
   also covers `storage.objects`, `070_inquiry_permissions`,
   `090_production_permissions`, `110_materials_permissions`,
-  `130_communication_permissions`) and one for its functions
+  `130_communication_permissions`, `150_delivery_permissions`) and one for its functions
   (`020_account_functions`, `040_job_functions`, `060_file_functions`,
   `080_inquiry_functions`, `100_production_functions`, `120_material_functions`,
-  `140_correction_functions`).
+  `140_correction_functions`, `160_delivery_functions`). `170_scale` generates 5,000
+  jobs and fails when a list, a board, the search or the dashboard takes 500 ms or more:
+  run it after any change to `owner_jobs` or to an index.
+- The owner's list of jobs comes in pages of 50 and is shared by every test: find a job
+  with `searchJobs(page, number)`, or narrow the list to the test's own clinic
+  (`/vlasnik/poslovi?ordinacija=${clinicId}`). `jobsTab` is a tab above the lists,
+  `finishJob` takes a job to GOTOVO and `deliveryOf` reads its delivery record.
 - `private.audit_row_change` reads `new.id`: every audited table has a column `id`.
 - A pgTAP helper that calls functions to see them refused really runs them for the roles
   that are allowed: count what it leaves behind in the expectations that follow.

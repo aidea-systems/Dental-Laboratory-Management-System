@@ -76,11 +76,13 @@ test.describe("each role has its own home screen and navigation", () => {
       "Početna",
       "Poslovi",
       "Ordinacije",
+      "Poruke",
       "Materijali",
       "Predlošci",
       "Vrste radova",
       "Brze napomene",
       "Korisnici",
+      "Postavke",
       "Profil",
     ],
     mobile: ["Početna", "Poslovi", "Ordinacije", "Više"],
@@ -179,6 +181,15 @@ test.describe("each role has its own home screen and navigation", () => {
       await open("Ordinacije");
       await expect(page.getByRole("link", { name: new RegExp(DEMO_CLINIC) })).toBeVisible();
 
+      await open("Poruke", true);
+      await expect(
+        page
+          .getByRole("main")
+          .getByText("Razgovori s ordinacijama, po poslovima. Najnoviji je na vrhu.", {
+            exact: true,
+          }),
+      ).toBeVisible();
+
       await open("Materijali", true);
       await expect(page.getByRole("button", { name: "Novi materijal" })).toBeVisible();
 
@@ -196,6 +207,9 @@ test.describe("each role has its own home screen and navigation", () => {
 
       await page.getByRole("link", { name: /Otvori obavijesti/ }).click();
       await expect(title("Obavijesti")).toBeVisible();
+
+      await open("Postavke", true);
+      await expect(page.getByRole("textbox", { name: "Dana prije roka" })).toBeVisible();
 
       await open("Profil", true);
     });
