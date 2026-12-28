@@ -240,6 +240,16 @@ directly: the helpers give identical text on server and client.
   (`MaterialCost` in `features/materials/components/job-materials.tsx`; "Prikaži iznose"
   on the owner's list of invoices). The accountant's list of invoices is the one place
   where amounts are on the page: it is that role's whole application.
+- Money (prices, payments, balances, external costs: `features/finance`) is on a page
+  only inside a section that loads closed. The section reads through
+  `useFigures(load, failed, seconds)` (`features/finance/components/use-figures.ts`):
+  the figures come from an "open…" action when the button is pressed, and are dropped
+  when the section is closed, when the page is hidden, and after `seconds` without a
+  touch or a key (`DASHBOARD_CLOSE_SECONDS`, `SECTION_CLOSE_SECONDS`). A new financial
+  screen uses the same hook and the parts in `features/finance/components/parts.tsx`.
+- An amount in a form is split in cents (`features/finance/money.ts`: `toCents`,
+  `spread`), never with floating-point euros. A payment's form sends a request key and
+  its allocations as JSON in hidden fields.
 - A list with filters keeps them in the address, in Croatian, and its controls push a new
   address: `features/overview/filters.ts` for jobs, `features/invoices/filters.ts`
   (`invoiceListPath`) for invoices.
@@ -338,6 +348,29 @@ directly: the helpers give identical text on server and client.
   finished ones and writes nothing, employees and dentists read none (a dentist's access
   is Phase 12). It keeps the clinic's name as text, so the accountant needs no right to
   `clinics`; the list of clinics for the filter is `invoice_clinics()`.
+- Money (Phase 11) is the owner's alone: `clinic_prices`, `job_financials`,
+  `external_costs`, `payments` and `payment_allocations` have a select policy for the
+  owner and no direct write for anybody. They change only through `save_clinic_prices`,
+  `set_job_price`, `add_external_cost`, `cancel_external_cost`, `record_payment`,
+  `allocate_credit`, `reverse_payment` and `set_payment_invoice`, and are read through
+  `job_finance`, `job_payments`, `clinic_finance`, `clinic_open_jobs`,
+  `clinic_payments`, `finance_overview`, `finance_clinics`, `cash_without_invoice` and
+  `jobs_without_price`, each of which refuses whoever is not the owner.
+- What a job owes is never stored: it is `job_financials.price` minus the sum of the
+  job's rows in `payment_allocations` (`private.job_balances()`), and the payment status
+  follows from it. Never add a column for a balance or a status of payment. A job with
+  no price is not priced (null), never zero.
+- A job gets its price by the trigger `jobs_price_new` when it becomes a job, from
+  `clinic_prices` as of that moment. Nothing copies a later change of the list to a job.
+- `payments` and `payment_allocations` are append-only. A reversal is a new payment row
+  of kind `reversal` with the opposite amount and negative allocation rows on the
+  original payment. What a payment has left unallocated is the clinic's credit.
+  `record_payment` takes a request key: the same key twice records once.
+- A cash payment names its invoice (`invoice_number`) or waits for one
+  (`invoice_pending`), exactly one of the two; a bank transfer has neither.
+- History entries about money (`finance.*`, written by `private.finance_event`) are for
+  the owner only, hold no amount, and are left out of the dashboard's recent activity.
+  No notification ever mentions money.
 - `private.cleanup_unfinished_uploads` is replaced as a whole by every phase that adds a
   kind of upload. The new version must repeat every earlier kind (clinic files, purchase
   documents, internal files, invoices): the one left out stops being tidied.
@@ -484,7 +517,10 @@ directly: the helpers give identical text on server and client.
   `080_inquiry_functions`, `100_production_functions`, `120_material_functions`,
   `140_correction_functions`, `160_delivery_functions`; invoices: `180_invoice_permissions`
   and `190_invoice_functions`; Phase 10: `200_second_step`, `210_backup_log`,
-  `220_export_log`, `230_retention`, `240_login_limits`). `170_scale` generates 5,000
+  `220_export_log`, `230_retention`, `240_login_limits`; Phase 11:
+  `250_finance_permissions`, `260_finance_functions`, whose `tests.books_agree()`
+  compares the owner's figures with sums written out over the tables and is called
+  after every step: call it after every step a new test adds). `170_scale` generates 5,000
   jobs and fails when a list, a board, the search or the dashboard takes 500 ms or more:
   run it after any change to `owner_jobs` or to an index.
 - `900_permission_audit` compares the whole database with matrix 4.8: it asks the
@@ -507,6 +543,11 @@ directly: the helpers give identical text on server and client.
   tries it wastes are not counted against the other tests.
 - The retention periods are one setting for the whole laboratory: a test enters a
   period, never removes it, and looks only at jobs of its own.
+- A browser test of money makes its own clinic (`newClinicWithDentist`), gives its
+  jobs a price with `set_job_price` and compares the screen with the tables
+  (`finance.spec.ts`: `priced`, `books`, `openFigures`, `figure`). The laboratory's
+  totals are shared by every test: assert on the test's own clinic and jobs only. The
+  automatic closing is tested with Playwright's clock (`page.clock`), not by waiting.
 - An invoice of a test's own comes from `newInvoice`; the accountant's list is shared, so
   find the invoice by its number. `scenario-8-permissions.spec.ts` is the matrix seen on
   screen and with a script that knows every id.

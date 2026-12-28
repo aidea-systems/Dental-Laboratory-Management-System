@@ -16,16 +16,17 @@ Do the steps in this order. Each one says how you know it worked.
 > once on your Supabase project, with invented accounts and files that were removed again;
 > `PROGRESS.md` (Phase 3, "What the real Supabase Storage showed") has the results.
 >
-> **Phases 4 to 10 are not on your Supabase project yet, and not on GitHub.** Their
-> database changes are eleven files, to be applied in this order:
+> **Phases 4 to 11 are not on your Supabase project yet, and not on GitHub.** Their
+> database changes are twelve files, to be applied in this order:
 > `20261228100000_dentist_inquiries.sql`, `20261228200000_production.sql`,
 > `20261228300000_materials_and_lots.sql`,
 > `20261229100000_communication_prototypes_corrections.sql`,
 > `20261230100000_delivery_archive_overview.sql`, `20261231100000_invoices.sql`, and the
 > five of Phase 10: `20270101100000_owner_second_step.sql`,
 > `20270102100000_backup_log.sql`, `20270103100000_export_log.sql`,
-> `20270104100000_retention.sql`, `20270105100000_login_limits.sql`. They are tested on
-> this computer only, and the seven commits are on this computer only. Until the changes
+> `20270104100000_retention.sql`, `20270105100000_login_limits.sql`, and the one of
+> Phase 11: `20270106100000_prices_and_payments.sql`. They are tested on
+> this computer only, and the eight commits are on this computer only. Until the changes
 > are applied, the app built from the current code does not work against your project:
 > say "yes" when Claude asks to push and to apply them.
 >
@@ -88,8 +89,9 @@ no account needed.
       Phase 7 migration (messages, prototypes, corrections), the Phase 8 migration
       (delivery, archive, overview), the Phase 9 migration (invoices for the
       accountant) and the five migrations of Phase 10 (the owner's second step, the
-      log of backups, the trace of exports, retention, the limit on sign-in attempts),
-      in that order: eleven files. Phase 6 also
+      log of backups, the trace of exports, retention, the limit on sign-in attempts)
+      and the Phase 11 migration (prices and payments),
+      in that order: twelve files. Phase 6 also
       creates a second private place for files, `documents`, for invoices and delivery
       notes, and Phase 7 a third, `internal-files`, for the laboratory's own files of a
       job.
@@ -351,6 +353,41 @@ first three are the expensive ones (BUILD_PHASES section 7).
       of jobs at once is what you need.
 - [ ] **New in Phase 10: should the accountant or the dentists have an export?** Only you
       have one. Everybody else sees their data on screen.
+- [ ] **New in Phase 11: ask the accountant how cash is to be written down (Q10).**
+      Today a payment in cash needs one of two things: the number of the invoice that
+      was issued for it (outside this application), or the tick "Račun još nije izdan".
+      A payment with the tick stays on your list "Gotovina bez računa" until you type
+      the number. This was built without asking anybody. Show the accountant that list
+      and ask whether it is what the books need.
+- [ ] **New in Phase 11: by when must a job be paid (Q11)?** Today a job has a date of
+      payment only if you type one on the job. Say if every job should get one by
+      itself (for example 15 days after delivery), and whether a clinic can have terms
+      of its own.
+- [ ] **New in Phase 11: which debt is paid first (Q11)?** In the form of a payment you
+      tick the jobs, and the amount runs through them in the order of the list: the
+      earliest date of payment first, then the oldest job. You cannot type an amount
+      per job. Say if you need to.
+- [ ] **New in Phase 11: is a cancelled job still charged?** Today a job that was
+      cancelled keeps its price and counts as owed until you change or remove the
+      price yourself.
+- [ ] **New in Phase 11: are corrections after delivery charged (Q14)?** Today a
+      correction changes no price; you can change the price of the job by hand.
+- [ ] **New in Phase 11: the jobs that already exist have no price.** A job made from
+      now on takes the price of its clinic's list ("Ordinacije", the clinic, "Cjenik").
+      Fill in the price lists first. Older jobs are on the list "Poslovi bez cijene"
+      under "Financije"; nothing is owed for them until you type a price.
+- [ ] **New in Phase 11: are your prices with VAT or without (Q8)?** The application
+      shows what you type and adds nothing.
+- [ ] **New in Phase 11: cash and bank transfer only?** There is no card and no other
+      way of paying to choose.
+- [ ] **New in Phase 11: do you want to be reminded of a debt?** Today an overdue amount
+      is shown in the financial sections when you open them, and nowhere else: no
+      notification, nothing on the lists of jobs.
+- [ ] **New in Phase 11: how quickly should the figures hide?** A financial section
+      closes by itself after one minute without a touch on the first page and after
+      five minutes elsewhere, and at once when you leave the page.
+- [ ] **New in Phase 11: should the accountant see payments (Q9)?** Today the accountant
+      sees the invoices and nothing else: no price of a job, no payment, no balance.
 - [ ] **Q6** A current declaration as a sample, and who confirms its text. (Phase 13)
 - [ ] **Q7** How long is each kind of record kept? Which products count as implantable?
 - [ ] **Q8** Is the laboratory in the VAT system? What issues e-invoices today? (Phase 12)
@@ -457,6 +494,17 @@ Each phase lists the choices made where the documents were silent, in `PROGRESS.
   - **P246** After five wrong passwords an account waits up to 15 minutes from that
     address. Somebody with many addresses could keep you waiting on purpose.
   - **P252** Phase 11 was started although the lines of section 8 are yours to do.
+- [ ] Phase 11: P253 to P277. Six to read first:
+  - **P255** A job takes its price from the clinic's list on the day it is made and
+    never follows the list afterwards. Jobs made before Phase 11 have no price.
+  - **P258** A payment runs through the ticked jobs in order; you do not type an amount
+    per job.
+  - **P260** A payment is never corrected: it is reversed, with a reason, and entered
+    again. Both stay in the clinic's history.
+  - **P261** How cash is written down was built without the accountant's confirmation.
+  - **P264** A cancelled job stays owed until you change its price.
+  - **P268** The clinic's financial page is the one you can show a dentist on your
+    phone: that clinic only, and nothing of your costs.
 
 ## 8. Before any real patient data
 
@@ -470,7 +518,7 @@ section is ticked, no real patient's name, photograph or scan goes into the syst
       paid plan**, not the one that holds the demo. A paid plan gives Supabase's own daily
       database backups (a second copy, without files), a larger file limit and no pausing
       of an unused project. Check the current plans on Supabase's pricing page.
-- [ ] The eleven waiting migrations are applied to it (Claude does it, and asks first).
+- [ ] The twelve waiting migrations are applied to it (Claude does it, and asks first).
 - [ ] The demo accounts and all invented data are not in that project.
       `npm run demo:reset` is for a demo project only: it refuses a project that has a
       real account, and it must never be pointed at the laboratory's real database.

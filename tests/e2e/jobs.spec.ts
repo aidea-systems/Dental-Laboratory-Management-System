@@ -112,10 +112,13 @@ test.describe("the owner creates and manages jobs", () => {
     ).toBeVisible();
 
     // Sections that have nothing behind them yet are not shown at all. (The two
-    // conversations of a job arrived in Phase 7.)
-    for (const future of ["Dokumenti", "Financije", "Račun"]) {
+    // conversations of a job arrived in Phase 7, its finances in Phase 11.)
+    for (const future of ["Dokumenti", "Račun"]) {
       await expect(page.getByRole("main").getByRole("heading", { name: future })).toHaveCount(0);
     }
+    // The job's finances are there and closed: the card holds no amount as it loads.
+    await expect(page.getByRole("region", { name: "Financije posla" })).toBeVisible();
+    await expect(page.getByRole("main")).not.toContainText("€");
 
     // The job is on the list, and the form starts empty the next time.
     const number = await heading(page, JOB_NUMBER).innerText();

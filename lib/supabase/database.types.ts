@@ -1974,6 +1974,197 @@ export type Database = {
           },
         ];
       };
+      clinic_prices: {
+        Row: {
+          clinic_id: string;
+          created_at: string;
+          created_by: string | null;
+          id: string;
+          price: number | null;
+          updated_at: string;
+          updated_by: string | null;
+          work_type_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          clinic_id: string;
+          created_at?: string;
+          created_by?: string | null;
+          id?: string;
+          price?: number | null;
+          updated_at?: string;
+          updated_by?: string | null;
+          work_type_id: string;
+        };
+        Update: {
+          clinic_id?: string;
+          created_at?: string;
+          created_by?: string | null;
+          id?: string;
+          price?: number | null;
+          updated_at?: string;
+          updated_by?: string | null;
+          work_type_id?: string;
+        };
+        Relationships: [];
+      };
+      job_financials: {
+        Row: {
+          clinic_id: string;
+          created_at: string;
+          created_by: string | null;
+          due_date: string | null;
+          id: string;
+          job_id: string;
+          price: number | null;
+          price_source: Database["public"]["Enums"]["price_source"] | null;
+          updated_at: string;
+          updated_by: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          clinic_id: string;
+          created_at?: string;
+          created_by?: string | null;
+          due_date?: string | null;
+          id?: string;
+          job_id: string;
+          price?: number | null;
+          price_source?: Database["public"]["Enums"]["price_source"] | null;
+          updated_at?: string;
+          updated_by?: string | null;
+        };
+        Update: {
+          clinic_id?: string;
+          created_at?: string;
+          created_by?: string | null;
+          due_date?: string | null;
+          id?: string;
+          job_id?: string;
+          price?: number | null;
+          price_source?: Database["public"]["Enums"]["price_source"] | null;
+          updated_at?: string;
+          updated_by?: string | null;
+        };
+        Relationships: [];
+      };
+      external_costs: {
+        Row: {
+          amount: number;
+          cancel_reason: string | null;
+          cancelled_at: string | null;
+          cancelled_by: string | null;
+          cost_date: string;
+          created_at: string;
+          created_by: string | null;
+          description: string;
+          id: string;
+          job_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          amount: number;
+          cancel_reason?: string | null;
+          cancelled_at?: string | null;
+          cancelled_by?: string | null;
+          cost_date: string;
+          created_at?: string;
+          created_by?: string | null;
+          description: string;
+          id?: string;
+          job_id: string;
+        };
+        Update: {
+          amount?: number;
+          cancel_reason?: string | null;
+          cancelled_at?: string | null;
+          cancelled_by?: string | null;
+          cost_date?: string;
+          created_at?: string;
+          created_by?: string | null;
+          description?: string;
+          id?: string;
+          job_id?: string;
+        };
+        Relationships: [];
+      };
+      payments: {
+        Row: {
+          amount: number;
+          clinic_id: string;
+          created_at: string;
+          created_by: string | null;
+          id: string;
+          invoice_number: string | null;
+          invoice_pending: boolean;
+          kind: Database["public"]["Enums"]["payment_kind"];
+          method: Database["public"]["Enums"]["payment_method"];
+          note: string | null;
+          paid_on: string;
+          request_key: string | null;
+          reverses_id: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          amount: number;
+          clinic_id: string;
+          created_at?: string;
+          created_by?: string | null;
+          id?: string;
+          invoice_number?: string | null;
+          invoice_pending?: boolean;
+          kind?: Database["public"]["Enums"]["payment_kind"];
+          method: Database["public"]["Enums"]["payment_method"];
+          note?: string | null;
+          paid_on: string;
+          request_key?: string | null;
+          reverses_id?: string | null;
+        };
+        Update: {
+          amount?: number;
+          clinic_id?: string;
+          created_at?: string;
+          created_by?: string | null;
+          id?: string;
+          invoice_number?: string | null;
+          invoice_pending?: boolean;
+          kind?: Database["public"]["Enums"]["payment_kind"];
+          method?: Database["public"]["Enums"]["payment_method"];
+          note?: string | null;
+          paid_on?: string;
+          request_key?: string | null;
+          reverses_id?: string | null;
+        };
+        Relationships: [];
+      };
+      payment_allocations: {
+        Row: {
+          amount: number;
+          created_at: string;
+          created_by: string | null;
+          id: string;
+          job_id: string;
+          payment_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          amount: number;
+          created_at?: string;
+          created_by?: string | null;
+          id?: string;
+          job_id: string;
+          payment_id: string;
+        };
+        Update: {
+          amount?: number;
+          created_at?: string;
+          created_by?: string | null;
+          id?: string;
+          job_id?: string;
+          payment_id?: string;
+        };
+        Relationships: [];
+      };
       retention_settings: {
         Row: {
           category: Database["public"]["Enums"]["retention_category"];
@@ -2590,6 +2781,163 @@ export type Database = {
         Args: { p_kind: string; p_origin: string; p_subject: string; p_succeeded: boolean };
         Returns: undefined;
       };
+      save_clinic_prices: {
+        Args: { p_clinic_id: string; p_prices: Json };
+        Returns: number;
+      };
+      set_job_price: {
+        Args: { p_due_date?: string; p_job_id: string; p_price?: number };
+        Returns: undefined;
+      };
+      add_external_cost: {
+        Args: { p_amount: number; p_cost_date?: string; p_description: string; p_job_id: string };
+        Returns: string;
+      };
+      cancel_external_cost: {
+        Args: { p_cost_id: string; p_reason: string };
+        Returns: undefined;
+      };
+      record_payment: {
+        Args: {
+          p_allocations: Json;
+          p_amount: number;
+          p_clinic_id: string;
+          p_invoice_number?: string;
+          p_invoice_pending?: boolean;
+          p_method: Database["public"]["Enums"]["payment_method"];
+          p_note?: string;
+          p_paid_on: string;
+          p_request_key: string;
+        };
+        Returns: string;
+      };
+      allocate_credit: {
+        Args: { p_allocations: Json; p_clinic_id: string };
+        Returns: undefined;
+      };
+      reverse_payment: {
+        Args: { p_payment_id: string; p_reason: string };
+        Returns: string;
+      };
+      set_payment_invoice: {
+        Args: { p_invoice_number: string; p_payment_id: string };
+        Returns: undefined;
+      };
+      job_finance: {
+        Args: { p_job_id: string };
+        Returns: {
+          clinic_id: string;
+          due_date: string | null;
+          list_price: number | null;
+          outstanding: number | null;
+          overdue: boolean;
+          paid: number;
+          payment_status: string | null;
+          price: number | null;
+          price_source: Database["public"]["Enums"]["price_source"] | null;
+        }[];
+      };
+      job_payments: {
+        Args: { p_job_id: string };
+        Returns: {
+          amount: number;
+          method: Database["public"]["Enums"]["payment_method"];
+          paid_on: string;
+          payment_id: string;
+          reversed: boolean;
+        }[];
+      };
+      clinic_finance: {
+        Args: { p_clinic_id: string };
+        Returns: {
+          credit: number;
+          invoiced: number;
+          jobs_value: number;
+          outstanding: number;
+          overdue: number;
+          paid: number;
+          unpaid_jobs: number;
+          unpriced_jobs: number;
+        }[];
+      };
+      clinic_open_jobs: {
+        Args: { p_clinic_id: string };
+        Returns: {
+          due_date: string | null;
+          is_closed: boolean;
+          job_id: string;
+          job_number: string;
+          outstanding: number;
+          overdue: boolean;
+          paid: number;
+          price: number;
+          received_date: string;
+          status: Database["public"]["Enums"]["job_status"];
+          work_type_name: string;
+        }[];
+      };
+      clinic_payments: {
+        Args: { p_clinic_id: string; p_limit?: number };
+        Returns: {
+          amount: number;
+          created_at: string;
+          invoice_number: string | null;
+          invoice_pending: boolean;
+          job_numbers: string[];
+          method: Database["public"]["Enums"]["payment_method"];
+          note: string | null;
+          paid_on: string;
+          payment_id: string;
+          reversal_reason: string | null;
+          reversed: boolean;
+          reversed_on: string | null;
+          unallocated: number;
+        }[];
+      };
+      finance_overview: {
+        Args: never;
+        Returns: {
+          cash_without_invoice: number;
+          credit: number;
+          outstanding: number;
+          overdue: number;
+          overdue_jobs: number;
+          unpaid_jobs: number;
+          unpriced_jobs: number;
+        }[];
+      };
+      finance_clinics: {
+        Args: never;
+        Returns: {
+          clinic_id: string;
+          clinic_name: string;
+          credit: number;
+          outstanding: number;
+          overdue: number;
+          unpaid_jobs: number;
+        }[];
+      };
+      cash_without_invoice: {
+        Args: never;
+        Returns: {
+          amount: number;
+          clinic_id: string;
+          clinic_name: string;
+          job_numbers: string[];
+          paid_on: string;
+          payment_id: string;
+        }[];
+      };
+      jobs_without_price: {
+        Args: never;
+        Returns: {
+          clinic_name: string;
+          job_id: string;
+          job_number: string;
+          received_date: string;
+          work_type_name: string;
+        }[];
+      };
       retention_jobs: {
         Args: { p_category: Database["public"]["Enums"]["retention_category"] };
         Returns: {
@@ -2848,6 +3196,9 @@ export type Database = {
         "waiting" | "completed" | "ready_for_collection" | "out_for_delivery" | "delivered";
       file_category: "stl" | "photo" | "attachment";
       file_upload_status: "pending" | "ready";
+      payment_kind: "payment" | "reversal";
+      payment_method: "cash" | "bank_transfer";
+      price_source: "price_list" | "manual";
       retention_category: "patient_data" | "job_files";
       file_visibility: "private" | "clinic";
       inquiry_message_kind: "info_request" | "info_answer" | "rejection";
@@ -3004,6 +3355,9 @@ export const Constants = {
       ],
       file_category: ["stl", "photo", "attachment"],
       file_upload_status: ["pending", "ready"],
+      payment_kind: ["payment", "reversal"],
+      payment_method: ["cash", "bank_transfer"],
+      price_source: ["price_list", "manual"],
       retention_category: ["patient_data", "job_files"],
       file_visibility: ["private", "clinic"],
       inquiry_message_kind: ["info_request", "info_answer", "rejection"],

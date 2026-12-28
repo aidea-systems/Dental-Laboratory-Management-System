@@ -10,6 +10,7 @@ import { getBackupStatus } from "@/features/backups/queries";
 import { RetentionNotice } from "@/features/retention/components/retention-notice";
 import { getRetentionOverview } from "@/features/retention/queries";
 import { listClinicOptions, listPendingDentists } from "@/features/accounts/queries";
+import { FinanceOverview } from "@/features/finance/components/finance-overview";
 import { InquiryList } from "@/features/inquiries/components/inquiry-list";
 import { listOpenInquiries } from "@/features/inquiries/queries";
 import { describeJobEvent } from "@/features/jobs/labels";
@@ -281,6 +282,10 @@ export default async function OwnerHomePage() {
           <PendingDentists dentists={pending} clinics={clinics} />
         )}
       </section>
+
+      <div className="mb-8">
+        <FinanceOverview variant="dashboard" />
+      </div>
 
       <section aria-label={t("overview.dashboard.recent")}>
         <SectionTitle>{t("overview.dashboard.recent")}</SectionTitle>

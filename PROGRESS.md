@@ -15,7 +15,8 @@ Current state of the build. Updated at the end of every phase (BUILD_PHASES 1.1 
 | 8     | Delivery, archive, overview          | **Built and tested on this machine** (2026-12-28). Its migration is **not applied to the real Supabase project yet**, nor are those of Phases 4 to 7. Not tried: a real phone.                                                                                                                                        |
 | 9     | Invoices, PWA, audit, demo           | **Built and tested on this machine** (2026-12-28). **Three of its "Done when" items are open** and need people: the scenarios by hand on a phone, a first-time user, the demo to the owner. Its migration is not applied either.                                                                                      |
 | 10    | 2FA, backups, export, retention      | **Built and tested on this machine** (2026-12-28). **Not finished:** the production project, the backup storage and its schedule, the restore on the real Supabase, a monitoring service and the paperwork are the owner's. **No real patient data until they are done.** Its five migrations are not applied either. |
-| 11-15 |                                      | Not started. Phases 11, 12 and 14 are approved; Phase 13 waits for the owner's template.                                                                                                                                                                                                                              |
+| 11    | Prices, payments, balances           | **Built and tested on this machine** (2026-12-29). Uses the defaults for Q9, Q10, Q11 and Q14; the way cash is documented is still to be confirmed with the accountant. Its migration is not applied either.                                                                                                          |
+| 12-15 |                                      | Not started. Phases 12 and 14 are approved; Phase 13 waits for the owner's template.                                                                                                                                                                                                                                  |
 
 ## Instructions from the owner for the next phases (2026-12-28)
 
@@ -83,9 +84,169 @@ SRS and over BUILD_PHASES where the two differ.
   them on, the owner's account needs the second step, and the fourth adds the one policy
   that lets a stored file be deleted. The types file was extended by hand again. No
   backup has been made of that project, and nothing has been restored into one.
-- **Not pushed:** the commits of Phases 4 to 10 are on this computer only; the push to
+- **After Phase 11:** the migration `20270106100000_prices_and_payments.sql` is **not
+  applied there either**: twelve migrations are waiting, to be applied in order. The types
+  file was extended by hand again.
+- **Not pushed:** the commits of Phases 4 to 11 are on this computer only; the push to
   GitHub needs the owner's yes.
 - **Not done yet:** Vercel, Site URL and e-mail templates, the owner account.
+
+---
+
+## Phase 11: Prices, payments and balances
+
+Built on 2026-12-29. The owner approved the phase in advance ("go phase 11"); a short plan
+was stated and building went on without a separate approval (rule 2), so every choice is
+listed under "Decisions made in Phase 11". BUILD_PHASES says the phase needs answers to Q9,
+Q10 and Q11; none has come, so it is built with the defaults of BUILD_PHASES section 7
+(Q9 "list and PDF", Q10 "see Phase 11", Q11 "owner chooses", Q14 "allowed, not charged").
+**The way cash without an invoice is documented (Q10) was to be confirmed with the
+accountant before building; it was not, and is built as BUILD_PHASES describes it** (P261).
+
+### Done when
+
+- [x] **Tests cover partial, combined, excess and reversed payments.** In the database
+      (`260_finance_functions`, 111 checks): a part of a job's price; one payment over
+      three jobs with the last paid in part; a job paid by two payments in two ways; more
+      money than is owed, which stays as the clinic's credit and later pays another job;
+      a reversal, which makes the jobs unpaid again and leaves both rows in the history;
+      and what is refused (more than a job owes, a job of another clinic, a job without a
+      price, a credit that is too small, a second reversal). On screen
+      (`finance.spec.ts`): the same four, entered by the owner on the clinic's page, on
+      a desktop and on a phone of 375 px.
+- [x] **Total owed always equals job values minus allocated payments.** A job's debt is
+      not stored anywhere: every figure is calculated from the prices and the rows of
+      `payment_allocations` (P254). The database test compares, after every step, what
+      the owner's functions say (per job, per clinic, for the laboratory) with a sum
+      written out separately over the tables, and the money received with what was
+      allocated plus the credits. The browser test reads the tables with a script after
+      every payment and compares them with the figures on the screen.
+- [x] **The permission audit is extended and passes.** `900_permission_audit` has the
+      five new tables (owner reads, nobody writes directly; employee, dentist and
+      accountant read nothing, also with rows present) and the 17 new functions (owner
+      only). `250_finance_permissions` (86 checks) says the same table by table and
+      function by function, with a dentist of the very clinic whose money it is.
+      `finance.spec.ts` tries it from outside: a script signed in as a dentist, an
+      employee and the accountant, knowing every id, reads no row and calls no function,
+      and the three pages of money send each of them home.
+
+### What was built
+
+**Price list per clinic (SRS 18.2).** On a clinic's page, "Cjenik": one field per work
+type, empty where there is no price. Saved as a whole. A new price holds for jobs made
+from then on; the page says so.
+
+**The price of a job (SRS 18.1).** When a job becomes a job (the owner enters it, or
+accepts an inquiry), it takes the price of its clinic's list for its work type, as of that
+day. It never follows the list afterwards. On the job's card, in the closed section
+"Financije posla", the owner sees the price and where it came from ("Iz cjenika",
+"Upisana ručno"), can type another, and can set a date by which it should be paid. A job
+with no price says "Cijena nije upisana"; it is never shown as zero and is not counted
+as owed. The jobs that existed before this phase have no price.
+
+**External costs (SRS 20.3).** In the same section: a service paid outside the
+laboratory for this job (description, amount, date). A wrong one is cancelled with a
+reason and stays in the list, crossed out of the total.
+
+**Payments (SRS 18.4, 18.5, 18.7).** On the clinic's financial page, "Zabilježi uplatu":
+the amount, the date, cash or bank transfer, and the jobs it pays, ticked from the list of
+what the clinic owes. The form spreads the amount over the ticked jobs in order and shows
+what each gets; what is left over stays as the clinic's credit ("Pretplata"), which
+"Rasporedi pretplatu" can later put on other jobs. A payment is never edited or deleted:
+"Storniraj" asks for a reason and writes a second row that takes it back. Cash needs
+either the number of the invoice issued for it or "Račun još nije izdan"; the second kind
+stays on the list "Gotovina bez računa" until the number is typed.
+
+**The clinic's financial page (SRS 18.6).** Made for the phone, to be opened beside the
+dentist: what is owed, how much of it is past its date, the credit, the value of all
+jobs, what was invoiced and paid, the unpaid jobs one under another, and the history of
+payments. It holds that clinic only, and no cost of the laboratory.
+
+**The owner's overview (SRS 16.2).** "Financije" in the menu, and a closed section of
+the same name on the first page: the total to collect, the part that is overdue, the
+credits, each clinic that owes or has a credit, cash without an invoice, and the jobs
+without a price.
+
+**Closed every time (BUILD_PHASES 3.4).** No page holds a figure when it loads. Each
+section has a button; the figures are asked for when it is pressed and are gone when the
+section is closed, when the page is left, and by themselves after a minute without a
+touch or a key on the first page (five minutes elsewhere). No list, board, notification
+or history entry holds an amount.
+
+**In the database.** Five tables (`clinic_prices`, `job_financials`, `external_costs`,
+`payments`, `payment_allocations`), read by the owner only and written by nobody
+directly: eight functions change them and nine read them, every one refusing whoever is
+not the owner. Payments and allocations are append-only.
+
+**New in the repository:** one migration (`20270106100000_prices_and_payments`), two
+database test files (250, 260), one browser test file (`finance.spec.ts`), the feature
+`features/finance`, three pages of the owner's.
+
+### Found by the tests and fixed
+
+- **A database test of Phase 10 failed about one run in three**
+  (`210_backup_log`, "the last backup failed: the state is the alarm"). The file is
+  one transaction, so its three backups finished at the same instant, and "the last"
+  was then chosen by a random id. In real use every backup has its own time and the
+  function is right; the test now makes the earlier backup an hour older. The full run
+  of Phase 10 had passed by chance.
+- **A browser test of Phase 10 failed now and then** ("an error in the browser is
+  reported without anything of the data"). The test looks for its report by a random
+  word; a report has every run of three digits taken out of it, and the word sometimes
+  held one. The application was right; the word is now letters only.
+- **Two older browser tests said what Phase 11 changed**: the owner's menu has
+  "Financije", and a job's card has its financial section. The second now checks that
+  the section is there, closed, and that the card holds no amount as it loads.
+- **The sentence for "a date in the future"** already belonged to purchases of material
+  and spoke of a purchase; payments and costs raise a code of their own.
+- **Three first versions of the browser test** found two things on the page where they
+  meant one (the price appears in the figure and in the list). The test was made
+  precise; the screens were right.
+
+### Test results (local, Windows, Node 24.19)
+
+| Suite                        | Result                                                                                                           |
+| ---------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| `npm run lint`               | pass                                                                                                             |
+| `npm run typecheck`          | pass                                                                                                             |
+| `npm run format:check`       | pass                                                                                                             |
+| `npm run test` (Vitest)      | 582 passed (56 files)                                                                                            |
+| `npm run test:db:lite`       | 2376 passed (28 files; 86 and 111 in the two new ones)                                                           |
+| `npm run test:e2e`           | 287 passed, 26 skipped (see below)                                                                               |
+| `npm run build`              | pass (70 routes)                                                                                                 |
+| `npm run backup:rehearse`    | 18 of 18 checks passed (46 tables, 1,619 rows, 6 files)                                                          |
+| `npm run demo`               | pass, started from a script with the same code: 25 jobs, 4 invoices, and the money it promises; it checks itself |
+| `npm run test:db` (Supabase) | **not run** (no Docker)                                                                                          |
+| Real Supabase project        | **not run**: none of the twelve waiting migrations is applied there                                              |
+| A real phone                 | **not run**                                                                                                      |
+
+The 26 skipped browser tests are 23 API-only tests skipped in the phone project and 3
+phone-only tests skipped on desktop. The full suite was run with 3 workers, three times:
+the first run had the two outdated expectations (3 failures), the second the Phase 10
+test with the unlucky random word (1 failure), the last none.
+
+### Not verified yet
+
+Everything listed under Phases 1 to 10 still applies, and Phase 11 adds to it:
+
+1. **The clinic's financial page on a real phone, beside a real dentist.** It was
+   tried at 375 px in a desktop browser. Whether the figures can be read at arm's
+   length, and whether the form of a payment is quick enough to fill in while standing,
+   only the owner can say.
+2. **Real prices and real volumes.** The tests use a handful of jobs per clinic. The
+   functions that add up the whole laboratory read every job with a price; that was not
+   measured with thousands of jobs (`170_scale` covers the lists of jobs, which hold no
+   money).
+3. **The automatic closing on a phone that goes to sleep.** The section closes when the
+   page is hidden and after a time without a touch; tried with a simulated clock in the
+   browser test and in a unit test, not on a device.
+
+### Needed from the project owner
+
+The answers to Q9, Q10, Q11 and Q14 and to the new questions of this phase
+(`OWNER_TODO.md` section 6), above all how cash is documented, to be confirmed with
+the accountant. And still the two earlier questions: may the commits be pushed to
+GitHub, and may the waiting migrations be applied to the Supabase project.
 
 ---
 
@@ -2095,7 +2256,59 @@ the owner's to change. P237 is the one the owner was asked about and agreed to.
 
 ---
 
+## Decisions made in Phase 11
+
+The plan was stated and building went on without a separate approval, so each of these is
+the owner's to change. None was asked about. P261 is the one BUILD_PHASES wanted confirmed
+with the accountant before it was built.
+
+| #    | Decision                                                                                                                                                                                                                                                                                                                         |
+| ---- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| P253 | Money is the owner's alone (matrix 4.8): prices, payments, costs and balances are in five tables that only the owner reads. Nobody writes them directly, the owner included; every change goes through a function that checks it and writes the history.                                                                         |
+| P254 | What a job owes is never stored. It is the job's price minus what payments were assigned to it, calculated each time it is shown; "Neplaćeno", "Djelomično plaćeno" and "Plaćeno" follow from it and cannot be set by hand.                                                                                                      |
+| P255 | A job takes its price from the clinic's list on the day it becomes a job (entered by the owner, or an inquiry accepted). An inquiry has no price. The price never follows the list afterwards; the job's section shows today's list price beside it when the two differ. Jobs that existed before this phase have no price.      |
+| P256 | A job without a price is "not priced", never zero: it is not counted as owed, no payment can be assigned to it, and it is on the list "Poslovi bez cijene" until the owner types a price.                                                                                                                                        |
+| P257 | A payment is assigned to jobs, not to invoices. SRS 18.7 says "invoices/jobs"; the invoices of Phase 9 are uploaded PDFs that are not tied to jobs. Phase 12 ties an invoice to its jobs, and a payment then reaches an invoice through them.                                                                                    |
+| P258 | The form of a payment spreads the amount by itself: over the ticked jobs, in the order of the list (the earliest date of payment first, then the oldest job), the last one in part. The owner does not type an amount per job. To pay a part of one particular job, tick that job alone.                                         |
+| P259 | Money above what the ticked jobs owe stays as the clinic's credit ("Pretplata"). It is the clinic's, not a job's; "Rasporedi pretplatu" puts it on jobs later and uses the oldest money first. A credit is not paid back through the application.                                                                                |
+| P260 | A payment is never edited or deleted. "Storniraj" asks for a reason and writes a second row with the opposite amount; the first stays, marked, and the jobs it paid are unpaid again. A wrong amount or date is put right by reversing and entering the payment again. A reversal cannot be reversed.                            |
+| P261 | **Built with the default, not confirmed (Q10):** a cash payment names the invoice issued for it elsewhere, or is marked "Račun još nije izdan" and stays on the owner's list "Gotovina bez računa" until the number is typed. BUILD_PHASES asks that the procedure is confirmed with the accountant first; nobody was asked.     |
+| P262 | Two ways of paying, as in SRS 18.4: cash and bank transfer. No card and no "other".                                                                                                                                                                                                                                              |
+| P263 | A job can have a date by which it should be paid; the owner types it, per job, or leaves it empty (Q11, "owner chooses"). "Dospjelo" means that the date has passed and something is owed. Nothing sets the date by itself, and nothing reminds or notifies: the warnings of SRS 18.8 are about invoices and belong to Phase 12. |
+| P264 | A cancelled job keeps its price and counts as owed until the owner changes or removes the price. The application does not decide whether work that was stopped is charged.                                                                                                                                                       |
+| P265 | A job's price cannot be set below what was already paid for it, and cannot be removed while something is paid. The owner reverses a payment first.                                                                                                                                                                               |
+| P266 | An external cost is a description, an amount and a date on one job. It changes nothing in what the clinic owes. A wrong one is cancelled with a reason and stays visible. It is shown on the job only; Phase 14 uses it for what a job earned.                                                                                   |
+| P267 | No margin, profit or cost of the laboratory is calculated or shown anywhere in this phase (Phase 14).                                                                                                                                                                                                                            |
+| P268 | The clinic's financial page is the one the owner shows a dentist on the phone: it holds that clinic only, no other clinic's name, no cost and nothing of the laboratory's earnings. Dentists and the accountant have no financial screen of their own (matrix 4.8).                                                              |
+| P269 | "Fakturirano" on a clinic's page is the sum of the invoices uploaded for that clinic (Phase 9). It is shown beside the jobs' value and is not compared with it: the invoices are not tied to jobs yet.                                                                                                                           |
+| P270 | The history of a job says that a price was changed or a payment recorded, to the owner only and without an amount. Such entries are left out of "Nedavne aktivnosti" on the first page. Nothing about money is ever a notification.                                                                                              |
+| P271 | Every financial section is closed when a page loads. It closes again by itself after 60 seconds without a touch or a key on the first page and after 5 minutes elsewhere (moving the mouse does not count), and at once when the page is left or the application goes to the background.                                         |
+| P272 | Amounts are what the owner types. The application does not know whether they include VAT (as with the prices of material, P130), and everything is in euro.                                                                                                                                                                      |
+| P273 | A correction after delivery changes no price (Q14, "allowed, not charged"). The owner can change the price by hand.                                                                                                                                                                                                              |
+| P274 | The owner's export (Phase 10) was not extended: it holds no price of a job, no payment and no balance.                                                                                                                                                                                                                           |
+| P275 | A function that reads money refuses whoever is not the owner with an error, instead of answering with nothing, so that the permission audit can tell a closed door from an empty table.                                                                                                                                          |
+| P276 | The demo has price lists for its three clinics and one of each thing the financial screens show: a job paid in full, one paid in two ways, one overdue and paid in part, cash waiting for its invoice, a payment taken back, a credit of 220 € and an external cost. The seed compares the overview with these at its end.       |
+| P277 | The generated types were extended by hand again, for this phase's migration.                                                                                                                                                                                                                                                     |
+
+---
+
 ## Known issues and risks
+
+- **How cash is documented is a guess** (P261) until the accountant confirms it.
+- **Jobs made before Phase 11 have no price** (P255). They are on the list "Poslovi bez
+  cijene"; nothing is owed for them until the owner types a price.
+- **A cancelled job stays owed** (P264) until the owner changes its price.
+- **A payment cannot be corrected, only reversed and entered again** (P260). Both stay
+  in the clinic's history, where the dentist may see them on the owner's phone.
+- **A part of one job among several cannot be chosen in the form** (P258): the amount
+  runs through the ticked jobs in order. Two payments do it.
+- **A clinic's credit cannot be paid back** in the application (P259). Money returned to
+  a clinic would have to be entered as a reversal of the payment it came from.
+- **Nothing reminds the owner of a debt** (P263): an overdue amount is shown where the
+  owner looks, in the closed sections, and nowhere else.
+- **"Fakturirano" and the value of the jobs are two unrelated sums** (P269) until
+  Phase 12 ties invoices to jobs.
+- **The owner's export holds no money** (P274).
 
 - **Phase 10 is not finished, and real patient data must wait for it.** What a program
   can do is built; the production project, the backup storage and schedule, the restore

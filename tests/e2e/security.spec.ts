@@ -12,6 +12,17 @@ async function reports(): Promise<Record<string, unknown>[]> {
   );
 }
 
+/**
+ * A word no other test has. Letters only: a report has every run of three digits taken
+ * out of it, so a marker with digits in it would sometimes not be found again.
+ */
+function letters(prefix: string): string {
+  const random = Array.from({ length: 14 }, () =>
+    String.fromCharCode(97 + Math.floor(Math.random() * 26)),
+  );
+  return prefix + random.join("");
+}
+
 test("every answer carries the security headers", async ({ request }) => {
   for (const path of [
     "/prijava",
@@ -84,7 +95,7 @@ test.describe("signed in", () => {
   test("an error in the browser is reported without anything of the data", async ({ page }) => {
     await page.goto("/vlasnik");
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
-    const marker = `Proba${Date.now().toString(36)}${Math.floor(Math.random() * 1e6).toString(36)}`;
+    const marker = letters("Proba");
     const sent = page.waitForResponse("**/api/greska");
     await page.evaluate(
       ({ marker, patient }) => {
@@ -121,7 +132,7 @@ test.describe("signed in", () => {
 });
 
 test("a visitor who is not signed in cannot file a report", async ({ request }) => {
-  const marker = `Stranac${Date.now().toString(36)}`;
+  const marker = letters("Stranac");
   const response = await request.post("/api/greska", {
     data: { name: "Error", message: marker, stack: [], route: "/prijava", release: "" },
     maxRedirects: 0,

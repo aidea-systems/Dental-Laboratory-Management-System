@@ -166,6 +166,15 @@ select is(tests.changed('delete from public.backup_runs'), '42501', 'or remove o
 -- ---------------------------------------------------------------------------------------
 -- A backup that failed: the alarm
 -- ---------------------------------------------------------------------------------------
+-- This file is one transaction, so every run in it would finish at the same instant and
+-- "the last one" would be whichever id sorts first. The good backup is made an hour
+-- older, as it would be in a real log.
+reset role;
+alter table public.backup_runs disable trigger backup_runs_append_only;
+update public.backup_runs
+set started_at = started_at - interval '1 hour', finished_at = finished_at - interval '1 hour';
+alter table public.backup_runs enable trigger backup_runs_append_only;
+
 select tests.as_server();
 select is(
   tests.outcome($$select public.record_backup_run(now(), 'failed', p_error => 'copying to the other provider failed (exit 1)')$$),

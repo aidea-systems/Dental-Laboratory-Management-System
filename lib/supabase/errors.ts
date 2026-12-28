@@ -1,4 +1,4 @@
-import { formatQuantity } from "@/lib/format";
+import { formatMoney, formatQuantity } from "@/lib/format";
 import { t, type MessageKey } from "@/lib/i18n";
 
 /**
@@ -137,6 +137,25 @@ const DATABASE_MESSAGES: Record<string, MessageKey> = {
   invoice_amount_invalid: "invoices.errors.amountInvalid",
   invoice_note_too_long: "invoices.errors.noteTooLong",
   invoice_type_not_allowed: "invoices.file.problems.type",
+  // Phase 11: prices and payments
+  prices_invalid: "finance.errors.pricesInvalid",
+  job_not_accepted: "finance.errors.jobNotAccepted",
+  price_below_paid: "finance.errors.priceBelowPaid",
+  amount_invalid: "finance.errors.amountInvalid",
+  finance_date_in_future: "finance.errors.dateInFuture",
+  cost_not_found: "errors.notFoundRecord",
+  cost_already_cancelled: "finance.errors.costAlreadyCancelled",
+  invoice_choice_required: "finance.pay.invoiceChoice",
+  invoice_number_too_long: "finance.errors.invoiceNumberTooLong",
+  job_not_in_clinic: "finance.errors.jobNotInClinic",
+  job_has_no_price: "finance.errors.jobHasNoPrice",
+  allocation_over_outstanding: "finance.errors.allocationOver",
+  allocations_over_amount: "finance.errors.allocationsOverAmount",
+  allocations_invalid: "finance.errors.allocationsInvalid",
+  payment_not_found: "errors.notFoundRecord",
+  payment_already_reversed: "finance.errors.paymentAlreadyReversed",
+  payment_not_cash: "finance.errors.paymentNotCash",
+  credit_not_enough: "finance.errors.creditNotEnough",
 };
 
 /**
@@ -158,6 +177,17 @@ const DETAILED_MESSAGES: Record<string, (details: Record<string, unknown>) => st
       : null,
   material_not_active: ({ material }) =>
     typeof material === "string" ? t("materials.errors.notActiveNamed", { material }) : null,
+  // Phase 11: the sentence names the job and the amount it is about.
+  price_below_paid: ({ paid }) =>
+    typeof paid === "number"
+      ? t("finance.errors.priceBelowPaidNamed", { paid: formatMoney(paid) })
+      : null,
+  job_has_no_price: ({ number }) =>
+    typeof number === "string" ? t("finance.errors.jobHasNoPriceNamed", { number }) : null,
+  allocation_over_outstanding: ({ number, outstanding }) =>
+    typeof number === "string" && typeof outstanding === "number"
+      ? t("finance.errors.allocationOverNamed", { number, outstanding: formatMoney(outstanding) })
+      : null,
 };
 
 function detailedMessage(error: ErrorLike): string | null {

@@ -235,6 +235,9 @@ export async function listRecentActivity(limit = 8): Promise<ActivityEntry[]> {
   const { data, error } = await supabase
     .from("job_events")
     .select("id, type, details, created_at, job:jobs!job_events_job_id_fkey(id, number)")
+    // The dashboard is on a monitor in a shared office (SRS 16.2): that a payment came
+    // or a price changed is not shown there. The job's own history has it.
+    .not("type", "like", "finance.%")
     .order("created_at", { ascending: false })
     .order("id")
     .limit(limit);

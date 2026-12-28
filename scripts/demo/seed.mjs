@@ -1,5 +1,6 @@
 // The demo laboratory (BUILD_PHASES Phase 9): 1 owner, 5 employees, 3 clinics, 5 dentists,
-// 1 accountant and 25 jobs in varied states, with materials, files and invoices.
+// 1 accountant and 25 jobs in varied states, with materials, files, invoices, prices and
+// payments.
 //
 // EVERYTHING HERE IS INVENTED. No person, clinic, patient, supplier, file or invoice in
 // this file exists. The surnames say so (Demo, Probni, Primjer, Uzorak), every address
@@ -178,6 +179,18 @@ export const DEMO_PROMISE = {
   clinics: 3,
   dentists: 5,
   jobs: 25,
+};
+
+/**
+ * What the owner's financial overview must say once the demo is made: one clinic paid
+ * 220 too much, one job is past its date of payment with 95.50 owed, and one cash
+ * payment waits for its invoice. The seed compares the overview with this at its end.
+ */
+export const DEMO_MONEY = {
+  credit: 220,
+  overdue: 95.5,
+  overdue_jobs: 1,
+  cash_without_invoice: 1,
 };
 
 /**
@@ -395,6 +408,24 @@ export async function seedDemo({ url, publishableKey, secretKey, log = () => {} 
   if (templates.error) throw fail("Could not read the templates", templates.error);
   const workType = Object.fromEntries(workTypes.data.map((row) => [row.name, row.id]));
   const template = Object.fromEntries(templates.data.map((row) => [row.name, row.id]));
+
+  // The price list of every clinic, before the first job: a job takes its price from the
+  // list on the day it is made, and never afterwards. "All-on-4" has a price at one clinic
+  // only, so the demo also shows a work type without one.
+  log("Price lists");
+  const clinicOf = {
+    demo: dentists.doktor.clinicId,
+    primjer: dentists.luka.clinicId,
+    uzorak: dentists.tin.clinicId,
+  };
+  for (const [key, clinicId] of Object.entries(clinicOf)) {
+    const prices = [
+      { work_type_id: workType.Krunica, price: "180.00" },
+      { work_type_id: workType.Most, price: "540.00" },
+    ];
+    if (key === "demo") prices.push({ work_type_id: workType["All-on-4"], price: "2400.00" });
+    await call(owner, "save_clinic_prices", { p_clinic_id: clinicId, p_prices: prices });
+  }
 
   // 5. Materials, each with LOTs bought from a supplier that does not exist.
   log("Materials and LOTs");
@@ -704,7 +735,11 @@ export async function seedDemo({ url, publishableKey, secretKey, log = () => {} 
     return item;
   };
   // 18-20: finished, on their way out.
-  await finished("luka", { due: 1, patient: "Sven Probni", description: "Krunica na 37." });
+  const mistaken = await finished("luka", {
+    due: 1,
+    patient: "Sven Probni",
+    description: "Krunica na 37.",
+  });
   const collect = await finished("maja", {
     due: 2,
     patient: "Nora Uzorak",
@@ -727,6 +762,7 @@ export async function seedDemo({ url, publishableKey, secretKey, log = () => {} 
     p_status: "out_for_delivery",
   });
   // 21-23: delivered.
+  const delivered = {};
   for (const [dentistKey, method, patient, description] of [
     ["doktor", "owner_delivery", "Klara Primjer", "Krunica na 22."],
     ["sara", "courier", "Teo Probni", "Krunica na 47."],
@@ -734,8 +770,10 @@ export async function seedDemo({ url, publishableKey, secretKey, log = () => {} 
   ]) {
     const item = await finished(dentistKey, { due: -3, patient, description });
     await call(owner, "mark_delivered", { p_job_id: item.id, p_method: method });
+    delivered[dentistKey] = item;
   }
   // 24-25: delivered and put away.
+  const archived = {};
   for (const [dentistKey, patient, description] of [
     ["tin", "Jakov Demo", "Krunica na 35."],
     ["maja", "Vida Primjerić", "Krunica na 24."],
@@ -743,7 +781,58 @@ export async function seedDemo({ url, publishableKey, secretKey, log = () => {} 
     const item = await finished(dentistKey, { due: -10, patient, description });
     await call(owner, "mark_delivered", { p_job_id: item.id, p_method: "courier" });
     await call(owner, "archive_job", { p_job_id: item.id });
+    archived[dentistKey] = item;
   }
+
+  // Money, entered by the owner. Every job above has the price of its clinic's list; what
+  // follows is one of each thing the owner's financial screens can show.
+  log("Payments and costs");
+  const pay = (clinicId, amount, method, paidOn, shares, extra = {}) =>
+    call(owner, "record_payment", {
+      p_clinic_id: clinicId,
+      p_amount: amount,
+      p_method: method,
+      p_paid_on: day(paidOn),
+      p_allocations: shares.map(([item, share]) => ({ job_id: item.id, amount: share })),
+      p_request_key: randomUUID(),
+      ...extra,
+    });
+  // Paid in full, by bank transfer.
+  await pay(clinicOf.demo, "180.00", "bank_transfer", -2, [[delivered.doktor, "180.00"]]);
+  // Paid in two ways: part in cash with the number of its invoice, the rest to the account.
+  await pay(clinicOf.demo, "100.00", "cash", -8, [[archived.maja, "100.00"]], {
+    p_invoice_number: "R-DEMO-001",
+  });
+  await pay(clinicOf.demo, "80.00", "bank_transfer", -6, [[archived.maja, "80.00"]]);
+  // A price typed by hand, a date by which it should be paid that has passed, and a part
+  // of it paid: this one is overdue.
+  await call(owner, "set_job_price", {
+    p_job_id: delivered.sara.id,
+    p_price: "195.50",
+    p_due_date: day(-2),
+  });
+  await pay(clinicOf.primjer, "100.00", "bank_transfer", -5, [[delivered.sara, "100.00"]]);
+  // Cash for which the invoice is still to be issued: on the owner's list until it is.
+  await pay(clinicOf.primjer, "180.00", "cash", -1, [[delivered.luka, "180.00"]], {
+    p_invoice_pending: true,
+  });
+  // A payment entered by mistake and taken back: both stay in the history.
+  const wrong = await pay(clinicOf.primjer, "180.00", "bank_transfer", -1, [[mistaken, "180.00"]]);
+  await call(owner, "reverse_payment", {
+    p_payment_id: wrong,
+    p_reason: "Uplata je upisana dvaput.",
+  });
+  // More than was owed: the rest stays as the clinic's credit.
+  await pay(clinicOf.uzorak, "400.00", "bank_transfer", -4, [[archived.tin, "180.00"]], {
+    p_note: "Uplata unaprijed za sljedeće radove.",
+  });
+  // A cost paid to somebody outside the laboratory for one job.
+  await call(owner, "add_external_cost", {
+    p_job_id: onTheWay.id,
+    p_description: "Glodanje konstrukcije u vanjskom centru (demo)",
+    p_amount: "95.00",
+    p_cost_date: day(-3),
+  });
 
   // 7. A few messages, in both conversations.
   log("Messages, files and invoices");
@@ -827,6 +916,12 @@ export async function seedDemo({ url, publishableKey, secretKey, log = () => {} 
   ].map(({ role, email, fullName, clinic }) => ({ role, email, name: fullName, clinic }));
 
   // 10. What was promised is what is there, or this is not a demo to show anybody.
+  const money = (await call(owner, "finance_overview", {}))[0];
+  for (const [what, expected] of Object.entries(DEMO_MONEY)) {
+    if (Number(money[what]) !== expected) {
+      throw new Error(`The demo's ${what} should be ${expected}, and is ${money[what]}.`);
+    }
+  }
   const summary = await demoSummary(owner);
   for (const [what, expected] of Object.entries(DEMO_PROMISE)) {
     if (summary[what] !== expected) {

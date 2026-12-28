@@ -1,0 +1,359 @@
+"use client";
+
+import { Plus, Undo2 } from "lucide-react";
+import type { Route } from "next";
+import Link from "next/link";
+import { useState } from "react";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card, CardDescription, CardTitle } from "@/components/ui/card";
+import { DateInput } from "@/components/ui/date-input";
+import { FormDialog } from "@/components/ui/form-dialog";
+import { Input, Textarea } from "@/components/ui/input";
+import { useToast } from "@/components/ui/toast";
+import { formatDate, formatMoney, todayInZagreb } from "@/lib/format";
+import { t } from "@/lib/i18n";
+import type { FormState } from "@/lib/validation/form-state";
+import {
+  addExternalCostAction,
+  cancelExternalCostAction,
+  openJobFinanceAction,
+  setJobPriceAction,
+} from "../actions";
+import { fromCents, toCents } from "../money";
+import { COST_DESCRIPTION_MAX, NOTE_MAX, type ExternalCost, type JobFinanceData } from "../schemas";
+import { FiguresError, FiguresToggle, PaymentStatusBadge, moneyInput } from "./parts";
+import { useFigures } from "./use-figures";
+
+function Fact({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <div>
+      <dt className="text-sm text-slate-600">{label}</dt>
+      <dd className="mt-0.5 flex flex-wrap items-center gap-2 text-lg font-semibold text-slate-900">
+        {children}
+      </dd>
+    </div>
+  );
+}
+
+function CancelCostButton({ cost, onDone }: { cost: ExternalCost; onDone: () => void }) {
+  const toast = useToast();
+  const [open, setOpen] = useState(false);
+
+  return (
+    <>
+      <Button
+        variant="secondary"
+        size="sm"
+        icon={<Undo2 aria-hidden="true" className="size-4" />}
+        onClick={() => setOpen(true)}
+      >
+        {t("finance.costs.cancel")}
+        <span className="sr-only">{` ${cost.description}`}</span>
+      </Button>
+      {open ? (
+        <FormDialog
+          title={t("finance.costs.cancelTitle")}
+          description={t("finance.costs.cancelHint", { subject: cost.description })}
+          submitLabel={t("finance.costs.cancelSubmit")}
+          action={cancelExternalCostAction.bind(null, cost.id)}
+          onClose={() => setOpen(false)}
+          onSuccess={(state) => {
+            setOpen(false);
+            if (state.message) toast.success(state.message);
+            onDone();
+          }}
+        >
+          {(state) => (
+            <Textarea
+              label={t("finance.costs.reason")}
+              name="reason"
+              rows={2}
+              maxLength={NOTE_MAX}
+              defaultValue={state.values?.reason ?? ""}
+              error={state.fieldErrors?.reason}
+            />
+          )}
+        </FormDialog>
+      ) : null}
+    </>
+  );
+}
+
+function Opened({
+  jobId,
+  jobNumber,
+  finance,
+  onChanged,
+}: {
+  jobId: string;
+  jobNumber: string;
+  finance: JobFinanceData;
+  onChanged: () => void;
+}) {
+  const toast = useToast();
+  const [dialog, setDialog] = useState<"price" | "cost" | null>(null);
+  const done = (state: FormState) => {
+    setDialog(null);
+    if (state.message) toast.success(state.message);
+    onChanged();
+  };
+
+  const liveCosts = finance.costs.filter((cost) => cost.cancelReason === null);
+  const costTotal = liveCosts.reduce((sum, cost) => sum + toCents(cost.amount), 0);
+  const showListPrice = finance.listPrice !== null && finance.listPrice !== finance.price;
+
+  return (
+    <>
+      <dl className="mt-4 grid gap-4 sm:grid-cols-2">
+        <Fact label={t("finance.job.price")}>
+          {finance.price === null ? (
+            <span>{t("finance.job.noPrice")}</span>
+          ) : (
+            <>
+              <span>{formatMoney(finance.price)}</span>
+              {finance.priceSource ? (
+                <Badge>{t(`finance.job.source.${finance.priceSource}`)}</Badge>
+              ) : null}
+            </>
+          )}
+        </Fact>
+        <Fact label={t("finance.job.dueDate")}>
+          {finance.dueDate ? formatDate(finance.dueDate) : t("finance.job.noDueDate")}
+        </Fact>
+        {finance.price === null || finance.status === null ? null : (
+          <>
+            <Fact label={t("finance.job.paid")}>
+              <span>{formatMoney(finance.paid)}</span>
+              <PaymentStatusBadge status={finance.status} overdue={finance.overdue} />
+            </Fact>
+            <Fact label={t("finance.job.outstanding")}>{formatMoney(finance.outstanding)}</Fact>
+          </>
+        )}
+      </dl>
+      {showListPrice ? (
+        <p className="mt-3 text-slate-700">
+          {t("finance.job.listPrice", { price: formatMoney(finance.listPrice) })}
+        </p>
+      ) : null}
+      <div className="mt-4 flex flex-wrap gap-3">
+        <Button variant="secondary" onClick={() => setDialog("price")}>
+          {finance.price === null ? t("finance.job.enter") : t("finance.job.edit")}
+        </Button>
+        <Link
+          href={`/vlasnik/ordinacije/${finance.clinicId}/financije` as Route}
+          className="inline-flex min-h-12 items-center rounded-xl px-2 font-medium text-brand-800 hover:underline"
+        >
+          {t("finance.job.toClinic")}
+        </Link>
+      </div>
+
+      <section
+        aria-label={t("finance.job.payments")}
+        className="mt-5 border-t border-slate-200 pt-4"
+      >
+        <h3 className="font-semibold text-slate-900">{t("finance.job.payments")}</h3>
+        {finance.payments.length === 0 ? (
+          <p className="mt-2 text-slate-700">{t("finance.job.noPayments")}</p>
+        ) : (
+          <ul className="mt-2 flex flex-col gap-2">
+            {finance.payments.map((payment) => (
+              <li
+                key={payment.paymentId}
+                className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 rounded-xl bg-slate-50 px-3 py-2"
+              >
+                <span className="flex flex-wrap items-center gap-2 text-slate-900">
+                  <span className={payment.reversed ? "text-slate-600 line-through" : undefined}>
+                    {t("finance.job.payment", {
+                      date: formatDate(payment.paidOn),
+                      method: t(`finance.methods.${payment.method}`),
+                    })}
+                  </span>
+                  {payment.reversed ? (
+                    <Badge tone="warning">{t("finance.history.reversedBadge")}</Badge>
+                  ) : null}
+                </span>
+                <span
+                  className={
+                    payment.reversed
+                      ? "text-slate-600 line-through"
+                      : "font-semibold text-slate-900"
+                  }
+                >
+                  {formatMoney(payment.amount)}
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
+      <section
+        aria-label={t("finance.costs.title")}
+        className="mt-5 border-t border-slate-200 pt-4"
+      >
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h3 className="font-semibold text-slate-900">{t("finance.costs.title")}</h3>
+          <Button
+            variant="secondary"
+            icon={<Plus aria-hidden="true" className="size-5" />}
+            onClick={() => setDialog("cost")}
+          >
+            {t("finance.costs.add")}
+          </Button>
+        </div>
+        <p className="mt-1 text-sm text-slate-600">{t("finance.costs.hint")}</p>
+        {finance.costs.length === 0 ? (
+          <p className="mt-2 text-slate-700">{t("finance.costs.empty")}</p>
+        ) : (
+          <>
+            <ul className="mt-2 flex flex-col gap-2">
+              {finance.costs.map((cost) => (
+                <li
+                  key={cost.id}
+                  className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50 p-3"
+                >
+                  <div className="min-w-0">
+                    <p className="flex flex-wrap items-center gap-2">
+                      <span
+                        className={
+                          cost.cancelReason === null
+                            ? "break-words text-slate-900"
+                            : "break-words text-slate-600 line-through"
+                        }
+                      >
+                        {`${cost.description} · ${formatMoney(cost.amount)}`}
+                      </span>
+                      {cost.cancelReason === null ? null : (
+                        <Badge tone="warning">{t("finance.costs.cancelledBadge")}</Badge>
+                      )}
+                    </p>
+                    <p className="text-sm break-words text-slate-600">
+                      {cost.cancelReason === null
+                        ? formatDate(cost.costDate)
+                        : t("finance.costs.cancelledBecause", { reason: cost.cancelReason })}
+                    </p>
+                  </div>
+                  {cost.cancelReason === null ? (
+                    <CancelCostButton cost={cost} onDone={onChanged} />
+                  ) : null}
+                </li>
+              ))}
+            </ul>
+            <p className="mt-3 font-semibold text-slate-900">
+              {t("finance.costs.total", { total: formatMoney(fromCents(costTotal)) })}
+            </p>
+          </>
+        )}
+      </section>
+
+      {dialog === "price" ? (
+        <FormDialog
+          title={t("finance.job.dialogTitle", { number: jobNumber })}
+          submitLabel={t("common.save")}
+          action={setJobPriceAction.bind(null, jobId)}
+          onClose={() => setDialog(null)}
+          onSuccess={done}
+        >
+          {(state) => (
+            <>
+              <Input
+                label={t("finance.job.priceField")}
+                hint={
+                  showListPrice
+                    ? t("finance.job.listPrice", { price: formatMoney(finance.listPrice) })
+                    : t("finance.job.priceHint")
+                }
+                name="price"
+                optional
+                inputMode="decimal"
+                autoComplete="off"
+                maxLength={20}
+                defaultValue={state.values?.price ?? moneyInput(finance.price)}
+                error={state.fieldErrors?.price}
+              />
+              <DateInput
+                label={t("finance.job.dueDateField")}
+                name="dueDate"
+                optional
+                defaultValue={state.values?.dueDate ?? finance.dueDate}
+                error={state.fieldErrors?.dueDate}
+              />
+            </>
+          )}
+        </FormDialog>
+      ) : null}
+      {dialog === "cost" ? (
+        <FormDialog
+          title={t("finance.costs.dialogTitle")}
+          submitLabel={t("finance.costs.add")}
+          action={addExternalCostAction.bind(null, jobId)}
+          onClose={() => setDialog(null)}
+          onSuccess={done}
+        >
+          {(state) => (
+            <>
+              <Input
+                label={t("finance.costs.description")}
+                name="description"
+                autoComplete="off"
+                maxLength={COST_DESCRIPTION_MAX}
+                defaultValue={state.values?.description ?? ""}
+                error={state.fieldErrors?.description}
+              />
+              <Input
+                label={t("finance.costs.amount")}
+                name="amount"
+                inputMode="decimal"
+                autoComplete="off"
+                maxLength={20}
+                defaultValue={state.values?.amount ?? ""}
+                error={state.fieldErrors?.amount}
+              />
+              <DateInput
+                label={t("finance.costs.date")}
+                name="costDate"
+                defaultValue={state.values?.costDate ?? todayInZagreb()}
+                error={state.fieldErrors?.costDate}
+              />
+            </>
+          )}
+        </FormDialog>
+      ) : null}
+    </>
+  );
+}
+
+/**
+ * The money of a job on the owner's card (SRS 18.1, 18.4, 20.3): its price, what was paid
+ * and its external costs. Closed every time the card is shown; the figures are asked for
+ * only when the owner opens the section, and it closes by itself after a while
+ * (BUILD_PHASES 3.4 and Phase 11).
+ */
+export function JobFinance({ jobId, jobNumber }: { jobId: string; jobNumber: string }) {
+  const figures = useFigures(() => openJobFinanceAction(jobId), t("finance.loadFailed"));
+
+  return (
+    <Card role="region" aria-label={t("finance.job.title")}>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <CardTitle>{t("finance.job.title")}</CardTitle>
+        <FiguresToggle
+          isOpen={figures.data !== null}
+          pending={figures.pending}
+          onOpen={figures.open}
+          onClose={figures.close}
+        />
+      </div>
+      <CardDescription className="mt-1">{t("finance.job.closedHint")}</CardDescription>
+      <FiguresError message={figures.error} />
+      {figures.data ? (
+        <Opened
+          jobId={jobId}
+          jobNumber={jobNumber}
+          finance={figures.data}
+          onChanged={figures.reload}
+        />
+      ) : null}
+    </Card>
+  );
+}

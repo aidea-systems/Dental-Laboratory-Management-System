@@ -1,0 +1,56 @@
+// Money in the browser is counted in whole cents, so a sum of amounts is exact. An amount
+// arrives from the database as a number with two decimals, or from a form as the text
+// `parseMoney` produced ("12.50").
+
+/** `12.5`, `"12.50"` and `"12"` become 1250. Anything that is not an amount: NaN. */
+export function toCents(value: number | string): number {
+  const text = typeof value === "number" ? value.toFixed(2) : value.trim();
+  const match = /^(-?)(\d+)(?:\.(\d{1,2}))?$/.exec(text);
+  if (!match) return Number.NaN;
+  const cents = Number(match[2]) * 100 + Number((match[3] ?? "").padEnd(2, "0"));
+  return match[1] ? -cents : cents;
+}
+
+/** 1250 becomes `"12.50"`, the text the database takes. */
+export function fromCents(cents: number): string {
+  const whole = Math.abs(Math.trunc(cents));
+  const text = `${Math.floor(whole / 100)}.${String(whole % 100).padStart(2, "0")}`;
+  return cents < 0 ? `-${text}` : text;
+}
+
+export interface OwedJob {
+  jobId: string;
+  /** What the job still owes, in cents. */
+  owed: number;
+}
+
+export interface Share {
+  jobId: string;
+  cents: number;
+}
+
+/**
+ * Spreads an amount over jobs in the order given: each job gets what it owes until the
+ * amount runs out, so the last one may be paid in part (SRS 18.7). What no job takes is
+ * the rest, which stays as the clinic's credit.
+ */
+export function spread(amount: number, jobs: OwedJob[]): { shares: Share[]; rest: number } {
+  let rest = Number.isFinite(amount) && amount > 0 ? Math.trunc(amount) : 0;
+  const shares: Share[] = [];
+  for (const job of jobs) {
+    if (rest === 0) break;
+    const cents = Math.min(rest, Math.max(0, job.owed));
+    if (cents > 0) {
+      shares.push({ jobId: job.jobId, cents });
+      rest -= cents;
+    }
+  }
+  return { shares, rest };
+}
+
+/** The shares as the form sends them: `[{"jobId": ..., "amount": "60.00"}]`. */
+export function sharesJson(shares: Share[]): string {
+  return JSON.stringify(
+    shares.map((share) => ({ jobId: share.jobId, amount: fromCents(share.cents) })),
+  );
+}

@@ -16,6 +16,7 @@ import {
   Settings,
   Shapes,
   Users,
+  Wallet,
 } from "lucide-react";
 import { Suspense, type ReactNode } from "react";
 import { LoadingState } from "@/components/ui/spinner";
@@ -71,6 +72,13 @@ const NAVIGATION: Record<UserRole, NavItem[]> = {
       only: "side",
     },
     {
+      // Prices, payments and balances (Phase 11). The page holds no figure until opened.
+      href: "/vlasnik/financije",
+      label: t("nav.finance"),
+      icon: <Wallet aria-hidden="true" className={icon} />,
+      only: "side",
+    },
+    {
       href: "/vlasnik/predlosci",
       label: t("nav.templates"),
       icon: <ListChecks aria-hidden="true" className={icon} />,
@@ -117,6 +125,7 @@ const NAVIGATION: Record<UserRole, NavItem[]> = {
         "/vlasnik/postavke",
         "/vlasnik/materijali",
         "/vlasnik/racuni",
+        "/vlasnik/financije",
         "/vlasnik/predlosci",
         "/vlasnik/vrste-radova",
         "/vlasnik/brze-napomene",

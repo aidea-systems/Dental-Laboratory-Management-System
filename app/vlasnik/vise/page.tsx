@@ -9,6 +9,7 @@ import {
   Settings,
   Shapes,
   Users,
+  Wallet,
 } from "lucide-react";
 import type { Metadata, Route } from "next";
 import Link from "next/link";
@@ -41,6 +42,12 @@ const PAGES: { href: Route; title: string; description: string; icon: ReactNode 
     title: t("nav.invoices"),
     description: t("more.invoices"),
     icon: <FileText aria-hidden="true" className={icon} />,
+  },
+  {
+    href: "/vlasnik/financije",
+    title: t("nav.finance"),
+    description: t("more.finance"),
+    icon: <Wallet aria-hidden="true" className={icon} />,
   },
   {
     href: "/vlasnik/predlosci",

@@ -568,6 +568,22 @@ select public.complete_stage(
   tests.stage_id('b_done', 1), 'Gotovo.', gen_random_uuid(), p_materials => jsonb_build_array()
 );
 select public.run_deadline_check();
+-- Phase 11: a price list, a price, a cost and a payment of clinic A, so that no table of
+-- money is empty and "the dentist of clinic A reads none of it" means something.
+select public.save_clinic_prices(
+  '00000000-0000-0000-0000-0000000000c1',
+  jsonb_build_array(jsonb_build_object(
+    'work_type_id', (select j.work_type_id from public.jobs j where j.id = tests.id('a_live')),
+    'price', '100.00'
+  ))
+);
+select public.set_job_price(tests.id('a_live'), 100);
+select public.add_external_cost(tests.id('a_live'), 'Vanjska usluga', 20);
+select public.record_payment(
+  '00000000-0000-0000-0000-0000000000c1', 60, 'bank_transfer', tests.today(),
+  jsonb_build_array(jsonb_build_object('job_id', tests.id('a_live'), 'amount', '40')),
+  gen_random_uuid()
+);
 
 reset role;
 -- Phase 10: a backup that reported back, so the log is not empty.
@@ -770,6 +786,12 @@ insert into tests.matrix values
   ('lot_costs', 'Prices, payments, costs', 'all', 'none', 'none', 'none'),
   ('material_purchases', 'Prices, payments, costs', 'all', 'none', 'none', 'none'),
   ('purchase_documents', 'Prices, payments, costs', 'all', 'none', 'none', 'none'),
+  -- Phase 11: price lists, the price of a job, external costs, payments and what they pay.
+  ('clinic_prices', 'Prices, payments, costs', 'all', 'none', 'none', 'none'),
+  ('job_financials', 'Prices, payments, costs', 'all', 'none', 'none', 'none'),
+  ('external_costs', 'Prices, payments, costs', 'all', 'none', 'none', 'none'),
+  ('payments', 'Prices, payments, costs', 'all', 'none', 'none', 'none'),
+  ('payment_allocations', 'Prices, payments, costs', 'all', 'none', 'none', 'none'),
   -- "Invoices": owner all; employee NO; dentist own clinic, if enabled (Phase 12: not
   -- enabled, so no); accountant read only, and only an invoice whose PDF has arrived.
   ('invoices', 'Invoices', 'all', 'none', 'none', 'some'),
@@ -971,7 +993,12 @@ from unnest(array[
   'run_deadline_check', 'save_job_stages', 'save_template', 'set_deadline_warning_days',
   'set_delivery_status', 'set_file_shared', 'set_final_version', 'set_lot_cost',
   'set_user_active', 'start_invoice', 'start_purchase_document', 'update_invoice', 'update_job',
-  'update_lot', 'update_material'
+  'update_lot', 'update_material',
+  -- Phase 11: money is the owner's alone, to write and to read.
+  'save_clinic_prices', 'set_job_price', 'add_external_cost', 'cancel_external_cost',
+  'record_payment', 'allocate_credit', 'reverse_payment', 'set_payment_invoice',
+  'job_finance', 'job_payments', 'clinic_finance', 'clinic_open_jobs', 'clinic_payments',
+  'finance_overview', 'finance_clinics', 'cash_without_invoice', 'jobs_without_price'
 ]) as fn;
 insert into tests.doors values
   -- An employee completes a stage, writes to the laboratory, adds its own files, and adds a

@@ -312,6 +312,22 @@ export function describeJobEvent(type: string, details: Json): string {
       return t("jobs.history.patientDataDeleted");
     case "retention.files_deleted":
       return t("jobs.history.filesDeleted");
+    // Phase 11: money. The entry says that it happened, never an amount; only the owner
+    // reads these.
+    case "finance.price_changed":
+      return t("jobs.history.priceChanged");
+    case "finance.due_date_changed":
+      return t("jobs.history.dueDateChanged");
+    case "finance.payment_recorded":
+      return t("jobs.history.paymentRecorded");
+    case "finance.credit_used":
+      return t("jobs.history.creditUsed");
+    case "finance.payment_reversed":
+      return t("jobs.history.paymentReversed");
+    case "finance.external_cost_added":
+      return t("jobs.history.externalCostAdded");
+    case "finance.external_cost_cancelled":
+      return t("jobs.history.externalCostCancelled");
     // A file entry says what kind of file it was, never its name: a file name can hold
     // the name of a patient.
     case "file.added":

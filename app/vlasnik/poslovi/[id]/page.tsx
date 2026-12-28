@@ -34,6 +34,7 @@ import {
 import { EditJobButton, EditStagesButton } from "@/features/jobs/components/job-card-actions";
 import { describeJobEvent, type StageStatus } from "@/features/jobs/labels";
 import { getJob, getJobEditOptions, upcomingStagesOf } from "@/features/jobs/queries";
+import { JobFinance } from "@/features/finance/components/job-finance";
 import { JobMaterials } from "@/features/materials/components/job-materials";
 import { listJobMaterials, listMaterialOptions } from "@/features/materials/queries";
 import { AssignmentHistory } from "@/features/production/components/assignment-history";
@@ -450,6 +451,8 @@ export default async function JobPage({ params }: PageProps<"/vlasnik/poslovi/[i
             options={materialOptions}
           />
         ) : null}
+
+        {isInquiry ? null : <JobFinance jobId={job.id} jobNumber={job.number} />}
 
         {job.status === "done" ? null : delivery}
 
