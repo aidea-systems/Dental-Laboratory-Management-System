@@ -3,6 +3,7 @@
 
 import { createClient } from "@supabase/supabase-js";
 import { createHash, randomBytes } from "node:crypto";
+import { setUpSecondStep } from "./second-step.mjs";
 
 const noSession = { auth: { persistSession: false, autoRefreshToken: false } };
 
@@ -111,6 +112,11 @@ export async function inviteAndAccept({ admin, owner, email, password, fullName,
  * and templates (`catalogue`), all invented. Safe to call
  * again: if the demo owner can already sign in, nothing is changed.
  *
+ * The owner signs in in two steps (Phase 10), and nothing of the laboratory can be made
+ * without the second one. So the demo owner gets a device here, and the answer carries
+ * the owner's signed-in client and the key of that device (`ownerSecret`): whoever signs
+ * in as the demo owner afterwards makes the codes from it.
+ *
  * The waiting dentist registers the way a visitor does, which on a real Supabase project
  * sends a confirmation e-mail. With `sendNoEmail` the same account is made through the
  * admin API instead (the demo on a hosted project: its addresses do not exist).
@@ -140,6 +146,7 @@ export async function seedDemoAccounts({
 
   const signedIn = await owner.auth.signInWithPassword({ email: accounts.owner.email, password });
   if (signedIn.error) throw fail("The new owner could not sign in", signedIn.error);
+  const secondStep = await setUpSecondStep(owner, { deviceName: "Demo", issuer: clinicName });
 
   const clinic = await owner.from("clinics").insert({ name: clinicName }).select("id").single();
   if (clinic.error) throw fail("Could not create the demo clinic", clinic.error);
@@ -193,5 +200,5 @@ export async function seedDemoAccounts({
     if (saved.error) throw fail(`Could not add the template ${template.name}`, saved.error);
   }
 
-  return { created: true };
+  return { created: true, owner, ownerSecret: secondStep.secret, ownerSecretUri: secondStep.uri };
 }

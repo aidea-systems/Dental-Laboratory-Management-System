@@ -19,7 +19,7 @@ as $$
 begin
   perform set_config(
     'request.jwt.claims',
-    json_build_object('sub', p_user, 'role', 'authenticated')::text,
+    json_build_object('sub', p_user, 'role', 'authenticated', 'aal', 'aal2')::text,
     true
   );
   perform set_config('request.jwt.claim.sub', p_user::text, true);

@@ -2,19 +2,40 @@
 
 Current state of the build. Updated at the end of every phase (BUILD_PHASES 1.1 rule 6).
 
-| Phase | Result                               | State                                                                                                                                                                                                                            |
-| ----- | ------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 0     | Project runs, deploys, and tests run | **Built. CI and the preview are still open**: the owner sets up GitHub, Supabase and Vercel after Phase 1.                                                                                                                       |
-| 1     | Login, roles, clinics, approval      | **Built and tested on this machine.** On the real Supabase project, creating the owner, invitations and signing in as every role worked (2026-12-27). Registration, e-mails and password reset have not run there.               |
-| 2     | Templates, jobs, job numbers         | **Built and tested on this machine.** Uses the defaults for Q1 and Q3. On the real project jobs were created and the job card was used as part of the file check; its other screens have not run there.                          |
-| 3     | Files: upload, versions, sharing     | **Built and tested, on this machine and against the real Supabase Storage** (2026-12-27). Not tried: a real phone, files near the size limit.                                                                                    |
-| 4     | Dentist inquiry                      | **Built and tested on this machine** (2026-12-28). Its migration is **not applied to the real Supabase project yet**. Not tried: a real phone.                                                                                   |
-| 5     | Production by employees              | **Built and tested on this machine** (2026-12-28). Its migration is **not applied to the real Supabase project yet**, nor is Phase 4's. Not tried: a real phone.                                                                 |
-| 6     | Materials and LOTs                   | **Built and tested on this machine** (2026-12-28). Its migration is **not applied to the real Supabase project yet**, nor are those of Phases 4 and 5. Not tried: a real phone, the real Storage for documents.                  |
-| 7     | Messages, prototypes, corrections    | **Built and tested on this machine** (2026-12-28). Its migration is **not applied to the real Supabase project yet**, nor are those of Phases 4, 5 and 6. Not tried: a real phone.                                               |
-| 8     | Delivery, archive, overview          | **Built and tested on this machine** (2026-12-28). Its migration is **not applied to the real Supabase project yet**, nor are those of Phases 4 to 7. Not tried: a real phone.                                                   |
-| 9     | Invoices, PWA, audit, demo           | **Built and tested on this machine** (2026-12-28). **Three of its "Done when" items are open** and need people: the scenarios by hand on a phone, a first-time user, the demo to the owner. Its migration is not applied either. |
-| 10-15 |                                      | Not started.                                                                                                                                                                                                                     |
+| Phase | Result                               | State                                                                                                                                                                                                                                                                                                                 |
+| ----- | ------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 0     | Project runs, deploys, and tests run | **Built. CI and the preview are still open**: the owner sets up GitHub, Supabase and Vercel after Phase 1.                                                                                                                                                                                                            |
+| 1     | Login, roles, clinics, approval      | **Built and tested on this machine.** On the real Supabase project, creating the owner, invitations and signing in as every role worked (2026-12-27). Registration, e-mails and password reset have not run there.                                                                                                    |
+| 2     | Templates, jobs, job numbers         | **Built and tested on this machine.** Uses the defaults for Q1 and Q3. On the real project jobs were created and the job card was used as part of the file check; its other screens have not run there.                                                                                                               |
+| 3     | Files: upload, versions, sharing     | **Built and tested, on this machine and against the real Supabase Storage** (2026-12-27). Not tried: a real phone, files near the size limit.                                                                                                                                                                         |
+| 4     | Dentist inquiry                      | **Built and tested on this machine** (2026-12-28). Its migration is **not applied to the real Supabase project yet**. Not tried: a real phone.                                                                                                                                                                        |
+| 5     | Production by employees              | **Built and tested on this machine** (2026-12-28). Its migration is **not applied to the real Supabase project yet**, nor is Phase 4's. Not tried: a real phone.                                                                                                                                                      |
+| 6     | Materials and LOTs                   | **Built and tested on this machine** (2026-12-28). Its migration is **not applied to the real Supabase project yet**, nor are those of Phases 4 and 5. Not tried: a real phone, the real Storage for documents.                                                                                                       |
+| 7     | Messages, prototypes, corrections    | **Built and tested on this machine** (2026-12-28). Its migration is **not applied to the real Supabase project yet**, nor are those of Phases 4, 5 and 6. Not tried: a real phone.                                                                                                                                    |
+| 8     | Delivery, archive, overview          | **Built and tested on this machine** (2026-12-28). Its migration is **not applied to the real Supabase project yet**, nor are those of Phases 4 to 7. Not tried: a real phone.                                                                                                                                        |
+| 9     | Invoices, PWA, audit, demo           | **Built and tested on this machine** (2026-12-28). **Three of its "Done when" items are open** and need people: the scenarios by hand on a phone, a first-time user, the demo to the owner. Its migration is not applied either.                                                                                      |
+| 10    | 2FA, backups, export, retention      | **Built and tested on this machine** (2026-12-28). **Not finished:** the production project, the backup storage and its schedule, the restore on the real Supabase, a monitoring service and the paperwork are the owner's. **No real patient data until they are done.** Its five migrations are not applied either. |
+| 11-15 |                                      | Not started. Phases 11, 12 and 14 are approved; Phase 13 waits for the owner's template.                                                                                                                                                                                                                              |
+
+## Instructions from the owner for the next phases (2026-12-28)
+
+Given while Phase 10 was being built. They are the owner's words and they win over the
+SRS and over BUILD_PHASES where the two differ.
+
+- **Phases 11 and 12 are approved** ("go phase 11", "go phase 12"), after Phase 10, in order.
+- **No fiscalization.** "Do not do fiscalization, accountant only needs to see the list of
+  invoices (when job is done owner creates invoice and that invoice needs to be visible on
+  the accountant side). Accountant have their own accounting software and they enter
+  invoices manually." So: nothing is sent to the tax authority and no fiscal code is made;
+  the owner creates the invoice when a job is done; the accountant reads the list of
+  invoices and types them into their own software.
+- **Phase 13 (declarations): wait for the template.** "For phase 13 i will send you
+  template for declaration later on." The declaration is not designed before it arrives.
+- **Phase 14 is approved** ("go phase 14"), with this shape: "owner needs to have Employees
+  window and there he can configure salary, their working time and amount paid out, he
+  will enter values manually each month." So: one screen of the owner's, per employee and
+  month, three values typed by hand (salary, working time, amount paid out). Nothing is
+  calculated from the production data, and employees see none of it (SRS 7.3, D2).
 
 ## Hosted set-up (2026-12-27, after Phase 2)
 
@@ -55,9 +76,217 @@ Current state of the build. Updated at the end of every phase (BUILD_PHASES 1.1 
   either**: six migrations are waiting, to be applied in order. The types file was
   extended by hand again. The demo data have not been put there, and
   `npm run demo:reset` has not been run.
-- **Not pushed:** the commits of Phases 4, 5, 6, 7, 8 and 9 are on this computer only; the
-  push to GitHub needs the owner's yes.
+- **After Phase 10:** its five migrations (`20270101100000_owner_second_step.sql`,
+  `20270102100000_backup_log.sql`, `20270103100000_export_log.sql`,
+  `20270104100000_retention.sql`, `20270105100000_login_limits.sql`) are **not applied
+  there either**: eleven migrations are waiting, to be applied in order. From the first of
+  them on, the owner's account needs the second step, and the fourth adds the one policy
+  that lets a stored file be deleted. The types file was extended by hand again. No
+  backup has been made of that project, and nothing has been restored into one.
+- **Not pushed:** the commits of Phases 4 to 10 are on this computer only; the push to
+  GitHub needs the owner's yes.
 - **Not done yet:** Vercel, Site URL and e-mail templates, the owner account.
+
+---
+
+## Phase 10: Safe for real patient data
+
+Built on 2026-12-28 and 29. A short plan was stated at the start and building went on without a
+separate approval (rule 2), so every choice is listed under "Decisions made in Phase 10".
+One thing was asked and answered during the phase: the owner agreed that the server's
+secret key is used in one more file, for the limit on sign-in attempts.
+
+**This phase is built, and it is not finished.** Everything a program can do is done and
+tested on this computer. What is left needs accounts and people that only the owner has:
+a production project on a paid plan, a place for the backups at another provider, the
+restore tried against the real Supabase, a monitoring service, the retention periods, and
+the paperwork. **Until those are done the rule stands: no real patient data.** They are
+listed in `OWNER_TODO.md` section 8.
+
+### Done when
+
+- [ ] **A complete restore (database and files) has been carried out and written down
+      step by step.**
+  - [x] _On this computer:_ `npm run backup:rehearse` makes the demo laboratory (41
+        tables, 1,517 rows, 6 stored files), backs it up, restores it into a second,
+        empty stack and compares: every table by count and checksum, every file by
+        SHA-256, and then an employee and the owner sign in on the restored copy. 18 of
+        18 checks. The steps are written down in `docs/backup-and-restore.md`.
+  - [ ] _Against the real Supabase:_ **not done.** It needs a second project to restore
+        into, the storage account for the backups and the owner's yes. The document
+        marks the points that only the real service can show (the size and speed of a
+        real backup, the roles and extensions of a hosted database, the Storage API at
+        volume).
+- [x] **A deliberately failed backup triggers the alert.** A run that reports a failure
+      puts the red notice on the owner's first page and sends the owner a notification; a
+      backup that is older than 26 hours, or was never made, shows the notice as well; a
+      good run clears it (`210_backup_log`, 31 checks; `backups.spec.ts`; the rehearsal).
+- [x] **The owner cannot reach any data without the second factor.** The rule is in the
+      database, not in the pages: an owner whose session has not passed the second step
+      has no role there, and reads one row, their own profile. Checked three ways:
+      `200_second_step` (30 checks); the permission audit, which has that owner as a ninth
+      identity and tries every table, function and bucket as it; and `second-step.spec.ts`,
+      where a script with the owner's password and every id reads nothing, and no page
+      of the owner opens. _Open on the real project:_ the owner sets a device up on the
+      first sign-in; until then the password alone reaches the set-up page (P223).
+- [x] **Exports contain only what the user's role may see.** Only the owner has an
+      export. It reads with the owner's own session, so Row Level Security decides what it
+      can hold; patient data and prices are in a file only when the owner ticks them;
+      another role is sent away from the page and reads nothing with a script
+      (`export.spec.ts`, `220_export_log`, and the audit for what each role reads).
+
+The other lines of the phase:
+
+- [x] Two-factor login for the owner, enforced on the server, with a recovery procedure
+      (`docs/second-step-recovery.md`).
+- [ ] Separate production project on a paid plan: **the owner's** (`OWNER_TODO.md` 8).
+- [ ] Daily database backup and separate file backup to another provider or account:
+      **the script and the schedule are written and switched off.** They need the storage
+      account, the passphrase and the repository's secrets (`OWNER_TODO.md` 8).
+- [x] Backup log, and an alert when a backup fails or is missing.
+- [x] Export: Excel for records, ZIP for complete jobs.
+- [x] Retention settings per category, notice before expiry, controlled deletion with
+      confirmation, no default periods.
+- [x] Error monitoring without patient data. _Open:_ no monitoring service is chosen, so
+      the reports are in the server's log only.
+- [x] Login rate limits.
+- [x] Security headers.
+- [ ] Outside the code (GDPR records, contracts, privacy notice, maintenance agreement):
+      **the owner's.**
+
+### What was built
+
+**The owner's second step.** Supabase Auth's own two-factor sign-in with an authenticator
+application (a six-digit code). After the password the owner is taken to "Potvrda u dva
+koraka": the first time to set a device up (a QR picture and the key as text), afterwards
+to type a code. "Profil" has a page for the devices: add a second one, remove one, never
+the last. A link in a password-reset e-mail is one step too, so the code is asked before
+a new password can be set. `npm run owner:reset-second-step` removes the devices of an
+owner who has lost them all; the procedure is in `docs/second-step-recovery.md`.
+
+**Backups.** `npm run backup` (outside the application) reads the whole database in one
+consistent snapshot and every stored file, encrypts everything with a passphrase
+(AES-256-GCM) and writes one folder; a command of the owner's choice then copies it away.
+`npm run backup:restore` puts a backup into an empty project that has the same migrations
+and checks every table and file afterwards. Each run reports to the database; "Postavke",
+"Sigurnosne kopije" shows the log and the state, and the owner's first page shows the
+alarm. `.github/workflows/backup.yml` runs it daily once it is switched on.
+
+**Export.** "Postavke", "Izvoz podataka": jobs (by clinic, period, archived or all, with
+or without the patient), materials and LOTs with every change of stock (with or without
+prices and suppliers), clinics and dentists, the financial report (invoices and what was
+bought), each as an Excel file; and the documentation of up to 25 jobs as a ZIP, each job
+with its own workbook and all of its files. The files are made in the browser by code of
+our own; nothing is sent to another service. Every export is in the audit log: who, when,
+which filters, how many rows.
+
+**Retention.** "Postavke", "Čuvanje podataka": a period in years for the patient's data
+and one for the files of a job, both empty until the owner enters them. A job whose
+period has passed, or passes within 30 days, is listed there and announced on the owner's
+first page. Deleting is one job at a time and asks for the job's number to be typed. It
+removes the patient's name, reference and case description, or all files of the job
+(records and bytes), and takes the same values out of the audit log's old entries. The
+job, its stages, materials, history, messages and invoices stay.
+
+**Security headers.** Every answer carries a Content Security Policy (the application and
+its Supabase project, nothing else), and the headers against framing, type sniffing,
+referrers to other sites and plain HTTP (`lib/security/headers.ts`).
+
+**Error monitoring.** `instrumentation.ts` reports every error the server catches, and
+the pages report errors of the browser through `/api/greska`. A report says which page
+(as a pattern), what kind of code, the class and the message of the error with every
+value taken out, the frames of the stack, the build, and the role of who saw it. It goes
+into the server's log and, when `ERROR_REPORT_URL` is set, to that address.
+
+**Login limits.** Five wrong passwords for one account from one address, 20 from one
+address or 50 for one account, and sign-in waits up to 15 minutes; the same for codes of
+the second step and for requests that send an e-mail (password reset, registration). The
+counter is a table that only the server reaches, and it holds hashes, for one day.
+
+**New in the repository:** five migrations (`20270101100000_owner_second_step` to
+`20270105100000_login_limits`), five database test files (200 to 240), six browser test
+files (`second-step`, `backups`, `export`, `retention`, `security`, `login-limit`), the
+scripts under `scripts/backup/`, two documents under `docs/`.
+
+### Found by the tests and fixed
+
+- **The validation library tried `eval` on every page.** zod tests once whether it may
+  build a faster parser; under the new policy the browser reports each try as a
+  violation. zod is now imported from one file that tells it not to try
+  (`lib/validation/zod.ts`), and ESLint refuses a direct import.
+- **Log-out stopped working under the policy** when the server knew itself by another
+  name than the page (`localhost` and `127.0.0.1`): the form's answer led to another
+  site, which `form-action 'self'` refuses. The answer is now a relative address.
+- **A browser test of Phase 3 failed about every second time** ("an upload can be given
+  up, and leaves nothing behind"). The test holds the upload's request back; once the
+  service worker of Phase 9 controls the page, the browser no longer shows that request
+  to the test, so the "held" upload went through. The application was right both times.
+  The tests of `files.spec.ts` that hold a request now run without the service worker,
+  as the one in `pwa.spec.ts` already did. The full run of Phase 9 had passed by chance.
+- **The stand-in for Auth had no list of accounts**, which the recovery script needs.
+- **Stopping the local stack printed a database error** from a connection that was idle
+  at that moment; the stack now ignores an error of a connection it is closing anyway.
+
+### Test results (local, Windows, Node 24.19)
+
+| Suite                        | Result                                                              |
+| ---------------------------- | ------------------------------------------------------------------- |
+| `npm run lint`               | pass                                                                |
+| `npm run typecheck`          | pass                                                                |
+| `npm run format:check`       | pass                                                                |
+| `npm run test` (Vitest)      | 556 passed (53 files)                                               |
+| `npm run test:db:lite`       | 2179 passed (26 files; 30, 31, 9, 64 and 27 in the five new ones)   |
+| `npm run test:e2e`           | 272 passed, 25 skipped (see below)                                  |
+| `npm run build`              | pass (67 routes)                                                    |
+| `npm run backup:rehearse`    | 18 of 18 checks passed (41 tables, 1,517 rows, 6 files)             |
+| `npm run demo`               | pass: 25 jobs, 2 late, 1 urgent, 4 invoices; it checks itself       |
+| `npm run backup` on a host   | **not run**: there is no storage account and no production project  |
+| The GitHub workflow          | **not run**: switched off until the owner sets it up                |
+| `npm run demo:reset`         | **not run**: it changes a hosted project                            |
+| `npm run test:db` (Supabase) | **not run** (no Docker)                                             |
+| Real Supabase project        | **not run**: none of the eleven waiting migrations is applied there |
+| A real phone                 | **not run**: also not an authenticator application on one           |
+
+The 25 skipped browser tests are 22 API-only tests skipped in the phone project and 3 phone-only tests skipped on desktop. The full suite was run with 3 workers; its last run, after the fix of the upload test described above, had no failure.
+
+### Not verified yet
+
+Everything listed under Phases 1 to 9 still applies, and Phase 10 adds to it:
+
+1. **The second step against the real Supabase Auth.** The local stand-in follows the
+   documented behaviour (enrol, challenge, verify, the `aal` claim, what needs `aal2`).
+   Nobody has scanned the QR picture with a real authenticator application, and the
+   project's setting "Multi-factor, TOTP" has not been looked at (enabled by default
+   according to the documentation).
+2. **A backup and a restore of the real project.** See "Done when". In particular: how
+   long a real backup takes, whether the database role of the connection string may read
+   `auth` and `storage` as the script expects, and whether the restore's
+   `session_replication_role` is allowed on a hosted database.
+3. **The scheduled backup.** The workflow has never run. Its first runs must be watched.
+4. **Deleting stored files on the real Storage.** The documentation says that removing
+   needs the rights to read and to delete, which is what the one new policy gives the
+   owner for a file marked as deleted. Tried on the stand-in only. Also not known: how
+   long the CDN keeps answering for a deleted file to somebody who downloaded it before.
+5. **Error reports to a real monitoring service.** The format is a plain JSON POST; a
+   service that wants its own format (Sentry does) needs a small adapter.
+6. **The login limit on Vercel.** It counts by the visitor's address as the platform
+   reports it (`x-vercel-forwarded-for`, `x-forwarded-for`). Read from the documentation,
+   not measured.
+7. **The security policy in browsers other than Chromium**, and on a real phone.
+8. **An export at the size of years of work.** Tried with the tests' own few rows and with
+   the demo; the limits (20,000 rows, 25 jobs or 1 GiB in one ZIP) are guesses until the
+   laboratory has real volumes.
+
+### Needed from the project owner
+
+Everything in `OWNER_TODO.md` section 8, "Before any real patient data": the production
+project, the eleven migrations, the owner's two devices, the backup storage with its
+passphrase and schedule, the restore drill, the monitoring service, the retention
+periods from the adviser, and the documents outside the code. And still the two earlier
+questions: may the commits be pushed to GitHub, and may the waiting migrations be applied
+to the Supabase project.
+
+---
 
 ---
 
@@ -1823,7 +2052,79 @@ the owner's to change.
 
 ---
 
+## Decisions made in Phase 10
+
+The plan was stated and building went on without a separate approval, so each of these is
+the owner's to change. P237 is the one the owner was asked about and agreed to.
+
+| #    | Decision                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| ---- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| P220 | The owner's second step is Supabase Auth's own: a six-digit code from an authenticator application (TOTP). No SMS, no e-mail codes.                                                                                                                                                                                                                                                                                                 |
+| P221 | The rule is in the database: an owner whose session has not passed the second step has no role there and reads only their own profile. The pages send such an owner to "Potvrda u dva koraka"; the database would refuse them anyway.                                                                                                                                                                                               |
+| P222 | Only the owner has a second step. The other roles are not offered one.                                                                                                                                                                                                                                                                                                                                                              |
+| P223 | Until the owner has set a device up, the password alone leads to the set-up page, where a device can be added. So the owner signs in and sets it up on the day the account is created (OWNER_TODO 8).                                                                                                                                                                                                                               |
+| P224 | There are no recovery codes. The owner is asked to set up a second device; if every device is lost, whoever holds the server's secret key runs `npm run owner:reset-second-step`, and the owner sets a device up again at the next sign-in (`docs/second-step-recovery.md`).                                                                                                                                                        |
+| P225 | A link from a password-reset e-mail counts as one step: an owner must still type a code before setting a new password.                                                                                                                                                                                                                                                                                                              |
+| P226 | The backup is made by a script of our own, outside the application: every table as text and every stored file, in one consistent snapshot, encrypted with a passphrase (AES-256-GCM). It does not use `pg_dump`, which is not available on this computer; Supabase's own daily backups (paid plan) are a second, separate copy and do not include files.                                                                            |
+| P227 | Without the passphrase a backup cannot be read by anybody, the laboratory included. It must be kept in two places that are not the backup storage.                                                                                                                                                                                                                                                                                  |
+| P228 | A backup is restored only into a project that is empty and has the same migrations; the script refuses anything else, so a restore can never overwrite a database in use.                                                                                                                                                                                                                                                           |
+| P229 | "A backup is missing" means: the last good one is older than 26 hours (a daily run with two hours of tolerance). "Never set up" is shown as an alarm too, from the first day. The alarm is on the owner's first page; a failed run also sends the owner a notification.                                                                                                                                                             |
+| P230 | The daily schedule is a GitHub Actions workflow that is switched off until the owner sets a repository variable; the copy to another provider is made with `rclone`, to whatever storage the owner chooses.                                                                                                                                                                                                                         |
+| P231 | Only the owner has an export. The accountant and the dentists have none: what they may see is on their screens. (SRS 23.2 asks that an export follows the role's permissions; no export for the other roles follows them too.)                                                                                                                                                                                                      |
+| P232 | Exports are made in the browser by code of our own (no library, nothing sent to another service): Excel for records, ZIP for the documentation of jobs. Limits: 20,000 rows in a sheet, 25 jobs or 1 GiB in one ZIP.                                                                                                                                                                                                                |
+| P233 | An export holds the patient's data, or prices and suppliers, only when the owner ticks that. Every export is written to the audit log with its filters and counts, never with a value of the data. An exported file is no longer protected by the application; the page says so.                                                                                                                                                    |
+| P234 | Retention has two categories: the patient's data of a job, and the files of a job. A period is a whole number of years, counted from the day the job was closed for good (finished, delivered or closed, whichever is latest). There is no period until the owner enters one, and then nothing expires.                                                                                                                             |
+| P235 | Nothing is ever deleted by itself. A job whose period has passed is listed; the owner deletes one job at a time and types the job's number. There is no "delete all".                                                                                                                                                                                                                                                               |
+| P236 | The notice before expiry is 30 days, on the owner's first page and on the retention page. It is not a notification in the bell.                                                                                                                                                                                                                                                                                                     |
+| P237 | **Asked and agreed (2026-12-28):** the server's secret key is used in a third place, `lib/auth/login-limit.ts`, to count sign-in attempts of visitors who are not signed in, through two database functions that only that key may call.                                                                                                                                                                                            |
+| P238 | Deleting the patient's data empties the name, the reference and the case description of the job and takes the same values out of the audit log's old entries; the entries themselves stay, and a new one says who deleted and when. The job's history gets a line.                                                                                                                                                                  |
+| P239 | Deleting the files removes the bytes from Storage and hides the records from everybody; the records stay in the database without names. This is the only way a stored file can ever be removed, and only for a job whose period has passed.                                                                                                                                                                                         |
+| P240 | Everything else is kept without limit: the job, its stages, the materials and LOTs used, the history, the messages, the invoices, the purchases, the audit log, the accounts. So is free text: a patient's name typed into a message or into the description of a job is not found and not deleted. How long these must be kept, and whether they may be deleted at all, is a question for the laboratory's adviser (Q7).           |
+| P241 | Deleted data stay in older backups until those backups are replaced. How long backups are kept is set at the backup storage, not in the application.                                                                                                                                                                                                                                                                                |
+| P242 | The Content Security Policy has no nonce and allows inline scripts, because the pages are partly prerendered and Next.js's guide names nonces as incompatible with that. It still forbids every address but the application's own and its Supabase project, `eval`, plugins, framing and forms that lead elsewhere. The experimental alternative (script hashes) is not used.                                                       |
+| P243 | zod is set not to build parsers with `new Function` (`jitless`), in the browser and on the server, so that the policy of P242 is never violated and a form is checked by the same code in both places.                                                                                                                                                                                                                              |
+| P244 | Error monitoring is not tied to a service: a report is one line in the server's log and, when an address is configured, a JSON POST to it. A report holds the page as a pattern, the kind of code, the error's class, its message with quoted values, e-mail addresses, ids and numbers taken out, the stack's frames, the build and the role of who saw it. Never an address with an id, a header, a cookie or who the person was. |
+| P245 | Errors of the browser are reported through the application's own server, by signed-in users only, at most five per page load.                                                                                                                                                                                                                                                                                                       |
+| P246 | The sign-in limit, in 15 minutes, failures only: 5 for one account from one address, 20 from one address, 50 for one account from anywhere. The same for codes of the second step, and for requests that send an e-mail (password reset, registration), where every request counts. The third limit lets somebody with many addresses keep an account from signing in for a while; that is its price.                               |
+| P247 | The counter holds no e-mail address and no network address, only their hashes, for one day. Nobody reads it through the API, the owner included.                                                                                                                                                                                                                                                                                    |
+| P248 | If the counter cannot be reached, sign-in goes on without it and the failure is reported: a broken limiter must not lock the laboratory out.                                                                                                                                                                                                                                                                                        |
+| P249 | The visitor's address is the one the hosting platform reports. On a server without such a platform in front a visitor could choose it; the limit per account would still hold.                                                                                                                                                                                                                                                      |
+| P250 | Log-out answers with a relative address, so that it works whatever name the server knows itself by.                                                                                                                                                                                                                                                                                                                                 |
+| P251 | The generated types were extended by hand again, for the five migrations of this phase.                                                                                                                                                                                                                                                                                                                                             |
+| P252 | Phase 11 was started with lines of Phase 10 open (the production project, the backup storage and schedule, the restore on the real Supabase, the monitoring service, the paperwork), on the owner's "go phase 11". Rule 1 would otherwise wait for them. Real patient data must still wait.                                                                                                                                         |
+
+---
+
 ## Known issues and risks
+
+- **Phase 10 is not finished, and real patient data must wait for it.** What a program
+  can do is built; the production project, the backup storage and schedule, the restore
+  on the real Supabase, the monitoring service and the paperwork are open
+  (`OWNER_TODO.md` section 8).
+- **No backup of anything real exists yet.** The script and the schedule are written and
+  switched off. Until the owner sets them up, the red notice "Sigurnosne kopije nisu
+  postavljene" stays on the owner's first page, which is its purpose.
+- **A backup cannot be read without its passphrase** (P227), by anybody.
+- **An owner who loses every device cannot sign in** until somebody with the server's
+  secret key resets the second step (P224). There are no recovery codes.
+- **Until the owner sets a device up, the password alone is enough to do so** (P223).
+- **Deleting after the retention period does not find free text** (P240): a patient's
+  name typed into a message or into the description of a job stays. And deleted data stay
+  in older backups until those are replaced (P241).
+- **Retention is one job at a time** (P235). A laboratory with years of closed jobs will
+  want more; that waits for the owner's answer.
+- **The security policy allows inline scripts** (P242). It stops what is loaded from, or
+  sent to, another address; it does not stop a script that somebody managed to put into a
+  page of ours. React escapes everything the application shows, and nothing in the code
+  writes HTML by hand.
+- **Error reports go only to the server's log** until a monitoring service is chosen
+  (P244). Nobody is told when an error happens.
+- **The limit on sign-in attempts can be used against an account** (P246): 50 wrong
+  tries from many addresses and that account waits, for up to 15 minutes at a time.
+- **If the counter of sign-in attempts cannot be reached, there is no limit** (P248).
+  It is reported, and Supabase Auth's own limits still apply.
+- **An exported file is outside the application's protection** (P233): whoever has the
+  file has the data. The audit log says who exported and when, not where the file went.
 
 - **Every demo account has the same password, and it is written in the code.** That is
   right for invented data and wrong for anything else. A project that holds the demo
@@ -1856,8 +2157,9 @@ the owner's to change.
   reset-password step. The current-password question on the profile page stops someone
   at an unlocked screen, not someone holding a stolen session. The fix is an Auth setting
   (re-authentication for password changes), planned with Phase 10.
-- **No limits of our own on login, registration or invitation attempts.** Supabase Auth
-  applies its own. Review in Phase 10.
+- **Accepting an invitation has no limit of our own.** Sign-in, the second step, password
+  reset and registration are limited since Phase 10 (P246); an invitation's token is 32
+  random bytes, so guessing one is not a practical attack.
 - **Accepting an invitation is two steps** (create the login, then give it the invited
   role). If the second fails the login is removed; if that also fails, a login is left
   that shows up in "Korisnici" as waiting for approval, and the server log says why.

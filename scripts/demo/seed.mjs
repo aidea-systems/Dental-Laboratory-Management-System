@@ -271,7 +271,7 @@ export async function seedDemo({ url, publishableKey, secretKey, log = () => {} 
   // 1. The accounts every local stack has: owner, one employee, the accountant, one
   //    dentist with a clinic, one dentist waiting for approval, a small catalogue.
   log("Accounts: owner, accountant, first employee, first clinic");
-  await seedDemoAccounts({
+  const firstAccounts = await seedDemoAccounts({
     url,
     publishableKey,
     secretKey,
@@ -282,7 +282,15 @@ export async function seedDemo({ url, publishableKey, secretKey, log = () => {} 
     // Nothing is sent to an address that does not exist.
     sendNoEmail: true,
   });
-  const owner = await signIn(DEMO_ACCOUNTS.owner.email);
+  // The owner signs in in two steps, and only the run that made the owner holds the key
+  // of the device. A laboratory that already has an owner is not an empty one.
+  if (!firstAccounts.created) {
+    throw new Error(
+      "This database already has its accounts. The demo is made in an empty one: reset it " +
+        "first (npm run demo:reset), or stop the local stack and start it again (npm run demo).",
+    );
+  }
+  const owner = firstAccounts.owner;
 
   const already = await owner.from("clinics").select("id").eq("name", DEMO_CLINICS[0].name);
   if (already.error) throw fail("Could not read the clinics", already.error);
@@ -480,7 +488,7 @@ export async function seedDemo({ url, publishableKey, secretKey, log = () => {} 
     if (stage) await call(employees[who], "take_stage", { p_stage_id: stage.id });
   }
 
-  let made = 0;
+  let jobCount = 0;
   /** A job the owner enters for a clinic. */
   async function job(dentistKey, details) {
     const dentist = dentists[dentistKey];
@@ -496,7 +504,7 @@ export async function seedDemo({ url, publishableKey, secretKey, log = () => {} 
       p_description: details.description,
       p_lab_instruction: details.instruction,
     });
-    made += 1;
+    jobCount += 1;
     return { id, dentist };
   }
   /** An inquiry a dentist sends from the portal. */
@@ -508,7 +516,7 @@ export async function seedDemo({ url, publishableKey, secretKey, log = () => {} 
       p_description: details.description,
       p_requested_date: details.wanted === undefined ? undefined : day(details.wanted),
     });
-    made += 1;
+    jobCount += 1;
     return { id, dentist };
   }
   const zirconiaAndCeramic = { 3: [["zirconia", "1"]], 4: [["ceramic", "6.5"]] };
@@ -825,9 +833,15 @@ export async function seedDemo({ url, publishableKey, secretKey, log = () => {} 
       throw new Error(`The demo should hold ${expected} ${what}, and holds ${summary[what]}.`);
     }
   }
-  if (made !== DEMO_PROMISE.jobs) {
-    throw new Error(`The demo made ${made} jobs instead of ${DEMO_PROMISE.jobs}.`);
+  if (jobCount !== DEMO_PROMISE.jobs) {
+    throw new Error(`The demo made ${jobCount} jobs instead of ${DEMO_PROMISE.jobs}.`);
   }
 
-  return { jobs: made, summary, accounts };
+  return {
+    jobs: jobCount,
+    summary,
+    accounts,
+    // What an authenticator app needs to give the demo owner's codes.
+    ownerSecondStep: { secret: firstAccounts.ownerSecret, uri: firstAccounts.ownerSecretUri },
+  };
 }

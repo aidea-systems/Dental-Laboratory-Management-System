@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
+import { reportClientError } from "@/components/monitoring/report-client-error";
 import { t } from "@/lib/i18n";
 
 // Replaces the root layout when the layout itself fails, so it brings its own <html> and
@@ -8,6 +9,7 @@ import { t } from "@/lib/i18n";
 export default function GlobalError({ error, retry }: { error: unknown; retry: () => void }) {
   useEffect(() => {
     console.error(error);
+    reportClientError(error);
   }, [error]);
 
   return (

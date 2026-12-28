@@ -61,15 +61,19 @@ describe("server actions", () => {
     setNewPasswordAction: "needs a verified session; changes only that user's own password",
     acceptInvitationAction: "needs the secret from the invitation link",
   };
+  // What the owner does before the second step is passed (Phase 10): setting a device
+  // up and typing a code. Nothing else may open with the weaker check, which lets in a
+  // session that has only the password.
+  const BEFORE_SECOND_STEP = ["startSetupAction", "confirmSetupAction", "verifyCodeAction"];
   const GUARD =
-    /^\s*(?:const \w+ = )?await (requireRole\("[a-z]+"\)|requireAnyRole\("[a-z]+"(?:, "[a-z]+")+\)|requireActiveUser\(\));/;
+    /^\s*(?:const \w+ = )?await (requireRole\("[a-z]+"\)|requireAnyRole\("[a-z]+"(?:, "[a-z]+")+\)|requireActiveUser\(\)|requireOwnerBeforeSecondStep\(\));/;
 
   // In these features an action is the owner's unless it is named here, with exactly who
   // else may call it. The database decides again for every call (a dentist reaches only
   // the open inquiries of their own clinic); this list is so that opening an action to
   // another role is a decision somebody wrote down.
   const OWNER_FEATURES =
-    /features\/(accounts|clinics|corrections|delivery|files|inquiries|invoices|jobs|materials|overview|production|templates|work-types)\//;
+    /features\/(accounts|clinics|corrections|delivery|export|files|inquiries|invoices|jobs|materials|overview|production|retention|templates|work-types)\//;
   const NOT_OWNER_ONLY: Record<string, string> = {
     // A dentist sends, corrects and answers an inquiry (Phase 4).
     submitInquiryAction: 'requireRole("dentist")',
@@ -113,6 +117,7 @@ describe("server actions", () => {
       "features/communication/actions.ts",
       "features/corrections/actions.ts",
       "features/delivery/actions.ts",
+      "features/export/actions.ts",
       "features/files/actions.ts",
       "features/inquiries/actions.ts",
       "features/invoices/actions.ts",
@@ -121,6 +126,8 @@ describe("server actions", () => {
       "features/notifications/actions.ts",
       "features/overview/actions.ts",
       "features/production/actions.ts",
+      "features/retention/actions.ts",
+      "features/second-step/actions.ts",
       "features/templates/actions.ts",
       "features/work-types/actions.ts",
     ]);
@@ -150,6 +157,10 @@ describe("server actions", () => {
         const body = source.slice(match.index).split(/\)(?:: [^{]+)? \{\n/)[1] ?? "";
         const firstLine = body.split("\n")[0] ?? "";
         expect(firstLine, `${relative(file)}: ${name} must start with a role check`).toMatch(GUARD);
+        expect(
+          firstLine.includes("requireOwnerBeforeSecondStep"),
+          `${relative(file)}: ${name} and the weaker check of the second step`,
+        ).toBe(BEFORE_SECOND_STEP.includes(name));
 
         if (OWNER_FEATURES.test(relative(file))) {
           expect(firstLine.trim(), `${relative(file)}: ${name}`).toBe(
@@ -163,6 +174,21 @@ describe("server actions", () => {
     for (const name of Object.keys(NOT_OWNER_ONLY)) expect(seen, name).toContain(name);
 
     for (const name of Object.keys(PUBLIC_ACTIONS)) expect(seen, name).toContain(name);
+    for (const name of BEFORE_SECOND_STEP) expect(seen, name).toContain(name);
+  });
+
+  it("only the page of the second step opens before the second step", () => {
+    const users = ["app", "components", "features"]
+      .flatMap((folder) =>
+        filesUnder(
+          path.join(root, folder),
+          (name) => /\.tsx?$/.test(name) && !/\.test\./.test(name),
+        ),
+      )
+      .filter((file) => readFileSync(file, "utf8").includes("requireOwnerBeforeSecondStep"))
+      .map(relative)
+      .sort();
+    expect(users).toEqual(["app/(auth)/dva-koraka/page.tsx", "features/second-step/actions.ts"]);
   });
 });
 
@@ -173,13 +199,16 @@ describe("the secret key", () => {
   const ALLOWED = [
     "app/(auth)/pozivnica/[token]/page.tsx", // looks an invitation up for a signed-out visitor
     "features/auth/actions.ts", // accepts an invitation: creates the login
+    // Phase 10, the owner's decision of 2026-12-28: counts sign-in attempts of visitors
+    // who are not signed in, through two functions that only this key may call.
+    "lib/auth/login-limit.ts",
   ];
 
   const sources = ["app", "components", "features", "lib"].flatMap((folder) =>
     filesUnder(path.join(root, folder), (name) => /\.tsx?$/.test(name) && !/\.test\./.test(name)),
   );
 
-  it("is imported only by the invitation page and the invitation action", () => {
+  it("is imported only by the invitation page, the invitation action and the login limit", () => {
     const users = sources
       .filter((file) => /from "@\/lib\/supabase\/admin"/.test(readFileSync(file, "utf8")))
       .map(relative)

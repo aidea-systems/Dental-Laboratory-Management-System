@@ -163,7 +163,10 @@ async function expectNoAccess(
 }
 
 test.describe("the owner works with the files of a job", () => {
-  test.use({ storageState: authFile("owner") });
+  // Three tests below hold or replace a request to Storage (`page.route`). Once the
+  // service worker of the installed application controls the page, the browser no longer
+  // shows those requests to the test and the "held" upload goes through.
+  test.use({ storageState: authFile("owner"), serviceWorkers: "block" });
 
   test("several files are uploaded at once and appear on the job card", async ({
     page,

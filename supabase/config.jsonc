@@ -360,9 +360,10 @@
       "max_enrolled_factors": 10,
 
       // Control MFA via App Authenticator (TOTP)
+      // The owner signs in in two steps (BUILD_PHASES Phase 10): both must be on.
       "totp": {
-        "enroll_enabled": false,
-        "verify_enabled": false
+        "enroll_enabled": true,
+        "verify_enabled": true
       },
 
       // Configure MFA via Phone Messaging

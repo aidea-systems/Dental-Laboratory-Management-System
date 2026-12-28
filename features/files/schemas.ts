@@ -1,4 +1,4 @@
-import { z } from "zod";
+import { z } from "@/lib/validation/zod";
 import { uuidField } from "@/lib/validation/fields";
 import { FILE_CATEGORIES, MAX_VERSION_DESCRIPTION_LENGTH } from "./rules";
 

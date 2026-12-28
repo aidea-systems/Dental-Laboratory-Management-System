@@ -7,6 +7,8 @@ import {
   PENDING_PATH,
   ROLE_HOME,
   safeNextPath,
+  needsSecondStep,
+  SECOND_STEP_PATH,
   type AccountStatus,
   type UserRole,
 } from "./routes";
@@ -15,20 +17,41 @@ const ROLES: UserRole[] = ["owner", "employee", "dentist", "accountant"];
 
 describe("homePathFor", () => {
   it("sends each active role to its own area", () => {
-    expect(homePathFor({ role: "owner", status: "active" })).toBe("/vlasnik");
-    expect(homePathFor({ role: "employee", status: "active" })).toBe("/zaposlenik");
-    expect(homePathFor({ role: "dentist", status: "active" })).toBe("/doktor");
-    expect(homePathFor({ role: "accountant", status: "active" })).toBe("/racunovodstvo");
+    expect(homePathFor({ role: "owner", status: "active", secondStep: true })).toBe("/vlasnik");
+    expect(homePathFor({ role: "employee", status: "active", secondStep: false })).toBe(
+      "/zaposlenik",
+    );
+    expect(homePathFor({ role: "dentist", status: "active", secondStep: false })).toBe("/doktor");
+    expect(homePathFor({ role: "accountant", status: "active", secondStep: false })).toBe(
+      "/racunovodstvo",
+    );
     expect(new Set(Object.values(ROLE_HOME)).size).toBe(ROLES.length);
   });
 
   it("never sends an account that is not active into a role's area, whatever its role", () => {
     for (const role of ROLES) {
-      expect(homePathFor({ role, status: "pending" })).toBe(PENDING_PATH);
-      for (const status of ["rejected", "deactivated"] satisfies AccountStatus[]) {
-        expect(homePathFor({ role, status })).toBe(BLOCKED_PATH);
+      for (const secondStep of [false, true]) {
+        expect(homePathFor({ role, status: "pending", secondStep })).toBe(PENDING_PATH);
+        for (const status of ["rejected", "deactivated"] satisfies AccountStatus[]) {
+          expect(homePathFor({ role, status, secondStep })).toBe(BLOCKED_PATH);
+        }
       }
     }
+  });
+
+  it("sends an owner who has only typed the password to the second step, and nobody else", () => {
+    expect(homePathFor({ role: "owner", status: "active", secondStep: false })).toBe(
+      SECOND_STEP_PATH,
+    );
+    for (const role of ROLES.filter((each) => each !== "owner")) {
+      expect(needsSecondStep({ role, status: "active", secondStep: false })).toBe(false);
+      expect(homePathFor({ role, status: "active", secondStep: false })).toBe(ROLE_HOME[role]);
+    }
+    // An owner who is not active is told so; the second step is not offered at all.
+    expect(needsSecondStep({ role: "owner", status: "deactivated", secondStep: false })).toBe(
+      false,
+    );
+    expect(needsSecondStep({ role: "owner", status: "active", secondStep: true })).toBe(false);
   });
 });
 

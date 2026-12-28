@@ -1,4 +1,4 @@
-import { z } from "zod";
+import { z } from "@/lib/validation/zod";
 import { t } from "@/lib/i18n";
 import { optionalDateField, optionalText, requiredText } from "@/lib/validation/fields";
 

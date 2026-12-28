@@ -1,4 +1,4 @@
-import { z } from "zod";
+import { z } from "@/lib/validation/zod";
 import { optionalText, requiredText } from "@/lib/validation/fields";
 
 export const templateSchema = z.object({

@@ -1,4 +1,4 @@
-import { z } from "zod";
+import { z } from "@/lib/validation/zod";
 import { t } from "@/lib/i18n";
 
 /** The most days before a deadline the warning can come; matches set_deadline_warning_days. */

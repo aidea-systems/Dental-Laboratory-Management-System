@@ -291,6 +291,46 @@ export type Database = {
           },
         ];
       };
+      backup_runs: {
+        Row: {
+          byte_count: number | null;
+          destination: string | null;
+          error: string | null;
+          file_count: number | null;
+          finished_at: string;
+          id: string;
+          row_count: number | null;
+          started_at: string;
+          status: string;
+          table_count: number | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          byte_count?: number | null;
+          destination?: string | null;
+          error?: string | null;
+          file_count?: number | null;
+          finished_at?: string;
+          id?: string;
+          row_count?: number | null;
+          started_at: string;
+          status: string;
+          table_count?: number | null;
+        };
+        Update: {
+          byte_count?: number | null;
+          destination?: string | null;
+          error?: string | null;
+          file_count?: number | null;
+          finished_at?: string;
+          id?: string;
+          row_count?: number | null;
+          started_at?: string;
+          status?: string;
+          table_count?: number | null;
+        };
+        Relationships: [];
+      };
       deadline_notices: {
         Row: {
           created_at: string;
@@ -546,6 +586,7 @@ export type Database = {
           job_id: string;
           mime_type: string | null;
           original_name: string;
+          purged_at: string | null;
           size_bytes: number;
           status: Database["public"]["Enums"]["file_upload_status"];
           storage_path: string;
@@ -561,6 +602,7 @@ export type Database = {
           job_id: string;
           mime_type?: string | null;
           original_name: string;
+          purged_at?: string | null;
           size_bytes: number;
           status?: Database["public"]["Enums"]["file_upload_status"];
           storage_path: string;
@@ -575,6 +617,7 @@ export type Database = {
           job_id?: string;
           mime_type?: string | null;
           original_name?: string;
+          purged_at?: string | null;
           size_bytes?: number;
           status?: Database["public"]["Enums"]["file_upload_status"];
           storage_path?: string;
@@ -910,6 +953,7 @@ export type Database = {
           is_final: boolean;
           mime_type: string | null;
           original_name: string;
+          purged_at: string | null;
           size_bytes: number;
           status: Database["public"]["Enums"]["file_upload_status"];
           storage_path: string;
@@ -928,6 +972,7 @@ export type Database = {
           is_final?: boolean;
           mime_type?: string | null;
           original_name: string;
+          purged_at?: string | null;
           size_bytes: number;
           status?: Database["public"]["Enums"]["file_upload_status"];
           storage_path: string;
@@ -945,6 +990,7 @@ export type Database = {
           is_final?: boolean;
           mime_type?: string | null;
           original_name?: string;
+          purged_at?: string | null;
           size_bytes?: number;
           status?: Database["public"]["Enums"]["file_upload_status"];
           storage_path?: string;
@@ -978,6 +1024,7 @@ export type Database = {
           id: string;
           job_id: string;
           name: string;
+          purged_at: string | null;
           updated_at: string;
           visibility: Database["public"]["Enums"]["file_visibility"];
         };
@@ -991,6 +1038,7 @@ export type Database = {
           id?: string;
           job_id: string;
           name: string;
+          purged_at?: string | null;
           updated_at?: string;
           visibility?: Database["public"]["Enums"]["file_visibility"];
         };
@@ -1003,6 +1051,7 @@ export type Database = {
           id?: string;
           job_id?: string;
           name?: string;
+          purged_at?: string | null;
           updated_at?: string;
           visibility?: Database["public"]["Enums"]["file_visibility"];
         };
@@ -1408,6 +1457,34 @@ export type Database = {
             referencedColumns: ["id"];
           },
         ];
+      };
+      login_attempts: {
+        Row: {
+          created_at: string;
+          id: string;
+          kind: string;
+          origin: string;
+          subject: string;
+          succeeded: boolean;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          id?: string;
+          kind: string;
+          origin: string;
+          subject: string;
+          succeeded: boolean;
+        };
+        Update: {
+          created_at?: string;
+          id?: string;
+          kind?: string;
+          origin?: string;
+          subject?: string;
+          succeeded?: boolean;
+        };
+        Relationships: [];
       };
       material_lots: {
         Row: {
@@ -1897,6 +1974,31 @@ export type Database = {
           },
         ];
       };
+      retention_settings: {
+        Row: {
+          category: Database["public"]["Enums"]["retention_category"];
+          id: string;
+          updated_at: string;
+          updated_by: string | null;
+          years: number | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          category: Database["public"]["Enums"]["retention_category"];
+          id?: string;
+          updated_at?: string;
+          updated_by?: string | null;
+          years?: number | null;
+        };
+        Update: {
+          category?: Database["public"]["Enums"]["retention_category"];
+          id?: string;
+          updated_at?: string;
+          updated_by?: string | null;
+          years?: number | null;
+        };
+        Relationships: [];
+      };
       settings: {
         Row: {
           created_at: string;
@@ -2256,6 +2358,16 @@ export type Database = {
           state: string;
         }[];
       };
+      backup_status: {
+        Args: never;
+        Returns: {
+          last_error: string | null;
+          last_ok_at: string | null;
+          last_run_at: string | null;
+          max_age_hours: number;
+          state: string;
+        }[];
+      };
       invoice_clinics: {
         Args: never;
         Returns: {
@@ -2465,6 +2577,66 @@ export type Database = {
       revoke_invitation: {
         Args: { p_invitation_id: string };
         Returns: undefined;
+      };
+      record_export: {
+        Args: { p_details?: Json; p_kind: string };
+        Returns: undefined;
+      };
+      login_wait: {
+        Args: { p_kind: string; p_origin: string; p_subject: string };
+        Returns: number;
+      };
+      record_login_attempt: {
+        Args: { p_kind: string; p_origin: string; p_subject: string; p_succeeded: boolean };
+        Returns: undefined;
+      };
+      retention_jobs: {
+        Args: { p_category: Database["public"]["Enums"]["retention_category"] };
+        Returns: {
+          clinic_name: string;
+          closed_on: string;
+          expired: boolean;
+          expires_on: string;
+          job_id: string;
+          job_number: string;
+        }[];
+      };
+      retention_overview: {
+        Args: never;
+        Returns: {
+          category: Database["public"]["Enums"]["retention_category"];
+          expired_count: number;
+          soon_count: number;
+          years: number | null;
+        }[];
+      };
+      set_retention_period: {
+        Args: {
+          p_category: Database["public"]["Enums"]["retention_category"];
+          p_years?: number;
+        };
+        Returns: undefined;
+      };
+      delete_expired_patient_data: {
+        Args: { p_confirm: string; p_job_id: string };
+        Returns: undefined;
+      };
+      delete_expired_job_files: {
+        Args: { p_confirm: string; p_job_id: string };
+        Returns: { bucket: string; object_path: string }[];
+      };
+      record_backup_run: {
+        Args: {
+          p_byte_count?: number;
+          p_destination?: string;
+          p_error?: string;
+          p_file_count?: number;
+          p_row_count?: number;
+          p_started_at: string;
+          p_status: string;
+          p_table_count?: number;
+        };
+        Returns: string;
       };
       run_deadline_check: {
         Args: never;
@@ -2676,6 +2848,7 @@ export type Database = {
         "waiting" | "completed" | "ready_for_collection" | "out_for_delivery" | "delivered";
       file_category: "stl" | "photo" | "attachment";
       file_upload_status: "pending" | "ready";
+      retention_category: "patient_data" | "job_files";
       file_visibility: "private" | "clinic";
       inquiry_message_kind: "info_request" | "info_answer" | "rejection";
       inventory_transaction_type: "receipt" | "consumption" | "adjustment" | "reversal";
@@ -2831,6 +3004,7 @@ export const Constants = {
       ],
       file_category: ["stl", "photo", "attachment"],
       file_upload_status: ["pending", "ready"],
+      retention_category: ["patient_data", "job_files"],
       file_visibility: ["private", "clinic"],
       inquiry_message_kind: ["info_request", "info_answer", "rejection"],
       inventory_transaction_type: ["receipt", "consumption", "adjustment", "reversal"],

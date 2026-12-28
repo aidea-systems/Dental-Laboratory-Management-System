@@ -1,4 +1,5 @@
 import { PageHeader } from "@/components/layout/page-header";
+import type { ReactNode } from "react";
 import { Badge } from "@/components/ui/badge";
 import { InstallCard } from "@/components/pwa/install-card";
 import { Card, CardDescription, CardTitle } from "@/components/ui/card";
@@ -7,8 +8,11 @@ import type { SessionUser } from "@/lib/auth/session";
 import { t } from "@/lib/i18n";
 import { PasswordForm, ProfileForm } from "./profile-forms";
 
-/** The same profile screen for every role: own details, password, log-out. */
-export function ProfileScreen({ user }: { user: SessionUser }) {
+/**
+ * The same profile screen for every role: own details, password, log-out. `extra` is a
+ * card only one role has (the owner's devices for the second step).
+ */
+export function ProfileScreen({ user, extra }: { user: SessionUser; extra?: ReactNode }) {
   return (
     <>
       <PageHeader title={t("profile.title")} />
@@ -28,6 +32,8 @@ export function ProfileScreen({ user }: { user: SessionUser }) {
             <PasswordForm />
           </div>
         </Card>
+
+        {extra}
 
         <InstallCard />
 

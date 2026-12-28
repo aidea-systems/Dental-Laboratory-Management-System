@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
+import { reportClientError } from "@/components/monitoring/report-client-error";
 import { ErrorState } from "@/components/ui/error-state";
 import { t } from "@/lib/i18n";
 
@@ -9,6 +10,7 @@ import { t } from "@/lib/i18n";
 export default function ErrorPage({ error, retry }: { error: unknown; retry: () => void }) {
   useEffect(() => {
     console.error(error);
+    reportClientError(error);
   }, [error]);
 
   return (

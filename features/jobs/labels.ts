@@ -306,6 +306,12 @@ export function describeJobEvent(type: string, details: Json): string {
       return t("jobs.history.archived");
     case "job.restored":
       return t("jobs.history.restored");
+    // Phase 10: what was deleted after its retention period. The entry says that it
+    // happened, never what the data was.
+    case "retention.patient_data_deleted":
+      return t("jobs.history.patientDataDeleted");
+    case "retention.files_deleted":
+      return t("jobs.history.filesDeleted");
     // A file entry says what kind of file it was, never its name: a file name can hold
     // the name of a patient.
     case "file.added":

@@ -1,5 +1,9 @@
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { expect, type Page, type TestInfo } from "@playwright/test";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import path from "node:path";
+import { passSecondStep } from "../../../scripts/lib/second-step.mjs";
+import { totpCode } from "../../../scripts/lite/totp.mjs";
 import {
   DEMO_ACCOUNTS,
   DEMO_CATALOGUE,
@@ -47,12 +51,46 @@ export function apiClient(): SupabaseClient {
   });
 }
 
-/** Signs in over the API, exactly as a hand-written script outside the application would. */
+// The owner signs in in two steps (Phase 10). The set-up test gives the demo owner a
+// device on screen and keeps its key here, where every worker finds it; a code is made
+// from the key the way an authenticator app makes it.
+const OWNER_SECRET_FILE = path.join("playwright", ".auth", "owner-second-step.json");
+
+export function rememberOwnerSecret(secret: string) {
+  mkdirSync(path.dirname(OWNER_SECRET_FILE), { recursive: true });
+  writeFileSync(OWNER_SECRET_FILE, JSON.stringify({ secret }));
+}
+
+function ownerSecret(): string {
+  if (!existsSync(OWNER_SECRET_FILE)) {
+    throw new Error("The demo owner has no device yet: the set-up test has not run.");
+  }
+  return (JSON.parse(readFileSync(OWNER_SECRET_FILE, "utf8")) as { secret: string }).secret;
+}
+
+/** The six digits the demo owner's authenticator app shows right now. */
+export const ownerCode = () => totpCode(ownerSecret());
+
+/** A code that is certainly not the right one: the right one, plus one. */
+export const wrongOwnerCode = () => String((Number(ownerCode()) + 1) % 1_000_000).padStart(6, "0");
+
+/**
+ * Signs in over the API, exactly as a hand-written script outside the application would.
+ * For the demo owner that is two steps: the password, then a code.
+ */
 export async function apiSignIn(email: string, password: string): Promise<SupabaseClient> {
   const client = apiClient();
   const { error } = await client.auth.signInWithPassword({ email, password });
   expect(error, `API sign-in for ${email}`).toBeNull();
+  if (email === DEMO_ACCOUNTS.owner.email) await passSecondStep(client, ownerSecret());
   return client;
+}
+
+/** The owner's second step on screen, after the password: the code and "Potvrdi". */
+export async function typeOwnerCode(page: Page) {
+  await expect(page).toHaveURL(/\/dva-koraka/);
+  await page.getByLabel("Kod iz aplikacije").fill(ownerCode());
+  await page.getByRole("button", { name: "Potvrdi", exact: true }).click();
 }
 
 export async function signIn(page: Page, email: string, password: string) {

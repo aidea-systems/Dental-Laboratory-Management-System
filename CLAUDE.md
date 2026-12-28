@@ -32,24 +32,28 @@
 
 ## Commands
 
-| Command                   | What it does                                                                                                                |
-| ------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
-| `npm run dev`             | Development server on http://localhost:3000. Needs `.env.local`                                                             |
-| `npm run lite`            | Docker-free local stack (Postgres, PostgREST, stand-in Auth and Storage) with demo accounts; prints the `.env.local` values |
-| `npm run check`           | Lint, types, formatting, unit tests. Run before every commit                                                                |
-| `npm run test`            | Vitest: logic and components                                                                                                |
-| `npm run test:db`         | pgTAP: permissions and database functions. Needs Docker                                                                     |
-| `npm run test:db:lite`    | The same pgTAP files on a throwaway Postgres, no Docker                                                                     |
-| `npm run test:e2e`        | Playwright against a production build and the local stack                                                                   |
-| `npm run typecheck`       | `next typegen` then `tsc --noEmit`                                                                                          |
-| `npm run format`          | Prettier                                                                                                                    |
-| `npm run db:start`        | Local Supabase (Docker). Also `db:stop`, `db:reset`                                                                         |
-| `npm run db:types`        | Regenerate `lib/supabase/database.types.ts` from local Supabase. Needs Docker                                               |
-| `npm run db:types:remote` | The same, from the linked hosted project. No Docker                                                                         |
-| `npm run setup:owner`     | Create the laboratory owner (the only way to get one)                                                                       |
-| `npm run demo`            | The local stack with the demo laboratory (25 invented jobs, every role). Every start is a clean demo                        |
-| `npm run demo:reset`      | Empties a HOSTED demo project and makes the demo again. Refuses a project with a login that is not `@lab.test`              |
-| `npm run assets`          | Draws the icons and writes `public/offline.html` from `messages/hr.json`. Run it after changing either                      |
+| Command                           | What it does                                                                                                                |
+| --------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| `npm run dev`                     | Development server on http://localhost:3000. Needs `.env.local`                                                             |
+| `npm run lite`                    | Docker-free local stack (Postgres, PostgREST, stand-in Auth and Storage) with demo accounts; prints the `.env.local` values |
+| `npm run check`                   | Lint, types, formatting, unit tests. Run before every commit                                                                |
+| `npm run test`                    | Vitest: logic and components                                                                                                |
+| `npm run test:db`                 | pgTAP: permissions and database functions. Needs Docker                                                                     |
+| `npm run test:db:lite`            | The same pgTAP files on a throwaway Postgres, no Docker                                                                     |
+| `npm run test:e2e`                | Playwright against a production build and the local stack                                                                   |
+| `npm run typecheck`               | `next typegen` then `tsc --noEmit`                                                                                          |
+| `npm run format`                  | Prettier                                                                                                                    |
+| `npm run db:start`                | Local Supabase (Docker). Also `db:stop`, `db:reset`                                                                         |
+| `npm run db:types`                | Regenerate `lib/supabase/database.types.ts` from local Supabase. Needs Docker                                               |
+| `npm run db:types:remote`         | The same, from the linked hosted project. No Docker                                                                         |
+| `npm run setup:owner`             | Create the laboratory owner (the only way to get one)                                                                       |
+| `npm run demo`                    | The local stack with the demo laboratory (25 invented jobs, every role). Every start is a clean demo                        |
+| `npm run demo:reset`              | Empties a HOSTED demo project and makes the demo again. Refuses a project with a login that is not `@lab.test`              |
+| `npm run assets`                  | Draws the icons and writes `public/offline.html` from `messages/hr.json`. Run it after changing either                      |
+| `npm run backup`                  | Backs up the database and every stored file, encrypted. Needs the variables in `docs/backup-and-restore.md`                 |
+| `npm run backup:restore`          | Restores a backup into an EMPTY project with the same migrations. Refuses anything else                                     |
+| `npm run backup:rehearse`         | Backup, restore and the alarm, on two local stacks with the demo. Run it after changing `scripts/backup` or adding a table  |
+| `npm run owner:reset-second-step` | Removes the owner's devices of the second step (`docs/second-step-recovery.md`). Never without the owner asking             |
 
 ## Conventions
 
@@ -156,9 +160,21 @@ directly: the helpers give identical text on server and client.
 - Server code gets its client from `lib/supabase/server.ts`. It calls `io()` first, so
   nothing that depends on a session is prerendered. A server component that fetches
   without reading cookies must call `await io()` itself (see `app/(auth)/pozivnica`).
-- The secret key (`lib/supabase/admin.ts`) is used for invitations only: the invitation
-  page looks one up, and the action that accepts it creates the login. A test lists the
-  files allowed to import it. Ask before adding another.
+- The secret key (`lib/supabase/admin.ts`) has three users: the invitation page looks an
+  invitation up, the action that accepts it creates the login, and
+  `lib/auth/login-limit.ts` counts sign-in attempts (the owner agreed on 2026-12-28). A
+  test lists the files allowed to import it. Ask before adding another.
+- The owner signs in in two steps (Phase 10). `private.active_role()` gives an owner no
+  role until the session's `aal` claim is `aal2`, so every policy and every function
+  refuses a password-only owner without knowing about it. In the app `requireRole`,
+  `requireAnyRole` and `requireActiveUser` send such an owner to `/dva-koraka`.
+  `requireOwnerBeforeSecondStep()` is for that page and the three actions that set a
+  device up or check a code, and nothing else: a test names them.
+- An action a signed-out visitor can call that checks a secret (a password, a code) or
+  makes the system send an e-mail starts with `loginGate(kind, account)`
+  (`lib/auth/login-limit.ts`): return `tooManyAttemptsMessage` when it says wait, and
+  call `record` with the outcome. It hashes the account and the visitor's address; never
+  send either as typed.
 - An action a dentist calls and the action with which the owner enters the same thing
   for the dentist are two actions (`approvePrototypeAction` / `recordApprovalAction`):
   the dentist's sends no source, so a dentist cannot claim one.
@@ -168,6 +184,26 @@ directly: the helpers give identical text on server and client.
   through a "Više" page (`only: "bottom"`, `covers: [...]`), as the owner's does. `covers`
   holds beginnings of addresses, and an `exact` item still counts them (the dentist's
   "Poslovi" is `/doktor` and covers `/doktor/poslovi`).
+
+**Security headers and error reports (Phase 10).**
+
+- Every answer carries the headers of `lib/security/headers.ts`. The Content Security
+  Policy allows the application's own address and the Supabase project, nothing else: a
+  script, picture, font or request from any other address is refused by the browser. A new
+  outside address is a line there, and a decision. There is no nonce (the pages are partly
+  prerendered), and `eval` is forbidden.
+- `zod` is imported from `@/lib/validation/zod`, never from `"zod"` (ESLint refuses
+  it): that file switches off zod's use of `new Function`, which the policy reports.
+- A route handler that answers a form POST with a redirect sends a relative `location`
+  (`app/odjava/route.ts`): `form-action 'self'` refuses a form whose answer leads to
+  another origin, and the server does not always know its own name.
+- An error report (`instrumentation.ts`, `/api/greska`, `sendReport`) holds the page as
+  a pattern, the kind of code, the error's class and its scrubbed message and stack
+  (`lib/monitoring/scrub.ts`). Never the address that was asked for, a header, an id or a
+  value. An error our code throws is a fixed English sentence with no data in it
+  (`throw new Error("Could not read the invoices")`).
+- `AreaError`, `app/error.tsx` and `app/global-error.tsx` report errors of the browser
+  with `reportClientError`. A new error screen does the same.
 
 **Forms and actions.**
 
@@ -305,6 +341,26 @@ directly: the helpers give identical text on server and client.
 - `private.cleanup_unfinished_uploads` is replaced as a whole by every phase that adds a
   kind of upload. The new version must repeat every earlier kind (clinic files, purchase
   documents, internal files, invoices): the one left out stops being tidied.
+- `backup_runs` is written only by `record_backup_run` (the server's key, called by
+  `npm run backup`); `backup_status()` tells the owner whether the last backup is fine.
+  The backup script finds tables and stored files by asking the database, so a new table
+  or bucket is backed up without a change; run `npm run backup:rehearse` to see it.
+- An export (`features/export`) is the owner's only, reads with the owner's own session
+  and is built in the browser. It holds a patient or a price only when the owner ticks
+  that, and ends with `record_export` (filters and counts, never values).
+- Retention (`20270104100000_retention.sql`): `retention_settings` has no period until
+  the owner enters one, through `set_retention_period`. Only
+  `delete_expired_patient_data` and `delete_expired_job_files` delete, one job at a
+  time, after the period, with the job's number typed. A deleted file keeps its record
+  with `purged_at` set and no name; restrictive policies hide such records from every
+  role, and the one DELETE policy on `storage.objects` lets the owner remove exactly
+  those objects through the Storage API (never `delete from storage.objects`).
+- The audit log keeps whole rows. A table that holds a patient's data or a file's name
+  must be added to what those two functions empty and to their `private.scrub_audit`
+  calls, in a new migration; `private.forbid_change` lets that function, and nothing
+  else, take values out of old entries.
+- `login_attempts` holds hashes for one day and has no policy: only `login_wait` and
+  `record_login_attempt` touch it, with the server's key.
 - A deadline is announced once per job and kind: `run_deadline_check` writes
   `deadline_notices` and the notifications, and the trigger forgets a job's notices
   when its deadline changes. It runs when the owner opens the application
@@ -389,6 +445,9 @@ directly: the helpers give identical text on server and client.
   (`scripts/lite/config.mjs`); it makes its own with `uniqueEmail`, and its own work types,
   templates and jobs with `uniqueName`. Look an error up as
   `getByRole("alert").filter({ hasText })`: Next.js has an empty alert element of its own.
+- A test that holds or replaces a request (`page.route`) runs with
+  `serviceWorkers: "block"` (`test.use`): once the service worker controls the page, the
+  browser hides requests from the test, and the test fails only some of the time.
 - The accessible name of an optional field ends in "(neobavezno)". A text field with
   suggestions (a `list` attribute) has the role `combobox`, not `textbox`.
 - Tests run in parallel against one database: never assert on a whole table ("the list has
@@ -424,7 +483,8 @@ directly: the helpers give identical text on server and client.
   (`020_account_functions`, `040_job_functions`, `060_file_functions`,
   `080_inquiry_functions`, `100_production_functions`, `120_material_functions`,
   `140_correction_functions`, `160_delivery_functions`; invoices: `180_invoice_permissions`
-  and `190_invoice_functions`). `170_scale` generates 5,000
+  and `190_invoice_functions`; Phase 10: `200_second_step`, `210_backup_log`,
+  `220_export_log`, `230_retention`, `240_login_limits`). `170_scale` generates 5,000
   jobs and fails when a list, a board, the search or the dashboard takes 500 ms or more:
   run it after any change to `owner_jobs` or to an index.
 - `900_permission_audit` compares the whole database with matrix 4.8: it asks the
@@ -433,6 +493,20 @@ directly: the helpers give identical text on server and client.
   `tests.matrix`, a new function a row in `tests.doors` (who may call it), and a fixture
   row so that "reads nothing" is not true only because the table is empty. Until then the
   audit fails, which is its purpose. Run it after every migration.
+- A pgTAP session is signed in with the claim `aal: 'aal2'` (`tests.login_as`): without
+  it the owner has no role. The audit's ninth identity, `owner_step1`, is the owner
+  before the second step and must read nothing.
+- In the browser tests the demo owner's device is set up once (`auth.setup.ts`);
+  `apiSignIn` passes the second step for the owner, `typeOwnerCode(page)` types the code
+  on screen, and `npm run lite` prints the address that shows the code
+  (`/__lite/code`). The local stack has two more helpers for tests only:
+  `/__lite/age-job` (`ageJob`: a job closed years ago, for retention) and
+  `/__lite/reports` (what was sent to "error monitoring").
+- A test that fails a sign-in on purpose comes from an address of its own
+  (`extraHTTPHeaders: { "x-forwarded-for": ... }`, see `login-limit.spec.ts`), so the
+  tries it wastes are not counted against the other tests.
+- The retention periods are one setting for the whole laboratory: a test enters a
+  period, never removes it, and looks only at jobs of its own.
 - An invoice of a test's own comes from `newInvoice`; the accountant's list is shared, so
   find the invoice by its number. `scenario-8-permissions.spec.ts` is the matrix seen on
   screen and with a script that knows every id.

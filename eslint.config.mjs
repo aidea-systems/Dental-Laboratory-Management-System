@@ -16,6 +16,26 @@ const eslintConfig = defineConfig([
       "react/jsx-no-literals": ["error", { noStrings: false, ignoreProps: true }],
     },
   },
+  {
+    // BUILD_PHASES Phase 10: the Content Security Policy forbids `eval`. zod is set up not
+    // to try it in lib/validation/zod.ts, which is therefore the only file that imports it.
+    files: ["app/**", "components/**", "features/**", "lib/**"],
+    ignores: ["lib/validation/zod.ts"],
+    rules: {
+      "@typescript-eslint/no-restricted-imports": [
+        "error",
+        {
+          paths: [
+            {
+              name: "zod",
+              message: 'Import { z } from "@/lib/validation/zod".',
+              allowTypeImports: true,
+            },
+          ],
+        },
+      ],
+    },
+  },
   globalIgnores([
     ".next/**",
     "out/**",

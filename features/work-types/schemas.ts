@@ -1,4 +1,4 @@
-import { z } from "zod";
+import { z } from "@/lib/validation/zod";
 import { requiredText } from "@/lib/validation/fields";
 
 export const workTypeSchema = z.object({

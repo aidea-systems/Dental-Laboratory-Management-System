@@ -1,4 +1,4 @@
-import { z } from "zod";
+import { z } from "@/lib/validation/zod";
 import { parseDate, parseDecimal } from "@/lib/format";
 import { t, tPlural } from "@/lib/i18n";
 

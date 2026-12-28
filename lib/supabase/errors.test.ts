@@ -18,6 +18,8 @@ describe("the codes raised by our database functions", () => {
       "an empty setting, a yes/no left out of a file call, or a completed stage without the key of its request; no screen sends any of them",
     clinic_not_allowed: "a clinic on a staff invitation; the form does not offer one",
     phone_invalid: "the form refuses the same phone numbers before the call",
+    backup_status_invalid: "raised to the backup script (`npm run backup`), never to a screen",
+    backup_time_invalid: "raised to the backup script (`npm run backup`), never to a screen",
   };
 
   const migrations = path.resolve(__dirname, "..", "..", "supabase", "migrations");

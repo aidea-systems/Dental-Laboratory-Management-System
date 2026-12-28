@@ -6,8 +6,11 @@
 //
 // It is NOT a security component and must never be deployed. Differences that matter:
 //   * e-mails are not sent; they are kept in memory and listed at /__lite/outbox;
-//   * sessions and one-time links live in memory and vanish on restart;
-//   * no rate limits, no e-mail confirmation, no MFA, no bans.
+//   * sessions, one-time links and second factors live in memory and vanish on restart;
+//   * a second factor (TOTP) works as on Supabase, with two differences: its secret is
+//     made from the account's address (see totp.mjs), and its "QR code" is a picture that
+//     only says so;
+//   * no rate limits, no e-mail confirmation, no bans.
 
 import {
   createHash,
@@ -18,7 +21,10 @@ import {
   timingSafeEqual,
 } from "node:crypto";
 
+import { liteTotpSecret, otpauthUri, totpCode, totpMatches } from "./totp.mjs";
+
 const ACCESS_TOKEN_SECONDS = 3600;
+const CHALLENGE_MINUTES = 5;
 const OTP_MINUTES = 60;
 
 const base64url = (value) => Buffer.from(value).toString("base64url");
@@ -79,8 +85,14 @@ class AuthFailure extends Error {
  * @param {number} [options.minPasswordLength]
  */
 export function createAuth({ pool, jwtSecret, secretKey, issuer, siteUrl, minPasswordLength = 8 }) {
-  /** sessionId -> { userId, refreshToken } */
+  /** sessionId -> { userId, refreshToken, aal, amr } */
   const sessions = new Map();
+  /** factorId -> { id, userId, friendlyName, secret, status, createdAt, updatedAt } */
+  const factors = new Map();
+  /** How many factors an account has ever started: each gets its own secret. */
+  const factorCounts = new Map();
+  /** challengeId -> { factorId, expiresAt } */
+  const challenges = new Map();
   /** refreshToken -> sessionId */
   const refreshTokens = new Map();
   /** sha256(token) -> { userId, type, expiresAt } */
@@ -97,6 +109,18 @@ export function createAuth({ pool, jwtSecret, secretKey, issuer, siteUrl, minPas
     return rows[0] ?? null;
   }
 
+  const factorsOf = (userId) => [...factors.values()].filter((factor) => factor.userId === userId);
+  const hasVerifiedFactor = (userId) =>
+    factorsOf(userId).some((factor) => factor.status === "verified");
+  const publicFactor = (factor) => ({
+    id: factor.id,
+    friendly_name: factor.friendlyName,
+    factor_type: "totp",
+    status: factor.status,
+    created_at: factor.createdAt,
+    updated_at: factor.updatedAt,
+  });
+
   function toUser(row) {
     return {
       id: row.id,
@@ -110,6 +134,7 @@ export function createAuth({ pool, jwtSecret, secretKey, issuer, siteUrl, minPas
       app_metadata: row.raw_app_meta_data ?? {},
       user_metadata: row.raw_user_meta_data ?? {},
       identities: [],
+      factors: factorsOf(row.id).map(publicFactor),
       created_at: row.created_at,
       updated_at: row.updated_at,
       is_anonymous: false,
@@ -118,6 +143,7 @@ export function createAuth({ pool, jwtSecret, secretKey, issuer, siteUrl, minPas
 
   function issue(row, sessionId, refreshToken) {
     const now = Math.floor(Date.now() / 1000);
+    const session = sessions.get(sessionId);
     const accessToken = signJwt(
       {
         iss: issuer,
@@ -130,8 +156,10 @@ export function createAuth({ pool, jwtSecret, secretKey, issuer, siteUrl, minPas
         app_metadata: row.raw_app_meta_data ?? {},
         user_metadata: row.raw_user_meta_data ?? {},
         role: "authenticated",
-        aal: "aal1",
-        amr: [{ method: "password", timestamp: now }],
+        // The level stays with the session: refreshing a token does not lose the second
+        // step, and signing in again starts at the first.
+        aal: session?.aal ?? "aal1",
+        amr: session?.amr ?? [{ method: "password", timestamp: now }],
         session_id: sessionId,
         is_anonymous: false,
       },
@@ -147,10 +175,15 @@ export function createAuth({ pool, jwtSecret, secretKey, issuer, siteUrl, minPas
     };
   }
 
-  function startSession(row) {
+  function startSession(row, method = "password") {
     const sessionId = randomUUID();
     const refreshToken = randomBytes(9).toString("base64url");
-    sessions.set(sessionId, { userId: row.id, refreshToken });
+    sessions.set(sessionId, {
+      userId: row.id,
+      refreshToken,
+      aal: "aal1",
+      amr: [{ method, timestamp: Math.floor(Date.now() / 1000) }],
+    });
     refreshTokens.set(refreshToken, sessionId);
     return issue(row, sessionId, refreshToken);
   }
@@ -289,8 +322,17 @@ export function createAuth({ pool, jwtSecret, secretKey, issuer, siteUrl, minPas
     "GET /user": async ({ request }) => toUser((await signedInUser(request)).row),
 
     "PUT /user": async ({ request, body }) => {
-      const { row } = await signedInUser(request);
+      const { row, claims } = await signedInUser(request);
       if (body.password !== undefined) {
+        // As on Supabase: with a second factor set up, the password is changed only by a
+        // session that has passed it. A reset link alone is not enough.
+        if (hasVerifiedFactor(row.id) && claims.aal !== "aal2") {
+          throw new AuthFailure(
+            401,
+            "insufficient_aal",
+            "AAL2 session is required to update email or password when MFA is enabled.",
+          );
+        }
         const password = checkPassword(body.password);
         if (passwordMatches(password, row.encrypted_password)) {
           throw new AuthFailure(
@@ -353,7 +395,153 @@ export function createAuth({ pool, jwtSecret, secretKey, issuer, siteUrl, minPas
       oneTimeLinks.delete(String(body.token_hash));
       const row = await findUser("id", link.userId);
       if (!row) throw new AuthFailure(403, "otp_expired", "Email link is invalid or has expired");
-      return startSession(row);
+      return startSession(row, "otp");
+    },
+
+    // --- The second factor (TOTP), as the Supabase client calls it. ---------------------
+
+    "POST /factors": async ({ request, body }) => {
+      const { row, claims } = await signedInUser(request);
+      if (body.factor_type !== "totp") {
+        throw new AuthFailure(400, "validation_failed", "factor_type needs to be totp");
+      }
+      // The first factor is set up after the password alone; another one only by a
+      // session that has already passed the first.
+      if (hasVerifiedFactor(row.id) && claims.aal !== "aal2") {
+        throw new AuthFailure(403, "insufficient_aal", "AAL2 required to enroll a new factor");
+      }
+      // A factor that was started and never confirmed is given up.
+      for (const factor of factorsOf(row.id)) {
+        if (factor.status === "unverified") factors.delete(factor.id);
+      }
+      const friendlyName = String(body.friendly_name ?? "").trim();
+      if (factorsOf(row.id).some((factor) => factor.friendlyName === friendlyName)) {
+        throw new AuthFailure(
+          422,
+          "mfa_factor_name_conflict",
+          "A factor with the friendly name already exists for this user",
+        );
+      }
+      const count = factorCounts.get(row.id) ?? 0;
+      factorCounts.set(row.id, count + 1);
+      const now = new Date().toISOString();
+      const factor = {
+        id: randomUUID(),
+        userId: row.id,
+        friendlyName,
+        secret: liteTotpSecret(row.email, count),
+        status: "unverified",
+        createdAt: now,
+        updatedAt: now,
+      };
+      factors.set(factor.id, factor);
+      const issuerName = String(body.issuer ?? "") || "lite";
+      return {
+        id: factor.id,
+        type: "totp",
+        friendly_name: friendlyName,
+        totp: {
+          // Not a QR code: drawing one is not worth a dependency here. The application
+          // shows the secret as text beside it, which is what the tests type from.
+          qr_code:
+            '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="200" height="200">' +
+            '<rect width="200" height="200" fill="#f1f5f9"/>' +
+            '<text x="100" y="95" font-family="sans-serif" font-size="14" text-anchor="middle" fill="#475569">QR kod</text>' +
+            '<text x="100" y="118" font-family="sans-serif" font-size="12" text-anchor="middle" fill="#475569">(lokalni stack)</text></svg>',
+          secret: factor.secret,
+          uri: otpauthUri({ secret: factor.secret, email: row.email, issuer: issuerName }),
+        },
+      };
+    },
+
+    "POST /factors/:id/challenge": async ({ request, id }) => {
+      const { row } = await signedInUser(request);
+      const factor = factors.get(id);
+      if (!factor || factor.userId !== row.id) {
+        throw new AuthFailure(404, "mfa_factor_not_found", "Factor not found");
+      }
+      const challengeId = randomUUID();
+      const expiresAt = Date.now() + CHALLENGE_MINUTES * 60_000;
+      challenges.set(challengeId, { factorId: factor.id, expiresAt });
+      return { id: challengeId, type: "totp", expires_at: Math.floor(expiresAt / 1000) };
+    },
+
+    "POST /factors/:id/verify": async ({ request, id, body }) => {
+      const { row, claims } = await signedInUser(request);
+      const factor = factors.get(id);
+      if (!factor || factor.userId !== row.id) {
+        throw new AuthFailure(404, "mfa_factor_not_found", "Factor not found");
+      }
+      const challenge = challenges.get(String(body.challenge_id ?? ""));
+      if (!challenge || challenge.factorId !== factor.id) {
+        throw new AuthFailure(404, "mfa_challenge_not_found", "MFA factor challenge not found");
+      }
+      if (challenge.expiresAt < Date.now()) {
+        challenges.delete(String(body.challenge_id));
+        throw new AuthFailure(422, "mfa_challenge_expired", "MFA challenge has expired");
+      }
+      if (!totpMatches(factor.secret, body.code)) {
+        throw new AuthFailure(422, "mfa_verification_failed", "Invalid TOTP code entered");
+      }
+      challenges.delete(String(body.challenge_id));
+      factor.status = "verified";
+      factor.updatedAt = new Date().toISOString();
+
+      const session = sessions.get(claims.session_id);
+      session.aal = "aal2";
+      session.amr = [
+        { method: "totp", timestamp: Math.floor(Date.now() / 1000) },
+        ...session.amr.filter((entry) => entry.method !== "totp"),
+      ];
+      refreshTokens.delete(session.refreshToken);
+      session.refreshToken = randomBytes(9).toString("base64url");
+      refreshTokens.set(session.refreshToken, claims.session_id);
+      return issue(row, claims.session_id, session.refreshToken);
+    },
+
+    "DELETE /factors/:id": async ({ request, id }) => {
+      const { row, claims } = await signedInUser(request);
+      const factor = factors.get(id);
+      if (!factor || factor.userId !== row.id) {
+        throw new AuthFailure(404, "mfa_factor_not_found", "Factor not found");
+      }
+      if (factor.status === "verified" && claims.aal !== "aal2") {
+        throw new AuthFailure(403, "insufficient_aal", "AAL2 required to unenroll verified factor");
+      }
+      factors.delete(id);
+      return { id };
+    },
+
+    // The way back when every device is lost: whoever holds the secret key removes the
+    // factors (`npm run owner:reset-second-step`).
+    "GET /admin/users/:id/factors": async ({ request, id }) => {
+      requireAdmin(request);
+      return factorsOf(id).map(publicFactor);
+    },
+
+    "DELETE /admin/users/:id/factors/:factor": async ({ request, id, factor }) => {
+      requireAdmin(request);
+      const found = factors.get(factor);
+      if (!found || found.userId !== id) {
+        throw new AuthFailure(404, "mfa_factor_not_found", "Factor not found");
+      }
+      factors.delete(factor);
+      // Sessions that had passed that factor are over.
+      endSessionsOf(id);
+      return { id: factor };
+    },
+
+    // The list of logins, a page at a time: the recovery script finds the owner in it.
+    "GET /admin/users": async ({ request, query }) => {
+      requireAdmin(request);
+      const asked = new URLSearchParams(query ?? "");
+      const page = Math.max(1, Number(asked.get("page")) || 1);
+      const perPage = Math.min(1000, Math.max(1, Number(asked.get("per_page")) || 50));
+      const { rows } = await pool.query(
+        "select * from auth.users order by created_at, id limit $1 offset $2",
+        [perPage, (page - 1) * perPage],
+      );
+      return { users: rows.map(toUser), aud: "authenticated" };
     },
 
     "POST /admin/users": async ({ request, body }) => {
@@ -394,6 +582,7 @@ export function createAuth({ pool, jwtSecret, secretKey, issuer, siteUrl, minPas
         throw new AuthFailure(500, "unexpected_failure", "Database error deleting user");
       }
       endSessionsOf(id);
+      for (const factor of factorsOf(id)) factors.delete(factor.id);
       return {};
     },
   };
@@ -402,10 +591,21 @@ export function createAuth({ pool, jwtSecret, secretKey, issuer, siteUrl, minPas
   async function handle(request, response, path, query, rawBody) {
     let key = `${request.method} ${path}`;
     let id;
-    const adminUser = /^\/admin\/users\/([0-9a-f-]{36})$/.exec(path);
+    let factor;
+    const uuid = "([0-9a-f-]{36})";
+    const adminUser = new RegExp(`^/admin/users/${uuid}$`).exec(path);
+    const adminFactors = new RegExp(`^/admin/users/${uuid}/factors(?:/${uuid})?$`).exec(path);
+    const ownFactor = new RegExp(`^/factors/${uuid}(/challenge|/verify)?$`).exec(path);
     if (adminUser) {
       key = `${request.method} /admin/users/:id`;
       id = adminUser[1];
+    } else if (adminFactors) {
+      key = `${request.method} /admin/users/:id/factors${adminFactors[2] ? "/:factor" : ""}`;
+      id = adminFactors[1];
+      factor = adminFactors[2];
+    } else if (ownFactor) {
+      key = `${request.method} /factors/:id${ownFactor[2] ?? ""}`;
+      id = ownFactor[1];
     }
 
     const send = (status, payload) => {
@@ -437,7 +637,7 @@ export function createAuth({ pool, jwtSecret, secretKey, issuer, siteUrl, minPas
           throw new AuthFailure(400, "bad_json", "Could not parse request body as JSON");
         }
       }
-      send(200, await route({ request, body: body ?? {}, query, id }));
+      send(200, await route({ request, body: body ?? {}, query, id, factor }));
     } catch (error) {
       if (error instanceof AuthFailure) {
         send(error.status, {
@@ -456,5 +656,17 @@ export function createAuth({ pool, jwtSecret, secretKey, issuer, siteUrl, minPas
     }
   }
 
-  return { handle, outbox };
+  /**
+   * LOCAL STACK ONLY: the codes the devices of an account show right now, for a developer
+   * who has no authenticator app at hand (/__lite/code). The real Auth has nothing like it.
+   */
+  async function codesOf(email) {
+    const row = await findUser("email", String(email ?? "").toLowerCase());
+    if (!row) return [];
+    return factorsOf(row.id)
+      .filter((factor) => factor.status === "verified")
+      .map((factor) => ({ device: factor.friendlyName, code: totpCode(factor.secret) }));
+  }
+
+  return { handle, outbox, codesOf };
 }

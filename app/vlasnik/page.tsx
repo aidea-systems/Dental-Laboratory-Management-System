@@ -5,6 +5,10 @@ import { PageHeader, SectionTitle } from "@/components/layout/page-header";
 import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { PendingDentists } from "@/features/accounts/components/pending-dentists";
+import { BackupState } from "@/features/backups/components/backup-state";
+import { getBackupStatus } from "@/features/backups/queries";
+import { RetentionNotice } from "@/features/retention/components/retention-notice";
+import { getRetentionOverview } from "@/features/retention/queries";
 import { listClinicOptions, listPendingDentists } from "@/features/accounts/queries";
 import { InquiryList } from "@/features/inquiries/components/inquiry-list";
 import { listOpenInquiries } from "@/features/inquiries/queries";
@@ -101,12 +105,14 @@ const sectionLink = cn(
 // a message.
 export default async function OwnerHomePage() {
   const user = await requireRole("owner");
-  const [dashboard, activity, pending, clinics, inquiries] = await Promise.all([
+  const [dashboard, activity, pending, clinics, inquiries, backups, retention] = await Promise.all([
     getDashboard(),
     listRecentActivity(),
     listPendingDentists(),
     listClinicOptions(),
     listOpenInquiries(),
+    getBackupStatus(),
+    getRetentionOverview(),
   ]);
   // The ones the owner has to answer; those waiting for a clinic's answer are not shown.
   const toDecide = inquiries.filter((inquiry) => !inquiry.needsInfo);
@@ -115,6 +121,19 @@ export default async function OwnerHomePage() {
   return (
     <>
       <PageHeader title={t("common.welcome", { name: user.fullName })} />
+
+      {/* The alarm of Phase 10: a backup that failed, is late, or was never set up. */}
+      {backups.state === "ok" ? null : (
+        <div className="mb-6">
+          <BackupState status={backups} link />
+        </div>
+      )}
+      {/* Phase 10: jobs that have passed a retention period, or will within thirty days. */}
+      {retention.some((state) => state.expired > 0 || state.soon > 0) ? (
+        <div className="mb-6">
+          <RetentionNotice states={retention} />
+        </div>
+      ) : null}
 
       <section className="mb-8" aria-label={t("overview.dashboard.numbers")}>
         <ul className="grid grid-cols-2 gap-3 lg:grid-cols-4">

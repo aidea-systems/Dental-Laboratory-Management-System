@@ -80,6 +80,10 @@ const DATABASE_MESSAGES: Record<string, MessageKey> = {
   // Delivery, archive and deadlines (Phase 8).
   job_not_finished: "errors.jobNotFinished",
   job_not_delivered: "errors.jobNotDelivered",
+  retention_not_set: "retention.errors.notSet",
+  retention_not_expired: "retention.errors.notExpired",
+  retention_years_invalid: "retention.errors.years",
+  confirmation_mismatch: "retention.errors.mismatch",
   job_not_archived: "errors.jobNotArchived",
   already_delivered: "errors.alreadyDelivered",
   delivery_method_required: "errors.deliveryMethodRequired",
@@ -186,6 +190,17 @@ const AUTH_MESSAGES: Record<string, MessageKey> = {
   // A deactivated account is handled by our own status, not by an Auth ban. If a project
   // bans a user by hand, the login page still must not say more than "wrong details".
   user_banned: "auth.login.invalid",
+  // The owner's second step (Phase 10). A wrong code and a code that came too late get
+  // the same sentence: the person does the same thing in both cases.
+  mfa_verification_failed: "secondStep.wrongCode",
+  mfa_verification_rejected: "secondStep.wrongCode",
+  mfa_challenge_expired: "secondStep.wrongCode",
+  mfa_factor_not_found: "secondStep.wrongCode",
+  insufficient_aal: "secondStep.needed",
+  mfa_factor_name_conflict: "secondStep.setup.nameTaken",
+  too_many_enrolled_mfa_factors: "secondStep.setup.tooMany",
+  mfa_totp_enroll_not_enabled: "secondStep.disabled",
+  mfa_totp_verify_not_enabled: "secondStep.disabled",
 };
 
 interface ErrorLike {

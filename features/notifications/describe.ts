@@ -15,6 +15,8 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
  * review to the review list, a material that is running low to its page.
  */
 export function materialNotificationPath(type: string, payload: Json): string | null {
+  // A backup that failed (Phase 10) leads to the log of backups.
+  if (type === "backup_failed") return "/vlasnik/postavke/sigurnosne-kopije";
   if (type === "material_needs_review" || type === "lot_needs_review") {
     return "/vlasnik/materijali/pregled";
   }
@@ -159,6 +161,9 @@ export function describeNotification(type: string, payload: Json): string {
         number: field(payload, "number"),
         date: formatDate(field(payload, "deadline")),
       });
+    // Phase 10: the backup script reported a failure. The reason is in the log of backups.
+    case "backup_failed":
+      return t("notifications.types.backupFailed");
     default:
       return t("notifications.types.unknown");
   }

@@ -9,6 +9,7 @@ import {
   HOME,
   latestRecoveryLink,
   signIn,
+  typeOwnerCode,
   uniqueEmail,
   type DemoRole,
 } from "./support/env";
@@ -35,6 +36,8 @@ test.describe("signed-out visitors", () => {
     await page.getByLabel("E-pošta").fill(DEMO_ACCOUNTS.owner.email);
     await page.getByLabel("Lozinka", { exact: true }).fill(DEMO_PASSWORD);
     await page.getByRole("button", { name: "Prijavi se" }).click();
+    // The owner has a second step; the address they wanted travels through it.
+    await typeOwnerCode(page);
 
     await expect(page).toHaveURL(/\/vlasnik\/korisnici$/);
     await expect(page.getByRole("heading", { level: 1, name: "Korisnici" })).toBeVisible();

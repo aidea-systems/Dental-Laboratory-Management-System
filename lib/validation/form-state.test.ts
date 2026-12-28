@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { z } from "zod";
+import { z } from "@/lib/validation/zod";
 import { t } from "@/lib/i18n";
 import { errorState, fieldErrors, formValues, invalidState, successState } from "./form-state";
 

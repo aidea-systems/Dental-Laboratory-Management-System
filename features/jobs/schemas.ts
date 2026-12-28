@@ -1,4 +1,4 @@
-import { z } from "zod";
+import { z } from "@/lib/validation/zod";
 import { optionalDateField, optionalText, uuidField } from "@/lib/validation/fields";
 
 // The limits match the columns of jobs, job_patient_data and job_lab_instructions.

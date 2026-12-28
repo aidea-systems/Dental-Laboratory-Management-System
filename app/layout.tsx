@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Inter } from "next/font/google";
+import { ClientErrors } from "@/components/monitoring/client-errors";
 import { AppUpdates } from "@/components/pwa/app-updates";
 import { ToastProvider } from "@/components/ui/toast";
 import { t } from "@/lib/i18n";
@@ -37,6 +38,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <body className="flex min-h-full flex-col bg-slate-50 text-slate-900">
         <ToastProvider>
           <AppUpdates />
+          <ClientErrors />
           {children}
         </ToastProvider>
       </body>

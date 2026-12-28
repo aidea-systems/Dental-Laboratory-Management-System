@@ -6,7 +6,7 @@
 -- them: it takes its lists from the database's own catalog, so a table, a function, a
 -- bucket or a grant that somebody adds later and does not enter here FAILS the audit.
 --
--- How to read it. Eight identities try everything:
+-- How to read it. Nine identities try everything (the ninth is the owner before the second step):
 --   owner, employee, dentist (of clinic A), accountant: active accounts
 --   pending, rejected, deactivated: accounts that are not in use
 --   anon: nobody signed in
@@ -43,7 +43,7 @@ as $$
 begin
   perform set_config(
     'request.jwt.claims',
-    json_build_object('sub', p_user, 'role', 'authenticated')::text,
+    json_build_object('sub', p_user, 'role', 'authenticated', 'aal', 'aal2')::text,
     true
   );
   perform set_config('request.jwt.claim.sub', p_user::text, true);
@@ -90,7 +90,10 @@ insert into tests.who values
   ('pending', '00000000-0000-0000-0000-0000000000a9', 5),
   ('rejected', '00000000-0000-0000-0000-0000000000aa', 6),
   ('deactivated', '00000000-0000-0000-0000-0000000000a7', 7),
-  ('anon', null, 8);
+  ('anon', null, 8),
+  -- The owner's own account with the password alone: the session has not passed the
+  -- second step (Phase 10). It must be worth exactly as much as an account not in use.
+  ('owner_step1', '00000000-0000-0000-0000-0000000000a1', 9);
 
 create function tests.become(p_who text) returns void
 language plpgsql
@@ -100,6 +103,15 @@ declare
 begin
   if v_user is null then
     perform tests.login_role('anon');
+  elsif p_who = 'owner_step1' then
+    -- What Supabase Auth writes into the token after a password and nothing else.
+    perform set_config(
+      'request.jwt.claims',
+      json_build_object('sub', v_user, 'role', 'authenticated', 'aal', 'aal1')::text,
+      true
+    );
+    perform set_config('request.jwt.claim.sub', v_user::text, true);
+    perform set_config('role', 'authenticated', true);
   else
     perform tests.login_as(v_user);
   end if;
@@ -558,6 +570,10 @@ select public.complete_stage(
 select public.run_deadline_check();
 
 reset role;
+-- Phase 10: a backup that reported back, so the log is not empty.
+select public.record_backup_run(now(), 'ok', 40, 100, 6, 4096, 'audit');
+-- Phase 10: an attempt to sign in, so the counter is not empty.
+select public.record_login_attempt('password', repeat('a', 64), repeat('b', 64), false);
 update public.profiles set status = 'deactivated' where id = '00000000-0000-0000-0000-0000000000a7';
 
 -- ---------------------------------------------------------------------------------------
@@ -693,6 +709,8 @@ select tests.become('deactivated');
 select tests.collect('deactivated');
 select tests.become('anon');
 select tests.collect('anon');
+select tests.become('owner_step1');
+select tests.collect('owner_step1');
 reset role;
 
 -- ---------------------------------------------------------------------------------------
@@ -761,6 +779,13 @@ insert into tests.matrix values
   ('invitations', 'Users, audit log, settings', 'all', 'none', 'none', 'none'),
   ('audit_log', 'Users, audit log, settings', 'all', 'none', 'none', 'none'),
   ('settings', 'Users, audit log, settings', 'all', 'none', 'none', 'none'),
+  -- The log of backups (Phase 10): the owner; nobody else has a use for it.
+  ('backup_runs', 'Users, audit log, settings', 'all', 'none', 'none', 'none'),
+  -- How long each category is kept (Phase 10): the owner's decision and nobody else's.
+  ('retention_settings', 'Users, audit log, settings', 'all', 'none', 'none', 'none'),
+  -- The counter of sign-in attempts (Phase 10): the server alone. Nobody reads it, the
+  -- owner included.
+  ('login_attempts', 'Users, audit log, settings', 'closed', 'closed', 'closed', 'closed'),
   ('production_templates', 'Users, audit log, settings', 'all', 'none', 'none', 'none'),
   ('template_stages', 'Users, audit log, settings', 'all', 'none', 'none', 'none'),
   -- Personal: each person reads their own rows and nobody else's, the owner included.
@@ -801,10 +826,11 @@ select set_eq(
 -- status. This is checked in the policies, not only at login."
 select set_eq(
   $$select who, tbl, class from tests.seen
-    where who in ('pending', 'rejected', 'deactivated') and class not in ('none', 'closed')$$,
+    where who in ('pending', 'rejected', 'deactivated', 'owner_step1')
+      and class not in ('none', 'closed')$$,
   $$values ('pending', 'profiles', 'some'), ('rejected', 'profiles', 'some'),
-           ('deactivated', 'profiles', 'some')$$,
-  'an account that is not in use reads nothing except its own account'
+           ('deactivated', 'profiles', 'some'), ('owner_step1', 'profiles', 'some')$$,
+  'an account that is not in use, and the owner before the second step, read nothing except their own account'
 );
 select is(
   (select count(*) from tests.seen where who = 'anon' and class <> 'closed'), 0::bigint,
@@ -830,9 +856,11 @@ select tests.become('rejected');
 insert into tests.own select 'rejected', tests.own_profile_only();
 select tests.become('deactivated');
 insert into tests.own select 'deactivated', tests.own_profile_only();
+select tests.become('owner_step1');
+insert into tests.own select 'owner_step1', tests.own_profile_only();
 reset role;
 select is(
-  (select count(*) from tests.own where ok), 6::bigint,
+  (select count(*) from tests.own where ok), 7::bigint,
   'everybody but the owner reads exactly one account: their own'
 );
 
@@ -934,9 +962,10 @@ insert into tests.doors
 select fn, 'owner', 'role'
 from unnest(array[
   'accept_inquiry', 'add_stage_material', 'adjust_stock', 'approve_dentist', 'approve_prototype',
-  'archive_job', 'cancel_invoice', 'cancel_purchase_document', 'create_invitation', 'create_job',
+  'archive_job', 'backup_status', 'cancel_invoice', 'delete_expired_job_files',
+  'delete_expired_patient_data', 'retention_jobs', 'retention_overview', 'set_retention_period', 'cancel_purchase_document', 'create_invitation', 'create_job',
   'duplicate_template', 'finish_invoice', 'finish_purchase_document', 'mark_delivered',
-  'mark_prototype_ready', 'owner_dashboard', 'owner_jobs', 'reassign_stage', 'reject_dentist',
+  'mark_prototype_ready', 'owner_dashboard', 'record_export', 'owner_jobs', 'reassign_stage', 'reject_dentist',
   'reject_inquiry', 'renew_invitation', 'request_correction', 'request_inquiry_info',
   'resolve_correction', 'restore_job', 'reverse_inventory_transaction', 'revoke_invitation',
   'run_deadline_check', 'save_job_stages', 'save_template', 'set_deadline_warning_days',
@@ -968,6 +997,12 @@ insert into tests.doors values
   ('bootstrap_owner', '', 'role'),
   ('get_invitation', '', 'role'),
   ('redeem_invitation', '', 'role'),
+  -- The backup script reports a run with the same key (Phase 10: a scheduled job).
+  ('record_backup_run', '', 'role'),
+  -- The sign-in form's limit (Phase 10): counted by the server for a visitor who is not
+  -- signed in yet.
+  ('login_wait', '', 'role'),
+  ('record_login_attempt', '', 'role'),
   -- No door of their own: tried with real ids below.
   ('job_names', 'owner,employee,dentist,accountant', 'row'),
   ('production_staff', 'owner,employee,dentist,accountant', 'row'),
@@ -1006,8 +1041,9 @@ select set_eq(
 select is_empty(
   $$select c.who, c.fn, c.outcome from tests.called c
     join tests.doors d on d.fn = c.fn and d.door = 'role'
-    where c.who in ('pending', 'rejected', 'deactivated') and c.outcome <> 'refused'$$,
-  'an account that is not in use is refused by every function that has a door'
+    where c.who in ('pending', 'rejected', 'deactivated', 'owner_step1')
+      and c.outcome <> 'refused'$$,
+  'an account that is not in use, and the owner before the second step, are refused by every function that has a door'
 );
 select is(
   (select count(*) from tests.called where who = 'anon' and outcome <> 'refused'), 0::bigint,
@@ -1085,8 +1121,9 @@ select is(
 select set_eq(
   $$select p.proname::text from pg_proc p join pg_namespace n on n.oid = p.pronamespace
     where n.nspname = 'public' and has_function_privilege('service_role', p.oid, 'execute')$$,
-  $$values ('bootstrap_owner'), ('get_invitation'), ('redeem_invitation')$$,
-  'the server''s own key may call the three functions of invitations and of the first owner, no other'
+  $$values ('bootstrap_owner'), ('get_invitation'), ('redeem_invitation'), ('record_backup_run'),
+    ('login_wait'), ('record_login_attempt')$$,
+  'the server''s own key may call the three functions of invitations and of the first owner, report a backup, and count sign-in attempts: no other'
 );
 select is(
   (select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace
@@ -1122,8 +1159,8 @@ select is(
 );
 select set_eq(
   $$select cmd::text from pg_policies where schemaname = 'storage' and tablename = 'objects'$$,
-  $$values ('INSERT'), ('SELECT')$$,
-  'stored objects have policies for adding and reading only: none for replacing or deleting'
+  $$values ('INSERT'), ('SELECT'), ('DELETE')$$,
+  'stored objects have policies for adding and reading, and one for deleting (a file whose retention period has passed: 230_retention); none for replacing'
 );
 
 select * from finish();

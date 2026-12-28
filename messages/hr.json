@@ -180,6 +180,11 @@
       "email": "Kliknite na gumb da biste potvrdili svoju e-poštu.",
       "submit": "Nastavi",
       "invalid": "Poveznica nije ispravna ili je istekla. Zatražite novu."
+    },
+    "tooManyAttempts": {
+      "one": "Previše pokušaja. Pričekajte {count} minutu pa pokušajte ponovno.",
+      "few": "Previše pokušaja. Pričekajte {count} minute pa pokušajte ponovno.",
+      "other": "Previše pokušaja. Pričekajte {count} minuta pa pokušajte ponovno."
     }
   },
   "nav": {
@@ -387,7 +392,8 @@
       "jobReadyForCollection": "Posao {number} je spreman za preuzimanje.",
       "jobOutForDelivery": "Posao {number} je poslan na dostavu.",
       "jobDeadlineApproaching": "Rok se približava: posao {number} treba biti gotov {date}.",
-      "jobDeadlineOverdue": "Posao {number} kasni: rok je bio {date}."
+      "jobDeadlineOverdue": "Posao {number} kasni: rok je bio {date}.",
+      "backupFailed": "Sigurnosna kopija nije uspjela. Javite to osobi koja održava sustav."
     }
   },
   "profile": {
@@ -665,7 +671,9 @@
       "deliveryStatusChanged": "Status isporuke: {status}.",
       "delivered": "Posao je isporučen. Način isporuke: {method}.",
       "archived": "Posao je premješten u arhivu.",
-      "restored": "Posao je vraćen iz arhive."
+      "restored": "Posao je vraćen iz arhive.",
+      "patientDataDeleted": "Podaci o pacijentu obrisani su nakon isteka roka čuvanja.",
+      "filesDeleted": "Datoteke posla obrisane su nakon isteka roka čuvanja."
     },
     "errors": {
       "dentistNotFound": "Taj doktor nije aktivan u odabranoj ordinaciji. Odaberite drugog.",
@@ -1956,6 +1964,319 @@
       "ios": "Na iPhoneu: otvorite ovu stranicu u Safariju, dodirnite gumb za dijeljenje pa odaberite „Dodaj na početni zaslon”.",
       "android": "Na Androidu: u izborniku preglednika (tri točkice) odaberite „Instaliraj aplikaciju” ili „Dodaj na početni zaslon”.",
       "elsewhere": "Na računalu: u adresnoj traci preglednika odaberite ikonu za instalaciju. Na mobitelu otvorite izbornik preglednika i odaberite „Dodaj na početni zaslon”."
+    }
+  },
+  "secondStep": {
+    "title": "Prijava u dva koraka",
+    "code": "Kod iz aplikacije",
+    "codeHint": "Šest znamenki. Kod se mijenja svakih 30 sekundi.",
+    "codeFormat": "Upišite šest znamenki iz aplikacije.",
+    "wrongCode": "Kod nije ispravan ili je istekao. Pričekajte novi kod u aplikaciji pa ga upišite.",
+    "needed": "Za ovu radnju prvo potvrdite prijavu kodom iz aplikacije.",
+    "enter": {
+      "title": "Potvrdite prijavu",
+      "description": "Otvorite aplikaciju za kodove na mobitelu i upišite šest znamenki koje pokazuje za ovaj laboratorij.",
+      "confirm": "Potvrdi",
+      "lost": "Nemate više mobitel s aplikacijom? Javite se osobi koja održava sustav. Ona može poništiti drugi korak, a vi ga zatim postavljate ponovno."
+    },
+    "setup": {
+      "title": "Postavite prijavu u dva koraka",
+      "description": "Vlasnik se prijavljuje lozinkom i kodom s mobitela. Tko sazna samo lozinku, ne može do podataka laboratorija. Treba vam aplikacija za kodove, na primjer Google Authenticator, Microsoft Authenticator ili 2FAS.",
+      "deviceName": "Naziv uređaja",
+      "deviceNameHint": "Na primjer „Moj mobitel“. Po nazivu ćete kasnije znati koji uređaj uklanjate.",
+      "defaultDevice": "Mobitel",
+      "start": "Započni postavljanje",
+      "scan": "1. U aplikaciji za kodove odaberite dodavanje računa i skenirajte ovaj kod.",
+      "qrAlt": "QR kod za aplikaciju za kodove",
+      "manual": "Ne možete skenirati? Upišite ovaj ključ u aplikaciju:",
+      "enter": "2. Upišite šest znamenki koje aplikacija sada pokazuje.",
+      "confirm": "Potvrdi i uključi",
+      "nameTaken": "Uređaj s tim nazivom već postoji. Upišite drugi naziv.",
+      "tooMany": "Imate najveći dopušteni broj uređaja. Uklonite jedan pa pokušajte ponovno.",
+      "again": "Postavljanje je isteklo. Započnite ga ponovno."
+    },
+    "devices": {
+      "title": "Uređaji za prijavu u dva koraka",
+      "description": "Kod za prijavu dobivate na svakom od ovih uređaja. Preporučujemo dva: ako jedan izgubite, prijavit ćete se drugim.",
+      "listLabel": "Uređaji",
+      "added": "Dodan {date}",
+      "add": "Dodaj drugi uređaj",
+      "addTitle": "Novi uređaj",
+      "addedMessage": "Uređaj je dodan.",
+      "remove": "Ukloni",
+      "removeConfirmTitle": "Ukloniti uređaj „{name}“?",
+      "removeConfirm": "Kodovi s tog uređaja više neće vrijediti za prijavu.",
+      "removed": "Uređaj je uklonjen.",
+      "last": "Ovo je jedini uređaj. Prvo dodajte drugi, pa onda uklonite ovaj.",
+      "onlyOne": "Imate samo jedan uređaj. Ako ga izgubite, nećete se moći prijaviti dok osoba koja održava sustav ne poništi drugi korak. Dodajte drugi uređaj.",
+      "back": "Natrag na profil"
+    },
+    "profileCard": {
+      "description": "Uključena je. Ovdje dodajete i uklanjate uređaje s kojih dobivate kod.",
+      "manage": "Uređaji za prijavu"
+    },
+    "disabled": "Prijava u dva koraka nije uključena u postavkama sustava. Javite se osobi koja održava sustav."
+  },
+  "backups": {
+    "title": "Sigurnosne kopije",
+    "intro": "Svaki dan se cijela baza i sve datoteke kopiraju, šifrirane, na mjesto izvan ovog sustava. Ovdje vidite je li kopija napravljena. Kopiju radi i vraća osoba koja održava sustav.",
+    "state": {
+      "ok": "Posljednja kopija je uspjela",
+      "okDescription": "Napravljena {date}.",
+      "failed": "Posljednja sigurnosna kopija nije uspjela",
+      "failedDescription": "Pokušaj {date} nije uspio. Javite to osobi koja održava sustav. Dok se ne napravi nova kopija, podaci nastali nakon posljednje uspjele nisu zaštićeni.",
+      "missing": "Sigurnosna kopija kasni",
+      "missingDescription": "Posljednja kopija napravljena je {date}, prije više od {hours} h. Javite to osobi koja održava sustav.",
+      "never": "Sigurnosna kopija još nije postavljena",
+      "neverDescription": "Nijedna kopija još nije napravljena. Prije unosa stvarnih podataka osoba koja održava sustav mora postaviti dnevnu kopiju.",
+      "lastGood": "Posljednja uspjela kopija: {date}.",
+      "noGood": "Uspjele kopije još nema."
+    },
+    "alertLink": "Otvori sigurnosne kopije",
+    "log": {
+      "title": "Dnevnik kopija",
+      "empty": "Još nema zapisa.",
+      "emptyDescription": "Zapis se pojavi čim skripta za kopiju javi da je završila.",
+      "ok": "Uspjela",
+      "failed": "Nije uspjela",
+      "when": "Vrijeme",
+      "contents": "{tables} tablica, {rows} redaka, {files} datoteka, {size}",
+      "destination": "Odredište: {destination}",
+      "error": "Razlog: {error}",
+      "older": "Prikazano je posljednjih {count} zapisa."
+    },
+    "settingsCard": "Je li dnevna kopija baze i datoteka napravljena, i dnevnik svih kopija.",
+    "back": "Natrag na postavke"
+  },
+  "exports": {
+    "title": "Izvoz podataka",
+    "intro": "Podatke možete preuzeti kao Excel tablice, a cijelu dokumentaciju posla kao ZIP. Datoteka se sastavlja u vašem pregledniku i sprema na ovaj uređaj. Svaki izvoz bilježi se u dnevnik: tko, kada i što.",
+    "careful": "Izvezena datoteka više nije zaštićena prijavom. Čuvajte je kao i sve druge podatke o pacijentima i obrišite je kad vam više ne treba.",
+    "settingsCard": "Excel tablice poslova, materijala, ordinacija i računa; ZIP s dokumentacijom posla.",
+    "back": "Natrag na postavke",
+    "from": "Od datuma",
+    "to": "Do datuma",
+    "download": "Preuzmi Excel",
+    "downloadZip": "Preuzmi ZIP",
+    "working": "Pripremam…",
+    "done": "Datoteka je preuzeta: {file}",
+    "empty": "Nema podataka za odabrane uvjete. Promijenite uvjete pa pokušajte ponovno.",
+    "cut": "Izvoz je stao na {count} redaka. Suzite razdoblje pa izvezite u više dijelova.",
+    "rangeInvalid": "Datum „do“ ne može biti prije datuma „od“.",
+    "failed": "Izvoz nije uspio. Pokušajte ponovno.",
+    "jobs": {
+      "title": "Poslovi",
+      "description": "Popis poslova s ordinacijom, doktorom, vrstom rada, rokovima i isporukom.",
+      "scope": "Koji poslovi",
+      "scopeAll": "Svi poslovi",
+      "scopeActive": "Poslovi koji nisu arhivirani",
+      "scopeArchived": "Samo arhivirani poslovi",
+      "clinic": "Ordinacija",
+      "allClinics": "Sve ordinacije",
+      "dateHint": "Po datumu zaprimanja.",
+      "patient": "Uključi podatke o pacijentu",
+      "patientHint": "Ime, oznaka i opis slučaja. Uključite samo kad su vam zaista potrebni.",
+      "file": "poslovi"
+    },
+    "materials": {
+      "title": "Materijali i LOT-ovi",
+      "description": "Materijali, LOT-ovi sa stanjem i sve promjene zaliha u odabranom razdoblju.",
+      "dateHint": "Razdoblje vrijedi za promjene zaliha.",
+      "prices": "Uključi cijene i dobavljače",
+      "pricesHint": "Dodaje nabavne cijene, dobavljače i list s nabavom.",
+      "file": "materijali"
+    },
+    "clinics": {
+      "title": "Ordinacije i doktori",
+      "description": "Sve ordinacije s kontaktima i svi doktori.",
+      "file": "ordinacije"
+    },
+    "finance": {
+      "title": "Financijski izvještaj",
+      "description": "Učitani računi i nabava materijala u odabranom razdoblju.",
+      "dateHint": "Računi po datumu izdavanja, nabava po datumu nabave.",
+      "file": "financije"
+    },
+    "bundle": {
+      "title": "Dokumentacija poslova (ZIP)",
+      "description": "Za svaki posao: Excel s podacima, fazama, poviješću, materijalima i porukama te sve datoteke posla.",
+      "numbers": "Brojevi poslova",
+      "numbersHint": "Odvojite ih zarezom ili razmakom, na primjer 2026-0012, 2026-0013. Najviše {count}.",
+      "numbersRequired": "Upišite barem jedan broj posla.",
+      "tooMany": "Odjednom se može izvesti najviše {count} poslova.",
+      "notFound": "Ovi poslovi ne postoje: {numbers}. Provjerite brojeve.",
+      "fetching": "Preuzimam datoteke: {done} od {total}",
+      "fileFailed": "Datoteka „{name}“ nije se mogla preuzeti. Pokušajte ponovno.",
+      "tooLarge": "Odabrani poslovi imaju previše datoteka za jedan ZIP. Izvezite manje poslova odjednom.",
+      "file": "dokumentacija-poslova",
+      "jobFile": "posao",
+      "filesFolder": "datoteke",
+      "internalFolder": "interne-datoteke"
+    },
+    "sheets": {
+      "jobs": "Poslovi",
+      "job": "Posao",
+      "stages": "Faze",
+      "history": "Povijest",
+      "usedMaterials": "Utrošeni materijal",
+      "files": "Datoteke",
+      "external": "Poruke s ordinacijom",
+      "internal": "Interne poruke",
+      "materials": "Materijali",
+      "lots": "LOT-ovi",
+      "stock": "Promjene zaliha",
+      "purchases": "Nabava",
+      "clinics": "Ordinacije",
+      "dentists": "Doktori",
+      "invoices": "Računi"
+    },
+    "columns": {
+      "number": "Broj posla",
+      "status": "Status",
+      "priority": "Hitnost",
+      "clinic": "Ordinacija",
+      "dentist": "Doktor",
+      "workType": "Vrsta rada",
+      "received": "Zaprimljen",
+      "requested": "Željeni datum",
+      "deadline": "Rok",
+      "completed": "Završen",
+      "delivery": "Isporuka",
+      "deliveryMethod": "Način isporuke",
+      "delivered": "Isporučen",
+      "archived": "Arhiviran",
+      "closed": "Zatvoren",
+      "stage": "Trenutna faza",
+      "description": "Opis",
+      "patient": "Pacijent",
+      "patientReference": "Oznaka pacijenta",
+      "caseDescription": "Opis slučaja",
+      "field": "Podatak",
+      "value": "Vrijednost",
+      "round": "Krug",
+      "order": "Redoslijed",
+      "name": "Naziv",
+      "kind": "Vrsta",
+      "person": "Osoba",
+      "note": "Napomena",
+      "time": "Vrijeme",
+      "event": "Događaj",
+      "material": "Materijal",
+      "manufacturer": "Proizvođač",
+      "category": "Kategorija",
+      "unit": "Jedinica",
+      "minStock": "Najmanja zaliha",
+      "inStock": "Na zalihi",
+      "active": "U upotrebi",
+      "lot": "LOT",
+      "expiry": "Rok trajanja",
+      "receivedQty": "Zaprimljeno",
+      "remainingQty": "Preostalo",
+      "supplier": "Dobavljač",
+      "unitCost": "Cijena po jedinici (€)",
+      "change": "Promjena",
+      "type": "Vrsta",
+      "reason": "Razlog",
+      "date": "Datum",
+      "quantity": "Količina",
+      "total": "Ukupno (€)",
+      "oib": "OIB",
+      "address": "Adresa",
+      "phone": "Telefon",
+      "email": "E-pošta",
+      "hasLogin": "Ima korisnički račun",
+      "invoiceNumber": "Broj računa",
+      "issued": "Izdan",
+      "due": "Dospijeće",
+      "amount": "Iznos (€)",
+      "file": "Datoteka",
+      "version": "Verzija",
+      "size": "Veličina",
+      "added": "Dodano",
+      "author": "Autor",
+      "message": "Poruka",
+      "yes": "Da",
+      "no": "Ne",
+      "laboratory": "Laboratorij"
+    }
+  },
+  "retention": {
+    "title": "Čuvanje podataka",
+    "back": "Postavke",
+    "settingsCard": "Koliko se dugo čuvaju podaci o pacijentu i datoteke, i brisanje nakon isteka roka.",
+    "intro": "Ovdje određujete koliko se godina nakon zatvaranja posla čuvaju podaci o pacijentu i datoteke posla. Dok rok nije upisan, ništa ne istječe i ništa se ne može obrisati.",
+    "never": "Ništa se ne briše samo od sebe. Kad rok istekne, posao se pojavi na ovoj stranici, a brisanje potvrđujete vi, za svaki posao posebno.",
+    "advice": "Rokove prije upisa potvrdite sa svojim pravnim savjetnikom.",
+    "stays": "Posao, njegove faze, utrošeni materijali i LOT-ovi, povijest, poruke i računi ne brišu se. Ostaju i tekst poruka i opis posla.",
+    "backupNote": "Obrisani podaci još neko vrijeme postoje u starijim sigurnosnim kopijama, dok te kopije ne budu zamijenjene novima.",
+    "categories": {
+      "patient_data": {
+        "title": "Podaci o pacijentu",
+        "description": "Ime pacijenta, oznaka kartona i opis slučaja upisani uz posao."
+      },
+      "job_files": {
+        "title": "Datoteke posla",
+        "description": "STL datoteke, fotografije i prilozi ordinacije te datoteke laboratorija uz posao."
+      }
+    },
+    "noPeriod": "Rok nije upisan",
+    "period": {
+      "one": "Čuva se {count} godinu",
+      "few": "Čuva se {count} godine",
+      "other": "Čuva se {count} godina"
+    },
+    "yearsLabel": "Rok čuvanja (godina)",
+    "yearsHint": "Broji se od dana kad je posao zatvoren. Ostavite prazno dok rok nije potvrđen.",
+    "saved": "Rok čuvanja je spremljen.",
+    "expiredTitle": "Rok je istekao",
+    "soonTitle": "Rok istječe u idućih 30 dana",
+    "none": "Nijednom poslu rok nije istekao niti uskoro istječe.",
+    "listLabel": "{category}: poslovi kojima je rok istekao ili uskoro istječe",
+    "row": {
+      "closed": "Zatvoren {date}",
+      "expired": "Rok je istekao {date}",
+      "expires": "Rok istječe {date}",
+      "expiredBadge": "Rok istekao",
+      "soonBadge": "Istječe uskoro"
+    },
+    "delete": {
+      "confirmLabel": "Upišite broj posla za potvrdu",
+      "confirmHint": "Broj ovog posla je {number}.",
+      "submit": "Obriši trajno",
+      "leftover": "Zapisi su obrisani, ali dio datoteka još nije uklonjen iz spremišta. Pokušajte ponovno.",
+      "patient_data": {
+        "button": "Obriši podatke o pacijentu",
+        "title": "Obrisati podatke o pacijentu za posao {number}?",
+        "description": "Ime pacijenta, oznaka kartona i opis slučaja trajno se brišu. Posao i njegova povijest ostaju. Ovo se ne može vratiti.",
+        "done": "Podaci o pacijentu za posao {number} su obrisani."
+      },
+      "job_files": {
+        "button": "Obriši datoteke",
+        "title": "Obrisati datoteke posla {number}?",
+        "description": "Sve datoteke ovog posla trajno se brišu: STL datoteke, fotografije, prilozi i datoteke laboratorija. Posao i njegova povijest ostaju. Ovo se ne može vratiti.",
+        "done": "Datoteke posla {number} su obrisane."
+      }
+    },
+    "notice": {
+      "title": "Čuvanje podataka",
+      "expired": {
+        "one": "Rok čuvanja je istekao za {count} posao.",
+        "few": "Rok čuvanja je istekao za {count} posla.",
+        "other": "Rok čuvanja je istekao za {count} poslova."
+      },
+      "soon": {
+        "one": "U idućih 30 dana rok čuvanja istječe za {count} posao.",
+        "few": "U idućih 30 dana rok čuvanja istječe za {count} posla.",
+        "other": "U idućih 30 dana rok čuvanja istječe za {count} poslova."
+      },
+      "link": "Otvori čuvanje podataka"
+    },
+    "errors": {
+      "years": "Upišite cijeli broj godina, od 1 do 100, ili ostavite prazno.",
+      "confirmRequired": "Upišite broj posla.",
+      "mismatch": "Upisani broj nije broj ovog posla. Provjerite ga i upišite ponovno.",
+      "notSet": "Rok čuvanja nije upisan pa se ništa ne može obrisati.",
+      "notExpired": "Rok čuvanja za ovaj posao još nije istekao."
     }
   }
 }

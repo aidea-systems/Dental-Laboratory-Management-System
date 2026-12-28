@@ -5,8 +5,15 @@ import type { Route } from "next";
 import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
 import { hashInvitationToken, looksLikeInvitationToken } from "@/lib/auth/invitation-token";
-import { NEW_PASSWORD_PATH, PENDING_PATH, safeNextPath } from "@/lib/auth/routes";
-import { requireActiveUser } from "@/lib/auth/session";
+import { loginGate, tooManyAttemptsMessage } from "@/lib/auth/login-limit";
+import {
+  needsSecondStep,
+  NEW_PASSWORD_PATH,
+  PENDING_PATH,
+  safeNextPath,
+  SECOND_STEP_PATH,
+} from "@/lib/auth/routes";
+import { getSessionUser, requireActiveUser } from "@/lib/auth/session";
 import { t } from "@/lib/i18n";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { requireSupabaseEnv } from "@/lib/supabase/env";
@@ -51,15 +58,37 @@ export async function signInAction(_previous: FormState, formData: FormData): Pr
   });
   if (!parsed.success) return invalidState(parsed.error, values);
 
+  // Phase 10: a limit on wrong passwords, per account and per visitor.
+  const gate = await loginGate("password", parsed.data.email);
+  if (gate.waitSeconds > 0) return errorState(tooManyAttemptsMessage(gate.waitSeconds), values);
+
+  let refused = false;
   const failure = await attempt(async () => {
     const supabase = await createClient();
     const { error } = await supabase.auth.signInWithPassword(parsed.data);
+    refused = Boolean(error);
     return error ? authErrorMessage(error) : null;
   });
-  if (failure) return errorState(failure, values);
+  if (failure) {
+    // Only an answer of Auth counts as a try; "the service is not available" does not.
+    if (refused) await gate.record(false);
+    return errorState(failure, values);
+  }
+  await gate.record(true);
+
+  // The owner has a second step to pass; where they were going travels with them.
+  const next = safeNextPath(text(formData, "next"));
+  const user = await getSessionUser();
+  if (user && needsSecondStep(user)) redirect(secondStepPath(next));
 
   // "/" sends the user to the home screen of their role, or to the waiting page.
-  redirect((safeNextPath(text(formData, "next")) ?? "/") as Route);
+  redirect((next ?? "/") as Route);
+}
+
+function secondStepPath(next: string | null): Route {
+  return (
+    next ? `${SECOND_STEP_PATH}?next=${encodeURIComponent(next)}` : SECOND_STEP_PATH
+  ) as Route;
 }
 
 /**
@@ -77,6 +106,11 @@ export async function registerAction(_previous: FormState, formData: FormData): 
     passwordConfirm: text(formData, "passwordConfirm"),
   });
   if (!parsed.success) return invalidState(parsed.error, values);
+
+  // Phase 10: every registration makes the system send an e-mail, so they are counted.
+  const gate = await loginGate("email", parsed.data.email);
+  if (gate.waitSeconds > 0) return errorState(tooManyAttemptsMessage(gate.waitSeconds), values);
+  await gate.record(false);
 
   let signedIn = false;
   const failure = await attempt(async () => {
@@ -112,6 +146,11 @@ export async function forgotPasswordAction(
   const parsed = forgotPasswordSchema.safeParse({ email: text(formData, "email") });
   if (!parsed.success) return invalidState(parsed.error, values);
 
+  // Phase 10: nobody's inbox is filled with reset e-mails from here.
+  const gate = await loginGate("email", parsed.data.email);
+  if (gate.waitSeconds > 0) return errorState(tooManyAttemptsMessage(gate.waitSeconds), values);
+  await gate.record(false);
+
   const failure = await attempt(async () => {
     const supabase = await createClient();
     const { error } = await supabase.auth.resetPasswordForEmail(parsed.data.email);
@@ -145,8 +184,14 @@ export async function confirmEmailLinkAction(
   });
   if (failure) return errorState(failure);
 
-  // The destination is decided here, never read from the link.
-  redirect(type === "recovery" ? NEW_PASSWORD_PATH : "/");
+  // The destination is decided here, never read from the link. A link in an e-mail is one
+  // step, like a password: an owner still owes the second one before a new password can
+  // be set (Auth refuses the change otherwise).
+  if (type === "recovery") {
+    const user = await getSessionUser();
+    redirect(user && needsSecondStep(user) ? secondStepPath(NEW_PASSWORD_PATH) : NEW_PASSWORD_PATH);
+  }
+  redirect("/");
 }
 
 /** Sets a new password for the signed-in user (reached from the password-reset link). */

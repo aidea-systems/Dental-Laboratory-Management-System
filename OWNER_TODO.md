@@ -16,14 +16,23 @@ Do the steps in this order. Each one says how you know it worked.
 > once on your Supabase project, with invented accounts and files that were removed again;
 > `PROGRESS.md` (Phase 3, "What the real Supabase Storage showed") has the results.
 >
-> **Phases 4, 5, 6, 7, 8 and 9 are not on your Supabase project yet, and not on GitHub.**
-> Their database changes (`20261228100000_dentist_inquiries.sql`,
-> `20261228200000_production.sql`, `20261228300000_materials_and_lots.sql`,
+> **Phases 4 to 10 are not on your Supabase project yet, and not on GitHub.** Their
+> database changes are eleven files, to be applied in this order:
+> `20261228100000_dentist_inquiries.sql`, `20261228200000_production.sql`,
+> `20261228300000_materials_and_lots.sql`,
 > `20261229100000_communication_prototypes_corrections.sql`,
-> `20261230100000_delivery_archive_overview.sql` and `20261231100000_invoices.sql`) are
-> tested on this computer only, and their six commits are on this computer only. Until the changes are applied,
-> the app built from the current code does not work against your project: say "yes" when
-> Claude asks to push and to apply them.
+> `20261230100000_delivery_archive_overview.sql`, `20261231100000_invoices.sql`, and the
+> five of Phase 10: `20270101100000_owner_second_step.sql`,
+> `20270102100000_backup_log.sql`, `20270103100000_export_log.sql`,
+> `20270104100000_retention.sql`, `20270105100000_login_limits.sql`. They are tested on
+> this computer only, and the seven commits are on this computer only. Until the changes
+> are applied, the app built from the current code does not work against your project:
+> say "yes" when Claude asks to push and to apply them.
+>
+> **Phase 10 changes how you sign in.** From the moment its changes are applied, the
+> owner's account needs a second step: a code from an authenticator application on your
+> phone (Google Authenticator, Microsoft Authenticator, Aegis, 1Password and similar all
+> work). Have the phone ready the first time you sign in. Section 8 has the steps.
 
 ---
 
@@ -77,8 +86,10 @@ no account needed.
       **Waiting now:** the Phase 4 migration (dentist inquiries), the Phase 5 migration
       (production by employees), the Phase 6 migration (materials and LOTs), the
       Phase 7 migration (messages, prototypes, corrections), the Phase 8 migration
-      (delivery, archive, overview) and the Phase 9 migration (invoices for the
-      accountant), in that order. Phase 6 also
+      (delivery, archive, overview), the Phase 9 migration (invoices for the
+      accountant) and the five migrations of Phase 10 (the owner's second step, the
+      log of backups, the trace of exports, retention, the limit on sign-in attempts),
+      in that order: eleven files. Phase 6 also
       creates a second private place for files, `documents`, for invoices and delivery
       notes, and Phase 7 a third, `internal-files`, for the laboratory's own files of a
       job.
@@ -316,6 +327,30 @@ first three are the expensive ones (BUILD_PHASES section 7).
       sortable headings on a screen of 1536 px and wider (most desktop monitors) and a
       list of cards on anything narrower (most 13 and 14 inch laptops). Say what you use
       if the cards are in your way.
+- [ ] **New in Phase 10: how long is a patient's data kept, and the files of a job?**
+      "Postavke", "Čuvanje podataka" has two periods, both empty: the patient's name,
+      reference and case description, and the files of a job (scans, photographs, the
+      laboratory's own files). While a period is empty nothing expires and nothing can be
+      deleted. Ask your legal adviser for both numbers (in years, counted from the day a
+      job is closed) and type them in yourself. This is Q7 for these two kinds of data.
+- [ ] **New in Phase 10: may anything else ever be deleted?** Today the job itself, its
+      stages, the materials and LOTs used, the history, the messages, the invoices, the
+      purchases and the audit log are kept without limit, also after a patient's data
+      have been deleted. A patient's name that somebody typed into a message or into the
+      description of a job stays there. Ask the adviser whether that is right, and tell
+      Claude if a kind of record must get a period too.
+- [ ] **New in Phase 10: how long are backups kept?** Data you delete stay in older
+      backups until those are replaced. The usual answer is "30 daily copies"; the number
+      is set at the backup storage (section 8), not in the application.
+- [ ] **New in Phase 10: who keeps the backup passphrase, and who the second phone?**
+      Without the passphrase no backup can be read by anybody. Without a device the owner
+      cannot sign in. Each should exist in two places, with two people you trust.
+- [ ] **New in Phase 10: is "one job at a time" right for deleting?** When a period has
+      passed, the job is listed and you delete its patient data or its files by typing
+      the job's number. There is no "delete all that have expired". Say if a year's worth
+      of jobs at once is what you need.
+- [ ] **New in Phase 10: should the accountant or the dentists have an export?** Only you
+      have one. Everybody else sees their data on screen.
 - [ ] **Q6** A current declaration as a sample, and who confirms its text. (Phase 13)
 - [ ] **Q7** How long is each kind of record kept? Which products count as implantable?
 - [ ] **Q8** Is the laboratory in the VAT system? What issues e-invoices today? (Phase 12)
@@ -409,17 +444,99 @@ Each phase lists the choices made where the documents were silent, in `PROGRESS.
   - **P217** The table of jobs starts at 1536 px (see section 6).
   - **P218** Phase 10 was started although three checks of Phase 9 are yours to do
     (section 9).
+- [ ] Phase 10: P220 to P252. Eight to read first:
+  - **P223** Until you set up your phone, your password alone is enough to do so: set it
+    up on the day your account is created.
+  - **P224** There are no recovery codes. A second device is your spare; if both are
+    lost, somebody with the server's secret key resets the second step.
+  - **P227** Nobody can read a backup without the passphrase, you included.
+  - **P235** Nothing is deleted by itself, and deleting is one job at a time.
+  - **P240** Everything but the patient's data and the files is kept without limit.
+  - **P242** The security policy allows inline scripts, because of how the pages are
+    built; everything from other addresses is refused.
+  - **P246** After five wrong passwords an account waits up to 15 minutes from that
+    address. Somebody with many addresses could keep you waiting on purpose.
+  - **P252** Phase 11 was started although the lines of section 8 are yours to do.
 
 ## 8. Before any real patient data
 
-- [ ] Phase 10 is finished (two-step sign-in for the owner, backups, export, retention).
+Phase 10 is built. What it needs from you is below, in order. **Until every box of this
+section is ticked, no real patient's name, photograph or scan goes into the system.**
+
+**The real project.**
+
 - [ ] Steps 1 to 5 above are done and their checks passed.
-- [ ] The Supabase plan is chosen. Compare the plans against what Phase 3 (largest file) and
-      Phase 10 (backups you can restore from) say is needed; check the current limits on
-      Supabase's pricing page, they change.
-- [ ] The demo accounts and all invented data are removed from the real project.
+- [ ] Decide where the laboratory's real data live: a **separate Supabase project on a
+      paid plan**, not the one that holds the demo. A paid plan gives Supabase's own daily
+      database backups (a second copy, without files), a larger file limit and no pausing
+      of an unused project. Check the current plans on Supabase's pricing page.
+- [ ] The eleven waiting migrations are applied to it (Claude does it, and asks first).
+- [ ] The demo accounts and all invented data are not in that project.
       `npm run demo:reset` is for a demo project only: it refuses a project that has a
       real account, and it must never be pointed at the laboratory's real database.
+- [ ] On Vercel, `SUPABASE_SECRET_KEY` is set (step 4). Invitations need it, and so does
+      the limit on sign-in attempts.
+
+**Your second step (two-step sign-in).**
+
+- [ ] In the Supabase dashboard, Authentication, "Multi-factor": check that "TOTP
+      (authenticator app)" is enabled. It is by default.
+- [ ] Install an authenticator application on your phone. On the day your account is
+      created (`npm run setup:owner`), sign in: the application shows a QR picture. Scan
+      it and type the code. **Worked if:** you land on your home page, and the next
+      sign-in asks for a code.
+- [ ] In "Profil", "Potvrda u dva koraka", add a **second device** (another phone, or a
+      password manager that makes codes) and give it to somebody you trust, or keep it
+      in a safe. **Worked if:** the page lists two devices.
+- [ ] Read `docs/second-step-recovery.md` once: what happens when every device is lost.
+
+**Backups.**
+
+- [ ] Open an account for the backups at **another provider** than Supabase (for example
+      Backblaze B2, Hetzner Storage Box, Cloudflare R2 or an S3 bucket in the EU). Set it
+      to keep 30 days of copies, or what your adviser says.
+- [ ] Choose a passphrase of 20 characters or more. Write it down in two places that are
+      not the backup storage. **Never** put it in a chat, an e-mail or git.
+- [ ] Follow `docs/backup-and-restore.md`, "Setting it up": the repository's secrets
+      (the database's address, the secret key, the passphrase, the storage's access), and
+      the switch that turns the daily run on. Do this together with Claude the first time.
+      **Worked if:** "Postavke", "Sigurnosne kopije" shows a successful copy with today's
+      date, and the red notice on your first page is gone.
+- [ ] **The restore drill.** Create a second, empty Supabase project, restore last night's
+      backup into it as the document describes, sign in there and open a job with a file.
+      Write the date into the table at the end of the document. Delete the second project
+      afterwards. **This is one of the four conditions of Phase 10 and it is still open.**
+- [ ] Repeat the drill once a year, and after every change of the storage or the
+      passphrase.
+
+**Error monitoring.**
+
+- [ ] Choose a service that receives error reports (Sentry, Better Stack, or a plain
+      address of your own) and tell Claude which. Then `ERROR_REPORT_URL` and
+      `ERROR_REPORT_TOKEN` are set on Vercel. Until then the reports are only in Vercel's
+      own log. A report never holds a patient's data.
+
+**Retention.**
+
+- [ ] Ask your adviser for the two periods (section 6, "New in Phase 10") and type them
+      into "Postavke", "Čuvanje podataka".
+
+**Outside the code.** None of this is in the application; your adviser or data-protection
+officer prepares it.
+
+- [ ] The record of processing activities (GDPR article 30): what data, whose, why, how
+      long, who receives it.
+- [ ] Data-processing agreements with everybody who stores the data for you: Supabase,
+      Vercel, the backup storage, the e-mail service (Resend), and with whoever maintains
+      the application.
+- [ ] Agreements with the clinics: the laboratory processes their patients' data on
+      their behalf.
+- [ ] A privacy notice for the people who have accounts (employees, dentists, the
+      accountant).
+- [ ] A maintenance agreement: who applies updates, who watches the backups and the error
+      reports, who holds the secret key and the passphrase, and what happens if that
+      person is not available.
+- [ ] A written procedure for a data breach: who is told, within 72 hours.
 
 ## 9. Phase 9: the checks only people can do
 

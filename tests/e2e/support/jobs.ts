@@ -503,6 +503,19 @@ export async function finishJob(owner: SupabaseClient, job: { id: string; stageI
   expect(state.data?.status, "the job after its last stage").toBe("done");
 }
 
+/**
+ * Moves the closing of a finished job this many years into the past (Phase 10: a
+ * retention period that has ended). Only the local stack can: no account may change
+ * these dates.
+ */
+export async function ageJob(number: string, years: number) {
+  const response = await fetch(
+    `${supabaseUrl}/__lite/age-job?number=${encodeURIComponent(number)}&years=${years}`,
+  );
+  expect(response.status, "the local stack's helper").toBe(200);
+  expect(((await response.json()) as { jobs: number }).jobs, "the job to age").toBe(1);
+}
+
 /** The delivery record of a job that counts now (SRS 13). */
 export async function deliveryOf(owner: SupabaseClient, jobId: string) {
   const delivery = await owner

@@ -1,5 +1,6 @@
 import { execSync } from "node:child_process";
 import type { NextConfig } from "next";
+import { securityHeaders } from "./lib/security/headers";
 
 /**
  * Which build this is: the commit it is made from. The browser's code and the server's
@@ -37,6 +38,16 @@ const nextConfig: NextConfig = {
   },
   async headers() {
     return [
+      {
+        // Every response (BUILD_PHASES Phase 10): what a page may load, send and be
+        // framed by. The entries below come later, so where they set the same header
+        // theirs is the one that counts.
+        source: "/(.*)",
+        headers: securityHeaders({
+          supabaseUrl: process.env.NEXT_PUBLIC_SUPABASE_URL,
+          development: process.env.NODE_ENV === "development",
+        }),
+      },
       {
         // The service worker (Next.js guide "Progressive Web Apps"): always the latest
         // version, and nothing in it may come from anywhere but this application.

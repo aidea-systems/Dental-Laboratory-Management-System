@@ -3,7 +3,13 @@ import "server-only";
 import { redirect } from "next/navigation";
 import { cache } from "react";
 import { createClient } from "@/lib/supabase/server";
-import { homePathFor, LOGIN_PATH, type AccountStatus, type UserRole } from "./routes";
+import {
+  homePathFor,
+  LOGIN_PATH,
+  needsSecondStep,
+  type AccountStatus,
+  type UserRole,
+} from "./routes";
 
 /** What the application knows about the person making this request. */
 export interface SessionUser {
@@ -15,6 +21,12 @@ export interface SessionUser {
   status: AccountStatus;
   /** What a self-registered dentist typed as their clinic. Shown back to them while they wait. */
   requestedClinicName: string | null;
+  /**
+   * True when this session has passed a second factor: the `aal` claim of the verified
+   * token is `aal2`. Only the owner is asked for one; for the owner, nothing opens
+   * without it, here or in the database.
+   */
+  secondStep: boolean;
 }
 
 /**
@@ -33,6 +45,7 @@ export const getSessionUser = cache(async (): Promise<SessionUser | null> => {
   const { data } = await supabase.auth.getClaims();
   const userId = data?.claims?.sub;
   if (!userId) return null;
+  const secondStep = data?.claims?.aal === "aal2";
 
   const { data: profile, error } = await supabase
     .from("profiles")
@@ -57,6 +70,7 @@ export const getSessionUser = cache(async (): Promise<SessionUser | null> => {
       role: "dentist",
       status: "deactivated",
       requestedClinicName: null,
+      secondStep,
     };
   }
 
@@ -68,6 +82,7 @@ export const getSessionUser = cache(async (): Promise<SessionUser | null> => {
     role: profile.role,
     status: profile.status,
     requestedClinicName: profile.requested_clinic_name,
+    secondStep,
   };
 });
 
@@ -87,7 +102,20 @@ export async function requireUser(): Promise<SessionUser> {
  */
 export async function requireRole(role: UserRole): Promise<SessionUser> {
   const user = await requireUser();
-  if (user.status !== "active" || user.role !== role) redirect(homePathFor(user));
+  if (user.status !== "active" || user.role !== role || needsSecondStep(user)) {
+    redirect(homePathFor(user));
+  }
+  return user;
+}
+
+/**
+ * The owner, signed in with the password, whether or not the second step is passed. ONLY
+ * for the page and the actions of the second step itself: they are what an owner can
+ * reach before it. Everything else asks `requireRole("owner")`, which insists on it.
+ */
+export async function requireOwnerBeforeSecondStep(): Promise<SessionUser> {
+  const user = await requireUser();
+  if (user.status !== "active" || user.role !== "owner") redirect(homePathFor(user));
   return user;
 }
 
@@ -98,13 +126,15 @@ export async function requireRole(role: UserRole): Promise<SessionUser> {
  */
 export async function requireAnyRole(...roles: UserRole[]): Promise<SessionUser> {
   const user = await requireUser();
-  if (user.status !== "active" || !roles.includes(user.role)) redirect(homePathFor(user));
+  if (user.status !== "active" || !roles.includes(user.role) || needsSecondStep(user)) {
+    redirect(homePathFor(user));
+  }
   return user;
 }
 
 /** An active user of any role. For pages every role has, such as the profile. */
 export async function requireActiveUser(): Promise<SessionUser> {
   const user = await requireUser();
-  if (user.status !== "active") redirect(homePathFor(user));
+  if (user.status !== "active" || needsSecondStep(user)) redirect(homePathFor(user));
   return user;
 }

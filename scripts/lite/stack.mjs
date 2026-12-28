@@ -93,6 +93,8 @@ export async function startLiteStack({
   const database = await startLocalDatabase();
   let postgrest;
   let pool;
+  /** What the application sent to "error monitoring" (`/__lite/reports`). */
+  const reports = [];
   let server;
 
   async function stop() {
@@ -118,6 +120,9 @@ export async function startLiteStack({
       database: "postgres",
       max: 5,
     });
+    // A connection that is idle when the database stops ends with an error of its own;
+    // without a listener that error would end the whole process with a stack trace.
+    pool.on("error", () => {});
 
     const auth = createAuth({
       pool,
@@ -198,6 +203,60 @@ export async function startLiteStack({
           response.end(JSON.stringify({ ready }));
           return;
         }
+        // The code an authenticator app would show for an account, so that a developer
+        // can pass the owner's second step without a phone. Local stack only.
+        if (url.pathname === "/__lite/code") {
+          const codes = await auth.codesOf(
+            url.searchParams.get("email") ?? DEMO_ACCOUNTS.owner.email,
+          );
+          response.writeHead(200, { "content-type": "application/json" });
+          response.end(JSON.stringify({ codes }));
+          return;
+        }
+        // Moves the closing of a job into the past, so that a retention period can be
+        // seen to end without waiting for years. Local stack only: nothing in the
+        // application, and nobody signed in to it, can change these dates.
+        if (url.pathname === "/__lite/age-job") {
+          const number = url.searchParams.get("number") ?? "";
+          const years = Number(url.searchParams.get("years"));
+          if (!/^JOB-[0-9]{4,}$/.test(number) || !Number.isInteger(years) || years < 1) {
+            response.writeHead(400, { "content-type": "application/json" });
+            response.end(JSON.stringify({ message: "number=JOB-0001&years=6" }));
+            return;
+          }
+          const moved = await pool.query(
+            `with aged as (
+               update public.jobs
+               set completed_at = completed_at - make_interval(years => $2),
+                   closed_at = closed_at - make_interval(years => $2)
+               where number = $1
+               returning id
+             ), delivered as (
+               update public.deliveries d
+               set delivered_at = d.delivered_at - make_interval(years => $2)
+               from aged where d.job_id = aged.id and d.is_current
+             )
+             select count(*)::int as jobs from aged`,
+            [number, years],
+          );
+          response.writeHead(200, { "content-type": "application/json" });
+          response.end(JSON.stringify({ jobs: moved.rows[0].jobs }));
+          return;
+        }
+        // Stands in for an error-monitoring service: keeps the reports the application
+        // sends (ERROR_REPORT_URL), so a test can read what a report holds.
+        if (url.pathname === "/__lite/reports") {
+          if (request.method === "POST") {
+            reports.push((await readBody(request, 20_000)).toString("utf8"));
+            if (reports.length > 200) reports.shift();
+            response.writeHead(204);
+            response.end();
+            return;
+          }
+          response.writeHead(200, { "content-type": "application/json" });
+          response.end(JSON.stringify(reports));
+          return;
+        }
         if (url.pathname === "/__lite/outbox") {
           response.writeHead(200, { "content-type": "application/json" });
           response.end(JSON.stringify(auth.outbox));
@@ -258,7 +317,8 @@ export async function startLiteStack({
       server.listen(port, "127.0.0.1", resolve);
     });
 
-    if (seed) {
+    // The demo makes the accounts itself: it needs the owner's full session.
+    if (seed && !demo) {
       await seedDemoAccounts({
         url: apiUrl,
         publishableKey: LITE_PUBLISHABLE_KEY,
@@ -279,7 +339,10 @@ export async function startLiteStack({
       });
     }
     ready = true;
-    return { url: apiUrl, stop, demo: demoData };
+    // The address of the database itself: the backup and the restore read and write it
+    // directly, as they do on a Supabase project.
+    const databaseUrl = `postgres://${database.user}:${database.password}@127.0.0.1:${database.port}/postgres`;
+    return { url: apiUrl, stop, demo: demoData, databaseUrl };
   } catch (error) {
     await stop().catch(() => {});
     throw error;
@@ -345,6 +408,13 @@ if (isMain) {
       lines.push(`    ${role.padEnd(11)} ${account.email}`);
     }
     lines.push("");
+  }
+  if (seed || stack.demo) {
+    lines.push(
+      "  The owner signs in in two steps. The code an authenticator app would show:",
+      `    ${stack.url}/__lite/code`,
+      "",
+    );
   }
   lines.push(
     `  E-mails are not sent. Read them at ${stack.url}/__lite/outbox`,

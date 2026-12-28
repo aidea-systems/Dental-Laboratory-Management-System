@@ -1,0 +1,71 @@
+# The daily backup of the laboratory: database and files, encrypted, copied to another
+# provider (BUILD_PHASES Phase 10, SRS 23.1). The procedure, the restore and how to set
+# this up are in docs/backup-and-restore.md.
+#
+# It does nothing until the repository variable BACKUP_ENABLED is "true". Before that:
+#   secrets    BACKUP_SUPABASE_URL      the production project's address
+#              BACKUP_SECRET_KEY        its secret key
+#              BACKUP_DATABASE_URL      its Postgres address ("Session pooler": the
+#                                       direct address is IPv6 only and GitHub has none)
+#              BACKUP_PASSPHRASE        at least 20 characters; ALSO kept on paper by the
+#                                       owner: without it no backup can be opened
+#              RCLONE_CONFIG            the rclone configuration of the other provider,
+#                                       with a remote named "offsite"
+#   variables  BACKUP_REMOTE_PATH       bucket and folder there, e.g. lab-backup/daily
+#              BACKUP_DESTINATION       what the log calls it, e.g. "Backblaze B2"
+#              BACKUP_KEEP_DAYS         optional, default 35
+#
+# When a run fails, the script tells the application, whose owner sees the alarm; GitHub
+# also e-mails whoever watches this repository. When the run does not start at all, the
+# application raises "a backup is missing" after 26 hours.
+name: Daily backup
+
+on:
+  schedule:
+    - cron: "30 1 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: backup
+  cancel-in-progress: false
+
+jobs:
+  backup:
+    if: vars.BACKUP_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - name: Install rclone
+        run: sudo apt-get update && sudo apt-get install -y rclone
+      - name: Configure the other provider
+        run: |
+          mkdir -p "$HOME/.config/rclone"
+          printf '%s' "$RCLONE_CONFIG" > "$HOME/.config/rclone/rclone.conf"
+          chmod 600 "$HOME/.config/rclone/rclone.conf"
+        env:
+          RCLONE_CONFIG: ${{ secrets.RCLONE_CONFIG }}
+      - name: Back up the database and the files
+        run: npm run backup
+        env:
+          NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.BACKUP_SUPABASE_URL }}
+          SUPABASE_SECRET_KEY: ${{ secrets.BACKUP_SECRET_KEY }}
+          BACKUP_DATABASE_URL: ${{ secrets.BACKUP_DATABASE_URL }}
+          BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+          BACKUP_DIR: ${{ runner.temp }}/backups
+          BACKUP_AFTER: rclone copy {dir} offsite:${{ vars.BACKUP_REMOTE_PATH }}/{name}
+          BACKUP_DESTINATION: ${{ vars.BACKUP_DESTINATION }}
+      - name: Remove backups older than the keeping period
+        run: |
+          rclone delete "offsite:${{ vars.BACKUP_REMOTE_PATH }}" --min-age "${KEEP_DAYS}d"
+          rclone rmdirs "offsite:${{ vars.BACKUP_REMOTE_PATH }}" --leave-root
+        env:
+          KEEP_DAYS: ${{ vars.BACKUP_KEEP_DAYS || '35' }}

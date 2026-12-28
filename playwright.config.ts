@@ -91,6 +91,8 @@ export default defineConfig({
         NEXT_PUBLIC_SUPABASE_URL: supabaseUrl,
         NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: publishableKey,
         SUPABASE_SECRET_KEY: secretKey,
+        // Error reports go to the local stack, where a test reads what they hold.
+        ...(externalSupabase ? {} : { ERROR_REPORT_URL: `${supabaseUrl}/__lite/reports` }),
       },
     },
   ],

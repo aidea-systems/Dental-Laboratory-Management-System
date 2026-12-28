@@ -1,4 +1,4 @@
-import { z } from "zod";
+import { z } from "@/lib/validation/zod";
 import { t } from "@/lib/i18n";
 
 // The same limit as the columns `external_comments.body` and `internal_comments.body`.

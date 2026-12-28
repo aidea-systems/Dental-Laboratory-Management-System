@@ -7,6 +7,8 @@ export const LOGIN_PATH = "/prijava";
 export const PENDING_PATH = "/ceka-odobrenje";
 export const BLOCKED_PATH = "/pristup-onemogucen";
 export const NEW_PASSWORD_PATH = "/nova-lozinka";
+/** Where the owner types the code of the authenticator app, or sets one up. */
+export const SECOND_STEP_PATH = "/dva-koraka";
 
 /** Each role has its own area and its own home screen. */
 export const ROLE_HOME = {
@@ -42,10 +44,27 @@ export function isSignedOutOnlyPath(pathname: string): boolean {
   return matches(pathname, SIGNED_OUT_ONLY_PATHS);
 }
 
-/** Where an account belongs, given its status and role. */
-export function homePathFor(account: { role: UserRole; status: AccountStatus }): Route {
+/**
+ * The owner signs in in two steps (BUILD_PHASES Phase 10). Until the second one is passed
+ * the session opens nothing: the database gives such a session no role at all.
+ */
+export function needsSecondStep(account: {
+  role: UserRole;
+  status: AccountStatus;
+  secondStep: boolean;
+}): boolean {
+  return account.status === "active" && account.role === "owner" && !account.secondStep;
+}
+
+/** Where an account belongs, given its status, its role and how far it has signed in. */
+export function homePathFor(account: {
+  role: UserRole;
+  status: AccountStatus;
+  secondStep: boolean;
+}): Route {
   if (account.status === "pending") return PENDING_PATH;
   if (account.status !== "active") return BLOCKED_PATH;
+  if (needsSecondStep(account)) return SECOND_STEP_PATH;
   return ROLE_HOME[account.role];
 }
 

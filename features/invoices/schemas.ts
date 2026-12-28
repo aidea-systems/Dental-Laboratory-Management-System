@@ -1,4 +1,4 @@
-import { z } from "zod";
+import { z } from "@/lib/validation/zod";
 import { todayInZagreb } from "@/lib/format";
 import { t } from "@/lib/i18n";
 import {
