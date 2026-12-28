@@ -43,6 +43,22 @@ describe("describeNotification", () => {
     }
   });
 
+  it("tells an employee about a stage: the job, the stage and the colleague", () => {
+    const payload = { number: "JOB-0042", stage: "Modelacija", from: "Ana Proba", by: "Ana Proba" };
+    expect(describeNotification("stage_assigned", payload)).toBe(
+      "Dodijeljena vam je faza „Modelacija“ na poslu JOB-0042.",
+    );
+    expect(describeNotification("stage_handed_over", payload)).toBe(
+      "Ana Proba vam je predao/la fazu „Modelacija“ na poslu JOB-0042.",
+    );
+    expect(describeNotification("stage_reassigned", payload)).toBe(
+      "Faza „Modelacija“ na poslu JOB-0042 više nije kod vas.",
+    );
+    expect(describeNotification("stage_taken_over", payload)).toBe(
+      "Ana Proba je preuzeo/la vašu fazu „Modelacija“ na poslu JOB-0042.",
+    );
+  });
+
   it("copes with a payload that is not what it expects", () => {
     for (const payload of [null, "text", 5, ["a"], { full_name: 7 }, {}]) {
       expect(() => describeNotification("dentist_pending", payload)).not.toThrow();

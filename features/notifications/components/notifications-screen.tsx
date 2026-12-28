@@ -12,11 +12,14 @@ import { markAllNotificationsReadAction } from "../actions";
 import { describeNotification } from "../describe";
 import { listNotifications, type NotificationItem } from "../queries";
 
-/** Where each role opens a job. An employee's job screens arrive with Phase 5. */
+/**
+ * Where each role opens a job. An employee's page says so plainly when the job is no
+ * longer in production: an old notification must not lead to "page not found".
+ */
 const JOB_PATH = {
   owner: "/vlasnik/poslovi",
   dentist: "/doktor/poslovi",
-  employee: null,
+  employee: "/zaposlenik/poslovi",
 } as const;
 
 function NotificationText({ notification }: { notification: NotificationItem }) {

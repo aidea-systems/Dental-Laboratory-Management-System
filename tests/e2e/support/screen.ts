@@ -2,7 +2,7 @@ import { randomBytes } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { expect, type Browser, type Locator, type Page } from "@playwright/test";
 import { authFile, signIn } from "./env";
-import type { OwnDentist } from "./jobs";
+import type { OwnDentist, OwnEmployee } from "./jobs";
 
 // What the scenario tests use to find things on a page and to hand files to it.
 //
@@ -84,3 +84,33 @@ export async function signInDentist(page: Page, dentist: OwnDentist) {
   await signIn(page, dentist.email, dentist.password);
   await expect(page).toHaveURL(/\/doktor$/);
 }
+
+/** Signs a test's own employee in on the login page: "Moji poslovi" is what they see first. */
+export async function signInEmployee(page: Page, employee: OwnEmployee) {
+  await signIn(page, employee.email, employee.password);
+  await expect(page).toHaveURL(/\/zaposlenik$/);
+  await expect(heading(page, "Moji poslovi")).toBeVisible();
+}
+
+/** A new window in which nobody is signed in yet. */
+export async function freshWindow(browser: Browser): Promise<Page> {
+  const context = await browser.newContext({ storageState: { cookies: [], origins: [] } });
+  return context.newPage();
+}
+
+/** The item of the main navigation: the bar at the bottom of a phone, the column elsewhere. */
+export const navLink = (page: Page, name: string) =>
+  page
+    .getByRole("navigation", { name: "Glavni izbornik" })
+    .getByRole("link", { name, exact: true });
+
+/** The card of a job on an employee's list. */
+export const jobCard = (page: Page, number: string) =>
+  page
+    .getByRole("main")
+    .getByRole("listitem")
+    .filter({ has: rowOf(page, number) });
+
+/** A success message: the toast that confirms an action. */
+export const statusWith = (page: Page, text: string) =>
+  page.getByRole("status").filter({ hasText: text });

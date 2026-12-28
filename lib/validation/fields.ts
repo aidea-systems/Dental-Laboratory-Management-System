@@ -96,8 +96,14 @@ export const optionalOibField = trimmed(20)
   .refine((value) => value === "" || isValidOib(value), t("validation.oib"))
   .transform((value) => (value === "" ? null : value));
 
-/** Reads a form field as text. A missing field and a file both count as empty. */
+/**
+ * Reads a form field as text. A missing field and a file both count as empty.
+ *
+ * A browser sends every line break of a larger text as two characters (CR and LF). They
+ * are stored as one: otherwise a note is longer on the server than the field counted, and
+ * the same text typed and sent over the API would differ.
+ */
 export function text(formData: FormData, name: string): string {
   const value = formData.get(name);
-  return typeof value === "string" ? value : "";
+  return typeof value === "string" ? value.replace(/\r\n?/g, "\n") : "";
 }

@@ -69,8 +69,11 @@ export async function createOwner({ url, secretKey, email, password, fullName })
   return userId;
 }
 
-/** Invites someone as the signed-in owner and accepts the invitation on their behalf. */
-async function inviteAndAccept({ admin, owner, email, password, fullName, role, clinicId }) {
+/**
+ * Invites someone as the signed-in owner and accepts the invitation on their behalf. Also
+ * used by the e2e tests to make an employee of their own.
+ */
+export async function inviteAndAccept({ admin, owner, email, password, fullName, role, clinicId }) {
   const token = randomBytes(32).toString("base64url");
   const tokenHash = hashInvitationToken(token);
 

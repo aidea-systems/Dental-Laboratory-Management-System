@@ -38,6 +38,29 @@ export function describeNotification(type: string, payload: Json): string {
       return t("notifications.types.inquiryRejected", { number: field(payload, "number") });
     case "inquiry_info_requested":
       return t("notifications.types.inquiryInfoRequested", { number: field(payload, "number") });
+    // Production (Phase 5): the job, the stage and, where it matters, the colleague.
+    case "stage_assigned":
+      return t("notifications.types.stageAssigned", {
+        number: field(payload, "number"),
+        stage: field(payload, "stage"),
+      });
+    case "stage_handed_over":
+      return t("notifications.types.stageHandedOver", {
+        number: field(payload, "number"),
+        stage: field(payload, "stage"),
+        from: field(payload, "from"),
+      });
+    case "stage_reassigned":
+      return t("notifications.types.stageReassigned", {
+        number: field(payload, "number"),
+        stage: field(payload, "stage"),
+      });
+    case "stage_taken_over":
+      return t("notifications.types.stageTakenOver", {
+        number: field(payload, "number"),
+        stage: field(payload, "stage"),
+        by: field(payload, "by"),
+      });
     default:
       return t("notifications.types.unknown");
   }

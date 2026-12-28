@@ -16,10 +16,11 @@ Do the steps in this order. Each one says how you know it worked.
 > once on your Supabase project, with invented accounts and files that were removed again;
 > `PROGRESS.md` (Phase 3, "What the real Supabase Storage showed") has the results.
 >
-> **Phase 4 (dentist inquiries) is not on your Supabase project yet.** Its database change
-> (`20261228100000_dentist_inquiries.sql`) is tested on this computer only. Until it is
-> applied there, the app built from the current code does not work against your project:
-> say "yes" when Claude asks to apply it.
+> **Phases 4 and 5 are not on your Supabase project yet, and not on GitHub.** Their database
+> changes (`20261228100000_dentist_inquiries.sql` and `20261228200000_production.sql`) are
+> tested on this computer only, and their two commits are on this computer only. Until the
+> changes are applied, the app built from the current code does not work against your
+> project: say "yes" when Claude asks to push and to apply them.
 
 ---
 
@@ -70,7 +71,8 @@ no account needed.
       more.
 - [ ] After every phase that changes the database, the new migration has to be applied to
       this project (`npx supabase db push`). Claude does it, and asks you first each time.
-      **Waiting now:** the Phase 4 migration (dentist inquiries).
+      **Waiting now:** the Phase 4 migration (dentist inquiries) and the Phase 5 migration
+      (production by employees), in that order.
 - [ ] Create the owner account: `npm run setup:owner`.
 - [ ] Run `npm run dev`, open http://localhost:3000 and sign in. **Worked if:** you land on
       the owner's home page.
@@ -168,7 +170,33 @@ first three are the expensive ones (BUILD_PHASES section 7).
       and the laboratory. A check on upload is possible (a paid service or an own
       scanner); decide by Phase 10.
 - [ ] **Q4** Can every employee do every stage? What are the real production templates?
-      Default: yes; the examples from the specification.
+      Default: yes; the examples from the specification. Built in since Phase 5: every
+      employee can take every production stage.
+- [ ] **New in Phase 5: do you work on stages yourself?** Today a stage is given only to an
+      employee. You can complete any stage from the job card ("Završi fazu", with a note),
+      but you have no "Moji poslovi" and cannot press "Preuzmi". If you also work at the
+      bench, say so: the choices are a second account for you as an employee, or letting
+      the owner be given stages.
+- [ ] **New in Phase 5: which ready-made sentences does the laboratory want?** "Brze
+      napomene" (under "Više" on a phone) is empty until you add sentences; an employee
+      then adds one to a note with a single tap. The three reasons offered for taking a
+      stage from a colleague are fixed for now: "Kolega nije na poslu.", "Dogovorili smo
+      se.", "Posao je hitan." Say if you want others, or a list you edit yourself.
+- [ ] **New in Phase 5: may an employee take a job from a colleague without asking you?**
+      Today yes (the specification says so): the employee gives a reason, the colleague is
+      told, and it is in "Povijest dodjela". You are not told. The other choice: only you
+      move a stage from one person to another.
+- [ ] **New in Phase 5: what may employees see of each other?** Today an employee sees, on
+      every job in production: who works on it, the notes colleagues left on finished
+      stages, and who had which stage and why. They see your name too, and the names of
+      former employees in the history. They never see patients, files or prices.
+- [ ] **New in Phase 5: what do you want to be told about?** Today you get no notification
+      when a stage is taken, completed or taken over, or when a job is done; you see it on
+      the job card. An overview of production comes in Phase 8. Say which of these should
+      also reach you as a notification.
+- [ ] **New in Phase 5: a template with "Odobrenje prototipa" cannot be finished yet.** A
+      job stops at that stage ("Čeka vlasnika") until approving a prototype is built in
+      Phase 7. For trying the app before then, use templates without that kind of stage.
 - [ ] **Q5** May a LOT entered by an employee be used before you review it? Are expired LOTs
       blocked? Default: yes; yes.
 - [ ] **Q6** A current declaration as a sample, and who confirms its text. (Phase 13)
@@ -204,6 +232,15 @@ Each phase lists the choices made where the documents were silent, in `PROGRESS.
   - **P83** Any dentist of a clinic may correct a colleague's inquiry (see section 6).
   - **P86** You cannot change an inquiry before accepting it (see section 6).
   - **P88** A dentist adds files only until the inquiry is accepted (see section 6).
+- [ ] Phase 5: P100 to P123. Five to read first:
+  - **P102** After completing a stage an employee can also keep the next one ("Nastavljam
+    ja"), besides leaving it free or handing it to a colleague.
+  - **P104** You can complete a stage in an employee's place; the job shows that you did.
+  - **P105** Only employees are given stages (see section 6).
+  - **P114** Employee screens show no start time and no duration of a stage, only the day
+    it was completed. Your job card shows start and end.
+  - **P121** A stage stays with an employee whose account you switch off, until you move
+    it or a colleague takes it over.
 
 ## 8. Before any real patient data
 

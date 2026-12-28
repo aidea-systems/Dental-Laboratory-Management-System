@@ -14,7 +14,8 @@ describe("the codes raised by our database functions", () => {
     counter_missing: "a number series that was never set up: a fault in a migration",
     owner_exists: "raised to `npm run setup:owner`, which prints its own message",
     token_invalid: "a malformed invitation hash; the application always sends a real one",
-    value_required: "an empty setting, or a yes/no left out of a file call; no screen sends either",
+    value_required:
+      "an empty setting, a yes/no left out of a file call, or a completed stage without the key of its request; no screen sends any of them",
     clinic_not_allowed: "a clinic on a staff invitation; the form does not offer one",
     phone_invalid: "the form refuses the same phone numbers before the call",
   };

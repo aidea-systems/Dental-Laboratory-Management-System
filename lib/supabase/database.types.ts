@@ -597,6 +597,8 @@ export type Database = {
         Row: {
           assignee_id: string | null;
           completed_at: string | null;
+          completed_by: string | null;
+          completion_key: string | null;
           created_at: string;
           created_by: string | null;
           description: string | null;
@@ -615,6 +617,8 @@ export type Database = {
         Insert: {
           assignee_id?: string | null;
           completed_at?: string | null;
+          completed_by?: string | null;
+          completion_key?: string | null;
           created_at?: string;
           created_by?: string | null;
           description?: string | null;
@@ -632,6 +636,8 @@ export type Database = {
         Update: {
           assignee_id?: string | null;
           completed_at?: string | null;
+          completed_by?: string | null;
+          completion_key?: string | null;
           created_at?: string;
           created_by?: string | null;
           description?: string | null;
@@ -650,6 +656,13 @@ export type Database = {
           {
             foreignKeyName: "job_stages_assignee_id_fkey";
             columns: ["assignee_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "job_stages_completed_by_fkey";
+            columns: ["completed_by"];
             isOneToOne: false;
             referencedRelation: "profiles";
             referencedColumns: ["id"];
@@ -778,6 +791,42 @@ export type Database = {
             columns: ["work_type_id"];
             isOneToOne: false;
             referencedRelation: "work_types";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      note_phrases: {
+        Row: {
+          body: string;
+          created_at: string;
+          created_by: string | null;
+          id: string;
+          is_active: boolean;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          body: string;
+          created_at?: string;
+          created_by?: string | null;
+          id?: string;
+          is_active?: boolean;
+          updated_at?: string;
+        };
+        Update: {
+          body?: string;
+          created_at?: string;
+          created_by?: string | null;
+          id?: string;
+          is_active?: boolean;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "note_phrases_created_by_fkey";
+            columns: ["created_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
             referencedColumns: ["id"];
           },
         ];
@@ -961,6 +1010,79 @@ export type Database = {
           },
         ];
       };
+      stage_assignments: {
+        Row: {
+          created_at: string;
+          created_by: string | null;
+          from_profile_id: string | null;
+          id: string;
+          job_id: string;
+          kind: Database["public"]["Enums"]["stage_assignment_kind"];
+          reason: string | null;
+          stage_id: string;
+          to_profile_id: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          created_by?: string | null;
+          from_profile_id?: string | null;
+          id?: string;
+          job_id: string;
+          kind: Database["public"]["Enums"]["stage_assignment_kind"];
+          reason?: string | null;
+          stage_id: string;
+          to_profile_id?: string | null;
+        };
+        Update: {
+          created_at?: string;
+          created_by?: string | null;
+          from_profile_id?: string | null;
+          id?: string;
+          job_id?: string;
+          kind?: Database["public"]["Enums"]["stage_assignment_kind"];
+          reason?: string | null;
+          stage_id?: string;
+          to_profile_id?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "stage_assignments_created_by_fkey";
+            columns: ["created_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "stage_assignments_from_profile_id_fkey";
+            columns: ["from_profile_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "stage_assignments_job_id_fkey";
+            columns: ["job_id"];
+            isOneToOne: false;
+            referencedRelation: "jobs";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "stage_assignments_stage_id_fkey";
+            columns: ["stage_id"];
+            isOneToOne: false;
+            referencedRelation: "job_stages";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "stage_assignments_to_profile_id_fkey";
+            columns: ["to_profile_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       template_stages: {
         Row: {
           created_at: string;
@@ -1076,6 +1198,15 @@ export type Database = {
       };
       bootstrap_owner: { Args: { p_user_id: string }; Returns: undefined };
       cancel_file_upload: { Args: { p_version_id: string }; Returns: boolean };
+      complete_stage: {
+        Args: {
+          p_next_assignee_id?: string;
+          p_note: string;
+          p_request_id: string;
+          p_stage_id: string;
+        };
+        Returns: undefined;
+      };
       create_invitation: {
         Args: {
           p_clinic_id?: string;
@@ -1131,6 +1262,37 @@ export type Database = {
           id: string;
           type: string;
         }[];
+      };
+      job_names: {
+        Args: { p_job_ids: string[] };
+        Returns: {
+          clinic_name: string;
+          dentist_name: string;
+          job_id: string;
+        }[];
+      };
+      my_activity: {
+        Args: { p_limit?: number };
+        Returns: {
+          completed_at: string;
+          job_number: string;
+          note: string;
+          stage_id: string;
+          stage_name: string;
+        }[];
+      };
+      production_staff: {
+        Args: never;
+        Returns: {
+          full_name: string;
+          id: string;
+          is_active: boolean;
+          role: Database["public"]["Enums"]["user_role"];
+        }[];
+      };
+      reassign_stage: {
+        Args: { p_assignee_id?: string; p_reason?: string; p_stage_id: string };
+        Returns: undefined;
       };
       redeem_invitation: {
         Args: {
@@ -1211,6 +1373,17 @@ export type Database = {
         };
         Returns: string;
       };
+      take_over_stage: {
+        Args: { p_reason: string; p_stage_id: string };
+        Returns: undefined;
+      };
+      take_stage: {
+        Args: { p_stage_id: string };
+        Returns: {
+          assignee_name: string;
+          taken: boolean;
+        }[];
+      };
       update_inquiry: {
         Args: {
           p_case_description?: string;
@@ -1249,6 +1422,8 @@ export type Database = {
       job_closed_reason: "rejected" | "cancelled";
       job_priority: "normal" | "high" | "urgent";
       job_status: "inquiry" | "started" | "correction" | "done";
+      stage_assignment_kind:
+        "taken" | "assigned" | "handed_over" | "taken_over" | "reassigned" | "released";
       stage_kind: "production" | "prototype_approval";
       stage_status:
         | "pending"
@@ -1389,6 +1564,14 @@ export const Constants = {
       job_closed_reason: ["rejected", "cancelled"],
       job_priority: ["normal", "high", "urgent"],
       job_status: ["inquiry", "started", "correction", "done"],
+      stage_assignment_kind: [
+        "taken",
+        "assigned",
+        "handed_over",
+        "taken_over",
+        "reassigned",
+        "released",
+      ],
       stage_kind: ["production", "prototype_approval"],
       stage_status: [
         "pending",

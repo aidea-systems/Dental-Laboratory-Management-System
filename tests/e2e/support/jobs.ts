@@ -1,11 +1,14 @@
 import { expect, type TestInfo } from "@playwright/test";
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { adminClient, inviteAndAccept } from "../../../scripts/lib/accounts.mjs";
 import {
   apiClient,
   apiSignIn,
   DEMO_ACCOUNTS,
   DEMO_CLINIC,
   DEMO_PASSWORD,
+  secretKey,
+  supabaseUrl,
   uniqueEmail,
   uniqueName,
 } from "./env";
@@ -95,6 +98,96 @@ export async function newJob(
   });
   expect(created.error, "create_job").toBeNull();
   return { id: created.data as string, clinicId: place.clinicId };
+}
+
+export interface ProductionJob extends NewJob {
+  number: string;
+  workTypeName: string;
+  /** The ids of its stages, in order: "Priprema", "Izrada", "Kontrola". */
+  stageIds: string[];
+}
+
+/**
+ * A started job for the production tests: urgent, so it is among the first on every list
+ * whatever other tests have made, with a lab instruction and an invented patient (whom an
+ * employee must never see).
+ */
+export async function newProductionJob(
+  owner: SupabaseClient,
+  testInfo: TestInfo,
+  details: { patientName?: string; labInstruction?: string } = {},
+): Promise<ProductionJob> {
+  const [place, catalogue] = await Promise.all([demoClinic(owner), ownCatalogue(owner, testInfo)]);
+  const created = await owner.rpc("create_job", {
+    p_clinic_id: place.clinicId,
+    p_dentist_id: place.dentistId,
+    p_work_type_id: catalogue.workTypeId,
+    p_template_id: catalogue.templateId,
+    p_priority: "urgent",
+    p_patient_name: details.patientName,
+    p_lab_instruction: details.labInstruction,
+  });
+  expect(created.error, "create_job").toBeNull();
+  const id = created.data as string;
+
+  const [job, stages] = await Promise.all([
+    owner.from("jobs").select("number").eq("id", id).single(),
+    owner.from("job_stages").select("id").eq("job_id", id).order("sequence"),
+  ]);
+  expect(job.error).toBeNull();
+  expect(stages.error).toBeNull();
+  return {
+    id,
+    clinicId: place.clinicId,
+    number: job.data?.number as string,
+    workTypeName: catalogue.workTypeName,
+    stageIds: (stages.data ?? []).map((stage) => stage.id as string),
+  };
+}
+
+export interface OwnEmployee {
+  id: string;
+  name: string;
+  /** The employee's own API session. */
+  api: SupabaseClient;
+  /** For signing in on screen. The account belongs to one test, which may log it out. */
+  email: string;
+  password: string;
+}
+
+/**
+ * An employee who belongs to one test: invited by the owner and accepted, the way the
+ * invitation page does it. The shared demo employee is never used for production tests:
+ * its "Moji poslovi" would hold the jobs of every test at once.
+ */
+export async function newEmployee(
+  owner: SupabaseClient,
+  testInfo: TestInfo,
+  firstName: string,
+): Promise<OwnEmployee> {
+  const email = uniqueEmail("zaposlenik", testInfo);
+  const password = "Zaposlenik-proba-1";
+  const name = uniqueName(firstName, testInfo);
+
+  await inviteAndAccept({
+    admin: adminClient(supabaseUrl, secretKey),
+    owner,
+    email,
+    password,
+    fullName: name,
+    role: "employee",
+    clinicId: undefined,
+  });
+  const profile = await owner.from("profiles").select("id").eq("email", email).single();
+  expect(profile.error, "the new employee's profile").toBeNull();
+
+  return {
+    id: profile.data?.id as string,
+    name,
+    email,
+    password,
+    api: await apiSignIn(email, password),
+  };
 }
 
 export interface OwnDentist extends ClinicAndDentist {

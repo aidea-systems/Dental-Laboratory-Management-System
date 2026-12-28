@@ -4,8 +4,12 @@ import {
   ClipboardList,
   Ellipsis,
   FilePlus2,
+  History,
   House,
+  Inbox,
+  LayoutList,
   ListChecks,
+  MessageSquareText,
   Shapes,
   Users,
 } from "lucide-react";
@@ -56,6 +60,12 @@ const NAVIGATION: Record<UserRole, NavItem[]> = {
       only: "side",
     },
     {
+      href: "/vlasnik/brze-napomene",
+      label: t("nav.phrases"),
+      icon: <MessageSquareText aria-hidden="true" className={icon} />,
+      only: "side",
+    },
+    {
       href: "/vlasnik/korisnici",
       label: t("nav.users"),
       icon: <Users aria-hidden="true" className={icon} />,
@@ -68,7 +78,7 @@ const NAVIGATION: Record<UserRole, NavItem[]> = {
       only: "side",
     },
     {
-      // On a phone the four pages above are reached through this one (SRS 3.1, "More").
+      // On a phone the five pages above are reached through this one (SRS 3.1, "More").
       href: "/vlasnik/vise",
       label: t("nav.more"),
       icon: <Ellipsis aria-hidden="true" className={icon} />,
@@ -76,6 +86,7 @@ const NAVIGATION: Record<UserRole, NavItem[]> = {
       covers: [
         "/vlasnik/predlosci",
         "/vlasnik/vrste-radova",
+        "/vlasnik/brze-napomene",
         "/vlasnik/korisnici",
         "/vlasnik/profil",
       ],
@@ -83,10 +94,30 @@ const NAVIGATION: Record<UserRole, NavItem[]> = {
   ],
   employee: [
     {
+      // The home is "Moji poslovi" (SRS 3.2), and stays the current item on the page of a
+      // job and on its "Završi fazu".
       href: "/zaposlenik",
-      label: t("nav.home"),
-      icon: <House aria-hidden="true" className={icon} />,
+      label: t("nav.myJobs"),
+      icon: <ClipboardList aria-hidden="true" className={icon} />,
       exact: true,
+      covers: ["/zaposlenik/poslovi"],
+    },
+    {
+      href: "/zaposlenik/dostupni",
+      label: t("nav.availableJobs"),
+      icon: <Inbox aria-hidden="true" className={icon} />,
+    },
+    {
+      href: "/zaposlenik/svi",
+      label: t("nav.allJobs"),
+      icon: <LayoutList aria-hidden="true" className={icon} />,
+    },
+    {
+      // On a phone it is reached from "Moji poslovi": the bar holds four items.
+      href: "/zaposlenik/aktivnost",
+      label: t("nav.activity"),
+      icon: <History aria-hidden="true" className={icon} />,
+      only: "side",
     },
     {
       href: "/zaposlenik/profil",

@@ -116,9 +116,33 @@ function fileKind(details: Json): FileKind {
   return FILE_KINDS.find((known) => known === kind) ?? "attachment";
 }
 
+function textDetail(details: Json, name: string): string {
+  const value = detail(details, name);
+  return typeof value === "string" ? value : "";
+}
+
 function versionNumber(details: Json): string {
   const version = detail(details, "version");
   return typeof version === "number" ? String(version) : "";
+}
+
+const STAGE_EVENT_KEYS = {
+  "stage.taken": "jobs.history.stageTaken",
+  "stage.taken_over": "jobs.history.stageTakenOver",
+  "stage.assigned": "jobs.history.stageAssigned",
+  "stage.reassigned": "jobs.history.stageReassigned",
+  "stage.released": "jobs.history.stageReleased",
+  "stage.completed": "jobs.history.stageCompleted",
+} as const;
+
+/** An entry about a stage. Without the name of the stage there is nothing to say of it. */
+function describeStageEvent(type: keyof typeof STAGE_EVENT_KEYS, details: Json): string {
+  const stage = textDetail(details, "stage");
+  if (stage === "") return t("jobs.history.unknown");
+  const next = type === "stage.completed" ? textDetail(details, "next") : "";
+  return next
+    ? t("jobs.history.stageCompletedNext", { stage, next })
+    : t(STAGE_EVENT_KEYS[type], { stage });
 }
 
 /**
@@ -163,6 +187,17 @@ export function describeJobEvent(type: string, details: Json): string {
       return t("jobs.history.inquiryAccepted");
     case "inquiry.rejected":
       return t("jobs.history.inquiryRejected");
+    // Production (Phase 5). An entry names the stage; who did it stands under the entry,
+    // and who got the stage and why is in the assignment history.
+    case "stage.taken":
+    case "stage.taken_over":
+    case "stage.assigned":
+    case "stage.reassigned":
+    case "stage.released":
+    case "stage.completed":
+      return describeStageEvent(type, details);
+    case "job.completed":
+      return t("jobs.history.jobCompleted");
     // A file entry says what kind of file it was, never its name: a file name can hold
     // the name of a patient.
     case "file.added":

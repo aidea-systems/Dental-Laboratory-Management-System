@@ -105,6 +105,9 @@ describe("field rules", () => {
     expect(text(form, "name")).toBe("Ana");
     expect(text(form, "file")).toBe("");
     expect(text(form, "missing")).toBe("");
+    // The line breaks of a larger text arrive from a browser as CR and LF.
+    form.set("note", "Prvi red\r\nDrugi red\rTreći red\nČetvrti");
+    expect(text(form, "note")).toBe("Prvi red\nDrugi red\nTreći red\nČetvrti");
   });
 });
 

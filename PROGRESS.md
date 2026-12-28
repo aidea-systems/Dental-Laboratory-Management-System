@@ -9,7 +9,8 @@ Current state of the build. Updated at the end of every phase (BUILD_PHASES 1.1 
 | 2     | Templates, jobs, job numbers         | **Built and tested on this machine.** Uses the defaults for Q1 and Q3. On the real project jobs were created and the job card was used as part of the file check; its other screens have not run there.            |
 | 3     | Files: upload, versions, sharing     | **Built and tested, on this machine and against the real Supabase Storage** (2026-12-27). Not tried: a real phone, files near the size limit.                                                                      |
 | 4     | Dentist inquiry                      | **Built and tested on this machine** (2026-12-28). Its migration is **not applied to the real Supabase project yet**. Not tried: a real phone.                                                                     |
-| 5-15  |                                      | Not started.                                                                                                                                                                                                       |
+| 5     | Production by employees              | **Built and tested on this machine** (2026-12-28). Its migration is **not applied to the real Supabase project yet**, nor is Phase 4's. Not tried: a real phone. Materials in "Završi fazu" come with Phase 6.     |
+| 6-15  |                                      | Not started.                                                                                                                                                                                                       |
 
 ## Hosted set-up (2026-12-27, after Phase 2)
 
@@ -33,7 +34,167 @@ Current state of the build. Updated at the end of every phase (BUILD_PHASES 1.1 
   there yet** (it needs the owner's yes). `lib/supabase/database.types.ts` was extended by
   hand in the generator's own shape for what that migration adds; generate it again
   (`npm run db:types:remote`) once the migration is applied, and compare.
+- **After Phase 5:** the migration `20261228200000_production.sql` is **not applied there
+  either**. Two migrations are waiting for the owner's yes, and they must be applied in
+  order. The types file was extended by hand again, in the generator's shape.
+- **Not pushed:** the commits of Phases 4 and 5 are on this computer only; the push to
+  GitHub needs the owner's yes.
 - **Not done yet:** Vercel, Site URL and e-mail templates, the owner account.
+
+---
+
+## Phase 5: Production by employees
+
+Built on 2026-12-28. A short plan was stated at the start and building went on without a
+separate approval (rule 2), so every choice is listed under "Decisions made in Phase 5".
+The owner's "go phase 5" did not answer the question asked at the end of Phase 4 (push to
+GitHub, apply the Phase 4 migration), so neither was done. The defaults for Q3 (one active
+stage per job) and D21 (every employee can take every production stage) are used.
+
+### Done when
+
+- [x] **Two simultaneous "Preuzmi" requests give exactly one winner (automated test).**
+      Three ways: on screen, two employees in two windows press "Preuzmi" on the same job
+      at the same moment; one is told "Posao je vaš.", the other "Ovaj posao je upravo
+      preuzeo/la {ime}." with the winner's name, and the assignment history has one entry.
+      Over the API, five more jobs, both employees at once: every time exactly one
+      `taken = true`, and the other is given the winner's name. In the database tests the
+      second caller, the same caller again and a stage that is not free are each checked
+      (`100_production_functions`). `take_stage` is one conditional update, as BUILD_PHASES
+      4.3 says.
+- [x] **A double tap on "Završi fazu" completes once.** On screen a double click on the
+      button: one history entry, and the next stage is free (a second completion would
+      have moved on to it). Over the API the same request sent twice at once: both are
+      answered without an error, one entry. A different request for the same stage is
+      refused. The form sends a key with every attempt; the database remembers it.
+- [x] **Taking a job is at most two taps from the home screen.** "Dostupni" in the
+      navigation, then "Preuzmi" on the job's card. The test does exactly these two.
+- [x] **Nothing in the interface looks like a timer.** Tested on five employee screens: no
+      element a screen reader calls a timer or a progress bar, no button and no word for
+      starting, stopping or a duration, no time of day on the lists and on the completion
+      form, and the text of each screen is the same after 2.5 seconds. The screens show no
+      start of a stage and no duration at all; a completed stage shows a date.
+- [x] **Reassignment history shows who, from whom, when and why.** On the owner's job card
+      and on the employee's: every change of hands with "Tko", "Od koga", "Kome", "Kada"
+      and "Razlog". Tested through all six kinds: taken, assigned by the owner, handed to
+      a colleague, taken over from a colleague, moved by the owner, put back among the
+      free ones. Entries cannot be changed or deleted, not even by the owner.
+
+**Watch out** (BUILD_PHASES Phase 5):
+
+- _Follow 4.3 exactly._ Take: one conditional update; the loser gets the name. Complete:
+  only the employee who has the stage, or the owner; one transaction; an idempotency
+  key. Take over: a reason is required, offered as quick choices plus free text; the
+  previous employee is notified. When the next stage is the approval of a prototype the
+  handover choice is not shown. Materials and stock are Phase 6.
+- _An unsent completion form must survive a page refresh._ It is kept in the browser
+  while it is typed (the note, the choice, the colleague and the key of the request),
+  and tested with a reload.
+- _Refresh lists when the app returns to the foreground._ The employee's area reads its
+  data again when the tab or the phone screen comes back and when the connection returns,
+  at most once in five seconds. What is typed stays. **Not tested automatically**: a
+  browser test cannot lock a phone; the component is small and was read, not measured.
+
+### What was built
+
+- [x] **"Moji poslovi"** is the employee's home: the jobs whose current stage is theirs,
+      each with one button, "Završi fazu". A job stays there until its stage is completed,
+      also overnight (SRS 7.6).
+- [x] **"Dostupni"**: jobs whose current stage waits for somebody, each with "Preuzmi".
+- [x] **"Svi poslovi"**: every job in production with who works on it.
+- [x] **The job as an employee sees it**: number, priority, clinic and dentist by name,
+      work type, description, deadline, the owner's instruction, the stages with the notes
+      left on them, the assignment history and the history. Nothing about the patient, and
+      no files (D1, SRS 7.7).
+- [x] **"Završi fazu"** as a page: a required note, the owner's quick phrases one tap away,
+      and the next stage: leave it free, "Nastavljam ja", or hand it to a colleague.
+- [x] **"Preuzmi od kolege"** with a required reason: three frequent ones by a tap, or
+      typed.
+- [x] **The owner** on the job card: "Dodijeli" a free stage, "Premjesti" a stage that is
+      somebody's (to another employee or back among the free ones, with a reason),
+      "Završi fazu" in an employee's place, the note and who completed each stage, and
+      "Povijest dodjela".
+- [x] **"Brze napomene"**: the owner's list of ready-made sentences for notes.
+- [x] **"Moja aktivnost"** (D7): the stages the person completed, with the day and their
+      own note; also of finished jobs, which the person can no longer open.
+- [x] **Notifications** for employees: a stage assigned by the owner, handed over by a
+      colleague, moved away by the owner, taken over by a colleague. Each is a link to
+      the job.
+- [x] One migration (`20261228200000_production.sql`): two columns and three checks on
+      `job_stages`, the tables `stage_assignments` and `note_phrases`, the functions
+      `take_stage`, `take_over_stage`, `complete_stage`, `reassign_stage`,
+      `production_staff`, `job_names` and `my_activity`. With permission tests (`090`)
+      and function tests (`100`).
+
+**Not in this phase** (rule 3): materials, LOTs and stock in "Završi fazu" (Phase 6:
+`complete_stage` is replaced there); approving a prototype (Phase 7: a job whose next
+stage is an approval waits at "Čeka vlasnika" until then, and the owner's card says
+"Uskoro" beside it); corrections and paused stages (Phase 7); internal files and comments
+(Phase 7); the Kanban board, filters and search (Phase 8).
+
+### Found by the tests and fixed
+
+1. **A note was stored with two characters for every line break.** A browser sends the
+   line breaks of a larger text as CR and LF. Every text of a form is now read with one
+   character per line break (`lib/validation/fields.ts`). This also applies to the texts
+   of earlier phases (descriptions, instructions, messages of an inquiry) from now on;
+   what was saved before is not changed, and is shown the same.
+2. **"Odaberite zaposlenika" came out as "Invalid UUID"** when the owner pressed
+   "Dodijeli" without choosing anybody. The rule now has its own sentence.
+3. **"Moji poslovi" was a slice of a list of 200.** The first version read the first 200
+   jobs in production and picked the person's own from them, so with more jobs in work a
+   person's own job could have been missing. The database now chooses the jobs of each
+   list.
+
+### Test results (local, Windows, Node 24.19)
+
+| Suite                        | Result                                                                      |
+| ---------------------------- | --------------------------------------------------------------------------- |
+| `npm run lint`               | pass                                                                        |
+| `npm run typecheck`          | pass                                                                        |
+| `npm run format:check`       | pass                                                                        |
+| `npm run test` (Vitest)      | 343 passed (29 files)                                                       |
+| `npm run test:db:lite`       | 1193 passed (11 files; 86 production permissions, 175 production functions) |
+| `npm run test:e2e`           | 167 passed, 14 skipped (see below)                                          |
+| `npm run build`              | pass, 46 routes                                                             |
+| `npm run test:db` (Supabase) | **not run** (no Docker)                                                     |
+| Real Supabase project        | **not run**: neither this migration nor Phase 4's is applied there          |
+
+The 14 skipped browser tests are the same as in Phase 4 (11 API-only tests skipped in the
+phone project, 3 phone-only tests skipped on desktop); every test of scenario 2 runs at
+both sizes. Earlier tests that changed: the employee's navigation and the owner's ("Brze
+napomene") in `accounts.spec.ts`; the "Uskoro" check now looks at the accountant's home,
+because the employee's is built; one fixture of `040_job_functions` (a stage set to "in
+progress" by hand now needs an assignee, as the database requires).
+
+### Not verified yet
+
+Everything listed under Phases 1 to 4 still applies, and Phase 5 adds to it:
+
+1. **Nothing of this phase has run on the real Supabase project.** Two migrations are
+   waiting. In particular the lists use a filter on a joined table (jobs by the state of
+   their current stage); it ran against the same PostgREST program locally, not against
+   the hosted one.
+2. **A real phone, wet hands, poor signal.** Everything was tried at 375 px in a desktop
+   browser. The return to the foreground and a connection that drops while "Završi fazu"
+   is being sent were not tried on a device.
+3. **`lib/supabase/database.types.ts` was extended by hand** for this migration too.
+4. **Many jobs.** The lists were tried with the few dozen jobs the tests make; each list
+   shows 200 at most, with a line saying so.
+5. **A race under real load.** The simultaneous "Preuzmi" was tried with two callers at a
+   time. The rule is one SQL statement, so more callers cannot change the outcome, but
+   more were not tried.
+
+### Needed from the project owner
+
+1. **A yes to pushing the two commits to GitHub and to applying the two migrations** to the
+   Supabase project (`OWNER_TODO.md` sections 2 and 3).
+2. **Five questions** in `OWNER_TODO.md` section 6, marked "New in Phase 5": whether the
+   owner works on stages personally, which quick phrases and take-over reasons the
+   laboratory wants, whether employees may see each other's notes and names, whether an
+   employee may take a job from a colleague without asking, and what the owner wants to be
+   told about.
+3. **Try a job on a phone** once the app has an address: take one, complete a stage.
 
 ---
 
@@ -280,7 +441,8 @@ script asks what they ask.
       in the local demo and in the browser tests.
 
 **Not in this phase** (rule 3): a dentist's own screens and uploads (Phase 4), employees'
-internal files (Phase 5), deleting a file (see P67).
+internal files (Phase 7, with internal comments; an earlier version of this line said
+Phase 5, which was a guess: Phase 5's build list has no files), deleting a file (see P67).
 
 ### Test results (local, Windows, Node 24.19)
 
@@ -690,7 +852,7 @@ These are choices the SRS and BUILD_PHASES left open. Each can be revisited.
 
 | #   | Decision                                                                                                                                                                                                                                                                                                                                 | Why                                                                                                                                                                                          |
 | --- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| P57 | In this phase only the owner uploads and has a screen for files. A dentist can already read the shared files of their own clinic through the API (tested), and gets screens and uploads in Phase 4. Employees and the accountant read no clinic file.                                                                                    | Rule 3: the dentist's side is Phase 4 and employees' internal files are Phase 5. The permissions are in place now so that those phases add screens, not rules.                               |
+| P57 | In this phase only the owner uploads and has a screen for files. A dentist can already read the shared files of their own clinic through the API (tested), and gets screens and uploads in Phase 4. Employees and the accountant read no clinic file.                                                                                    | Rule 3: the dentist's side is Phase 4 and employees' internal files are Phase 7. The permissions are in place now so that those phases add screens, not rules.                               |
 | P58 | One private bucket, `clinic-files`. The buckets for internal files and for documents are created in their own phases.                                                                                                                                                                                                                    | Rule 3.                                                                                                                                                                                      |
 | P59 | A file is an STL file, a photograph or an attachment, and is either visible to the laboratory only or also to the clinic's dentists. An owner upload starts as laboratory only; "Podijeli s ordinacijom" changes it, in both directions.                                                                                                 | D8. Nothing reaches a clinic by accident.                                                                                                                                                    |
 | P60 | Only STL files have versions. Version numbers are given when an upload is complete, in the order of completion. A photograph or an attachment is uploaded once. One version of a file at most is final; marking another moves the mark.                                                                                                  | SRS 11 asks for versions of STL files. A number given at the start would leave gaps after an abandoned upload. The single mark is a database index, so two requests at once cannot both win. |
@@ -738,6 +900,38 @@ These are choices the SRS and BUILD_PHASES left open. Each can be revisited.
 | P97 | New helper `requireAnyRole(...)` for an action two roles share (uploading and downloading files: owner and dentist). The guard test names every action that is not the owner's alone.                                                                                                                                                                     | Opening an action to another role stays a decision somebody wrote down.                                                                                                                                             |
 | P98 | `FormDialog` reports success from the action itself instead of from an effect.                                                                                                                                                                                                                                                                            | Found by the tests: a success that removes the dialog's parent from the page was never announced.                                                                                                                   |
 | P99 | The generated types were extended by hand for this migration, in the generator's own shape, because the migration is not applied to the hosted project.                                                                                                                                                                                                   | Every change to the hosted project needs the owner's yes. To be generated again after it is applied.                                                                                                                |
+
+## Decisions made in Phase 5
+
+The plan was stated and building went on without a separate approval, so each of these is
+the owner's to change.
+
+| #    | Decision                                                                                                                                                                                                                                                                                                                                    | Why                                                                                                                                                              |
+| ---- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| P100 | `take_stage` is one conditional update and answers with two things: whether the caller got the stage, and otherwise the name of who has it. The same person asking twice is told "yours" both times.                                                                                                                                        | BUILD_PHASES 4.3, word for word. A second tap on a slow connection must not look like losing to oneself.                                                         |
+| P101 | The "Završi fazu" form makes a key in the browser and sends it with every attempt. The database keeps it on the stage; the same key from the same person a second time changes nothing and is not an error. A different key for a completed stage is refused.                                                                               | BUILD_PHASES 4.3: a repeated request must not record anything twice. Materials (Phase 6) will rely on the same key.                                              |
+| P102 | After completing, three choices for the next stage: leave it free, **"Nastavljam ja"**, or hand it to a colleague. "Nastavljam ja" is recorded as taking the stage, not as a handover, and notifies nobody.                                                                                                                                 | SRS 7.4 names two options. The third saves the person who does two stages in a row a trip to "Dostupni" and a tap, and a race for their own job.                 |
+| P103 | When the next stage is the approval of a prototype it becomes "Čeka vlasnika"; no choice is shown, and a request to hand it to a person is refused. Employees can neither take it nor take it over. **Until Phase 7 a job stays there**; the owner's card says "Uskoro" beside it.                                                          | BUILD_PHASES 4.3 and D14. Approving is Phase 7 (rule 3). A template with an approval stage therefore cannot be finished yet.                                     |
+| P104 | The owner can complete the current stage, a free one too, with the same required note. The stage records who completed it apart from whose it was.                                                                                                                                                                                          | BUILD_PHASES 4.3: "only the assigned employee (or the owner)". The laboratory must see that the owner stepped in.                                                |
+| P105 | A stage is given only to an employee whose account is in use. The owner is not offered as an assignee and cannot press "Preuzmi".                                                                                                                                                                                                           | The documents speak of employees throughout. An owner who also works at the bench would need the employee's screens: question for the owner.                     |
+| P106 | Taking over is for employees and always has a reason, at most 500 characters. Three frequent reasons are a tap each ("Kolega nije na poslu.", "Dogovorili smo se.", "Posao je hitan."); they are fixed in the interface, not a list the owner edits. The start of the stage is not changed.                                                 | BUILD_PHASES 4.3; D19 (the time shows how long a stage is open). A second editable list for three sentences is not worth a screen yet.                           |
+| P107 | The owner's "Dodijeli" needs no reason; "Premjesti" (to another employee, or back among the free ones) needs one. A stage put back among the free ones has no start any more.                                                                                                                                                               | SRS 7.5 asks for the reason of a reassignment. Giving out a free stage takes nothing from anybody.                                                               |
+| P108 | Who had a stage is its own table, `stage_assignments`, written only by the four functions and never changed. Six kinds: taken, assigned, handed over, taken over, moved, put back. The owner reads it always, employees while the job is in production, dentists never.                                                                     | SRS 7.5: "The complete reassignment history must remain available." The job's history says what happened; this says from whom to whom and why.                   |
+| P109 | Employees get names through two functions that return names and nothing else: `production_staff()` (the owner and every employee, former ones too) and `job_names()` (clinic and dentist of jobs in production). They still cannot read the accounts, the clinics or the dentists themselves.                                               | Closes the open point of P47. D1 lets an employee see clinic and dentist; the tables also hold addresses, OIB and contacts.                                      |
+| P110 | "Moja aktivnost" comes from a function: the last 50 stages the person completed, with the job number, the stage, the day and their own note. An entry is text and leads nowhere.                                                                                                                                                            | D7: an employee cannot open a finished job, so the entry cannot be a link to it.                                                                                 |
+| P111 | Quick phrases are a list the owner keeps under "Brze napomene": at most 120 characters, no two alike, taken out of use instead of deleted. A tapped phrase is added to the note on a line of its own. None is created by the migration.                                                                                                     | BUILD_PHASES Phase 5. The laboratory's own sentences are the useful ones: question for the owner.                                                                |
+| P112 | The employee's navigation: "Moji poslovi" (home), "Dostupni", "Svi poslovi", "Profil". "Moja aktivnost" is in the column on a wide screen and a link on the home page of a phone. Notifications are the bell, as for every role.                                                                                                            | SRS 3.2 and BUILD_PHASES Phase 5 ("a way to browse all active jobs"); a phone's bar holds four items.                                                            |
+| P113 | "Završi fazu" is a page of its own for an employee, not a dialog. What is typed is kept in the browser under the ids of the account and the stage, with the key of the request; removed when the stage is completed and at log-out, ignored after 7 days.                                                                                   | A note needs room on a phone, and a page survives a refresh where a dialog would close. A note holds no patient data, but it still does not outlive the session. |
+| P114 | Employee screens show no start of a stage and no duration. A completed stage shows who and on which day. The assignment history and the job's history say when each entry was made, with the time of day. The owner's card keeps "Početak" and "Završetak".                                                                                 | SRS 7.3 and the "Done when": nothing may look like time tracking. A history without "when" would not meet SRS 7.5.                                               |
+| P115 | The employee's area reads its data again when the app comes back to the foreground or the connection returns, at most once in five seconds. Other roles are unchanged.                                                                                                                                                                      | BUILD_PHASES Phase 5, "Watch out". The lists of jobs are what goes stale in a pocket.                                                                            |
+| P116 | Each of the three lists is chosen by the database (the jobs whose current stage is mine, is free, or any), sorted as the owner's list: priority, then the nearest deadline. 200 at most, with a line saying so.                                                                                                                             | Found while building: picking a person's jobs out of the first 200 would lose a job once more than 200 are in work.                                              |
+| P117 | An employee who opens a job that is no longer in production (an old notification, a saved address) reads "Ovaj posao više nije među poslovima u izradi." instead of "page not found".                                                                                                                                                       | Rule 9: a notification must not lead to a dead end.                                                                                                              |
+| P118 | Notifications go to: the employee the owner gives a stage to (also when the owner completes a stage and names who is next); the colleague a stage is handed to, with the name of who handed it over; the employee a stage is taken from, by the owner or by a colleague. None for taking a free stage, and none to the owner in this phase. | SRS 15.1 lists exactly these. What the owner is told about production is SRS 15.2, with the overview in Phase 8: question for the owner.                         |
+| P119 | A history entry about a stage names the stage, never the person or the note. Employees see these entries, dentists do not; "Posao je gotov." is the one a dentist sees too.                                                                                                                                                                 | D5 and D6. Who did it stands under the entry for those who may read the names.                                                                                   |
+| P120 | Every text of a form is stored with one character per line break.                                                                                                                                                                                                                                                                           | Found by the tests: a browser sends two (CR and LF), so a note was longer on the server than the field had counted.                                              |
+| P121 | An employee whose account is switched off keeps the stage they were working on until a colleague takes it over or the owner moves it. Such an account can do nothing with it.                                                                                                                                                               | Deactivating an account must not silently move work. The owner sees the name on the job and decides.                                                             |
+| P122 | The database now refuses a stage that is "in progress" without an assignee, a waiting stage with one, and a completed stage without its time.                                                                                                                                                                                               | States the functions never produce should not be producible by a mistake in a later migration either.                                                            |
+| P123 | The generated types were extended by hand again, for this migration.                                                                                                                                                                                                                                                                        | As P99: the hosted project is changed only with the owner's yes.                                                                                                 |
 
 ---
 
@@ -808,19 +1002,40 @@ These are choices the SRS and BUILD_PHASES left open. Each can be revisited.
   Phase 10 at the latest (`OWNER_TODO.md` section 6).
 - **The instruction for the laboratory is not where the data model puts it** (P40). Anything
   written later from the data model alone must read it from `job_lab_instructions`.
-- **Employees can read jobs but not the names of clinics and dentists** (P47). Phase 5 must
-  give them the names without opening the `clinics` and `dentists` tables.
+- **A job whose next stage is the approval of a prototype stops there until Phase 7**
+  (P103). The stage shows "Čeka vlasnika" and nobody can move it on. While it has not
+  started the owner can still remove it under "Uredi faze". Do not use a template with an
+  approval stage for a job that must be finished before Phase 7 is built.
+- **"Završi fazu" records no materials yet.** Phase 6 replaces the function and adds them
+  to the same form.
+- **An employee sees the names of everyone in the laboratory, the owner included, and the
+  notes colleagues left on a job's stages** (P109, permission matrix 4.8). Former
+  employees stay named in the history.
+- **A stage stays with an employee whose account was switched off** (P121) until somebody
+  takes it over or the owner moves it. Nothing warns the owner about it yet.
+- **An employee's unfinished note lives on one device** (P113), like a dentist's draft.
+- **The owner is told nothing about production** (P118): no notification when a stage is
+  taken, completed or taken over, or when a job is done. The job card and its history
+  show it; the overview comes in Phase 8.
+- **"Moja aktivnost" shows the last 50 completed stages**, without search or dates to
+  choose.
+- **The quick reasons for taking over are fixed** (P106); the quick phrases for notes are
+  the owner's. No phrase exists until the owner adds one.
 - **The calendar button of a date field is untested on real phones.** Typing the date
   always works.
 - **A job list longer than 200 open jobs is cut**, with a line saying so. Phase 8 adds
   filters and search. The same holds for the owner's inquiries and a dentist's list.
-- **The Phase 4 migration is not on the real Supabase project.** The app built from the
-  current code asks for columns and functions that do not exist there until it is applied.
+- **The Phase 4 and Phase 5 migrations are not on the real Supabase project.** The app
+  built from the current code asks for columns and functions that do not exist there until
+  both are applied, in order.
 - **A dentist's draft lives on one device** (P80). It does not follow the dentist to
   another device or browser, and a browser set to forget everything on closing loses it.
 - **A page does not update by itself.** A dentist who has an inquiry open does not see that
   it was accepted until the page is loaded again or something is done on it; an action
   that comes too late is refused with a sentence, and closing the dialog reloads the page.
+  The employee's screens read their data again when the app comes back to the foreground
+  (P115), not while it is being looked at: a "Preuzmi" pressed on a job somebody took a
+  minute ago is answered with who took it.
 - **A dentist who is moved to another clinic keeps no access to the old clinic's
   inquiries**, also the ones they sent (the same rule as for jobs, Phase 2).
 - **Stopping the browser tests prints a database "connection reset" message** from the

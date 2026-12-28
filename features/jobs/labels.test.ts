@@ -120,6 +120,39 @@ describe("describeJobEvent", () => {
     expect(describeJobEvent("file.added", null)).toBe("Dodan je privitak.");
   });
 
+  it("describes production by the name of the stage, never by a person or a note", () => {
+    expect(describeJobEvent("stage.taken", { stage: "Modelacija" })).toBe(
+      "Preuzeta je faza „Modelacija“.",
+    );
+    expect(describeJobEvent("stage.taken_over", { stage: "Modelacija" })).toBe(
+      "Faza „Modelacija“ preuzeta je od kolege.",
+    );
+    expect(describeJobEvent("stage.assigned", { stage: "Modelacija" })).toBe(
+      "Faza „Modelacija“ dodijeljena je zaposleniku.",
+    );
+    expect(describeJobEvent("stage.reassigned", { stage: "Modelacija" })).toBe(
+      "Faza „Modelacija“ premještena je drugom zaposleniku.",
+    );
+    expect(describeJobEvent("stage.released", { stage: "Modelacija" })).toBe(
+      "Faza „Modelacija“ vraćena je među dostupne.",
+    );
+    expect(
+      describeJobEvent("stage.completed", {
+        stage: "Modelacija",
+        next: "Glazura",
+        handover: "queue",
+      }),
+    ).toBe("Završena je faza „Modelacija“. Slijedi „Glazura“.");
+    expect(
+      describeJobEvent("stage.completed", { stage: "Glazura", next: null, handover: "none" }),
+    ).toBe("Završena je faza „Glazura“.");
+    expect(describeJobEvent("job.completed", {})).toBe("Posao je gotov.");
+    // An entry without its stage says nothing rather than half a sentence.
+    for (const type of ["stage.taken", "stage.assigned", "stage.completed"]) {
+      expect(describeJobEvent(type, { stage: 7 })).toBe(t("jobs.history.unknown"));
+    }
+  });
+
   it("copes with entries it does not understand, without showing anything technical", () => {
     expect(describeJobEvent("job.updated", { fields: ["nepoznato_polje"] })).toBe(
       t("jobs.history.updatedPlain"),

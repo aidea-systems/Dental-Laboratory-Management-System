@@ -77,6 +77,9 @@ directly: the helpers give identical text on server and client.
   for dense desktop tables only.
 - Every control has a visible `label`. Errors go in the `error` prop.
 - Status is never colour alone: a `Badge` always has text.
+- Employee screens show nothing that counts time: no start of a stage, no duration, no
+  time of day on a list or a form (SRS 7.3). A completed stage shows its day
+  (`formatDate`); only history entries carry a time. A browser test checks this.
 - `ConfirmDialog` only for actions that are hard to undo; its button names the action.
 - Every list has loading (`LoadingState`), empty (`EmptyState`) and error (`ErrorState`)
   states.
@@ -110,8 +113,13 @@ directly: the helpers give identical text on server and client.
 - Use `useId()` for element ids; a hard-coded id can collide with a hidden page.
 - Log out with a full page load (`window.location.href`), so no client state survives.
 - Anything kept in the browser's own storage (the draft of an inquiry,
-  `features/inquiries/draft.ts`) is kept under the id of the account, holds text only, and
-  is removed by `LogoutButton`. A new kind of stored data must be removed there too.
+  `features/inquiries/draft.ts`; the unsent "Završi fazu" form with its request key,
+  `features/production/draft.ts`) is kept under the id of the account, holds text only,
+  and is removed by `LogoutButton`. A new kind of stored data must be removed there too.
+- The employee's layout holds `RefreshOnReturn`
+  (`components/layout/refresh-on-return.tsx`): the pages read their data again when the
+  app comes back to the foreground. It keeps client state, so a form must not depend on
+  being re-created by it.
 - `error.tsx` receives `{ error, retry }`.
 
 **Accounts and permissions.**
@@ -151,6 +159,11 @@ directly: the helpers give identical text on server and client.
   each new code to the map there.
 - `FormDialog` for a form in a dialog, `ActionButton` for a one-click action (with an
   optional confirmation).
+- Read a form's text with `text(formData, name)`: it stores a line break as one character
+  (a browser sends two).
+- A Zod rule that can fail on what a person did (nothing chosen in a list) has its own
+  Croatian sentence. `z.union` and a bare `z.uuid()` answer in English ("Invalid UUID"):
+  use `.refine(..., t("..."))` or pass `{ error: t("...") }`, and test the sentence.
 - An action file exports only actions; its types live in `schemas.ts`. An action's return
   type is a named type (`FormState<CreatedJob>`), never an inline `{ ... }`: the guard
   test reads the signature.
@@ -173,6 +186,14 @@ directly: the helpers give identical text on server and client.
 - Row Level Security hides rows, not columns. What one role may read and another may not
   goes in its own table: `job_patient_data` (owner and the clinic's dentists),
   `job_lab_instructions` (owner and employees). Never add such a column to `jobs`.
+- A stage changes hands and state only through `take_stage`, `take_over_stage`,
+  `complete_stage` (employee who has it, or the owner) and `reassign_stage` (owner). Each
+  writes the job's history, a row of `stage_assignments` (append-only: who, from whom, to
+  whom, why) and the notification. `complete_stage` takes a request key made by the form:
+  the same key twice completes once. Phase 6 replaces it to add materials; keep the key.
+- An employee cannot read `profiles`, `clinics` or `dentists`. Names come from
+  `production_staff()` and `job_names()`; read them through `features/production/queries.ts`
+  (`listStaff`), never by joining those tables in an employee's query.
 - A job is created and changed only by `create_job`, `update_job` and `save_job_stages`,
   and an inquiry by `submit_inquiry`, `update_inquiry`, `answer_inquiry_info` (dentist)
   and `accept_inquiry`, `reject_inquiry`, `request_inquiry_info` (owner). Each writes to
@@ -240,13 +261,18 @@ directly: the helpers give identical text on server and client.
   in `tests/e2e/support/screen.ts`. A test that needs a dentist's screen makes its own
   clinic and dentist (`newClinicWithDentist`) and signs in on the login page
   (`signInDentist`): that dentist's list holds only the test's own jobs, and the test may
-  log out.
+  log out. The same for an employee: `newEmployee` and `signInEmployee`, with jobs from
+  `newProductionJob` (urgent, so it is near the top of every list). The lists of jobs in
+  production are shared by all tests: find a job's card by its number (`jobCard`).
+- A click returns before a Server Action has finished. Wait for what the person would see
+  (`statusWith`, `alertWith`) before reading the database in a test.
 - pgTAP files are plain SQL (no psql `\` commands), so they also run through
   `npm run test:db:lite`. Each phase has one file that covers its tables for every role
   (`010_accounts_permissions`, `030_jobs_permissions`, `050_files_permissions`, which
-  also covers `storage.objects`, `070_inquiry_permissions`) and one for its functions
-  (`020_account_functions`, `040_job_functions`, `060_file_functions`,
-  `080_inquiry_functions`).
+  also covers `storage.objects`, `070_inquiry_permissions`,
+  `090_production_permissions`) and one for its functions (`020_account_functions`,
+  `040_job_functions`, `060_file_functions`, `080_inquiry_functions`,
+  `100_production_functions`).
 - A pgTAP file runs in one transaction, so every `now()` in it is the same instant: never
   look for "the last" row by its time. Find an event by its type and details.
 - pgTAP files go in `supabase/tests/`. `000_foundation.test.sql` holds standing guards

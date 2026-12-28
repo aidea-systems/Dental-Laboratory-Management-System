@@ -15,14 +15,37 @@ import {
   StageStatusBadge,
 } from "@/features/jobs/components/job-badges";
 import { EditJobButton, EditStagesButton } from "@/features/jobs/components/job-card-actions";
-import { describeJobEvent } from "@/features/jobs/labels";
+import { describeJobEvent, type StageStatus } from "@/features/jobs/labels";
 import { getJob, getJobEditOptions, upcomingStagesOf } from "@/features/jobs/queries";
+import { AssignmentHistory } from "@/features/production/components/assignment-history";
+import {
+  AssignStageButton,
+  OwnerCompleteStageButton,
+} from "@/features/production/components/stage-actions";
+import {
+  assignableStaff,
+  listActivePhrases,
+  listStaff,
+  listStageAssignments,
+  nextStageOf,
+  type StaffMember,
+} from "@/features/production/queries";
 import { listStageNames } from "@/features/templates/queries";
 import { requireRole } from "@/lib/auth/session";
 import { EMPTY_VALUE, formatDate, formatDateTime } from "@/lib/format";
 import { t } from "@/lib/i18n";
 
 export const metadata: Metadata = { title: t("jobs.title") };
+
+/** A stage the owner can give to somebody or complete: free, or in somebody's hands. */
+function isAssignable(status: StageStatus): boolean {
+  return status === "available" || status === "in_progress";
+}
+
+/** What a dialog needs of the people it offers. */
+function people(staff: StaffMember[]): { id: string; name: string }[] {
+  return staff.map(({ id, name }) => ({ id, name }));
+}
 
 function Fact({ label, children, wide }: { label: string; children: ReactNode; wide?: boolean }) {
   return (
@@ -39,6 +62,10 @@ function Fact({ label, children, wide }: { label: string; children: ReactNode; w
 //
 // An inquiry a dentist sent is the same card before the job exists: it has no stages and
 // no instruction yet, and at its top the owner decides: accept, ask for more, or reject.
+//
+// While the job is in production the owner can give the current stage to an employee, move
+// it, or complete it (SRS 7.5, BUILD_PHASES 4.3); who had which stage is listed under the
+// stages.
 export default async function JobPage({ params }: PageProps<"/vlasnik/poslovi/[id]">) {
   await requireRole("owner");
   const { id } = await params;
@@ -47,14 +74,20 @@ export default async function JobPage({ params }: PageProps<"/vlasnik/poslovi/[i
 
   const isInquiry = job.status === "inquiry";
   const toDecide = isInquiry && job.canEdit;
-  const [editOptions, stageNames, messages, templates] = await Promise.all([
-    // An inquiry is the clinic's to correct until it is accepted; then the owner's.
-    job.canEdit && !isInquiry ? getJobEditOptions(job) : null,
-    job.canEditStages ? listStageNames() : null,
-    listInquiryMessages(job.id, "owner"),
-    toDecide ? listTemplateOptions() : null,
-  ]);
+  const [editOptions, stageNames, messages, templates, staff, phrases, assignments] =
+    await Promise.all([
+      // An inquiry is the clinic's to correct until it is accepted; then the owner's.
+      job.canEdit && !isInquiry ? getJobEditOptions(job) : null,
+      job.canEditStages ? listStageNames() : null,
+      listInquiryMessages(job.id, "owner"),
+      toDecide ? listTemplateOptions() : null,
+      job.canEditStages ? listStaff() : null,
+      job.canEditStages ? listActivePhrases() : null,
+      isInquiry ? null : listStageAssignments(job.id),
+    ]);
   const upcoming = upcomingStagesOf(job.stages);
+  const nextStage = nextStageOf(job.stages);
+  const next = nextStage ? { name: nextStage.name, kind: nextStage.kind } : null;
   const hasPatientData = Boolean(job.patientName || job.patientReference || job.caseDescription);
 
   return (
@@ -214,6 +247,44 @@ export default async function JobPage({ params }: PageProps<"/vlasnik/poslovi/[i
                             })}
                           </span>
                         ) : null}
+                        {stage.completedByName ? (
+                          <span>{t("jobs.card.completedBy", { name: stage.completedByName })}</span>
+                        ) : null}
+                      </p>
+                    ) : null}
+                    {stage.note ? (
+                      <p className="mt-1 break-words whitespace-pre-line text-slate-800">
+                        {t("jobs.card.stageNote", { note: stage.note })}
+                      </p>
+                    ) : null}
+                    {/* The stage that is on turn: the owner gives it to somebody, moves
+                        it, or completes it. */}
+                    {staff && phrases && isAssignable(stage.status) ? (
+                      <div className="mt-3 flex flex-wrap gap-2">
+                        <AssignStageButton
+                          stage={stage}
+                          assigneeName={
+                            stage.assigneeId
+                              ? (stage.assigneeName ?? t("production.assignments.unknown"))
+                              : null
+                          }
+                          employees={people(assignableStaff(staff, stage.assigneeId))}
+                        />
+                        <OwnerCompleteStageButton
+                          jobId={job.id}
+                          stage={stage}
+                          phrases={phrases}
+                          employees={people(assignableStaff(staff))}
+                          next={next}
+                        />
+                      </div>
+                    ) : null}
+                    {/* Approving a prototype is built in Phase 7; until then the card says
+                        that the job waits here. */}
+                    {job.canEditStages && stage.status === "awaiting_owner" ? (
+                      <p className="mt-3 flex flex-wrap items-center gap-2 text-slate-700">
+                        <Badge>{t("common.comingSoon")}</Badge>
+                        <span>{t("jobs.card.approvalSoonHint")}</span>
                       </p>
                     ) : null}
                   </div>
@@ -222,6 +293,8 @@ export default async function JobPage({ params }: PageProps<"/vlasnik/poslovi/[i
             </ol>
           </Card>
         )}
+
+        {assignments ? <AssignmentHistory assignments={assignments} /> : null}
 
         <Card>
           <CardTitle>{t("jobs.card.history")}</CardTitle>

@@ -493,7 +493,10 @@ select is(
 reset role;
 update public.job_stages set status = 'completed', completed_at = now()
   where job_id = tests.id('job1') and sequence = 1;
-update public.job_stages set status = 'in_progress', started_at = now()
+-- (A stage in progress has somebody working on it: a constraint since Phase 5.)
+update public.job_stages
+  set status = 'in_progress', started_at = now(),
+      assignee_id = '00000000-0000-0000-0000-0000000000a1'
   where job_id = tests.id('job1') and sequence = 2;
 select tests.login_as('00000000-0000-0000-0000-0000000000a1');
 

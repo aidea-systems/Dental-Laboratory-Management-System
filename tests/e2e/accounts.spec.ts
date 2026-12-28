@@ -78,14 +78,21 @@ test.describe("each role has its own home screen and navigation", () => {
       "Ordinacije",
       "Predlošci",
       "Vrste radova",
+      "Brze napomene",
       "Korisnici",
       "Profil",
     ],
     mobile: ["Početna", "Poslovi", "Ordinacije", "Više"],
   };
+  // The employee's bar on a phone holds the three lists of jobs and the profile; "Moja
+  // aktivnost" is reached from "Moji poslovi" there.
+  const EMPLOYEE_NAV = {
+    desktop: ["Moji poslovi", "Dostupni", "Svi poslovi", "Moja aktivnost", "Profil"],
+    mobile: ["Moji poslovi", "Dostupni", "Svi poslovi", "Profil"],
+  };
   const expectations: Record<Exclude<DemoRole, "pending">, { nav: string[]; bell: boolean }> = {
     owner: { nav: OWNER_NAV.desktop, bell: true },
-    employee: { nav: ["Početna", "Profil"], bell: true },
+    employee: { nav: EMPLOYEE_NAV.desktop, bell: true },
     dentist: { nav: ["Poslovi", "Novi upit", "Ordinacija", "Profil"], bell: true },
     accountant: { nav: ["Početna", "Profil"], bell: false },
   };
@@ -101,8 +108,11 @@ test.describe("each role has its own home screen and navigation", () => {
         await page.goto("/");
         await expect(page).toHaveURL(new RegExp(`${HOME[role]}$`));
         const onPhone = testInfo.project.name === "mobile";
+        const onThisPhone = { owner: OWNER_NAV.mobile, employee: EMPLOYEE_NAV.mobile }[
+          role as string
+        ];
         await expect(mainNav(page).getByRole("link")).toHaveText(
-          role === "owner" && onPhone ? OWNER_NAV.mobile : expected.nav,
+          onPhone && onThisPhone ? onThisPhone : expected.nav,
         );
         await expect(page.getByRole("link", { name: /Otvori obavijesti/ })).toHaveCount(
           expected.bell ? 1 : 0,
@@ -166,6 +176,9 @@ test.describe("each role has its own home screen and navigation", () => {
       await open("Vrste radova", true);
       await expect(page.getByRole("button", { name: "Nova vrsta rada" })).toBeVisible();
 
+      await open("Brze napomene", true);
+      await expect(page.getByRole("button", { name: "Nova napomena" })).toBeVisible();
+
       await open("Korisnici", true);
       await expect(page.getByText(DEMO_ACCOUNTS.employee.email).first()).toBeVisible();
 
@@ -190,11 +203,11 @@ test.describe("each role has its own home screen and navigation", () => {
   });
 
   test.describe("unfinished modules", () => {
-    test.use({ storageState: authFile("employee") });
+    test.use({ storageState: authFile("accountant") });
 
     test("are labelled Uskoro instead of pretending to work", async ({ page }) => {
-      await page.goto("/zaposlenik");
-      await expect(page.getByRole("heading", { level: 1, name: "Moji poslovi" })).toBeVisible();
+      await page.goto("/racunovodstvo");
+      await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
       await expect(page.getByText("Uskoro")).toBeVisible();
     });
   });

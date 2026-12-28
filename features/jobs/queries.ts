@@ -37,9 +37,14 @@ export interface JobStageItem {
   description: string | null;
   kind: StageKind;
   status: StageStatus;
+  assigneeId: string | null;
   assigneeName: string | null;
   startedAt: string | null;
   completedAt: string | null;
+  /** Who completed the stage: usually its assignee, sometimes the owner. */
+  completedByName: string | null;
+  /** The production note left when the stage was completed. */
+  note: string | null;
 }
 
 export interface JobHistoryItem {
@@ -172,7 +177,8 @@ export async function getJob(id: string): Promise<JobDetail | null> {
     supabase
       .from("job_stages")
       .select(
-        "id, round, sequence, name, description, kind, status, assignee_id, started_at, completed_at",
+        `id, round, sequence, name, description, kind, status, assignee_id, started_at,
+         completed_at, completed_by, note`,
       )
       .eq("job_id", id)
       .order("round")
@@ -198,6 +204,7 @@ export async function getJob(id: string): Promise<JobDetail | null> {
     ...new Set(
       [
         ...stages.data.map((stage) => stage.assignee_id),
+        ...stages.data.map((stage) => stage.completed_by),
         ...events.data.map((event) => event.actor_id),
       ].filter((value): value is string => value !== null),
     ),
@@ -245,9 +252,12 @@ export async function getJob(id: string): Promise<JobDetail | null> {
       description: stage.description,
       kind: stage.kind,
       status: stage.status,
+      assigneeId: stage.assignee_id,
       assigneeName: stage.assignee_id ? (names.get(stage.assignee_id) ?? null) : null,
       startedAt: stage.started_at,
       completedAt: stage.completed_at,
+      completedByName: stage.completed_by ? (names.get(stage.completed_by) ?? null) : null,
+      note: stage.note,
     })),
     history: events.data.map((event) => ({
       id: event.id,

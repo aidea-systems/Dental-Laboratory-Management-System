@@ -1,4 +1,11 @@
-import { ChevronRight, CircleUser, ListChecks, Shapes, Users } from "lucide-react";
+import {
+  ChevronRight,
+  CircleUser,
+  ListChecks,
+  MessageSquareText,
+  Shapes,
+  Users,
+} from "lucide-react";
 import type { Metadata, Route } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
@@ -24,6 +31,12 @@ const PAGES: { href: Route; title: string; description: string; icon: ReactNode 
     title: t("nav.workTypes"),
     description: t("more.workTypes"),
     icon: <Shapes aria-hidden="true" className={icon} />,
+  },
+  {
+    href: "/vlasnik/brze-napomene",
+    title: t("nav.phrases"),
+    description: t("more.phrases"),
+    icon: <MessageSquareText aria-hidden="true" className={icon} />,
   },
   {
     href: "/vlasnik/korisnici",

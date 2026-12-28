@@ -68,7 +68,8 @@ describe("server actions", () => {
   // else may call it. The database decides again for every call (a dentist reaches only
   // the open inquiries of their own clinic); this list is so that opening an action to
   // another role is a decision somebody wrote down.
-  const OWNER_FEATURES = /features\/(accounts|clinics|files|inquiries|jobs|templates|work-types)\//;
+  const OWNER_FEATURES =
+    /features\/(accounts|clinics|files|inquiries|jobs|production|templates|work-types)\//;
   const NOT_OWNER_ONLY: Record<string, string> = {
     // A dentist sends, corrects and answers an inquiry (Phase 4).
     submitInquiryAction: 'requireRole("dentist")',
@@ -79,6 +80,11 @@ describe("server actions", () => {
     finishUploadAction: 'requireAnyRole("owner", "dentist")',
     cancelUploadAction: 'requireAnyRole("owner", "dentist")',
     getDownloadUrlAction: 'requireAnyRole("owner", "dentist")',
+    // An employee takes a stage, or takes it over from a colleague; the owner assigns
+    // instead. A stage is completed by the employee who has it, or by the owner (Phase 5).
+    takeStageAction: 'requireRole("employee")',
+    takeOverStageAction: 'requireRole("employee")',
+    completeStageAction: 'requireAnyRole("owner", "employee")',
   };
 
   const actionFiles = [
@@ -97,6 +103,7 @@ describe("server actions", () => {
       "features/inquiries/actions.ts",
       "features/jobs/actions.ts",
       "features/notifications/actions.ts",
+      "features/production/actions.ts",
       "features/templates/actions.ts",
       "features/work-types/actions.ts",
     ]);

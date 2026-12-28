@@ -59,6 +59,21 @@ const DATABASE_MESSAGES: Record<string, MessageKey> = {
   message_too_long: "validation.tooLong",
   info_not_requested: "inquiries.errors.infoNotRequested",
   file_from_clinic: "files.errors.fromClinic",
+  // Production (Phase 5).
+  stage_not_found: "errors.stageNotFound",
+  job_not_in_production: "errors.jobNotInProduction",
+  stage_not_available: "errors.stageNotAvailable",
+  stage_not_in_progress: "errors.stageNotInProgress",
+  stage_already_yours: "errors.stageAlreadyYours",
+  stage_not_yours: "errors.stageNotYours",
+  note_required: "errors.noteRequired",
+  note_too_long: "validation.tooLong",
+  handover_not_possible: "errors.handoverNotPossible",
+  assignee_not_found: "errors.assigneeNotFound",
+  stage_not_assignable: "errors.stageNotAssignable",
+  stage_already_assigned: "errors.stageAlreadyAssigned",
+  reason_required: "errors.reasonRequired",
+  reason_too_long: "validation.tooLong",
 };
 
 /** Every code our database functions can raise has a sentence here (checked by a test). */

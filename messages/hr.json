@@ -42,7 +42,19 @@
     "notAllowed": "Nemate ovlasti za ovu radnju.",
     "generic": "Radnja nije uspjela. Pokušajte ponovno.",
     "formInvalid": "Provjerite označena polja.",
-    "notFoundRecord": "Ovaj zapis više ne postoji. Osvježite stranicu."
+    "notFoundRecord": "Ovaj zapis više ne postoji. Osvježite stranicu.",
+    "stageNotFound": "Faza nije pronađena. Osvježite stranicu i pokušajte ponovno.",
+    "jobNotInProduction": "Ovaj posao više nije u izradi.",
+    "stageNotAvailable": "Ova faza više nije slobodna. Osvježite stranicu.",
+    "stageNotInProgress": "Ova faza trenutačno nije u radu. Osvježite stranicu.",
+    "stageAlreadyYours": "Ova je faza već vaša.",
+    "stageNotYours": "Ova faza više nije vaša. Preuzeo ju je netko drugi ili ju je vlasnik premjestio.",
+    "noteRequired": "Upišite napomenu: kratko opišite što je napravljeno.",
+    "handoverNotPossible": "Sljedeću fazu nije moguće predati kolegi. Osvježite stranicu i pokušajte ponovno.",
+    "assigneeNotFound": "Odabrana osoba ne može dobiti fazu. Odaberite zaposlenika s aktivnim računom.",
+    "stageNotAssignable": "Ova se faza ne može dodijeliti. Osvježite stranicu.",
+    "stageAlreadyAssigned": "Faza je već tamo kamo je želite premjestiti. Osvježite stranicu.",
+    "reasonRequired": "Upišite razlog."
   },
   "validation": {
     "number": {
@@ -170,7 +182,12 @@
     "templates": "Predlošci",
     "workTypes": "Vrste radova",
     "more": "Više",
-    "newInquiry": "Novi upit"
+    "newInquiry": "Novi upit",
+    "myJobs": "Moji poslovi",
+    "availableJobs": "Dostupni",
+    "allJobs": "Svi poslovi",
+    "activity": "Moja aktivnost",
+    "phrases": "Brze napomene"
   },
   "owner": {
     "home": {
@@ -331,7 +348,11 @@
       "inquiryInfoAnswered": "Ordinacija {clinic} odgovorila je na vaše pitanje o upitu {number}.",
       "inquiryAccepted": "Laboratorij je prihvatio upit {number}. Posao je započet.",
       "inquiryRejected": "Laboratorij je odbio upit {number}. Razlog pročitajte u upitu.",
-      "inquiryInfoRequested": "Laboratorij traži dodatne podatke za upit {number}."
+      "inquiryInfoRequested": "Laboratorij traži dodatne podatke za upit {number}.",
+      "stageAssigned": "Dodijeljena vam je faza „{stage}“ na poslu {number}.",
+      "stageHandedOver": "{from} vam je predao/la fazu „{stage}“ na poslu {number}.",
+      "stageReassigned": "Faza „{stage}“ na poslu {number} više nije kod vas.",
+      "stageTakenOver": "{by} je preuzeo/la vašu fazu „{stage}“ na poslu {number}."
     }
   },
   "profile": {
@@ -352,7 +373,8 @@
     "templates": "Popisi faza izrade za nove poslove.",
     "workTypes": "Što laboratorij izrađuje: krunica, most i drugo.",
     "users": "Računi i pozivnice.",
-    "profile": "Vaši podaci, lozinka i odjava."
+    "profile": "Vaši podaci, lozinka i odjava.",
+    "phrases": "Gotove rečenice za napomenu uz završenu fazu."
   },
   "workTypes": {
     "title": "Vrste radova",
@@ -529,7 +551,13 @@
       "assignee": "Radi: {name}",
       "startedAt": "Početak: {time}",
       "completedAt": "Završetak: {time}",
-      "round": "Krug {round}"
+      "round": "Krug {round}",
+      "assign": "Dodijeli",
+      "reassign": "Premjesti",
+      "completeStage": "Završi fazu",
+      "stageNote": "Napomena: {note}",
+      "completedBy": "Završio/la: {name}",
+      "approvalSoonHint": "Odobravanje prototipa još nije dostupno u aplikaciji. Posao do tada čeka na ovoj fazi."
     },
     "history": {
       "created": "Posao je izrađen.",
@@ -573,7 +601,15 @@
       "inquiryInfoRequested": "Laboratorij je zatražio dodatne podatke.",
       "inquiryInfoAnswered": "Ordinacija je odgovorila na pitanje laboratorija.",
       "inquiryAccepted": "Upit je prihvaćen. Posao je započet.",
-      "inquiryRejected": "Upit je odbijen."
+      "inquiryRejected": "Upit je odbijen.",
+      "stageTaken": "Preuzeta je faza „{stage}“.",
+      "stageTakenOver": "Faza „{stage}“ preuzeta je od kolege.",
+      "stageAssigned": "Faza „{stage}“ dodijeljena je zaposleniku.",
+      "stageReassigned": "Faza „{stage}“ premještena je drugom zaposleniku.",
+      "stageReleased": "Faza „{stage}“ vraćena je među dostupne.",
+      "stageCompleted": "Završena je faza „{stage}“.",
+      "stageCompletedNext": "Završena je faza „{stage}“. Slijedi „{next}“.",
+      "jobCompleted": "Posao je gotov."
     },
     "errors": {
       "dentistNotFound": "Taj doktor nije aktivan u odabranoj ordinaciji. Odaberite drugog.",
@@ -676,12 +712,6 @@
       "noteClosed": "Datoteke koje je dodala vaša ordinacija i one koje je laboratorij podijelio s vama."
     }
   },
-  "employee": {
-    "home": {
-      "title": "Moji poslovi",
-      "soon": "Ovdje će biti vaši poslovi. Popis se pojavljuje kad laboratorij počne unositi poslove u sustav."
-    }
-  },
   "dentist": {
     "home": {
       "title": "Moji poslovi",
@@ -689,7 +719,7 @@
       "new": "Novi upit",
       "empty": "Još nemate poslova.",
       "emptyHint": "Pošaljite laboratoriju prvi upit.",
-      "emptyMine": "Nemate svojih poslova. Odaberite „Svi poslovi ordinacije” da vidite poslove kolega.",
+      "emptyMine": "Nemate svojih poslova. Odaberite „Svi poslovi ordinacije“ da vidite poslove kolega.",
       "filterLabel": "Prikaz poslova",
       "filterAll": "Svi poslovi ordinacije",
       "filterMine": "Samo moji",
@@ -858,6 +888,175 @@
       "closed": "Ovaj je upit već odbijen. Osvježite stranicu.",
       "alreadyAccepted": "Ovaj je upit već prihvaćen i posao je započet. Osvježite stranicu.",
       "infoNotRequested": "Laboratorij trenutačno ne čeka vaš odgovor. Osvježite stranicu."
+    }
+  },
+  "production": {
+    "mine": {
+      "title": "Moji poslovi",
+      "empty": "Nemate poslova u radu.",
+      "emptyHint": "Slobodne poslove preuzmite na popisu dostupnih poslova.",
+      "toAvailable": "Dostupni poslovi",
+      "waiting": {
+        "one": "{count} posao čeka da ga netko preuzme.",
+        "few": "{count} posla čekaju da ih netko preuzme.",
+        "other": "{count} poslova čeka da ih netko preuzme."
+      }
+    },
+    "available": {
+      "title": "Dostupni poslovi",
+      "empty": "Nema slobodnih poslova.",
+      "emptyHint": "Kad se neka faza oslobodi, posao će se pojaviti ovdje."
+    },
+    "all": {
+      "title": "Svi poslovi",
+      "hint": "Svi poslovi koji su trenutačno u izradi.",
+      "empty": "Nema poslova u izradi.",
+      "cut": "Prikazano je prvih {count} poslova."
+    },
+    "card": {
+      "stage": "Faza: {stage}",
+      "noStage": "Nema faze na redu",
+      "deadline": "Rok: {date}",
+      "noDeadline": "Bez roka",
+      "assignee": "Radi: {name}",
+      "you": "Radite vi",
+      "open": "Otvori posao"
+    },
+    "job": {
+      "back": "Moji poslovi",
+      "gone": "Ovaj posao više nije među poslovima u izradi.",
+      "goneHint": "Posao je završen ili zatvoren. Svoje završene faze vidite pod „Moja aktivnost“.",
+      "work": "Posao",
+      "instruction": "Uputa vlasnika",
+      "noInstruction": "Vlasnik nije ostavio uputu.",
+      "current": "Na redu",
+      "currentStage": "Faza „{stage}“",
+      "yours": "Ovu fazu radite vi.",
+      "free": "Faza je slobodna. Preuzmite je ako ćete je vi raditi.",
+      "others": "Ovu fazu radi {name}.",
+      "awaitingOwner": "Faza čeka vlasnika. Ne možete je preuzeti.",
+      "awaitingDentist": "Faza čeka odgovor doktora. Ne možete je preuzeti.",
+      "paused": "Faza čeka odluku vlasnika.",
+      "stages": "Faze izrade",
+      "stageNote": "Napomena: {note}",
+      "completedBy": "Završio/la: {name}, {date}",
+      "assignee": "Radi: {name}"
+    },
+    "take": {
+      "button": "Preuzmi",
+      "done": "Posao je vaš.",
+      "lost": "Ovaj posao je upravo preuzeo/la {name}.",
+      "lostUnknown": "Ovaj posao je upravo preuzeo netko drugi."
+    },
+    "complete": {
+      "button": "Završi fazu",
+      "title": "Završi fazu",
+      "forStage": "Posao {number}, faza „{stage}“",
+      "note": "Napomena",
+      "noteHint": "Kratko opišite što je napravljeno.",
+      "phrases": "Brze napomene",
+      "nextStage": "Sljedeća je faza „{stage}“. Tko je radi?",
+      "toQueue": "Ostavi među dostupnima",
+      "toSelf": "Nastavljam ja",
+      "colleagueRequired": "Odaberite kome predajete fazu.",
+      "approvalNext": "Sljedeća je faza „{stage}“: odobrenje prototipa. Nju vodi vlasnik.",
+      "lastStage": "Ovo je zadnja faza. Nakon nje posao je gotov.",
+      "submit": "Završi fazu",
+      "done": "Faza je završena.",
+      "jobDone": "Faza je završena. Posao je gotov.",
+      "draftRestored": "Vratili smo napomenu koju ste počeli pisati.",
+      "notYours": "Ovu fazu trenutačno ne možete završiti.",
+      "notYoursHint": "Faza je već završena ili je više ne radite vi.",
+      "backToJob": "Natrag na posao",
+      "ownerTitle": "Završi fazu „{stage}“",
+      "ownerHint": "Fazu završavate vi, u ime laboratorija. Napomena ostaje zapisana uz fazu.",
+      "person": {
+        "employee": {
+          "choice": "Predaj kolegi",
+          "label": "Kolega",
+          "select": "Odaberite kolegu"
+        },
+        "owner": {
+          "choice": "Dodijeli zaposleniku",
+          "label": "Zaposlenik",
+          "select": "Odaberite zaposlenika"
+        }
+      }
+    },
+    "takeOver": {
+      "button": "Preuzmi od kolege",
+      "title": "Preuzmi fazu „{stage}“",
+      "hint": "Fazu trenutačno radi {name}. Dobit će obavijest da ste je preuzeli.",
+      "reason": "Razlog",
+      "quick": "Česti razlozi",
+      "reasons": {
+        "absent": "Kolega nije na poslu.",
+        "agreed": "Dogovorili smo se.",
+        "urgent": "Posao je hitan."
+      },
+      "submit": "Preuzmi fazu",
+      "done": "Faza je sada vaša."
+    },
+    "assign": {
+      "title": "Dodijeli fazu „{stage}“",
+      "reassignTitle": "Premjesti fazu „{stage}“",
+      "hint": "Zaposlenik dobiva obavijest. Faza je odmah u radu kod njega.",
+      "reassignHint": "Fazu trenutačno radi {name}. Dobit će obavijest da faza više nije kod njega.",
+      "employee": "Zaposlenik",
+      "selectEmployee": "Odaberite zaposlenika",
+      "employeeRequired": "Odaberite zaposlenika.",
+      "toQueue": "Nitko: vrati među dostupne",
+      "submit": "Dodijeli",
+      "reassignSubmit": "Premjesti",
+      "done": "Faza je dodijeljena.",
+      "released": "Faza je vraćena među dostupne.",
+      "noEmployees": "Nema zaposlenika s aktivnim računom. Pozovite zaposlenika na stranici „Korisnici“."
+    },
+    "assignments": {
+      "title": "Povijest dodjela",
+      "empty": "Fazu još nitko nije preuzeo.",
+      "kind": {
+        "taken": "Preuzeto",
+        "assigned": "Dodijelio vlasnik",
+        "handed_over": "Predano kolegi",
+        "taken_over": "Preuzeto od kolege",
+        "reassigned": "Premjestio vlasnik",
+        "released": "Vraćeno među dostupne"
+      },
+      "stage": "Faza „{stage}“",
+      "by": "Tko",
+      "from": "Od koga",
+      "to": "Kome",
+      "when": "Kada",
+      "reason": "Razlog",
+      "nobody": "Nikome (među dostupne)",
+      "unknown": "Nepoznato"
+    },
+    "activity": {
+      "title": "Moja aktivnost",
+      "hint": "Faze koje ste završili, najnovije prvo.",
+      "empty": "Još niste završili nijednu fazu.",
+      "emptyHint": "Ovdje će se pojaviti svaka faza koju završite.",
+      "entry": "Posao {number}, faza „{stage}“",
+      "link": "Pogledajte što ste do sada završili."
+    },
+    "phrases": {
+      "title": "Brze napomene",
+      "hint": "Rečenice koje zaposlenik jednim dodirom dodaje u napomenu kad završava fazu.",
+      "new": "Nova napomena",
+      "empty": "Još nema brzih napomena.",
+      "emptyHint": "Dodajte rečenice koje se često ponavljaju, na primjer „Sve prema uputi.“",
+      "body": "Tekst napomene",
+      "edit": "Uredi",
+      "editTitle": "Uredi brzu napomenu",
+      "created": "Brza napomena je dodana.",
+      "saved": "Promjene su spremljene.",
+      "inactive": "Ne nudi se",
+      "deactivate": "Prestani nuditi",
+      "activate": "Ponovno nudi",
+      "deactivated": "Napomena se više ne nudi zaposlenicima.",
+      "activated": "Napomena se ponovno nudi zaposlenicima.",
+      "taken": "Takva napomena već postoji."
     }
   }
 }
