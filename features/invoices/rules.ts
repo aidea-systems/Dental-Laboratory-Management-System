@@ -1,0 +1,35 @@
+import { baseName, extensionOf, MAX_FILE_NAME_LENGTH } from "@/features/files/rules";
+
+// What an uploaded invoice may be (D27). The same rules are in the database (the invoices
+// migration), which has the last word; they are repeated here so a person is told at once.
+// A test compares them with the migration.
+
+/** An invoice is a PDF. */
+export const INVOICE_EXTENSIONS = ["pdf"] as const;
+export const MAX_INVOICE_MB = 20;
+export const MAX_INVOICE_BYTES = MAX_INVOICE_MB * 1024 * 1024;
+export const INVOICE_ACCEPT = "application/pdf,.pdf";
+
+export const INVOICE_NUMBER_MAX = 40;
+export const INVOICE_NOTE_MAX = 500;
+
+/** How many invoices one page of the list holds. */
+export const INVOICES_PER_PAGE = 50;
+
+export type InvoiceFileProblem = "missing" | "name" | "type" | "empty" | "tooLarge";
+
+/** The first reason a file cannot be an invoice, or null when it can. */
+export function invoiceFileProblem(
+  file: { name: string; size: number } | null,
+): InvoiceFileProblem | null {
+  if (!file) return "missing";
+  const name = baseName(file.name);
+  if (name === "" || name.length > MAX_FILE_NAME_LENGTH || /[\u0000-\u001f\u007f]/.test(name)) {
+    return "name";
+  }
+  const extension = extensionOf(name);
+  if (!extension || !(INVOICE_EXTENSIONS as readonly string[]).includes(extension)) return "type";
+  if (file.size <= 0) return "empty";
+  if (file.size > MAX_INVOICE_BYTES) return "tooLarge";
+  return null;
+}

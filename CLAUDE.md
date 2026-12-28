@@ -47,6 +47,9 @@
 | `npm run db:types`        | Regenerate `lib/supabase/database.types.ts` from local Supabase. Needs Docker                                               |
 | `npm run db:types:remote` | The same, from the linked hosted project. No Docker                                                                         |
 | `npm run setup:owner`     | Create the laboratory owner (the only way to get one)                                                                       |
+| `npm run demo`            | The local stack with the demo laboratory (25 invented jobs, every role). Every start is a clean demo                        |
+| `npm run demo:reset`      | Empties a HOSTED demo project and makes the demo again. Refuses a project with a login that is not `@lab.test`              |
+| `npm run assets`          | Draws the icons and writes `public/offline.html` from `messages/hr.json`. Run it after changing either                      |
 
 ## Conventions
 
@@ -101,7 +104,7 @@ directly: the helpers give identical text on server and client.
   a list.
 - A page that needs width (a table, a board, a calendar) wraps its content in `Wide`
   (`components/layout/wide.tsx`); every other page keeps the column of 56rem. The table
-  of jobs has headings from 1280 px (`xl:`); below that each job is a card.
+  of jobs has headings from 1536 px (`2xl:`); below that each job is a card.
 - A row that scrolls sideways (`overflow-x-auto`) is also `relative`. An `sr-only` label
   inside it is a positioned element; without `relative` it counts as part of the page
   and makes the page wider than a phone, where the bar at the bottom then cannot be
@@ -198,7 +201,12 @@ directly: the helpers give identical text on server and client.
   state. Lists, boards, the calendar and the dashboard show no patient and no money.
 - A financial figure is never part of a page as it loads (BUILD_PHASES 3.4). The section
   is closed every time, and its button calls an action that reads the figures
-  (`MaterialCost` in `features/materials/components/job-materials.tsx`).
+  (`MaterialCost` in `features/materials/components/job-materials.tsx`; "Prikaži iznose"
+  on the owner's list of invoices). The accountant's list of invoices is the one place
+  where amounts are on the page: it is that role's whole application.
+- A list with filters keeps them in the address, in Croatian, and its controls push a new
+  address: `features/overview/filters.ts` for jobs, `features/invoices/filters.ts`
+  (`invoiceListPath`) for invoices.
 
 **Database.**
 
@@ -288,6 +296,15 @@ directly: the helpers give identical text on server and client.
 - The search folds letters with `private.fold` (no extension: the local stack has none
   and every Supabase project would need it switched on). Stages are grouped by
   `private.stage_key` (D22).
+- An invoice (D27) is a PDF the owner uploads with its data: `start_invoice`, the bytes,
+  `finish_invoice`; `update_invoice` corrects the number, dates, amount and note. It is
+  never deleted and its PDF is never replaced. The owner reads all, the accountant reads
+  finished ones and writes nothing, employees and dentists read none (a dentist's access
+  is Phase 12). It keeps the clinic's name as text, so the accountant needs no right to
+  `clinics`; the list of clinics for the filter is `invoice_clinics()`.
+- `private.cleanup_unfinished_uploads` is replaced as a whole by every phase that adds a
+  kind of upload. The new version must repeat every earlier kind (clinic files, purchase
+  documents, internal files, invoices): the one left out stops being tidied.
 - A deadline is announced once per job and kind: `run_deadline_check` writes
   `deadline_notices` and the notifications, and the trigger forgets a job's notices
   when its deadline changes. It runs when the owner opens the application
@@ -314,6 +331,9 @@ directly: the helpers give identical text on server and client.
   bucket, `documents`, at `purchases/{purchase}/{document}`, with the same three steps
   (`features/materials/upload-document.ts`). Its rules are in `features/materials/rules.ts`
   and in the migration, compared by a test in the same way.
+- The PDF of an invoice is in the same bucket `documents`, at `invoices/{invoice}`
+  (`features/invoices/upload-invoice.ts`, rules in `features/invoices/rules.ts`): PDF
+  only, 20 MB.
 - The laboratory's own files of a job are in a third private bucket, `internal-files`,
   at `{job}/{file}`, with their records in `internal_files` (owner, and employees while
   the job is in production; never a dentist). The same three steps
@@ -332,6 +352,32 @@ directly: the helpers give identical text on server and client.
   a test of "no access any more" signs in again first. A signed link works until it
   expires, so keep links short (60 seconds for a download).
 - This Supabase project refuses files over 50 MB (free plan), whatever the setting says.
+
+**Installed application (PWA).**
+
+- The service worker (`public/sw.js`) keeps two things on the device: the page shown
+  without a connection and one icon. It answers page loads only, always from the network
+  first, and never stores an answer of the server. Do not add caching of pages, data or
+  files to it (BUILD_PHASES Phase 9); `tests/e2e/pwa.spec.ts` reads the device's cache
+  and fails when anything else is in it.
+- `public/offline.html` and the icons are generated (`npm run assets`); a unit test
+  fails when the offline page no longer matches `messages/hr.json`.
+- A new version is announced, never loaded by itself: `AppUpdates` (root layout) compares
+  the build's commit (`NEXT_PUBLIC_APP_VERSION`, set in `next.config.ts`) with
+  `/api/verzija` and shows "Osvježi". A person in the middle of a form loses nothing.
+- `proxy.ts` lets `manifest.webmanifest`, `sw.js` and `offline.html` through without a
+  session. Nothing else is public.
+
+**Demo data.**
+
+- `scripts/demo/seed.mjs` makes the demo through the application's own functions, as the
+  person who would do each step. Every name in it is invented and every address ends in
+  `@lab.test`. It checks itself at the end (`DEMO_PROMISE`). When a phase adds something
+  worth showing, add it there, through its functions, never with an insert.
+- `npm run demo:reset` is the only script that deletes on a hosted project. Its rules are
+  in `scripts/demo/guard.mjs` with their own unit test: the project must be the linked
+  one and hold demo logins only, and a person types the project's id. Never run it, or
+  `supabase db reset --remote`, without the owner's yes for that run.
 
 **Tests.**
 
@@ -377,9 +423,19 @@ directly: the helpers give identical text on server and client.
   `130_communication_permissions`, `150_delivery_permissions`) and one for its functions
   (`020_account_functions`, `040_job_functions`, `060_file_functions`,
   `080_inquiry_functions`, `100_production_functions`, `120_material_functions`,
-  `140_correction_functions`, `160_delivery_functions`). `170_scale` generates 5,000
+  `140_correction_functions`, `160_delivery_functions`; invoices: `180_invoice_permissions`
+  and `190_invoice_functions`). `170_scale` generates 5,000
   jobs and fails when a list, a board, the search or the dashboard takes 500 ms or more:
   run it after any change to `owner_jobs` or to an index.
+- `900_permission_audit` compares the whole database with matrix 4.8: it asks the
+  catalogue for every table, function and bucket and tries each as every role and as
+  accounts that are pending, rejected and deactivated. A new table needs a row in its
+  `tests.matrix`, a new function a row in `tests.doors` (who may call it), and a fixture
+  row so that "reads nothing" is not true only because the table is empty. Until then the
+  audit fails, which is its purpose. Run it after every migration.
+- An invoice of a test's own comes from `newInvoice`; the accountant's list is shared, so
+  find the invoice by its number. `scenario-8-permissions.spec.ts` is the matrix seen on
+  screen and with a script that knows every id.
 - The owner's list of jobs comes in pages of 50 and is shared by every test: find a job
   with `searchJobs(page, number)`, or narrow the list to the test's own clinic
   (`/vlasnik/poslovi?ordinacija=${clinicId}`). `jobsTab` is a tab above the lists,

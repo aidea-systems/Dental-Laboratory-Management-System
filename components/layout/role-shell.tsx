@@ -4,6 +4,7 @@ import {
   ClipboardList,
   Ellipsis,
   FilePlus2,
+  FileText,
   History,
   House,
   Inbox,
@@ -63,6 +64,13 @@ const NAVIGATION: Record<UserRole, NavItem[]> = {
       only: "side",
     },
     {
+      // What the owner uploads for the accountant (D27).
+      href: "/vlasnik/racuni",
+      label: t("nav.invoices"),
+      icon: <FileText aria-hidden="true" className={icon} />,
+      only: "side",
+    },
+    {
       href: "/vlasnik/predlosci",
       label: t("nav.templates"),
       icon: <ListChecks aria-hidden="true" className={icon} />,
@@ -108,6 +116,7 @@ const NAVIGATION: Record<UserRole, NavItem[]> = {
         "/vlasnik/poruke",
         "/vlasnik/postavke",
         "/vlasnik/materijali",
+        "/vlasnik/racuni",
         "/vlasnik/predlosci",
         "/vlasnik/vrste-radova",
         "/vlasnik/brze-napomene",
@@ -185,9 +194,10 @@ const NAVIGATION: Record<UserRole, NavItem[]> = {
   ],
   accountant: [
     {
+      // The accountant's home is the list of invoices (SRS 2.4).
       href: "/racunovodstvo",
-      label: t("nav.home"),
-      icon: <House aria-hidden="true" className={icon} />,
+      label: t("nav.invoices"),
+      icon: <FileText aria-hidden="true" className={icon} />,
       exact: true,
     },
     {

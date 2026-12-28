@@ -422,8 +422,9 @@ test.describe("search and views of the jobs", () => {
     await page.getByRole("link", { name: "Ukloni filtre" }).click();
     await expect(page).toHaveURL(/\/vlasnik\/poslovi$/);
 
-    // On a wide screen the headings of the table sort it.
+    // On a wide screen (1536 px and more) the headings of the table sort it.
     if (testInfo.project.name === "desktop") {
+      await page.setViewportSize({ width: 1600, height: 900 });
       await page.goto(`${JOBS}?ordinacija=${dentist.clinicId}`);
       await page.getByRole("link", { name: "Poredaj po: Broj posla" }).click();
       await expect(page).toHaveURL(/[?&]poredak=broj/);

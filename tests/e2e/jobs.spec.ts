@@ -351,10 +351,15 @@ test.describe("the owner creates and manages jobs", () => {
     await expect(rows.first().getByText("Hitno", { exact: true })).toBeVisible();
     await expect(rows.first()).toContainText("Rok: 02.04.2027.");
     await expect(rows.nth(2).getByText("Bez roka")).toBeVisible();
-    // On a phone "Normalno" is left out; in the table of a wide screen the column says it.
-    await expect(rows.last().getByText("Normalno").filter({ visible: true })).toHaveCount(
-      testInfo.project.name === "mobile" ? 0 : 1,
-    );
+    // On a card "Normalno" is left out; in the table of a wide screen (1536 px and more)
+    // the column says it.
+    const normal = rows.last().getByText("Normalno").filter({ visible: true });
+    await expect(normal).toHaveCount(0);
+    if (testInfo.project.name === "desktop") {
+      await page.setViewportSize({ width: 1600, height: 900 });
+      await expect(normal).toHaveCount(1);
+      await page.setViewportSize({ width: 1280, height: 720 });
+    }
     await expect(rows.last()).toContainText("Faza: Priprema");
   });
 });

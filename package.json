@@ -25,7 +25,10 @@
     "db:reset": "supabase db reset",
     "db:types": "supabase gen types typescript --local > lib/supabase/database.types.ts",
     "db:types:remote": "supabase gen types typescript --remote --schema public > lib/supabase/database.types.ts && prettier --write lib/supabase/database.types.ts",
-    "setup:owner": "node scripts/create-owner.mjs"
+    "setup:owner": "node scripts/create-owner.mjs",
+    "assets": "node scripts/make-app-assets.mjs",
+    "demo": "node scripts/lite/stack.mjs --demo",
+    "demo:reset": "node scripts/demo/reset.mjs"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.7",

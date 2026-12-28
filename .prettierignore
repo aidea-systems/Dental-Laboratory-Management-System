@@ -15,3 +15,6 @@ test-results/
 supabase/.temp/
 supabase/config.jsonc
 supabase/README.md
+
+# Made by `npm run assets` from messages/hr.json.
+public/offline.html

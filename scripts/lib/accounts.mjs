@@ -110,6 +110,10 @@ export async function inviteAndAccept({ admin, owner, email, password, fullName,
  * One account per role plus a dentist waiting for approval, and optionally a few work types
  * and templates (`catalogue`), all invented. Safe to call
  * again: if the demo owner can already sign in, nothing is changed.
+ *
+ * The waiting dentist registers the way a visitor does, which on a real Supabase project
+ * sends a confirmation e-mail. With `sendNoEmail` the same account is made through the
+ * admin API instead (the demo on a hosted project: its addresses do not exist).
  */
 export async function seedDemoAccounts({
   url,
@@ -119,6 +123,7 @@ export async function seedDemoAccounts({
   password,
   clinicName,
   catalogue,
+  sendNoEmail = false,
 }) {
   const owner = publicClient(url, publishableKey);
 
@@ -155,13 +160,22 @@ export async function seedDemoAccounts({
   await invite(accounts.accountant, "accountant");
   await invite(accounts.dentist, "dentist", clinic.data.id);
 
-  const pending = await publicClient(url, publishableKey).auth.signUp({
-    email: accounts.pending.email,
-    password,
-    options: {
-      data: { full_name: accounts.pending.fullName, clinic_name: accounts.pending.clinicName },
-    },
-  });
+  const waiting = {
+    full_name: accounts.pending.fullName,
+    clinic_name: accounts.pending.clinicName,
+  };
+  const pending = sendNoEmail
+    ? await admin.auth.admin.createUser({
+        email: accounts.pending.email,
+        password,
+        email_confirm: true,
+        user_metadata: waiting,
+      })
+    : await publicClient(url, publishableKey).auth.signUp({
+        email: accounts.pending.email,
+        password,
+        options: { data: waiting },
+      });
   if (pending.error) throw fail("Could not register the waiting dentist", pending.error);
 
   // Something to make a job from: work types and templates, written the way the owner's

@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Inter } from "next/font/google";
+import { AppUpdates } from "@/components/pwa/app-updates";
 import { ToastProvider } from "@/components/ui/toast";
 import { t } from "@/lib/i18n";
 import "./globals.css";
@@ -20,6 +21,8 @@ export const metadata: Metadata = {
   description: t("app.description"),
   // A private business tool: keep it out of search engines.
   robots: { index: false, follow: false },
+  // On an iPhone's home screen: opened without the browser's bars, under a short name.
+  appleWebApp: { capable: true, title: t("pwa.shortName"), statusBarStyle: "default" },
 };
 
 export const viewport: Viewport = {
@@ -32,7 +35,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="hr" className={`${inter.variable} h-full antialiased`}>
       <body className="flex min-h-full flex-col bg-slate-50 text-slate-900">
-        <ToastProvider>{children}</ToastProvider>
+        <ToastProvider>
+          <AppUpdates />
+          {children}
+        </ToastProvider>
       </body>
     </html>
   );

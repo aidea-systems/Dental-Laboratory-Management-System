@@ -13,13 +13,15 @@ import type { OwnerJob } from "../queries";
 // The table of SRS 17: job, clinic, dentist, type of work, status, current phase, assigned
 // employee, deadline, priority. On a wide screen (the page is then a `Wide` one) the rows
 // line up under headings that sort
-// the list; on a phone each job is a card with the same facts. It is one list either way,
+// the list; on a phone each job is a card with the same facts. "Wide" is 1536 px and more
+// (`2xl:`): beside the menu, nine columns need that much, and at 1280 px a status ran over
+// the name of the stage next to it (seen with the demo data, Phase 9). It is one list either way,
 // so nothing is written twice. No patient data is shown: this screen is often open on a
 // monitor other people can see.
 
 /** The columns of a wide screen, the same for the headings and for every row. */
 const COLUMNS =
-  "xl:grid xl:grid-cols-[6.5rem_minmax(0,1.2fr)_minmax(0,1.2fr)_minmax(0,1fr)_minmax(0,1.1fr)_minmax(0,1fr)_minmax(0,1fr)_7.5rem_7.5rem] xl:items-center xl:gap-x-3";
+  "2xl:grid 2xl:grid-cols-[6.5rem_minmax(0,1.2fr)_minmax(0,1.2fr)_minmax(0,1fr)_minmax(0,1.1fr)_minmax(0,1fr)_minmax(0,1fr)_7.5rem_7.5rem] 2xl:items-center 2xl:gap-x-3";
 
 const HEADINGS: { key: SortKey; label: string }[] = [
   { key: "number", label: t("overview.sort.number") },
@@ -74,14 +76,14 @@ function Cell({
   if (value === null) {
     // Nothing to say on a phone; on a wide screen the place in the row is kept.
     return (
-      <span aria-hidden="true" className={cn("hidden text-slate-500 xl:block", className)}>
+      <span aria-hidden="true" className={cn("hidden text-slate-500 2xl:block", className)}>
         {EMPTY_VALUE}
       </span>
     );
   }
   return (
     <span className={cn("min-w-0 break-words", className)}>
-      <span className="xl:sr-only">{`${label}: `}</span>
+      <span className="2xl:sr-only">{`${label}: `}</span>
       {value}
     </span>
   );
@@ -98,22 +100,22 @@ function JobRow({ job, today }: { job: OwnerJob; today: string }) {
       >
         <Card
           className={cn(
-            "flex min-h-16 items-center gap-3 hover:border-brand-300 xl:py-3",
+            "flex min-h-16 items-center gap-3 hover:border-brand-300 2xl:py-3",
             late && "border-red-300",
           )}
         >
           <div className={cn("flex min-w-0 flex-1 flex-col gap-1", COLUMNS)}>
-            <p className="flex flex-wrap items-center gap-2 xl:contents">
-              <span className="text-lg font-semibold text-slate-900 xl:order-1 xl:text-base">
+            <p className="flex flex-wrap items-center gap-2 2xl:contents">
+              <span className="text-lg font-semibold text-slate-900 2xl:order-1 2xl:text-base">
                 {job.number}
               </span>
-              <span className="flex flex-wrap items-center gap-2 xl:order-5">
+              <span className="flex flex-wrap items-center gap-2 2xl:order-5">
                 <JobStatusBadge status={job.status} />
                 <JobMarks job={job} />
               </span>
-              <span className="xl:order-9">
+              <span className="2xl:order-9">
                 {job.priority === "normal" ? (
-                  <span className="hidden text-slate-700 xl:inline">
+                  <span className="hidden text-slate-700 2xl:inline">
                     {t("jobs.priority.normal")}
                   </span>
                 ) : (
@@ -121,14 +123,14 @@ function JobRow({ job, today }: { job: OwnerJob; today: string }) {
                 )}
               </span>
             </p>
-            <p className="break-words text-slate-900 xl:order-4">{job.workTypeName}</p>
-            <p className="break-words text-slate-700 xl:contents">
-              <span className="xl:order-2">{job.clinicName}</span>
-              <span aria-hidden="true" className="xl:hidden">{` · `}</span>
-              <span className="xl:order-3">{job.dentistName}</span>
+            <p className="break-words text-slate-900 2xl:order-4">{job.workTypeName}</p>
+            <p className="break-words text-slate-700 2xl:contents">
+              <span className="2xl:order-2">{job.clinicName}</span>
+              <span aria-hidden="true" className="2xl:hidden">{` · `}</span>
+              <span className="2xl:order-3">{job.dentistName}</span>
             </p>
-            <p className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-slate-600 xl:mt-0 xl:contents xl:text-base xl:text-slate-800">
-              <span className="flex flex-wrap items-center gap-2 xl:order-8">
+            <p className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-slate-600 2xl:mt-0 2xl:contents 2xl:text-base 2xl:text-slate-800">
+              <span className="flex flex-wrap items-center gap-2 2xl:order-8">
                 {job.deadline ? (
                   <Cell label={t("overview.sort.deadline")} value={formatDate(job.deadline)} />
                 ) : (
@@ -139,12 +141,12 @@ function JobRow({ job, today }: { job: OwnerJob; today: string }) {
               <Cell
                 label={t("overview.sort.stage")}
                 value={job.currentStageName}
-                className="xl:order-6"
+                className="2xl:order-6"
               />
               <Cell
                 label={t("overview.sort.assignee")}
                 value={job.assigneeName}
-                className="xl:order-7"
+                className="2xl:order-7"
               />
             </p>
           </div>
@@ -251,7 +253,7 @@ export function JobRows({
   return (
     <>
       <Headings base={base} filters={filters} />
-      <ul className="flex flex-col gap-3 xl:gap-2">
+      <ul className="flex flex-col gap-3 2xl:gap-2">
         {jobs.map((job) => (
           <JobRow key={job.id} job={job} today={today} />
         ))}

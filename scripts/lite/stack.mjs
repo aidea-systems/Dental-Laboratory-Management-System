@@ -6,7 +6,10 @@
 // The application talks to it exactly as it talks to Supabase: same URL shape, same keys in
 // the same headers. It is for development and tests only. Everything is discarded on stop.
 //
-//   node scripts/lite/stack.mjs [--port 54421] [--site-url http://localhost:3000] [--no-seed]
+//   node scripts/lite/stack.mjs [--port 54421] [--site-url http://localhost:3000] [--no-seed] [--demo]
+//
+// With --demo (`npm run demo`) it also holds the demo laboratory of scripts/demo/seed.mjs.
+// Every start is a clean demo: stopping and starting again is the reset.
 
 import { createServer } from "node:http";
 import { createServer as createTcpServer } from "node:net";
@@ -14,6 +17,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import pg from "pg";
 import { startLocalDatabase } from "../db/local-database.mjs";
+import { seedDemo } from "../demo/seed.mjs";
 import { seedDemoAccounts } from "../lib/accounts.mjs";
 import { createAuth, signJwt } from "./auth.mjs";
 import {
@@ -75,11 +79,15 @@ function readBody(request, limit = 2_000_000) {
  * @param {number} [options.port]
  * @param {string} [options.siteUrl] where the Next.js application runs (used in e-mail links)
  * @param {boolean} [options.seed]   create the demo accounts
+ * @param {boolean} [options.demo]   also create the demo laboratory (clinics, jobs, materials)
+ * @param {(line: string) => void} [options.log]
  */
 export async function startLiteStack({
   port = LITE_PORT,
   siteUrl = "http://localhost:3000",
   seed = true,
+  demo = false,
+  log = () => {},
 } = {}) {
   const apiUrl = `http://127.0.0.1:${port}`;
   const database = await startLocalDatabase();
@@ -261,13 +269,21 @@ export async function startLiteStack({
         catalogue: DEMO_CATALOGUE,
       });
     }
+    let demoData;
+    if (demo) {
+      demoData = await seedDemo({
+        url: apiUrl,
+        publishableKey: LITE_PUBLISHABLE_KEY,
+        secretKey: LITE_SECRET_KEY,
+        log,
+      });
+    }
     ready = true;
+    return { url: apiUrl, stop, demo: demoData };
   } catch (error) {
     await stop().catch(() => {});
     throw error;
   }
-
-  return { url: apiUrl, stop };
 }
 
 function argument(name, fallback) {
@@ -281,10 +297,18 @@ if (isMain) {
   const port = Number(argument("port", LITE_PORT));
   const siteUrl = argument("site-url", "http://localhost:3000");
   const seed = !process.argv.includes("--no-seed");
+  const demo = process.argv.includes("--demo");
 
   let stack;
   try {
-    stack = await startLiteStack({ port, siteUrl, seed });
+    if (demo) console.log("\nMaking the demo laboratory. This takes about a minute.");
+    stack = await startLiteStack({
+      port,
+      siteUrl,
+      seed,
+      demo,
+      log: (line) => console.log(`  ${line}`),
+    });
   } catch (error) {
     console.error(`\nThe local stack could not start:\n  ${error.message}\n`);
     process.exit(1);
@@ -300,7 +324,22 @@ if (isMain) {
     `    SUPABASE_SECRET_KEY=${LITE_SECRET_KEY}`,
     "",
   ];
-  if (seed) {
+  if (stack.demo) {
+    lines.push(
+      `  The demo laboratory: ${stack.demo.jobs} jobs, all invented. Every account has the password ${DEMO_PASSWORD}`,
+    );
+    const { states, late, urgent, invoices } = stack.demo.summary;
+    for (const [state, count] of Object.entries(states)) {
+      lines.push(`    ${String(count).padStart(2)}  ${state}`);
+    }
+    lines.push(`    (${late} late, ${urgent} urgent; ${invoices} invoices for the accountant)`, "");
+    for (const account of stack.demo.accounts) {
+      lines.push(
+        `    ${account.role.padEnd(15)} ${account.email.padEnd(24)} ${account.name}${account.clinic ? `, ${account.clinic}` : ""}`,
+      );
+    }
+    lines.push("");
+  } else if (seed) {
     lines.push(`  Invented accounts, all with the password ${DEMO_PASSWORD}`);
     for (const [role, account] of Object.entries(DEMO_ACCOUNTS)) {
       lines.push(`    ${role.padEnd(11)} ${account.email}`);

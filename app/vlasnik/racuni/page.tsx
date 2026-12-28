@@ -1,0 +1,36 @@
+import { Upload } from "lucide-react";
+import type { Metadata } from "next";
+import Link from "next/link";
+import { PageHeader } from "@/components/layout/page-header";
+import { Wide } from "@/components/layout/wide";
+import { buttonClasses } from "@/components/ui/button";
+import { InvoiceList } from "@/features/invoices/components/invoice-list";
+import { parseInvoiceFilters } from "@/features/invoices/filters";
+import { requireRole } from "@/lib/auth/session";
+import { t } from "@/lib/i18n";
+
+export const metadata: Metadata = { title: t("invoices.title") };
+
+function UploadLink() {
+  return (
+    <Link href="/vlasnik/racuni/novi" className={buttonClasses()}>
+      <Upload aria-hidden="true" className="size-5" />
+      {t("invoices.upload.button")}
+    </Link>
+  );
+}
+
+// The invoices the owner has uploaded for the accountant (D27). The amounts are not part of
+// the page: the owner asks for them with a button (BUILD_PHASES 3.4).
+export default async function OwnerInvoicesPage({ searchParams }: PageProps<"/vlasnik/racuni">) {
+  await requireRole("owner");
+  const filters = parseInvoiceFilters(await searchParams);
+
+  return (
+    <Wide>
+      <PageHeader title={t("invoices.title")} action={<UploadLink />} />
+      <p className="-mt-2 mb-6 text-slate-700">{t("invoices.ownerDescription")}</p>
+      <InvoiceList base="/vlasnik/racuni" filters={filters} reader="owner" />
+    </Wide>
+  );
+}

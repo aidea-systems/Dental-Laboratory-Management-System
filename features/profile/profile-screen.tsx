@@ -1,5 +1,6 @@
 import { PageHeader } from "@/components/layout/page-header";
 import { Badge } from "@/components/ui/badge";
+import { InstallCard } from "@/components/pwa/install-card";
 import { Card, CardDescription, CardTitle } from "@/components/ui/card";
 import { LogoutButton } from "@/features/auth/components/logout-button";
 import type { SessionUser } from "@/lib/auth/session";
@@ -27,6 +28,8 @@ export function ProfileScreen({ user }: { user: SessionUser }) {
             <PasswordForm />
           </div>
         </Card>
+
+        <InstallCard />
 
         <Card>
           <CardTitle>{t("profile.logoutTitle")}</CardTitle>

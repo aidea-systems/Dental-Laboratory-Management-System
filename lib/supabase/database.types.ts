@@ -767,6 +767,88 @@ export type Database = {
           },
         ];
       };
+      invoices: {
+        Row: {
+          amount: number;
+          bucket: string;
+          clinic_id: string;
+          clinic_name: string;
+          completed_at: string | null;
+          created_at: string;
+          due_date: string | null;
+          id: string;
+          issue_date: string;
+          mime_type: string | null;
+          note: string | null;
+          number: string;
+          original_name: string;
+          size_bytes: number;
+          source: string;
+          status: Database["public"]["Enums"]["file_upload_status"];
+          storage_path: string;
+          updated_at: string;
+          uploaded_by: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          amount: number;
+          bucket?: string;
+          clinic_id: string;
+          clinic_name: string;
+          completed_at?: string | null;
+          created_at?: string;
+          due_date?: string | null;
+          id?: string;
+          issue_date: string;
+          mime_type?: string | null;
+          note?: string | null;
+          number: string;
+          original_name: string;
+          size_bytes: number;
+          source?: string;
+          status?: Database["public"]["Enums"]["file_upload_status"];
+          storage_path: string;
+          updated_at?: string;
+          uploaded_by?: string | null;
+        };
+        Update: {
+          amount?: number;
+          bucket?: string;
+          clinic_id?: string;
+          clinic_name?: string;
+          completed_at?: string | null;
+          created_at?: string;
+          due_date?: string | null;
+          id?: string;
+          issue_date?: string;
+          mime_type?: string | null;
+          note?: string | null;
+          number?: string;
+          original_name?: string;
+          size_bytes?: number;
+          source?: string;
+          status?: Database["public"]["Enums"]["file_upload_status"];
+          storage_path?: string;
+          updated_at?: string;
+          uploaded_by?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "invoices_clinic_id_fkey";
+            columns: ["clinic_id"];
+            isOneToOne: false;
+            referencedRelation: "clinics";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "invoices_uploaded_by_fkey";
+            columns: ["uploaded_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       job_events: {
         Row: {
           actor_id: string | null;
@@ -2071,6 +2153,12 @@ export type Database = {
         };
         Returns: undefined;
       };
+      cancel_invoice: {
+        Args: {
+          p_invoice_id: string;
+        };
+        Returns: undefined;
+      };
       cancel_purchase_document: {
         Args: { p_document_id: string };
         Returns: undefined;
@@ -2147,6 +2235,12 @@ export type Database = {
         };
         Returns: undefined;
       };
+      finish_invoice: {
+        Args: {
+          p_invoice_id: string;
+        };
+        Returns: undefined;
+      };
       finish_purchase_document: {
         Args: { p_document_id: string };
         Returns: undefined;
@@ -2160,6 +2254,13 @@ export type Database = {
           phone: string;
           role: Database["public"]["Enums"]["user_role"];
           state: string;
+        }[];
+      };
+      invoice_clinics: {
+        Args: never;
+        Returns: {
+          clinic_id: string;
+          clinic_name: string;
         }[];
       };
       job_history_for_dentist: {
@@ -2456,6 +2557,24 @@ export type Database = {
           object_path: string;
         }[];
       };
+      start_invoice: {
+        Args: {
+          p_amount: number;
+          p_clinic_id: string;
+          p_due_date?: string;
+          p_issue_date: string;
+          p_mime_type?: string;
+          p_note?: string;
+          p_number: string;
+          p_original_name: string;
+          p_size_bytes: number;
+        };
+        Returns: {
+          bucket_name: string;
+          invoice_id: string;
+          object_path: string;
+        }[];
+      };
       start_purchase_document: {
         Args: {
           p_mime_type?: string;
@@ -2490,6 +2609,17 @@ export type Database = {
           assignee_name: string;
           taken: boolean;
         }[];
+      };
+      update_invoice: {
+        Args: {
+          p_amount: number;
+          p_due_date?: string;
+          p_invoice_id: string;
+          p_issue_date: string;
+          p_note?: string;
+          p_number: string;
+        };
+        Returns: undefined;
       };
       update_lot: {
         Args: { p_expired_use_allowed?: boolean; p_expiry_date?: string; p_lot_id: string };

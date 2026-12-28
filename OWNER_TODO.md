@@ -16,12 +16,12 @@ Do the steps in this order. Each one says how you know it worked.
 > once on your Supabase project, with invented accounts and files that were removed again;
 > `PROGRESS.md` (Phase 3, "What the real Supabase Storage showed") has the results.
 >
-> **Phases 4, 5, 6, 7 and 8 are not on your Supabase project yet, and not on GitHub.**
+> **Phases 4, 5, 6, 7, 8 and 9 are not on your Supabase project yet, and not on GitHub.**
 > Their database changes (`20261228100000_dentist_inquiries.sql`,
 > `20261228200000_production.sql`, `20261228300000_materials_and_lots.sql`,
-> `20261229100000_communication_prototypes_corrections.sql` and
-> `20261230100000_delivery_archive_overview.sql`) are tested on this computer only, and
-> their five commits are on this computer only. Until the changes are applied,
+> `20261229100000_communication_prototypes_corrections.sql`,
+> `20261230100000_delivery_archive_overview.sql` and `20261231100000_invoices.sql`) are
+> tested on this computer only, and their six commits are on this computer only. Until the changes are applied,
 > the app built from the current code does not work against your project: say "yes" when
 > Claude asks to push and to apply them.
 
@@ -76,8 +76,9 @@ no account needed.
       this project (`npx supabase db push`). Claude does it, and asks you first each time.
       **Waiting now:** the Phase 4 migration (dentist inquiries), the Phase 5 migration
       (production by employees), the Phase 6 migration (materials and LOTs), the
-      Phase 7 migration (messages, prototypes, corrections) and the Phase 8 migration
-      (delivery, archive, overview), in that order. Phase 6 also
+      Phase 7 migration (messages, prototypes, corrections), the Phase 8 migration
+      (delivery, archive, overview) and the Phase 9 migration (invoices for the
+      accountant), in that order. Phase 6 also
       creates a second private place for files, `documents`, for invoices and delivery
       notes, and Phase 7 a third, `internal-files`, for the laboratory's own files of a
       job.
@@ -292,6 +293,29 @@ first three are the expensive ones (BUILD_PHASES section 7).
       see it on the home page ("Čekaju isporuku" and "Nedavne aktivnosti"), without a
       notification of its own. The same holds for every completed stage (the question
       from Phase 5).
+- [ ] **New in Phase 9: should the accountant see the totals at once?** Today the
+      accountant's list shows the total of every invoice as soon as it opens, because
+      invoices are all that the accountant has. Your own list hides the totals until you
+      press "Prikaži iznose". Say if the accountant's list should hide them too.
+- [ ] **New in Phase 9: what should happen to a wrongly uploaded invoice?** Today an
+      invoice cannot be deleted and its PDF cannot be replaced; you can correct its
+      number, dates, total and note. If you upload the wrong file, it stays in the
+      accountant's list. Say if you want "Storniraj" (it stays, marked as cancelled), a
+      replacement of the PDF, or a delete.
+- [ ] **New in Phase 9: is PDF enough for invoices?** Other formats are refused, and one
+      invoice is one file of 20 MB at most.
+- [ ] **New in Phase 9: the name and the icon on the phone.** The installed application
+      is called "Laboratorij" under its icon ("Dentalni laboratorij" in full), and the
+      icon is a plain green placeholder. Send the laboratory's name as it should appear
+      and a logo (a square picture, 512 px or more), if there is one.
+- [ ] **New in Phase 9: is "Osvježi" right for a new version?** When the application is
+      updated, an open one shows "Dostupna je nova verzija aplikacije." with a button
+      and goes on working until the button is pressed. It never reloads by itself, so
+      nobody loses a form. Say if it should reload by itself when nothing is being typed.
+- [ ] **New in Phase 9: which screen do you work on?** The list of jobs is a table with
+      sortable headings on a screen of 1536 px and wider (most desktop monitors) and a
+      list of cards on anything narrower (most 13 and 14 inch laptops). Say what you use
+      if the cards are in your way.
 - [ ] **Q6** A current declaration as a sample, and who confirms its text. (Phase 13)
 - [ ] **Q7** How long is each kind of record kept? Which products count as implantable?
 - [ ] **Q8** Is the laboratory in the VAT system? What issues e-invoices today? (Phase 12)
@@ -375,6 +399,17 @@ Each phase lists the choices made where the documents were silent, in `PROGRESS.
   - **P191** No list, board or calendar shows a patient's name. The search finds a job
     by the patient; the name is on the job card.
 
+- [ ] Phase 9: P199 to P219. Six to read first:
+  - **P201** An invoice is never deleted and its PDF never replaced (see section 6).
+  - **P203** The accountant sees totals at once; your list hides them until you ask.
+  - **P207** The installed application keeps nothing of the laboratory on the phone, and
+    therefore does not work without a connection.
+  - **P214** Every demo account has the same password, written in the code. A project
+    with the demo in it must never receive real data.
+  - **P217** The table of jobs starts at 1536 px (see section 6).
+  - **P218** Phase 10 was started although three checks of Phase 9 are yours to do
+    (section 9).
+
 ## 8. Before any real patient data
 
 - [ ] Phase 10 is finished (two-step sign-in for the owner, backups, export, retention).
@@ -383,3 +418,52 @@ Each phase lists the choices made where the documents were silent, in `PROGRESS.
       Phase 10 (backups you can restore from) say is needed; check the current limits on
       Supabase's pricing page, they change.
 - [ ] The demo accounts and all invented data are removed from the real project.
+      `npm run demo:reset` is for a demo project only: it refuses a project that has a
+      real account, and it must never be pointed at the laboratory's real database.
+
+## 9. Phase 9: the checks only people can do
+
+Three of the four conditions for finishing Phase 9 cannot be met by a program. They are
+open until you have done them.
+
+**Getting a demo to look at.**
+
+- On this computer: `npm run demo` starts a local laboratory with 25 invented jobs and
+  prints its accounts and three lines for `.env.local`. Put those three lines in
+  `.env.local` (keep a copy of the real ones), run `npm run dev` in a second window and
+  open http://localhost:3000. Stopping `npm run demo` throws everything away; starting it
+  again is a clean demo.
+- On a phone you need the public address: sections 2 to 4 first (GitHub, the migrations,
+  Vercel). Then, while your Supabase project is still empty, `npm run demo:reset` puts
+  the demo into it. **It has never been run**: do it together with Claude the first time.
+  Do not run `npm run setup:owner` on a project you want to use for the demo: the demo
+  has its own owner account.
+
+**The checks.**
+
+- [ ] **Install on Android** (Chrome): open the address, sign in, open "Profil", press
+      "Instaliraj aplikaciju". **Worked if:** the icon is on the home screen and the
+      application opens from it without the browser's address bar.
+- [ ] **Install on an iPhone** (Safari): open "Profil" and follow the steps on the card
+      (Share, "Add to Home Screen"). **Worked if:** the same.
+- [ ] **No connection:** switch on flight mode and open the installed application.
+      **Worked if:** it says "Nema veze s internetom" and "Pokušaj ponovno" opens it once
+      the connection is back.
+- [ ] **The eight scenarios by hand, on a phone**, with the demo accounts. Each is
+      described step by step in the specification, section 26; the same steps are the
+      comments at the top of the files `tests/e2e/scenario-1-…` to `scenario-8-…`.
+  - [ ] 1 A dentist sends an inquiry, you accept it
+  - [ ] 2 An employee takes a stage and completes it
+  - [ ] 3 A prototype is sent to the dentist and approved
+  - [ ] 4 A correction is asked for and returned to production
+  - [ ] 5 You create a job yourself
+  - [ ] 6 A job is completed, delivered and archived
+  - [ ] 7 Material traceability: a LOT is received, used and found again
+  - [ ] 8 Permissions: sign in as an employee, a dentist and the accountant and look for
+        anything they should not see (files, patient, prices)
+- [ ] **A first-time user.** Give a phone with an employee's demo account to somebody who
+      has never seen the application and say only: "Preuzmi jedan posao i završi fazu."
+      Watch, do not help, and write down where they stop or ask. **Worked if:** the stage
+      is completed without a word from you.
+- [ ] **The demo to the owner of the laboratory**, with the questions of section 6. Tell
+      Claude the answers; each one may change something that is already built.

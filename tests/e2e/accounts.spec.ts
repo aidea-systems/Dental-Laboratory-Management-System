@@ -78,6 +78,7 @@ test.describe("each role has its own home screen and navigation", () => {
       "Ordinacije",
       "Poruke",
       "Materijali",
+      "Računi",
       "Predlošci",
       "Vrste radova",
       "Brze napomene",
@@ -103,7 +104,7 @@ test.describe("each role has its own home screen and navigation", () => {
     owner: { nav: OWNER_NAV.desktop, bell: true },
     employee: { nav: EMPLOYEE_NAV.desktop, bell: true },
     dentist: { nav: DENTIST_NAV.desktop, bell: true },
-    accountant: { nav: ["Početna", "Profil"], bell: false },
+    accountant: { nav: ["Računi", "Profil"], bell: false },
   };
 
   for (const [role, expected] of Object.entries(expectations) as [
@@ -193,6 +194,9 @@ test.describe("each role has its own home screen and navigation", () => {
       await open("Materijali", true);
       await expect(page.getByRole("button", { name: "Novi materijal" })).toBeVisible();
 
+      await open("Računi", true);
+      await expect(page.getByRole("link", { name: "Učitaj račun" }).first()).toBeVisible();
+
       await open("Predlošci", true);
       await expect(page.getByRole("link", { name: "Novi predložak" })).toBeVisible();
 
@@ -228,13 +232,14 @@ test.describe("each role has its own home screen and navigation", () => {
     });
   });
 
-  test.describe("unfinished modules", () => {
+  test.describe("the accountant's home", () => {
     test.use({ storageState: authFile("accountant") });
 
-    test("are labelled Uskoro instead of pretending to work", async ({ page }) => {
+    // Until Phase 9 this page said "Uskoro". The list itself is tested in invoices.spec.ts.
+    test("is the list of invoices, and nothing on it is labelled Uskoro", async ({ page }) => {
       await page.goto("/racunovodstvo");
-      await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
-      await expect(page.getByText("Uskoro")).toBeVisible();
+      await expect(page.getByRole("heading", { level: 1, name: "Računi" })).toBeVisible();
+      await expect(page.getByRole("main").getByText("Uskoro")).toHaveCount(0);
     });
   });
 });

@@ -1,0 +1,833 @@
+// The demo laboratory (BUILD_PHASES Phase 9): 1 owner, 5 employees, 3 clinics, 5 dentists,
+// 1 accountant and 25 jobs in varied states, with materials, files and invoices.
+//
+// EVERYTHING HERE IS INVENTED. No person, clinic, patient, supplier, file or invoice in
+// this file exists. The surnames say so (Demo, Probni, Primjer, Uzorak), every address
+// ends in @lab.test (a domain that cannot exist), the "scan" is a pyramid of four
+// triangles, the "photograph" is a grey picture with the word DEMO, and the invoices are
+// one-line PDFs.
+//
+// Nothing is written into a table by hand: the data are made through the same doors the
+// application uses (the Auth admin API for logins, the database functions for everything
+// else), each step as the person who would do it. The demo therefore has a true history,
+// true notifications and true stock. The one thing it cannot have is a past: every entry
+// carries the time at which this script ran.
+//
+// It needs a database with the migrations applied and no owner (or with the demo
+// accounts of `seedDemoAccounts` and nothing else). It never deletes or resets anything.
+
+import { createClient } from "@supabase/supabase-js";
+import { randomUUID } from "node:crypto";
+import sharp from "sharp";
+import { adminClient, inviteAndAccept, seedDemoAccounts } from "../lib/accounts.mjs";
+import { DEMO_ACCOUNTS, DEMO_CATALOGUE, DEMO_CLINIC, DEMO_PASSWORD } from "../lite/config.mjs";
+
+export { DEMO_EMAIL_DOMAIN } from "./guard.mjs";
+
+export const DEMO_EMPLOYEES = [
+  { key: "ana", email: "ana@lab.test", fullName: "Ana Demo" },
+  { key: "marko", email: "marko@lab.test", fullName: "Marko Demo" },
+  { key: "petra", email: "petra@lab.test", fullName: "Petra Demo" },
+  { key: "ivan", email: "ivan@lab.test", fullName: "Ivan Demo" },
+];
+
+export const DEMO_CLINICS = [
+  {
+    key: "primjer",
+    name: "Ordinacija Primjer",
+    address: "Izmišljena ulica 1, Zagreb",
+    phone: "01 000 0001",
+    dentists: [
+      { key: "luka", email: "luka@lab.test", fullName: "dr. Luka Primjer" },
+      { key: "sara", email: "sara@lab.test", fullName: "dr. Sara Primjer" },
+    ],
+  },
+  {
+    key: "uzorak",
+    name: "Ordinacija Uzorak",
+    address: "Nepostojeći trg 2, Split",
+    phone: "021 000 002",
+    dentists: [{ key: "tin", email: "tin@lab.test", fullName: "dr. Tin Uzorak" }],
+  },
+];
+/** The second dentist of the clinic that `seedDemoAccounts` makes. */
+const SECOND_DEMO_DENTIST = { key: "maja", email: "maja@lab.test", fullName: "dr. Maja Probna" };
+
+const MATERIALS = [
+  {
+    key: "zirconia",
+    name: "Cirkonijski disk 98 mm",
+    unit: "kom",
+    category: "Diskovi",
+    minStock: "4",
+    lots: [
+      { number: "ZR-DEMO-01", quantity: "18", price: "62.00", expiresIn: 400 },
+      { number: "ZR-DEMO-02", quantity: "6", price: "64.50", expiresIn: 700 },
+    ],
+  },
+  {
+    key: "pmma",
+    name: "PMMA disk za prototip",
+    unit: "kom",
+    category: "Diskovi",
+    minStock: "3",
+    lots: [{ number: "PM-DEMO-01", quantity: "5", price: "18.90", expiresIn: 500 }],
+  },
+  {
+    key: "ceramic",
+    name: "Keramika za slojevanje",
+    unit: "g",
+    category: "Keramika",
+    minStock: "40",
+    // Close to its date: the owner's list of materials has something to warn about.
+    lots: [{ number: "KE-DEMO-07", quantity: "120", price: "1.35", expiresIn: 12 }],
+  },
+  {
+    key: "plaster",
+    name: "Gips za modele",
+    unit: "kg",
+    category: "Gips",
+    minStock: "10",
+    // Under the minimum, and received by an employee, who enters no price: the cost of a
+    // job that used it is "incomplete", never zero (D24), until the owner enters one.
+    lots: [{ number: "GI-DEMO-03", quantity: "6", expiresIn: 200 }],
+  },
+];
+
+const noSession = { auth: { persistSession: false, autoRefreshToken: false } };
+
+function fail(step, error) {
+  const detail = error?.code
+    ? `${error.message} (${error.code})`
+    : (error?.message ?? String(error));
+  return new Error(`${step}: ${detail}`);
+}
+
+/** A day near today, as the database writes it. */
+function day(offset) {
+  const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Zagreb" }).format(new Date());
+  const date = new Date(`${today}T00:00:00Z`);
+  date.setUTCDate(date.getUTCDate() + offset);
+  return date.toISOString().slice(0, 10);
+}
+
+/** A one-page PDF with one line of text. Invented: it stands in for a real invoice. */
+export function demoPdf(line) {
+  const text = line.replace(/[^\x20-\x7e]/g, "?").replace(/([\\()])/g, "\\$1");
+  const stream = `BT /F1 14 Tf 60 780 Td (${text}) Tj ET`;
+  const objects = [
+    "<< /Type /Catalog /Pages 2 0 R >>",
+    "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+    "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>",
+    `<< /Length ${stream.length} >>\nstream\n${stream}\nendstream`,
+    "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
+  ];
+  let pdf = "%PDF-1.4\n";
+  const offsets = [];
+  objects.forEach((body, index) => {
+    offsets.push(pdf.length);
+    pdf += `${index + 1} 0 obj\n${body}\nendobj\n`;
+  });
+  const start = pdf.length;
+  pdf += `xref\n0 ${objects.length + 1}\n0000000000 65535 f \n`;
+  for (const offset of offsets) pdf += `${String(offset).padStart(10, "0")} 00000 n \n`;
+  pdf += `trailer\n<< /Size ${objects.length + 1} /Root 1 0 R >>\nstartxref\n${start}\n%%EOF\n`;
+  return Buffer.from(pdf, "latin1");
+}
+
+/** A pyramid of four triangles in the STL text format. Not a scan of anything. */
+export function demoStl() {
+  const points = [
+    [0, 0, 0],
+    [10, 0, 0],
+    [5, 8.66, 0],
+    [5, 2.89, 8.16],
+  ];
+  const faces = [
+    [0, 2, 1],
+    [0, 1, 3],
+    [1, 2, 3],
+    [2, 0, 3],
+  ];
+  const lines = ["solid demo_piramida"];
+  for (const face of faces) {
+    lines.push("  facet normal 0 0 0", "    outer loop");
+    for (const index of face) lines.push(`      vertex ${points[index].join(" ")}`);
+    lines.push("    endloop", "  endfacet");
+  }
+  lines.push("endsolid demo_piramida", "");
+  return Buffer.from(lines.join("\n"));
+}
+
+/** A grey picture that says what it is. Not a photograph of anybody. */
+export async function demoPhoto() {
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="800" height="600">
+    <rect width="800" height="600" fill="#e2e8f0"/>
+    <rect x="40" y="40" width="720" height="520" fill="none" stroke="#94a3b8" stroke-width="4" stroke-dasharray="16 12"/>
+    <text x="400" y="290" font-family="Arial, sans-serif" font-size="96" font-weight="700" fill="#475569" text-anchor="middle">DEMO</text>
+    <text x="400" y="360" font-family="Arial, sans-serif" font-size="30" fill="#475569" text-anchor="middle">izmisljena slika, nije fotografija pacijenta</text>
+  </svg>`;
+  return sharp(Buffer.from(svg)).png().toBuffer();
+}
+
+/** What Phase 9 asks the demo to hold. `demoSummary` is compared with it. */
+export const DEMO_PROMISE = {
+  owners: 1,
+  employees: 5,
+  accountants: 1,
+  clinics: 3,
+  dentists: 5,
+  jobs: 25,
+};
+
+/**
+ * Reads back what the laboratory holds, as its owner: the numbers of DEMO_PROMISE and the
+ * jobs by state. Nothing of a patient and no price is read.
+ */
+export async function demoSummary(owner) {
+  const read = async (query, what) => {
+    const answer = await query;
+    if (answer.error) throw fail(`Could not read ${what}`, answer.error);
+    return answer.data;
+  };
+  const [profiles, clinics, dentists, jobs, stages, deliveries, corrections, invoices] =
+    await Promise.all([
+      read(owner.from("profiles").select("role, status"), "the accounts"),
+      read(owner.from("clinics").select("id").eq("is_active", true), "the clinics"),
+      read(owner.from("dentists").select("id, profile_id").eq("is_active", true), "the dentists"),
+      read(
+        owner
+          .from("jobs")
+          .select("id, status, closed_reason, archived_at, expected_date, priority"),
+        "the jobs",
+      ),
+      read(owner.from("job_stages").select("job_id, status, kind"), "the stages"),
+      read(owner.from("deliveries").select("job_id, status").eq("is_current", true), "deliveries"),
+      read(owner.from("correction_requests").select("job_id, status"), "the corrections"),
+      read(owner.from("invoices").select("id").eq("status", "ready"), "the invoices"),
+    ]);
+  const active = (role) =>
+    profiles.filter((row) => row.role === role && row.status === "active").length;
+  const today = day(0);
+  const delivery = new Map(deliveries.map((row) => [row.job_id, row.status]));
+  const stageOf = (jobId, status) =>
+    stages.some((row) => row.job_id === jobId && row.status === status);
+  const states = {};
+  const count = (state) => (states[state] = (states[state] ?? 0) + 1);
+  for (const job of jobs) {
+    if (job.archived_at) count("archived");
+    else if (job.closed_reason) count("inquiry refused");
+    else if (job.status === "inquiry") count("inquiry waiting");
+    else if (job.status === "correction") count("correction asked");
+    else if (job.status === "done") {
+      count(delivery.get(job.id) === "delivered" ? "delivered" : "finished, not delivered");
+    } else if (stageOf(job.id, "awaiting_owner") || stageOf(job.id, "awaiting_dentist")) {
+      count("prototype waiting");
+    } else if (stageOf(job.id, "in_progress")) count("in production, stage taken");
+    else count("in production, stage free");
+  }
+  return {
+    owners: active("owner"),
+    employees: active("employee"),
+    accountants: active("accountant"),
+    clinics: clinics.length,
+    dentists: dentists.filter((row) => row.profile_id).length,
+    jobs: jobs.length,
+    states,
+    late: jobs.filter(
+      (job) =>
+        ["started", "correction"].includes(job.status) &&
+        job.expected_date &&
+        job.expected_date < today,
+    ).length,
+    urgent: jobs.filter((job) => job.priority === "urgent").length,
+    corrections: corrections.length,
+    invoices: invoices.length,
+    waitingForApproval: profiles.filter((row) => row.status === "pending").length,
+  };
+}
+
+/**
+ * Fills an empty laboratory with the demo. `log` receives one line per step.
+ *
+ * @returns {Promise<{ jobs: number, summary: Awaited<ReturnType<typeof demoSummary>>, accounts: { role: string, email: string, name: string, clinic?: string }[] }>}
+ */
+export async function seedDemo({ url, publishableKey, secretKey, log = () => {} }) {
+  const password = DEMO_PASSWORD;
+  const admin = adminClient(url, secretKey);
+  const signIn = async (email) => {
+    const client = createClient(url, publishableKey, noSession);
+    const signedIn = await client.auth.signInWithPassword({ email, password });
+    if (signedIn.error) throw fail(`${email} could not sign in`, signedIn.error);
+    return client;
+  };
+  /** Calls a database function and stops with a readable message when it refuses. */
+  const call = async (client, name, args, step) => {
+    const answer = await client.rpc(name, args);
+    if (answer.error) throw fail(step ?? name, answer.error);
+    return answer.data;
+  };
+
+  // 1. The accounts every local stack has: owner, one employee, the accountant, one
+  //    dentist with a clinic, one dentist waiting for approval, a small catalogue.
+  log("Accounts: owner, accountant, first employee, first clinic");
+  await seedDemoAccounts({
+    url,
+    publishableKey,
+    secretKey,
+    accounts: DEMO_ACCOUNTS,
+    password,
+    clinicName: DEMO_CLINIC,
+    catalogue: DEMO_CATALOGUE,
+    // Nothing is sent to an address that does not exist.
+    sendNoEmail: true,
+  });
+  const owner = await signIn(DEMO_ACCOUNTS.owner.email);
+
+  const already = await owner.from("clinics").select("id").eq("name", DEMO_CLINICS[0].name);
+  if (already.error) throw fail("Could not read the clinics", already.error);
+  if (already.data.length > 0) {
+    throw new Error(
+      "The demo data are already in this database. Reset it first (npm run demo:reset), " +
+        "or stop the local stack and start it again (npm run demo).",
+    );
+  }
+
+  // 2. Four more employees (five in all).
+  log("Accounts: four more employees");
+  const employees = { demo: await signIn(DEMO_ACCOUNTS.employee.email) };
+  const employeeIds = {};
+  for (const person of DEMO_EMPLOYEES) {
+    await inviteAndAccept({
+      admin,
+      owner,
+      password,
+      role: "employee",
+      clinicId: undefined,
+      email: person.email,
+      fullName: person.fullName,
+    });
+    employees[person.key] = await signIn(person.email);
+  }
+  for (const [key, email] of [
+    ["demo", DEMO_ACCOUNTS.employee.email],
+    ...DEMO_EMPLOYEES.map((person) => [person.key, person.email]),
+  ]) {
+    const profile = await owner.from("profiles").select("id").eq("email", email).single();
+    if (profile.error) throw fail(`Could not find ${email}`, profile.error);
+    employeeIds[key] = profile.data.id;
+  }
+
+  // 3. Two more clinics and four more dentists (three clinics, five dentists in all).
+  log("Clinics and dentists");
+  const dentists = {};
+  const addDentist = async (person, clinicId) => {
+    await inviteAndAccept({
+      admin,
+      owner,
+      password,
+      role: "dentist",
+      clinicId,
+      email: person.email,
+      fullName: person.fullName,
+    });
+    const record = await owner
+      .from("dentists")
+      .select("id")
+      .eq("clinic_id", clinicId)
+      .eq("email", person.email)
+      .single();
+    if (record.error) throw fail(`Could not find the dentist ${person.email}`, record.error);
+    dentists[person.key] = {
+      clinicId,
+      dentistId: record.data.id,
+      api: await signIn(person.email),
+      name: person.fullName,
+    };
+  };
+
+  const firstClinic = await owner.from("clinics").select("id").eq("name", DEMO_CLINIC).single();
+  if (firstClinic.error) throw fail("Could not find the first demo clinic", firstClinic.error);
+  const described = await owner
+    .from("clinics")
+    .update({ address: "Probna cesta 3, Rijeka", phone: "051 000 003" })
+    .eq("id", firstClinic.data.id);
+  if (described.error) throw fail("Could not describe the first clinic", described.error);
+  const firstDentist = await owner
+    .from("dentists")
+    .select("id")
+    .eq("clinic_id", firstClinic.data.id)
+    .eq("email", DEMO_ACCOUNTS.dentist.email)
+    .single();
+  if (firstDentist.error) throw fail("Could not find the first demo dentist", firstDentist.error);
+  dentists.doktor = {
+    clinicId: firstClinic.data.id,
+    dentistId: firstDentist.data.id,
+    api: await signIn(DEMO_ACCOUNTS.dentist.email),
+    name: DEMO_ACCOUNTS.dentist.fullName,
+  };
+  await addDentist(SECOND_DEMO_DENTIST, firstClinic.data.id);
+
+  for (const clinic of DEMO_CLINICS) {
+    const made = await owner
+      .from("clinics")
+      .insert({ name: clinic.name, address: clinic.address, phone: clinic.phone })
+      .select("id")
+      .single();
+    if (made.error) throw fail(`Could not add ${clinic.name}`, made.error);
+    for (const person of clinic.dentists) await addDentist(person, made.data.id);
+  }
+
+  // 4. The catalogue: what `seedDemoAccounts` made, read back by name.
+  const [workTypes, templates] = await Promise.all([
+    owner.from("work_types").select("id, name"),
+    owner.from("production_templates").select("id, name"),
+  ]);
+  if (workTypes.error) throw fail("Could not read the work types", workTypes.error);
+  if (templates.error) throw fail("Could not read the templates", templates.error);
+  const workType = Object.fromEntries(workTypes.data.map((row) => [row.name, row.id]));
+  const template = Object.fromEntries(templates.data.map((row) => [row.name, row.id]));
+
+  // 5. Materials, each with LOTs bought from a supplier that does not exist.
+  log("Materials and LOTs");
+  const lots = {};
+  for (const material of MATERIALS) {
+    const id = await call(owner, "create_material", {
+      p_name: material.name,
+      p_unit: material.unit,
+      p_category: material.category,
+      p_manufacturer: "Proizvođač Demo",
+      p_min_stock: material.minStock,
+    });
+    for (const lot of material.lots) {
+      // The owner records a purchase (supplier and price); an employee only what arrived.
+      const received = lot.price
+        ? await call(owner, "receive_material", {
+            p_material_id: id,
+            p_lot_number: lot.number,
+            p_quantity: lot.quantity,
+            p_expiry_date: day(lot.expiresIn),
+            p_supplier: "Dental opskrba Demo d.o.o.",
+            p_unit_price: lot.price,
+            p_purchase_date: day(-20),
+          })
+        : await call(employees.petra, "receive_material", {
+            p_material_id: id,
+            p_lot_number: lot.number,
+            p_quantity: lot.quantity,
+            p_expiry_date: day(lot.expiresIn),
+          });
+      lots[material.key] ??= received[0].received_lot_id;
+    }
+  }
+
+  // 6. The jobs.
+  const stagesOf = async (jobId) => {
+    const rows = await owner
+      .from("job_stages")
+      .select("id, name, kind, status, sequence, round")
+      .eq("job_id", jobId)
+      .neq("status", "superseded")
+      .order("round")
+      .order("sequence");
+    if (rows.error) throw fail("Could not read the stages", rows.error);
+    return rows.data;
+  };
+  const crew = ["ana", "marko", "petra", "ivan", "demo"];
+  let turn = 0;
+  const notes = [
+    "Gotovo, bez primjedbi.",
+    "Provjereno na modelu.",
+    "Rubovi dotjerani.",
+    "Boja usklađena s ključem.",
+    "Sve prema uputi.",
+  ];
+
+  /**
+   * Takes a job forward by `count` stages (or to its end). A stage of production is
+   * taken and completed by an employee, in turn; a prototype is sent to the dentist by
+   * the owner and approved by the dentist. `stopAt` leaves an approval stage waiting.
+   */
+  async function advance(job, count, { materials = {}, stopAt } = {}) {
+    for (let done = 0; count === "all" || done < count; done += 1) {
+      const stage = (await stagesOf(job.id)).find((row) =>
+        ["available", "in_progress", "awaiting_owner", "awaiting_dentist"].includes(row.status),
+      );
+      if (!stage) return;
+      if (stage.kind === "prototype_approval") {
+        if (stopAt === "awaiting_owner") return;
+        const review = await call(owner, "mark_prototype_ready", {
+          p_stage_id: stage.id,
+          p_note: "Prototip je spreman za probu.",
+        });
+        if (stopAt === "awaiting_dentist") return;
+        await call(job.dentist.api, "approve_prototype", { p_review_id: review });
+        continue;
+      }
+      const who = crew[turn++ % crew.length];
+      await call(employees[who], "take_stage", { p_stage_id: stage.id });
+      const used = materials[stage.sequence];
+      await call(employees[who], "complete_stage", {
+        p_stage_id: stage.id,
+        p_note: notes[turn % notes.length],
+        p_request_id: randomUUID(),
+        p_materials: used ? used.map(([key, quantity]) => ({ lot_id: lots[key], quantity })) : [],
+      });
+    }
+  }
+  async function takeCurrent(job, who) {
+    const stage = (await stagesOf(job.id)).find((row) => row.status === "available");
+    if (stage) await call(employees[who], "take_stage", { p_stage_id: stage.id });
+  }
+
+  let made = 0;
+  /** A job the owner enters for a clinic. */
+  async function job(dentistKey, details) {
+    const dentist = dentists[dentistKey];
+    const id = await call(owner, "create_job", {
+      p_clinic_id: dentist.clinicId,
+      p_dentist_id: dentist.dentistId,
+      p_work_type_id: workType[details.work],
+      p_template_id: template[details.template ?? "Krunica"],
+      p_priority: details.priority,
+      p_expected_date: details.due === undefined ? undefined : day(details.due),
+      p_patient_name: details.patient,
+      p_patient_reference: details.reference,
+      p_description: details.description,
+      p_lab_instruction: details.instruction,
+    });
+    made += 1;
+    return { id, dentist };
+  }
+  /** An inquiry a dentist sends from the portal. */
+  async function inquiry(dentistKey, details) {
+    const dentist = dentists[dentistKey];
+    const id = await call(dentist.api, "submit_inquiry", {
+      p_work_type_id: workType[details.work],
+      p_patient_name: details.patient,
+      p_description: details.description,
+      p_requested_date: details.wanted === undefined ? undefined : day(details.wanted),
+    });
+    made += 1;
+    return { id, dentist };
+  }
+  const zirconiaAndCeramic = { 3: [["zirconia", "1"]], 4: [["ceramic", "6.5"]] };
+
+  log("Jobs: inquiries");
+  // 1-3: inquiries that wait; 4: one that was refused.
+  await inquiry("luka", {
+    work: "Krunica",
+    patient: "Iva Probna",
+    description: "Cirkonska krunica na 16, boja A2.",
+    wanted: 10,
+  });
+  await inquiry("tin", {
+    work: "Most",
+    patient: "Josip Primjerić",
+    description: "Most od tri člana, 24 do 26.",
+    wanted: 14,
+  });
+  const unclear = await inquiry("maja", {
+    work: "All-on-4",
+    patient: "Marta Uzorak",
+    description: "Gornja čeljust, rad na četiri implantata.",
+  });
+  await call(owner, "request_inquiry_info", {
+    p_job_id: unclear.id,
+    p_message: "Molimo sken zagriza i podatak o sustavu implantata.",
+  });
+  const refused = await inquiry("sara", {
+    work: "Krunica",
+    patient: "Nikola Demo",
+    description: "Krunica do sutra ujutro.",
+    wanted: 1,
+  });
+  await call(owner, "reject_inquiry", {
+    p_job_id: refused.id,
+    p_reason: "U tom roku rad ne možemo izraditi. Javite se za novi termin.",
+  });
+
+  log("Jobs: in production");
+  // 5: an accepted inquiry, nothing started yet.
+  const accepted = await inquiry("doktor", {
+    work: "Krunica",
+    patient: "Lana Primjer",
+    description: "Krunica na 36, boja A3.",
+    wanted: 9,
+  });
+  await call(owner, "accept_inquiry", {
+    p_job_id: accepted.id,
+    p_template_id: template.Krunica,
+    p_expected_date: day(8),
+    p_lab_instruction: "Antagonist je keramika, paziti na kontakt.",
+  });
+  // 6: urgent, first stage in somebody's hands.
+  const urgent = await job("luka", {
+    work: "Krunica",
+    priority: "urgent",
+    due: 1,
+    patient: "Petar Probni",
+    description: "Hitna krunica na 11.",
+    instruction: "Hitno: pacijent putuje.",
+  });
+  await takeCurrent(urgent, "ana");
+  // 7-8: late.
+  const late = await job("tin", {
+    work: "Most",
+    due: -2,
+    patient: "Ema Uzorak",
+    description: "Most 34 do 36.",
+    instruction: "Kasni zbog ponovljenog otiska.",
+  });
+  await advance(late, 2);
+  await takeCurrent(late, "marko");
+  const lateToo = await job("sara", {
+    work: "Krunica",
+    priority: "high",
+    due: -1,
+    patient: "Filip Demo",
+    description: "Krunica na 46.",
+  });
+  await advance(lateToo, 3, { materials: zirconiaAndCeramic });
+  // 9: due today.
+  const today = await job("maja", {
+    work: "Krunica",
+    due: 0,
+    patient: "Dora Primjerić",
+    description: "Krunica na 21, boja B1.",
+    instruction: "Boju provjeriti na dnevnom svjetlu.",
+  });
+  await advance(today, 4, { materials: zirconiaAndCeramic });
+  await takeCurrent(today, "petra");
+  // 10-12: on schedule, at different stages.
+  const steady = await job("doktor", {
+    work: "Most",
+    due: 6,
+    patient: "Karlo Probni",
+    description: "Most 13 do 15.",
+  });
+  await advance(steady, 1, { materials: { 1: [["plaster", "0.4"]] } });
+  const waiting = await job("luka", {
+    work: "Krunica",
+    due: 12,
+    patient: "Tena Uzorak",
+    description: "Dvije krunice, 14 i 15.",
+  });
+  await advance(waiting, 2);
+  const noDate = await job("tin", {
+    work: "Krunica",
+    patient: "Vito Demo",
+    description: "Krunica na 26. Rok će javiti ordinacija.",
+  });
+  await advance(noDate, 1);
+  await takeCurrent(noDate, "ivan");
+
+  log("Jobs: prototypes");
+  const allOnFour = { work: "All-on-4", template: "All-on-4" };
+  const prototypeStages = { materials: { 4: [["pmma", "1"]] } };
+  // 13: the prototype is made and waits for the owner to send it.
+  const made13 = await job("maja", {
+    ...allOnFour,
+    due: 20,
+    patient: "Zoran Primjer",
+    description: "Donja čeljust, četiri implantata.",
+    instruction: "Prototip iz PMMA, puna okluzija.",
+  });
+  await advance(made13, 5, { ...prototypeStages, stopAt: "awaiting_owner" });
+  // 14: sent, the dentist has not answered.
+  const sent = await job("luka", {
+    ...allOnFour,
+    due: 18,
+    patient: "Mia Probna",
+    description: "Gornja čeljust, četiri implantata.",
+  });
+  await advance(sent, 5, { ...prototypeStages, stopAt: "awaiting_dentist" });
+  // 15: approved, the final work is under way.
+  const approved = await job("tin", {
+    ...allOnFour,
+    due: 15,
+    patient: "Roko Uzorak",
+    description: "Gornja čeljust, četiri implantata.",
+  });
+  await advance(approved, 6, prototypeStages);
+  await takeCurrent(approved, "ana");
+
+  log("Jobs: corrections");
+  // 16: the dentist asked for a correction, the owner has not decided.
+  const asked = await job("sara", {
+    work: "Krunica",
+    due: 3,
+    patient: "Lea Demo",
+    description: "Krunica na 12.",
+  });
+  await advance(asked, 4, { materials: zirconiaAndCeramic });
+  await call(asked.dentist.api, "request_correction", {
+    p_job_id: asked.id,
+    p_description: "Boja je za nijansu pretamna. Molim A1 umjesto A2.",
+    p_request_key: randomUUID(),
+  });
+  // 17: a correction the owner sent back to an earlier stage, with an instruction.
+  const returned = await job("doktor", {
+    work: "Most",
+    due: 4,
+    patient: "Ante Primjerić",
+    description: "Most 44 do 46.",
+  });
+  await advance(returned, 5, { materials: zirconiaAndCeramic });
+  const correction = await call(owner, "request_correction", {
+    p_job_id: returned.id,
+    p_description: "Kontaktna točka prema 43 je preslaba.",
+    p_request_key: randomUUID(),
+    p_source: "phone",
+  });
+  const fourth = (await stagesOf(returned.id)).find((row) => row.sequence === 4);
+  await call(owner, "resolve_correction", {
+    p_correction_id: correction,
+    p_decision: "return",
+    p_stage_id: fourth.id,
+    p_instruction: "Pojačati kontaktnu točku mezijalno, zatim ponovno kontrola.",
+    p_assignee_id: employeeIds.marko,
+  });
+
+  log("Jobs: finished, delivered, archived");
+  const finished = async (dentistKey, details) => {
+    const item = await job(dentistKey, { work: "Krunica", ...details });
+    await advance(item, "all", { materials: zirconiaAndCeramic });
+    return item;
+  };
+  // 18-20: finished, on their way out.
+  await finished("luka", { due: 1, patient: "Sven Probni", description: "Krunica na 37." });
+  const collect = await finished("maja", {
+    due: 2,
+    patient: "Nora Uzorak",
+    description: "Krunica na 25.",
+  });
+  await call(owner, "set_delivery_status", {
+    p_job_id: collect.id,
+    p_method: "collection",
+    p_status: "ready_for_collection",
+  });
+  const onTheWay = await finished("tin", {
+    work: "Most",
+    due: 0,
+    patient: "Bruno Demo",
+    description: "Most 15 do 17.",
+  });
+  await call(owner, "set_delivery_status", {
+    p_job_id: onTheWay.id,
+    p_method: "courier",
+    p_status: "out_for_delivery",
+  });
+  // 21-23: delivered.
+  for (const [dentistKey, method, patient, description] of [
+    ["doktor", "owner_delivery", "Klara Primjer", "Krunica na 22."],
+    ["sara", "courier", "Teo Probni", "Krunica na 47."],
+    ["luka", "collection", "Hana Uzorak", "Krunica na 13."],
+  ]) {
+    const item = await finished(dentistKey, { due: -3, patient, description });
+    await call(owner, "mark_delivered", { p_job_id: item.id, p_method: method });
+  }
+  // 24-25: delivered and put away.
+  for (const [dentistKey, patient, description] of [
+    ["tin", "Jakov Demo", "Krunica na 35."],
+    ["maja", "Vida Primjerić", "Krunica na 24."],
+  ]) {
+    const item = await finished(dentistKey, { due: -10, patient, description });
+    await call(owner, "mark_delivered", { p_job_id: item.id, p_method: "courier" });
+    await call(owner, "archive_job", { p_job_id: item.id });
+  }
+
+  // 7. A few messages, in both conversations.
+  log("Messages, files and invoices");
+  await call(urgent.dentist.api, "send_external_comment", {
+    p_job_id: urgent.id,
+    p_body: "Može li rad biti gotov do sutra u podne?",
+  });
+  await call(owner, "send_external_comment", {
+    p_job_id: urgent.id,
+    p_body: "Može, javit ćemo se čim bude spreman.",
+  });
+  await call(owner, "send_internal_comment", {
+    p_job_id: urgent.id,
+    p_body: "Ovaj ide prvi, sve ostalo nakon njega.",
+  });
+  await call(employees.ana, "send_internal_comment", {
+    p_job_id: urgent.id,
+    p_body: "Preuzela sam, dizajn je danas gotov.",
+  });
+  await call(sent.dentist.api, "send_external_comment", {
+    p_job_id: sent.id,
+    p_body: "Proba prototipa je dogovorena, javim se nakon nje.",
+  });
+
+  // 8. Two invented files on the urgent job, shared with its clinic.
+  const upload = async (jobId, category, name, bytes) => {
+    const started = await call(owner, "start_file_upload", {
+      p_job_id: jobId,
+      p_category: category,
+      p_original_name: name,
+      p_size_bytes: bytes.length,
+    });
+    const stored = await owner.storage
+      .from("clinic-files")
+      .upload(started[0].object_path, bytes, { contentType: "application/octet-stream" });
+    if (stored.error) throw fail(`Could not store ${name}`, stored.error);
+    await call(owner, "finish_file_upload", { p_version_id: started[0].version_id });
+    await call(owner, "set_file_shared", { p_file_id: started[0].parent_file_id, p_shared: true });
+  };
+  await upload(urgent.id, "stl", "demo_piramida.stl", demoStl());
+  await upload(urgent.id, "photo", "demo_slika.png", await demoPhoto());
+
+  // 9. Invoices for the accountant: one-line PDFs, for work that was delivered.
+  const invoices = [
+    [dentists.doktor.clinicId, "R-DEMO-001", -24, "180.00", "Krunica, isporučeno"],
+    [dentists.sara.clinicId, "R-DEMO-002", -17, "195.50", undefined],
+    [dentists.luka.clinicId, "R-DEMO-003", -9, "180.00", "Krunica, isporučeno"],
+    [dentists.tin.clinicId, "R-DEMO-004", -3, "540.00", "Most od tri člana"],
+  ];
+  for (const [clinicId, number, issued, amount, note] of invoices) {
+    const bytes = demoPdf(`DEMO - izmisljeni racun ${number}, iznos ${amount} EUR`);
+    const started = await call(owner, "start_invoice", {
+      p_clinic_id: clinicId,
+      p_number: number,
+      p_issue_date: day(issued),
+      p_due_date: day(issued + 15),
+      p_amount: amount,
+      p_original_name: `${number}.pdf`,
+      p_size_bytes: bytes.length,
+      p_note: note,
+      p_mime_type: "application/pdf",
+    });
+    const stored = await owner.storage
+      .from(started[0].bucket_name)
+      .upload(started[0].object_path, bytes, { contentType: "application/pdf" });
+    if (stored.error) throw fail(`Could not store the invoice ${number}`, stored.error);
+    await call(owner, "finish_invoice", { p_invoice_id: started[0].invoice_id });
+  }
+
+  const accounts = [
+    { role: "vlasnik", ...DEMO_ACCOUNTS.owner },
+    { role: "zaposlenik", ...DEMO_ACCOUNTS.employee },
+    ...DEMO_EMPLOYEES.map((person) => ({ role: "zaposlenik", ...person })),
+    { role: "doktor", ...DEMO_ACCOUNTS.dentist, clinic: DEMO_CLINIC },
+    { role: "doktor", ...SECOND_DEMO_DENTIST, clinic: DEMO_CLINIC },
+    ...DEMO_CLINICS.flatMap((clinic) =>
+      clinic.dentists.map((person) => ({ role: "doktor", ...person, clinic: clinic.name })),
+    ),
+    { role: "računovodstvo", ...DEMO_ACCOUNTS.accountant },
+    { role: "čeka odobrenje", ...DEMO_ACCOUNTS.pending },
+  ].map(({ role, email, fullName, clinic }) => ({ role, email, name: fullName, clinic }));
+
+  // 10. What was promised is what is there, or this is not a demo to show anybody.
+  const summary = await demoSummary(owner);
+  for (const [what, expected] of Object.entries(DEMO_PROMISE)) {
+    if (summary[what] !== expected) {
+      throw new Error(`The demo should hold ${expected} ${what}, and holds ${summary[what]}.`);
+    }
+  }
+  if (made !== DEMO_PROMISE.jobs) {
+    throw new Error(`The demo made ${made} jobs instead of ${DEMO_PROMISE.jobs}.`);
+  }
+
+  return { jobs: made, summary, accounts };
+}

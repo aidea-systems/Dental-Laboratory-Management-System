@@ -2,18 +2,19 @@
 
 Current state of the build. Updated at the end of every phase (BUILD_PHASES 1.1 rule 6).
 
-| Phase | Result                               | State                                                                                                                                                                                                              |
-| ----- | ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| 0     | Project runs, deploys, and tests run | **Built. CI and the preview are still open**: the owner sets up GitHub, Supabase and Vercel after Phase 1.                                                                                                         |
-| 1     | Login, roles, clinics, approval      | **Built and tested on this machine.** On the real Supabase project, creating the owner, invitations and signing in as every role worked (2026-12-27). Registration, e-mails and password reset have not run there. |
-| 2     | Templates, jobs, job numbers         | **Built and tested on this machine.** Uses the defaults for Q1 and Q3. On the real project jobs were created and the job card was used as part of the file check; its other screens have not run there.            |
-| 3     | Files: upload, versions, sharing     | **Built and tested, on this machine and against the real Supabase Storage** (2026-12-27). Not tried: a real phone, files near the size limit.                                                                      |
-| 4     | Dentist inquiry                      | **Built and tested on this machine** (2026-12-28). Its migration is **not applied to the real Supabase project yet**. Not tried: a real phone.                                                                     |
-| 5     | Production by employees              | **Built and tested on this machine** (2026-12-28). Its migration is **not applied to the real Supabase project yet**, nor is Phase 4's. Not tried: a real phone.                                                   |
-| 6     | Materials and LOTs                   | **Built and tested on this machine** (2026-12-28). Its migration is **not applied to the real Supabase project yet**, nor are those of Phases 4 and 5. Not tried: a real phone, the real Storage for documents.    |
-| 7     | Messages, prototypes, corrections    | **Built and tested on this machine** (2026-12-28). Its migration is **not applied to the real Supabase project yet**, nor are those of Phases 4, 5 and 6. Not tried: a real phone.                                 |
-| 8     | Delivery, archive, overview          | **Built and tested on this machine** (2026-12-28). Its migration is **not applied to the real Supabase project yet**, nor are those of Phases 4 to 7. Not tried: a real phone.                                     |
-| 9-15  |                                      | Not started.                                                                                                                                                                                                       |
+| Phase | Result                               | State                                                                                                                                                                                                                            |
+| ----- | ------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 0     | Project runs, deploys, and tests run | **Built. CI and the preview are still open**: the owner sets up GitHub, Supabase and Vercel after Phase 1.                                                                                                                       |
+| 1     | Login, roles, clinics, approval      | **Built and tested on this machine.** On the real Supabase project, creating the owner, invitations and signing in as every role worked (2026-12-27). Registration, e-mails and password reset have not run there.               |
+| 2     | Templates, jobs, job numbers         | **Built and tested on this machine.** Uses the defaults for Q1 and Q3. On the real project jobs were created and the job card was used as part of the file check; its other screens have not run there.                          |
+| 3     | Files: upload, versions, sharing     | **Built and tested, on this machine and against the real Supabase Storage** (2026-12-27). Not tried: a real phone, files near the size limit.                                                                                    |
+| 4     | Dentist inquiry                      | **Built and tested on this machine** (2026-12-28). Its migration is **not applied to the real Supabase project yet**. Not tried: a real phone.                                                                                   |
+| 5     | Production by employees              | **Built and tested on this machine** (2026-12-28). Its migration is **not applied to the real Supabase project yet**, nor is Phase 4's. Not tried: a real phone.                                                                 |
+| 6     | Materials and LOTs                   | **Built and tested on this machine** (2026-12-28). Its migration is **not applied to the real Supabase project yet**, nor are those of Phases 4 and 5. Not tried: a real phone, the real Storage for documents.                  |
+| 7     | Messages, prototypes, corrections    | **Built and tested on this machine** (2026-12-28). Its migration is **not applied to the real Supabase project yet**, nor are those of Phases 4, 5 and 6. Not tried: a real phone.                                               |
+| 8     | Delivery, archive, overview          | **Built and tested on this machine** (2026-12-28). Its migration is **not applied to the real Supabase project yet**, nor are those of Phases 4 to 7. Not tried: a real phone.                                                   |
+| 9     | Invoices, PWA, audit, demo           | **Built and tested on this machine** (2026-12-28). **Three of its "Done when" items are open** and need people: the scenarios by hand on a phone, a first-time user, the demo to the owner. Its migration is not applied either. |
+| 10-15 |                                      | Not started.                                                                                                                                                                                                                     |
 
 ## Hosted set-up (2026-12-27, after Phase 2)
 
@@ -50,9 +51,195 @@ Current state of the build. Updated at the end of every phase (BUILD_PHASES 1.1 
 - **After Phase 8:** the migration `20261230100000_delivery_archive_overview.sql` is
   **not applied there either**: five migrations are waiting, to be applied in order. The
   types file was extended by hand again.
-- **Not pushed:** the commits of Phases 4, 5, 6, 7 and 8 are on this computer only; the
+- **After Phase 9:** the migration `20261231100000_invoices.sql` is **not applied there
+  either**: six migrations are waiting, to be applied in order. The types file was
+  extended by hand again. The demo data have not been put there, and
+  `npm run demo:reset` has not been run.
+- **Not pushed:** the commits of Phases 4, 5, 6, 7, 8 and 9 are on this computer only; the
   push to GitHub needs the owner's yes.
 - **Not done yet:** Vercel, Site URL and e-mail templates, the owner account.
+
+---
+
+## Phase 9: Polish and demo
+
+Built on 2026-12-28. A short plan was stated at the start and building went on without a
+separate approval (rule 2), so every choice is listed under "Decisions made in Phase 9".
+The owner's "go phase 9" and "go phase 10" came while Phase 7 was being built. Neither
+answered the question about pushing to GitHub and applying the waiting migrations, so
+neither was done.
+
+**This phase is built, and it is not finished.** Two and a half of its four "Done when"
+items need people and phones, and nobody but the owner can arrange those. They are open
+below, not claimed.
+
+### Done when
+
+- [ ] **All 8 scenarios pass automatically and by hand on a phone.**
+  - [x] _Automatically:_ the eight files `tests/e2e/scenario-1-…` to `scenario-8-…` pass
+        on a desktop and at 375 px, in the full run of 234 browser tests. Scenario 8 is
+        new (`scenario-8-permissions.spec.ts`), step by step as the specification lists
+        it: an employee logs in and sees the jobs in production; that employee's pages
+        hold no file, no patient, no price, and the addresses of the owner, the dentist
+        and the accountant send the employee back; a dentist sees the own clinic's job
+        with its patient and shared file and gets "Stranica ne postoji" for another
+        clinic's job; the accountant sees invoices and two menu items; the owner opens
+        the patient, the files, the cost of the material and the invoice. A second test
+        does the same with a script that knows every id and goes around the application.
+  - [ ] _By hand on a phone:_ **not done.** It needs the app on a public address (Vercel,
+        `OWNER_TODO.md` section 4), an Android phone, an iPhone and a person. The steps
+        are written out in `OWNER_TODO.md` section 9.
+- [x] **The permission audit has no differences from the matrix.**
+      `supabase/tests/900_permission_audit.test.sql`, 32 checks. It does not rely on a
+      list somebody keeps: it asks the database for every table, every function and every
+      bucket, and tries each as the owner, an employee, a dentist, the accountant, as
+      accounts that are pending, rejected and deactivated, and as a visitor: reading,
+      inserting, changing every column that is granted, deleting, calling every function
+      (with made-up arguments and then with real ids), listing, downloading, writing and
+      deleting in every bucket. The answers are compared with a table that has one row per
+      table and the matrix 4.8 row it belongs to. A new table or function that is not in
+      that list fails the audit. Proved able to fail: with a leaking policy on `lot_costs`,
+      an unlisted function, an unlisted table and a delete policy on stored files put in
+      on purpose, 20 of the 32 checks failed. **Four places where the database gives less
+      than the matrix allows, or where the matrix is silent**, are written down as
+      expected (P212): none gives more.
+- [ ] **Someone who has never seen the app takes and completes a stage without help.**
+      **Not done:** it needs a person who has never seen it. What was done instead does
+      not replace it: the employee's screens were looked at with the demo data at 375 px.
+- [ ] **DEMO: present to the owner and collect the answers from section 7.** **Not
+      done.** The demo itself is ready (`npm run demo`); the questions are collected in
+      `OWNER_TODO.md` section 6.
+
+**Watch out** (BUILD_PHASES Phase 9): _"Do not cache job data or files on the device."_
+The service worker stores two things, the page shown without a connection and one icon.
+A browser test uses the application as the owner (lists, a board, the materials), then
+reads the device's cache and its databases: the two addresses, and nothing else. A unit
+test reads the service worker's code and fails if it ever stores an answer of the server.
+
+### What was built
+
+- [x] **Invoices for the accountant** (D27, SRS 2.4). The owner uploads the PDF of an
+      invoice that already exists, with its number, clinic, dates and total ("Računi",
+      "Učitaj račun"), and can correct the data later. The accountant's application is
+      now the list of invoices: search by number, filter by clinic and by date of issue,
+      "Preuzmi PDF". Nothing else opens for the accountant. This is not invoicing: no
+      invoice is made, numbered or sent by the application (Phase 12).
+- [x] **Installable application** (SRS 24): a manifest, icons (also for an iPhone and a
+      maskable one for Android), a page for when there is no connection, a notice when a
+      newer version is running ("Dostupna je nova verzija aplikacije.", "Osvježi"), and a
+      card on every profile page that installs the application or explains how.
+- [x] **Permission audit**: described above.
+- [x] **Demo data** (`scripts/demo/seed.mjs`): 1 owner, 5 employees, 3 clinics, 5
+      dentists, 1 accountant and 25 jobs, all invented: 3 inquiries that wait and 1 that
+      was refused; 10 jobs in production (6 with a stage in somebody's hands; among the
+      ten are 2 late ones, 1 urgent one, 1 whose prototype was approved and 1 that a
+      correction returned to an earlier stage); 2 prototypes that wait (one for the
+      owner, one for the dentist); 1 correction that waits for the owner; 3 finished and
+      not delivered, 3 delivered, 2 archived; 4 materials with 5 LOTs (two
+      under their minimum, one close to its date, one without a price), messages in both
+      conversations, 2 files, 4 invoices, and a sixth dentist who waits for approval.
+      Made through the application's own functions, each step as the person who would do
+      it, so the history, the notifications and the stock are true. The script counts
+      what it made and refuses to report success if the numbers differ.
+- [x] **One-command demo reset.** On this computer `npm run demo` starts the local stack
+      with the demo; it forgets everything when stopped, so every start is the reset
+      (under a minute). For a hosted demo project `npm run demo:reset` empties the
+      project and makes the demo again; **it has not been run** (see "Not verified yet").
+- [x] **Database**: one migration, `20261231100000_invoices.sql`: table `invoices` with
+      Row Level Security; `start_invoice`, `finish_invoice`, `cancel_invoice`,
+      `update_invoice`, `invoice_clinics`; the rules of the `documents` bucket extended to
+      invoices; the clean-up of abandoned uploads extended to invoices.
+
+### Found by the tests and fixed
+
+- **The invoices migration had quietly switched off a clean-up from Phase 7.** The
+  function that tidies abandoned uploads is replaced as a whole by each phase that adds a
+  kind of upload, and the new version left out the laboratory's internal files. Nothing
+  in Phase 9's own tests could see it; the full run of the database tests did (the Phase 7
+  test of that clean-up failed). The migration was corrected before it was applied
+  anywhere, and the rule is now written above the function and in `CLAUDE.md`.
+- **The new table and its functions were open to the server's key.** The audit prints
+  what every role is granted; the first version of the migration had left the defaults
+  for `service_role` on `invoices` and for everybody on three helper functions. Nothing
+  could be reached through the API because of it, but it was not the project's rule. The
+  migration now revokes them, and the audit requires it.
+- **At 1280 px the table of jobs printed a status over the name of the stage.** Seen on
+  the first screenshot of the demo data: nine columns beside the menu leave about 65 px
+  each, and the tests of Phase 8 had only short invented names. The table with headings
+  now starts at 1536 px; below that each job is a card. Two earlier tests assumed the
+  table at 1280 px and were changed to make the window wider first.
+- **The demo's waiting dentist would have sent an e-mail from a hosted project** to an
+  address that does not exist: the shared account script registered that account the way
+  a visitor does. With `sendNoEmail` it is made through the admin API instead. The local
+  stack and the tests keep the visitor's way.
+- **Several expectations in the new tests were wrong, not the application**, and were
+  corrected after reading what the screen really showed: a label and its value have no
+  space between them in a page's text; errors of a form come one group at a time; the
+  cost of a job's material answers anybody but the owner with no rows, not with a
+  refusal; "Stranica ne postoji" is not a heading; the owner's menu has twelve items.
+
+### Test results (local, Windows, Node 24.19)
+
+| Suite                        | Result                                                             |
+| ---------------------------- | ------------------------------------------------------------------ |
+| `npm run lint`               | pass                                                               |
+| `npm run typecheck`          | pass                                                               |
+| `npm run format:check`       | pass                                                               |
+| `npm run test` (Vitest)      | 505 passed (45 files)                                              |
+| `npm run test:db:lite`       | 2018 passed (21 files; 48, 40 and 32 in the three new ones)        |
+| `npm run test:e2e`           | 234 passed, 23 skipped (see below)                                 |
+| `npm run build`              | pass, 61 routes                                                    |
+| `npm run demo`               | ran on this computer: 25 jobs, the counts above                    |
+| `npm run demo:reset`         | **not run**: it changes a hosted project. Its guard is unit-tested |
+| `npm run test:db` (Supabase) | **not run** (no Docker)                                            |
+| Real Supabase project        | **not run**: none of the six waiting migrations is applied there   |
+| A real phone                 | **not run**                                                        |
+
+The 23 skipped browser tests are 20 API-only tests skipped in the phone project and 3
+phone-only tests skipped on desktop. The full suite was run twice at the end of the
+phase: the first run had 1 failure (the earlier test that expected the table at 1280 px),
+the second passed whole.
+
+### Not verified yet
+
+Everything listed under Phases 1 to 8 still applies, and Phase 9 adds to it:
+
+1. **Installing the application on a real phone.** The manifest, the icons, the service
+   worker, the offline page and the update notice were tested in desktop Chrome and in
+   Chrome at 375 px. Not tried: "Add to Home Screen" on an iPhone (Safari has no install
+   button, the card explains the steps), the install prompt on Android, how the icon
+   looks on either, what an installed app does when a new version is deployed.
+2. **The update notice on Vercel.** It compares the commit of the running page with the
+   commit the server answers with. That the server's answer really changes at the moment
+   of a deployment, and is not served from a cache, was tested only with a made-up answer.
+3. **`npm run demo:reset` has never run.** It deletes everything in a hosted project, so
+   it was not tried on the only one there is. What is tested: the rules that decide
+   whether it may run (unit tests), and the making of the demo (on the local stack, which
+   uses the same calls). What is not: emptying the three buckets through the real
+   Storage, `supabase db reset --remote`, removing the logins. Try it first on a project
+   made for the demo.
+4. **The demo has no past.** Every entry carries the time at which the demo was made:
+   the history of a job delivered "last week" shows today. Deadlines are real dates
+   around today; invoices have dates of issue in the past.
+5. **The audit covers what exists today.** It finds a new table or function that nobody
+   listed; it cannot tell whether a new row of the list was given the right answer. And
+   it runs against this computer's Postgres with a stand-in for Supabase's own schemas:
+   what Supabase adds to a real project (its own roles' defaults) is not in it.
+6. **Invoices against the real Storage.** The bucket `documents` and its rules exist
+   since Phase 6 and have never run on the real project either.
+7. **A wrong PDF.** An invoice cannot be deleted and its PDF cannot be replaced (P201).
+   If the wrong file is uploaded today, the only remedy is to correct the number so that
+   it says so, and upload the right one. A question for the owner.
+8. **`lib/supabase/database.types.ts` was extended by hand** for this migration too.
+
+### Needed from the project owner
+
+1. **A yes to pushing the six commits to GitHub and to applying the six migrations** to
+   the Supabase project (`OWNER_TODO.md` sections 2 and 3).
+2. **The three open "Done when" items**: the scenarios by hand on an Android phone and
+   an iPhone, a first-time user completing a stage, and the demo itself
+   (`OWNER_TODO.md` section 9).
+3. **Six questions** in `OWNER_TODO.md` section 6, marked "New in Phase 9".
 
 ---
 
@@ -1605,7 +1792,47 @@ the owner's to change.
 
 ---
 
+## Decisions made in Phase 9
+
+The plan was stated and building went on without a separate approval, so each of these is
+the owner's to change.
+
+| #    | Decision                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| ---- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| P199 | Invoices in this phase are what D27 says and no more: the owner uploads the PDF of an invoice that was issued elsewhere, with its number, clinic, date of issue, due date (optional), total and a note (optional). The application makes no invoice, knows no VAT and no payment (Phases 11 and 12).                                                                                                                                                                                                                                                                                                                                                                                   |
+| P200 | An invoice is a PDF, 20 MB at most, kept in the private place for documents that exists since Phase 6. Other formats are refused.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| P201 | An invoice is never deleted and its PDF is never replaced. The owner can correct the number, the dates, the total and the note ("Ispravi podatke"); the audit log keeps who changed what. The clinic cannot be changed.                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| P202 | Two invoices cannot have the same number, whatever the capitals.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| P203 | The accountant reads finished invoices and their PDFs, and writes nothing. The accountant's list shows the totals at once, because invoices are that role's whole application. The owner's list shows no total until "Prikaži iznose" is pressed, and hides them again on the next visit (BUILD_PHASES 3.4).                                                                                                                                                                                                                                                                                                                                                                           |
+| P204 | Employees and dentists read no invoice. A dentist's access to the own clinic's invoices ("if enabled" in the matrix) is Phase 12.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| P205 | An invoice keeps the clinic's name as it was when uploaded, so the accountant needs no access to the list of clinics, and a clinic renamed later does not rename old invoices.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| P206 | The lists of invoices are searched by number (any part of it), filtered by clinic and by date of issue, sorted with the newest first, 50 on a page. The search and the filters are in the address, so a filtered list can be bookmarked.                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| P207 | The installed application keeps two things on the device: the page shown without a connection and one icon. It never stores a page, a list or a file. Without a connection the application says so and offers "Pokušaj ponovno"; it does not work offline.                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| P208 | A new version is announced and never loaded by itself, so nobody loses a form they are filling in. The application asks which version is running when it is opened, when it comes back to the foreground and every 15 minutes.                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| P209 | Every profile page has a card "Aplikacija na početnom zaslonu": a button where the browser can install, otherwise the steps for an iPhone, for Android or for a computer.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| P210 | The icon is a placeholder drawn by a script (`npm run assets`) in the application's green. The laboratory's own mark replaces it when there is one.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| P211 | Next.js's own protection against mixed versions (`deploymentId`) is not switched on: it has not been tried on Vercel. The notice of P208 does not depend on it.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| P212 | The permission audit records four places where the database is not exactly the matrix, none of which gives more than the matrix: (1) employees and dentists read the names of all types of work, also inactive ones; (2) an employee reads the stock history of the own entries and of jobs in production, not all of it; (3) the counters of job numbers and the record of announced deadlines are closed to everybody, the owner included, and reached only through functions; (4) a function that returns figures to the owner only (the cost of a job's material, the list of jobs, the dashboard) answers anybody else with nothing or with a refusal, depending on the function. |
+| P213 | The audit asks the database which tables, functions and buckets exist. A new one that is not in the audit's list fails it, so the list cannot fall behind.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| P214 | The demo is made by a script through the application's own functions, never by inserting rows. All its accounts share one password, which is written in the code: a project that holds the demo must never hold real data.                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| P215 | "One-command demo reset" is two commands for two places: `npm run demo` on this computer (the local stack starts clean every time), `npm run demo:reset` for a hosted demo project. The second refuses a project that holds a single login whose address does not end in `@lab.test`, refuses a project other than the one the Supabase CLI is linked to, and asks a person to type the project's id.                                                                                                                                                                                                                                                                                  |
+| P216 | Beyond what the phase asks, the demo has a sixth dentist who waits for approval, four materials, four invoices, messages and two files, so that every screen has something on it. The "scan" is a pyramid and the "photograph" a grey picture with the word DEMO.                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| P217 | The table of jobs with sortable headings starts at 1536 px (it was 1280 px, P198). On anything narrower each job is a card.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| P218 | Phase 10 was started with three "Done when" items of Phase 9 open (the phone, the first-time user, the demo to the owner), on the owner's "go phase 10". Rule 1 would otherwise wait for them.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| P219 | The generated types were extended by hand again, for this migration.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+
+---
+
 ## Known issues and risks
+
+- **Every demo account has the same password, and it is written in the code.** That is
+  right for invented data and wrong for anything else. A project that holds the demo
+  must never receive real data; before real use the demo accounts are removed, or the
+  real laboratory gets a project of its own (Phase 10).
+- **An invoice with the wrong PDF cannot be put right** (P201): there is no delete and no
+  replacement. Until the owner decides, a wrong upload stays in the accountant's list.
+- **Below 1536 px the owner's list of jobs is cards, not a table** (P217). On a 13-inch
+  laptop that means more scrolling than a table would.
 
 - **Text typed while a dialog's answer is arriving is lost.** A dialog form that is
   refused is drawn again with what was sent; a person who goes on typing in the instant

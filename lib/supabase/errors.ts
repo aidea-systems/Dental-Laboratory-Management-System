@@ -122,6 +122,17 @@ const DATABASE_MESSAGES: Record<string, MessageKey> = {
   purchase_not_found: "materials.errors.purchaseNotFound",
   document_type_not_allowed: "materials.documents.problems.type",
   document_too_large: "materials.documents.problems.tooLarge",
+  // Phase 9: invoices
+  invoice_not_found: "invoices.errors.notFound",
+  invoice_number_required: "invoices.errors.numberRequired",
+  invoice_number_invalid: "invoices.errors.numberInvalid",
+  invoice_number_taken: "invoices.errors.numberTaken",
+  invoice_date_required: "invoices.errors.dateRequired",
+  invoice_date_in_future: "invoices.errors.dateInFuture",
+  invoice_due_before_issue: "invoices.errors.dueBeforeIssue",
+  invoice_amount_invalid: "invoices.errors.amountInvalid",
+  invoice_note_too_long: "invoices.errors.noteTooLong",
+  invoice_type_not_allowed: "invoices.file.problems.type",
 };
 
 /**

@@ -202,7 +202,8 @@
     "phrases": "Brze napomene",
     "materials": "Materijali",
     "messages": "Poruke",
-    "settings": "Postavke"
+    "settings": "Postavke",
+    "invoices": "Računi"
   },
   "owner": {
     "home": {
@@ -411,7 +412,8 @@
     "phrases": "Gotove rečenice za napomenu uz završenu fazu.",
     "materials": "Zalihe, LOT-ovi, nabava i utrošak po poslovima.",
     "messages": "Razgovori s ordinacijama, po poslovima.",
-    "settings": "Koliko dana prije roka stiže upozorenje."
+    "settings": "Koliko dana prije roka stiže upozorenje.",
+    "invoices": "Računi koje ste učitali za računovodstvo."
   },
   "workTypes": {
     "title": "Vrste radova",
@@ -826,12 +828,6 @@
       "correctionHint": "Ako na radu nešto treba promijeniti, zatražite korekciju. Laboratorij dobiva obavijest.",
       "deliveredOn": "Isporučeno",
       "deliveryMethod": "Način isporuke"
-    }
-  },
-  "accountant": {
-    "home": {
-      "title": "Računi",
-      "soon": "Ovdje će biti pregled računa laboratorija."
     }
   },
   "inquiries": {
@@ -1841,6 +1837,125 @@
       "warningLabel": "Dana prije roka",
       "warningHint": "Od 0 do 30. Nula znači: tek na sam dan roka.",
       "saved": "Postavka je spremljena."
+    }
+  },
+  "invoices": {
+    "title": "Računi",
+    "backToList": "Svi računi",
+    "ownerDescription": "Ovdje učitavate PDF računa koji ste već izdali. Računovodstvo vidi i preuzima svaki račun čim je učitan.",
+    "accountantDescription": "Računi koje je laboratorij učitao. Tražite po broju, ordinaciji i datumu izdavanja, a PDF preuzmite gumbom uz račun.",
+    "fields": {
+      "clinic": "Ordinacija",
+      "number": "Broj računa",
+      "issueDate": "Datum izdavanja",
+      "dueDate": "Datum dospijeća",
+      "amount": "Ukupan iznos (€)",
+      "amountShort": "Iznos",
+      "note": "Napomena"
+    },
+    "form": {
+      "selectClinic": "Odaberite ordinaciju",
+      "amountHint": "Iznos s računa, s PDV-om. Na primjer 125,50.",
+      "submit": "Učitaj račun",
+      "noClinics": "Još nema ordinacija.",
+      "noClinicsHint": "Račun se učitava za ordinaciju. Najprije dodajte ordinaciju."
+    },
+    "file": {
+      "field": "PDF računa",
+      "hint": "Jedna PDF datoteka, najviše {size} MB.",
+      "choose": "Odaberi PDF",
+      "change": "Odaberi drugi PDF",
+      "problems": {
+        "missing": "Odaberite PDF računa pa pokušajte ponovno.",
+        "name": "Naziv datoteke nije ispravan. Preimenujte datoteku pa je odaberite ponovno.",
+        "type": "Račun mora biti PDF datoteka. Odaberite PDF.",
+        "empty": "Datoteka je prazna. Odaberite drugu datoteku.",
+        "tooLarge": "Datoteka je prevelika. PDF računa može imati najviše 20 MB."
+      }
+    },
+    "upload": {
+      "button": "Učitaj račun",
+      "title": "Učitaj račun",
+      "description": "Upišite podatke s računa i odaberite njegov PDF. Račun se pojavljuje na popisu kad je PDF poslan do kraja.",
+      "sending": "Šaljem PDF. Ne zatvarajte stranicu dok slanje ne završi.",
+      "done": "Račun je učitan.",
+      "failed": "PDF nije poslan. Provjerite vezu s internetom pa pokušajte ponovno."
+    },
+    "edit": {
+      "button": "Ispravi podatke",
+      "title": "Račun {number}: ispravak podataka",
+      "hint": "Ispravljate podatke upisane uz račun. PDF i ordinacija ostaju isti.",
+      "saved": "Podaci računa su ispravljeni."
+    },
+    "amounts": {
+      "show": "Prikaži iznose",
+      "hide": "Sakrij iznose",
+      "failed": "Iznosi nisu učitani. Pokušajte ponovno."
+    },
+    "filters": {
+      "title": "Pretraga računa",
+      "number": "Broj računa",
+      "clinic": "Ordinacija",
+      "allClinics": "Sve ordinacije",
+      "from": "Izdan od",
+      "to": "Izdan do",
+      "apply": "Traži",
+      "clear": "Očisti pretragu"
+    },
+    "list": {
+      "heading": "Račun {number}",
+      "ofInvoice": "račun {number}",
+      "download": "Preuzmi PDF",
+      "file": "Datoteka",
+      "count": {
+        "one": "{count} račun",
+        "few": "{count} računa",
+        "other": "{count} računa"
+      },
+      "empty": "Još nema računa.",
+      "emptyOwner": "Učitajte prvi račun gumbom „Učitaj račun”.",
+      "emptyAccountant": "Laboratorij još nije učitao nijedan račun. Kad ga učita, pojavit će se ovdje.",
+      "nothingFound": "Nema računa koji odgovaraju pretrazi.",
+      "nothingFoundHint": "Promijenite pretragu ili je očistite.",
+      "pages": "Stranice popisa računa",
+      "page": "Stranica {page} od {pages}",
+      "previous": "Prethodna",
+      "next": "Sljedeća"
+    },
+    "errors": {
+      "notFound": "Račun nije pronađen. Osvježite stranicu pa pokušajte ponovno.",
+      "clinicRequired": "Odaberite ordinaciju.",
+      "numberRequired": "Upišite broj računa.",
+      "numberInvalid": "Broj računa nije ispravan. Može imati najviše 40 znakova.",
+      "numberTaken": "Račun s tim brojem već je učitan. Provjerite broj.",
+      "dateRequired": "Upišite datum izdavanja.",
+      "dateInFuture": "Datum izdavanja ne može biti u budućnosti. Provjerite datum.",
+      "dueBeforeIssue": "Datum dospijeća ne može biti prije datuma izdavanja.",
+      "amountInvalid": "Iznos nije ispravan. Upišite iznos s najviše dvije decimale.",
+      "noteTooLong": "Napomena je preduga. Može imati najviše 500 znakova."
+    }
+  },
+  "pwa": {
+    "shortName": "Laboratorij",
+    "update": {
+      "text": "Dostupna je nova verzija aplikacije.",
+      "hint": "Dovršite što ste započeli pa osvježite.",
+      "button": "Osvježi"
+    },
+    "offline": {
+      "title": "Nema veze s internetom",
+      "text": "Aplikacija radi samo dok je uređaj spojen na internet. Podaci o poslovima i datoteke ne čuvaju se na uređaju.",
+      "todo": "Provjerite vezu pa pokušajte ponovno.",
+      "retry": "Pokušaj ponovno"
+    },
+    "install": {
+      "title": "Aplikacija na početnom zaslonu",
+      "description": "Aplikaciju možete dodati na početni zaslon i otvarati je kao svaku drugu.",
+      "button": "Instaliraj aplikaciju",
+      "installed": "Aplikacija je instalirana na ovom uređaju.",
+      "ios": "Na iPhoneu: otvorite ovu stranicu u Safariju, dodirnite gumb za dijeljenje pa odaberite „Dodaj na početni zaslon”.",
+      "android": "Na Androidu: u izborniku preglednika (tri točkice) odaberite „Instaliraj aplikaciju” ili „Dodaj na početni zaslon”.",
+      "elsewhere": "Na računalu: u adresnoj traci preglednika odaberite ikonu za instalaciju. Na mobitelu otvorite izbornik preglednika i odaberite „Dodaj na početni zaslon”."
     }
   }
 }

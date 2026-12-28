@@ -1,6 +1,7 @@
 import {
   ChevronRight,
   CircleUser,
+  FileText,
   ListChecks,
   MessageSquareText,
   MessagesSquare,
@@ -34,6 +35,12 @@ const PAGES: { href: Route; title: string; description: string; icon: ReactNode 
     title: t("nav.materials"),
     description: t("more.materials"),
     icon: <Package aria-hidden="true" className={icon} />,
+  },
+  {
+    href: "/vlasnik/racuni",
+    title: t("nav.invoices"),
+    description: t("more.invoices"),
+    icon: <FileText aria-hidden="true" className={icon} />,
   },
   {
     href: "/vlasnik/predlosci",

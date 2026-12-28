@@ -348,6 +348,67 @@ export async function newInquiry(
 }
 
 /** The stages of a job made by `newClinicJob`, in order. */
+export interface OwnInvoice {
+  id: string;
+  number: string;
+  /** As the database keeps it: `125.50`. */
+  amount: string;
+  fileName: string;
+  /** What was uploaded as the PDF: invented bytes. */
+  bytes: Buffer;
+}
+
+/** A date as the database writes it, `days` from today in Zagreb. */
+function zagrebDay(days: number): string {
+  const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Zagreb" }).format(new Date());
+  const date = new Date(`${today}T00:00:00Z`);
+  date.setUTCDate(date.getUTCDate() + days);
+  return date.toISOString().slice(0, 10);
+}
+
+/**
+ * An invoice the owner has uploaded (D27), made over the API in the three steps the
+ * screen takes. The accountant's list is shared by every test: find the invoice by its
+ * number, which no other test uses.
+ */
+export async function newInvoice(
+  owner: SupabaseClient,
+  testInfo: TestInfo,
+  clinicId: string,
+  details: { amount?: string; issuedDaysAgo?: number; note?: string } = {},
+): Promise<OwnInvoice> {
+  const stamp = `${Date.now().toString(36)}${Math.floor(Math.random() * 1e6).toString(36)}`;
+  const number = `R-${testInfo.project.name.slice(0, 1)}${stamp}`.toUpperCase();
+  const amount = details.amount ?? "125.50";
+  const fileName = `racun-${stamp}.pdf`;
+  const bytes = Buffer.from(`%PDF-1.4 izmisljeni racun ${number}\n%%EOF\n`);
+
+  const started = await owner
+    .rpc("start_invoice", {
+      p_clinic_id: clinicId,
+      p_number: number,
+      p_issue_date: zagrebDay(-(details.issuedDaysAgo ?? 3)),
+      p_amount: amount,
+      p_original_name: fileName,
+      p_size_bytes: bytes.length,
+      p_note: details.note,
+      p_mime_type: "application/pdf",
+    })
+    .single<{ invoice_id: string; bucket_name: string; object_path: string }>();
+  expect(started.error, `start invoice ${number}`).toBeNull();
+  const upload = started.data as NonNullable<typeof started.data>;
+
+  const stored = await owner.storage.from(upload.bucket_name).upload(upload.object_path, bytes, {
+    contentType: "application/pdf",
+    cacheControl: "0",
+  });
+  expect(stored.error, `store invoice ${number}`).toBeNull();
+  const finished = await owner.rpc("finish_invoice", { p_invoice_id: upload.invoice_id });
+  expect(finished.error, `finish invoice ${number}`).toBeNull();
+
+  return { id: upload.invoice_id, number, amount, fileName, bytes };
+}
+
 export const PLAIN_STAGES = ["Priprema", "Izrada", "Kontrola"] as const;
 /** The same with a prototype the dentist approves in the middle (SRS 9.1). */
 export const PROTOTYPE_STAGES = ["Izrada prototipa", "Odobrenje prototipa", "Završna obrada"];
