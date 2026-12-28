@@ -17,6 +17,8 @@ import {
 import { EditJobButton, EditStagesButton } from "@/features/jobs/components/job-card-actions";
 import { describeJobEvent, type StageStatus } from "@/features/jobs/labels";
 import { getJob, getJobEditOptions, upcomingStagesOf } from "@/features/jobs/queries";
+import { JobMaterials } from "@/features/materials/components/job-materials";
+import { listJobMaterials, listMaterialOptions } from "@/features/materials/queries";
 import { AssignmentHistory } from "@/features/production/components/assignment-history";
 import {
   AssignStageButton,
@@ -66,25 +68,39 @@ function Fact({ label, children, wide }: { label: string; children: ReactNode; w
 // While the job is in production the owner can give the current stage to an employee, move
 // it, or complete it (SRS 7.5, BUILD_PHASES 4.3); who had which stage is listed under the
 // stages.
+//
+// From Phase 6 the card also lists what each stage used (SRS 12.4), with "Storniraj" for a
+// wrong entry, and what the materials cost, in a section that is closed until it is opened.
 export default async function JobPage({ params }: PageProps<"/vlasnik/poslovi/[id]">) {
-  await requireRole("owner");
+  const owner = await requireRole("owner");
   const { id } = await params;
   const job = await getJob(id);
   if (!job) notFound();
 
   const isInquiry = job.status === "inquiry";
   const toDecide = isInquiry && job.canEdit;
-  const [editOptions, stageNames, messages, templates, staff, phrases, assignments] =
-    await Promise.all([
-      // An inquiry is the clinic's to correct until it is accepted; then the owner's.
-      job.canEdit && !isInquiry ? getJobEditOptions(job) : null,
-      job.canEditStages ? listStageNames() : null,
-      listInquiryMessages(job.id, "owner"),
-      toDecide ? listTemplateOptions() : null,
-      job.canEditStages ? listStaff() : null,
-      job.canEditStages ? listActivePhrases() : null,
-      isInquiry ? null : listStageAssignments(job.id),
-    ]);
+  const [
+    editOptions,
+    stageNames,
+    messages,
+    templates,
+    staff,
+    phrases,
+    assignments,
+    usedMaterials,
+    materialOptions,
+  ] = await Promise.all([
+    // An inquiry is the clinic's to correct until it is accepted; then the owner's.
+    job.canEdit && !isInquiry ? getJobEditOptions(job) : null,
+    job.canEditStages ? listStageNames() : null,
+    listInquiryMessages(job.id, "owner"),
+    toDecide ? listTemplateOptions() : null,
+    job.canEditStages ? listStaff() : null,
+    job.canEditStages ? listActivePhrases() : null,
+    isInquiry ? null : listStageAssignments(job.id),
+    isInquiry ? null : listJobMaterials(job.id),
+    isInquiry ? null : listMaterialOptions(owner.id),
+  ]);
   const upcoming = upcomingStagesOf(job.stages);
   const nextStage = nextStageOf(job.stages);
   const next = nextStage ? { name: nextStage.name, kind: nextStage.kind } : null;
@@ -274,6 +290,7 @@ export default async function JobPage({ params }: PageProps<"/vlasnik/poslovi/[i
                           jobId={job.id}
                           stage={stage}
                           phrases={phrases}
+                          materials={materialOptions ?? []}
                           employees={people(assignableStaff(staff))}
                           next={next}
                         />
@@ -293,6 +310,18 @@ export default async function JobPage({ params }: PageProps<"/vlasnik/poslovi/[i
             </ol>
           </Card>
         )}
+
+        {usedMaterials && materialOptions ? (
+          <JobMaterials
+            jobId={job.id}
+            stages={job.stages.map((stage) => ({ id: stage.id, name: stage.name }))}
+            completedStages={job.stages
+              .filter((stage) => stage.status === "completed")
+              .map((stage) => ({ id: stage.id, name: stage.name }))}
+            items={usedMaterials}
+            options={materialOptions}
+          />
+        ) : null}
 
         {assignments ? <AssignmentHistory assignments={assignments} /> : null}
 

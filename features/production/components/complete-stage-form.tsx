@@ -8,6 +8,12 @@ import { Card } from "@/components/ui/card";
 import { FormMessage } from "@/components/ui/form-message";
 import { LoadingState } from "@/components/ui/spinner";
 import { useToast } from "@/components/ui/toast";
+import {
+  MissingLotDialog,
+  MissingMaterialDialog,
+} from "@/features/materials/components/missing-dialogs";
+import type { MaterialOption } from "@/features/materials/queries";
+import type { MaterialRow } from "@/features/materials/stage-materials";
 import { t } from "@/lib/i18n";
 import { idleState, type FormState } from "@/lib/validation/form-state";
 import { completeStageAction } from "../actions";
@@ -24,7 +30,7 @@ import type { CompletedStage } from "../schemas";
 import { CompletionFields, type NextStage, type Person } from "./completion-fields";
 
 // "Završi fazu" as a page of its own, made for a phone: the note, the owner's ready-made
-// sentences, who gets the next stage, and one large button.
+// sentences, the materials the stage used, who gets the next stage, and one large button.
 //
 // What is typed is kept on the device until the stage is completed, so a refresh or a
 // closed tab loses nothing. The key of the request is kept with it: the same form sent
@@ -56,15 +62,20 @@ interface FormProps {
   jobId: string;
   stageId: string;
   phrases: string[];
+  materials: MaterialOption[];
   colleagues: Person[];
   next: NextStage | null;
 }
+
+/** A dialog for what is missing from the list, and the row its result goes into. */
+type Missing = { kind: "material"; row: number } | { kind: "lot"; row: number } | null;
 
 function Form({
   userId,
   jobId,
   stageId,
   phrases,
+  materials,
   colleagues,
   next,
   initial,
@@ -80,6 +91,24 @@ function Form({
     return known ? start : { ...start, nextAssigneeId: "" };
   });
   const [restored] = useState(initial !== null);
+  const [missing, setMissing] = useState<Missing>(null);
+
+  /** Puts a newly added material or LOT into the row it was added for. */
+  const fillRow = (index: number, change: Partial<MaterialRow>) =>
+    setValues((current) => ({
+      ...current,
+      materials: {
+        none: false,
+        rows: current.materials.rows.map((row, position) =>
+          position === index ? { ...row, ...change } : row,
+        ),
+      },
+    }));
+  const missingRow = missing ? values.materials.rows[missing.row] : undefined;
+  const missingLotOf =
+    missing?.kind === "lot"
+      ? materials.find((material) => material.id === missingRow?.materialId)
+      : undefined;
 
   const [state, formAction, pending] = useActionState<FormState<CompletedStage>, FormData>(
     async (previous, formData) => {
@@ -102,40 +131,60 @@ function Form({
   }, [done, userId, stageId, requestId, values]);
 
   return (
-    <form action={formAction} noValidate className="flex flex-col gap-4">
-      {restored ? (
-        <p
-          role="status"
-          className="rounded-xl border border-blue-300 bg-blue-50 px-4 py-3 text-blue-900"
+    <>
+      <form action={formAction} noValidate className="flex flex-col gap-4">
+        {restored ? (
+          <p
+            role="status"
+            className="rounded-xl border border-blue-300 bg-blue-50 px-4 py-3 text-blue-900"
+          >
+            {t("production.complete.draftRestored")}
+          </p>
+        ) : null}
+        <FormMessage reveal state={state.status === "error" ? state : { status: "idle" }} />
+
+        <Card className="flex flex-col gap-4">
+          <input type="hidden" name="requestId" value={requestId} />
+          <CompletionFields
+            values={values}
+            onChange={setValues}
+            errors={state.status === "error" ? state.fieldErrors : undefined}
+            phrases={phrases}
+            materials={materials}
+            onMissingMaterial={(row) => setMissing({ kind: "material", row })}
+            onMissingLot={(row) => setMissing({ kind: "lot", row })}
+            people={colleagues}
+            next={next}
+            audience="employee"
+          />
+        </Card>
+
+        <Button
+          type="submit"
+          size="lg"
+          fullWidth
+          loading={pending || done}
+          icon={<CircleCheck aria-hidden="true" className="size-6" />}
         >
-          {t("production.complete.draftRestored")}
-        </p>
-      ) : null}
-      <FormMessage reveal state={state.status === "error" ? state : { status: "idle" }} />
+          {t("production.complete.submit")}
+        </Button>
+      </form>
 
-      <Card className="flex flex-col gap-4">
-        <input type="hidden" name="requestId" value={requestId} />
-        <CompletionFields
-          values={values}
-          onChange={setValues}
-          errors={state.status === "error" ? state.fieldErrors : undefined}
-          phrases={phrases}
-          people={colleagues}
-          next={next}
-          audience="employee"
+      {/* Outside the form above: a dialog is a form of its own. */}
+      {missing?.kind === "material" ? (
+        <MissingMaterialDialog
+          onClose={() => setMissing(null)}
+          onAdded={(materialId) => fillRow(missing.row, { materialId, lotId: "" })}
         />
-      </Card>
-
-      <Button
-        type="submit"
-        size="lg"
-        fullWidth
-        loading={pending || done}
-        icon={<CircleCheck aria-hidden="true" className="size-6" />}
-      >
-        {t("production.complete.submit")}
-      </Button>
-    </form>
+      ) : null}
+      {missing?.kind === "lot" && missingLotOf ? (
+        <MissingLotDialog
+          material={missingLotOf}
+          onClose={() => setMissing(null)}
+          onAdded={(lotId) => fillRow(missing.row, { lotId })}
+        />
+      ) : null}
+    </>
   );
 }
 

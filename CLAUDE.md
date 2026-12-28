@@ -67,6 +67,10 @@ directly: the helpers give identical text on server and client.
   ambiguous input such as `1.500`. Send `result.normalized` (a string) to the database, never
   a float.
 - `formatMoney`, `formatQuantity(value, unit)`: a missing value shows `–`, never zero (D24).
+  A quantity is always shown with its unit, also in a field's label ("Količina (g)").
+- A number typed into a form is checked with `numberField({ maxDecimals })` or
+  `optionalNumberField` (`lib/validation/fields.ts`) and goes to a database function
+  through `numericParam(result)` (`lib/supabase/numeric.ts`), which keeps the exact text.
 - A date in a form is a `DateInput` (`components/ui/date-input.tsx`): typed as
   `27.12.2026.`, with a calendar button. Never `<input type="date">`: it writes the date
   in the browser's language. Validate with `optionalDateField`, which gives `2026-12-27`.
@@ -81,6 +85,10 @@ directly: the helpers give identical text on server and client.
   time of day on a list or a form (SRS 7.3). A completed stage shows its day
   (`formatDate`); only history entries carry a time. A browser test checks this.
 - `ConfirmDialog` only for actions that are hard to undo; its button names the action.
+- A yes-or-no choice in a form is a `Checkbox` (`components/ui/checkbox.tsx`): its name is
+  the label, its hint is the description, and the form receives `on`.
+- A dialog is drawn where it is written, so a `FormDialog` is never placed inside another
+  `<form>`: render it after the form's closing tag (`complete-stage-form.tsx`).
 - Every list has loading (`LoadingState`), empty (`EmptyState`) and error (`ErrorState`)
   states.
 - A toast is hidden behind an open dialog. Show errors that happen inside a dialog as text
@@ -168,7 +176,13 @@ directly: the helpers give identical text on server and client.
   type is a named type (`FormState<CreatedJob>`), never an inline `{ ... }`: the guard
   test reads the signature.
 - A list edited as a whole (the stages of a template or a job) is sent as JSON in one
-  hidden field and read with `parseStageList` (`features/templates/stage-list.ts`).
+  hidden field and read with `parseStageList` (`features/templates/stage-list.ts`). The
+  material step of "Završi fazu" is sent the same way, in the field `materials`, and read
+  with `readStageMaterials` and `checkStageMaterials`
+  (`features/materials/stage-materials.ts`).
+- A financial figure is never part of a page as it loads (BUILD_PHASES 3.4). The section
+  is closed every time, and its button calls an action that reads the figures
+  (`MaterialCost` in `features/materials/components/job-materials.tsx`).
 
 **Database.**
 
@@ -190,7 +204,21 @@ directly: the helpers give identical text on server and client.
   `complete_stage` (employee who has it, or the owner) and `reassign_stage` (owner). Each
   writes the job's history, a row of `stage_assignments` (append-only: who, from whom, to
   whom, why) and the notification. `complete_stage` takes a request key made by the form:
-  the same key twice completes once. Phase 6 replaces it to add materials; keep the key.
+  the same key twice completes once, and takes material from stock once.
+- A quantity of material changes only through `receive_material`, `complete_stage` (its
+  `p_materials` list), `add_stage_material`, `adjust_stock` and
+  `reverse_inventory_transaction`. Each writes a row of `inventory_transactions`
+  (append-only) in the same step, so a LOT's `remaining_qty` is always the sum of its
+  rows. Nobody, the owner included, writes a quantity directly. A wrong entry is taken back
+  with a reversal and stays in the history; nothing is edited or deleted.
+- `complete_stage` must be told what was used: `p_materials` is a list of
+  `{"lot_id", "quantity"}`, an empty list means "Nije korišten materijal", and no list at
+  all is refused. A row that fails undoes the whole request; the error's `details` (JSON:
+  material, LOT, what is left, unit) become the sentence in `lib/supabase/errors.ts`.
+- Cost and supplier live in `lot_costs` and `material_purchases`, which only the owner
+  reads (D2). `materials`, `material_lots` and `inventory_transactions` hold no price:
+  never add one there. What a job's materials cost comes from `job_material_costs()`,
+  which says whether the cost is complete (D24: a LOT without a price is never zero).
 - An employee cannot read `profiles`, `clinics` or `dentists`. Names come from
   `production_staff()` and `job_names()`; read them through `features/production/queries.ts`
   (`listStaff`), never by joining those tables in an employee's query.
@@ -225,6 +253,10 @@ directly: the helpers give identical text on server and client.
   optimiser would keep copies of patient photographs.
 - What may be uploaded (extensions, size) is in `features/files/rules.ts` and in the
   migration; `rules.test.ts` fails when the two lists differ.
+- The owner's documents of a purchase (invoice, delivery note) are in a second private
+  bucket, `documents`, at `purchases/{purchase}/{document}`, with the same three steps
+  (`features/materials/upload-document.ts`). Its rules are in `features/materials/rules.ts`
+  and in the migration, compared by a test in the same way.
 - A dentist uploads only while the clinic's inquiry is still open. Such a file has
   `job_files.from_clinic` set, is always visible to the clinic, and the owner cannot stop
   sharing it. A dentist's picture links live 10 minutes, the owner's one hour
@@ -264,15 +296,24 @@ directly: the helpers give identical text on server and client.
   log out. The same for an employee: `newEmployee` and `signInEmployee`, with jobs from
   `newProductionJob` (urgent, so it is near the top of every list). The lists of jobs in
   production are shared by all tests: find a job's card by its number (`jobCard`).
+  A material with a purchased LOT comes from `newMaterial`; `lotRemaining` reads what is
+  left. A test that completes a stage on screen ticks "Nije korišten materijal" or adds a
+  row, and one that calls `complete_stage` sends `p_materials`.
+- A quantity on screen has a non-breaking space before its unit. `toContainText` and
+  `getByText` treat it as a space; an option of a list is chosen with `chooseContaining`.
 - A click returns before a Server Action has finished. Wait for what the person would see
   (`statusWith`, `alertWith`) before reading the database in a test.
 - pgTAP files are plain SQL (no psql `\` commands), so they also run through
   `npm run test:db:lite`. Each phase has one file that covers its tables for every role
   (`010_accounts_permissions`, `030_jobs_permissions`, `050_files_permissions`, which
   also covers `storage.objects`, `070_inquiry_permissions`,
-  `090_production_permissions`) and one for its functions (`020_account_functions`,
-  `040_job_functions`, `060_file_functions`, `080_inquiry_functions`,
-  `100_production_functions`).
+  `090_production_permissions`, `110_materials_permissions`) and one for its functions
+  (`020_account_functions`, `040_job_functions`, `060_file_functions`,
+  `080_inquiry_functions`, `100_production_functions`, `120_material_functions`).
+- A pgTAP test that needs the details of an error catches it itself (`tests.failure` in
+  `120_material_functions`): `throws_ok` compares the code and the message only. A write
+  that Row Level Security does not allow changes no row and raises nothing: count the rows
+  it changed.
 - A pgTAP file runs in one transaction, so every `now()` in it is the same instant: never
   look for "the last" row by its time. Find an event by its type and details.
 - pgTAP files go in `supabase/tests/`. `000_foundation.test.sql` holds standing guards

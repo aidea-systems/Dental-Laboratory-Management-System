@@ -13,6 +13,8 @@ import {
   StageStatusBadge,
 } from "@/features/jobs/components/job-badges";
 import { describeJobEvent } from "@/features/jobs/labels";
+import { StageMaterialsList } from "@/features/materials/components/stage-materials-list";
+import { listJobMaterials } from "@/features/materials/queries";
 import { AssignmentHistory } from "@/features/production/components/assignment-history";
 import { TakeButton, TakeOverButton } from "@/features/production/components/stage-actions";
 import {
@@ -105,7 +107,11 @@ function CurrentStage({
 export default async function EmployeeJobPage({ params }: PageProps<"/zaposlenik/poslovi/[id]">) {
   const user = await requireRole("employee");
   const { id } = await params;
-  const [job, assignments] = await Promise.all([getProductionJob(id), listStageAssignments(id)]);
+  const [job, assignments, usedMaterials] = await Promise.all([
+    getProductionJob(id),
+    listStageAssignments(id),
+    listJobMaterials(id),
+  ]);
 
   // A finished job, or one reached through an old notification: said plainly, with the way
   // back, instead of a "page not found".
@@ -211,6 +217,10 @@ export default async function EmployeeJobPage({ params }: PageProps<"/zaposlenik
                       {t("production.job.stageNote", { note: stage.note })}
                     </p>
                   ) : null}
+                  {/* Material, LOT and quantity; never a price (BUILD_PHASES 4.8). */}
+                  <StageMaterialsList
+                    items={usedMaterials.filter((item) => item.stageId === stage.id)}
+                  />
                 </div>
               </li>
             ))}

@@ -75,7 +75,7 @@ begin
        format('select public.take_over_stage(%L, %L)', tests.stage_id('busy', 1), 'Razlog')),
       ('complete_stage',
        format(
-         'select public.complete_stage(%L, %L, %L)',
+         'select public.complete_stage(%L, %L, %L, p_materials => jsonb_build_array())',
          tests.stage_id('busy', 1), 'Napomena', gen_random_uuid()
        )),
       ('reassign_stage',
@@ -160,7 +160,8 @@ select tests.login_as('00000000-0000-0000-0000-0000000000a2');
 select public.take_stage(tests.stage_id('busy', 1));
 select public.take_stage(tests.stage_id('done', 1));
 select public.complete_stage(
-  tests.stage_id('done', 1), 'Gotovo.', '00000000-0000-0000-0000-000000000b01'
+  tests.stage_id('done', 1), 'Gotovo.', '00000000-0000-0000-0000-000000000b01',
+  p_materials => jsonb_build_array()
 );
 
 reset role;
@@ -379,7 +380,7 @@ select throws_ok(
 );
 select throws_ok(
   format(
-    'select public.complete_stage(%L, %L, %L)',
+    'select public.complete_stage(%L, %L, %L, p_materials => jsonb_build_array())',
     tests.stage_id('busy', 1), 'Tudje', '00000000-0000-0000-0000-000000000b02'
   ),
   'P0001', 'stage_not_yours', 'employee: cannot complete a colleague''s stage'
@@ -494,7 +495,7 @@ select tests.login_as('00000000-0000-0000-0000-0000000000a2');
 
 select throws_ok(
   format(
-    'select public.complete_stage(%L, %L, %L)',
+    'select public.complete_stage(%L, %L, %L, p_materials => jsonb_build_array())',
     tests.stage_id('busy', 1), 'Jos jedna', '00000000-0000-0000-0000-000000000b03'
   ),
   '42501', 'not_allowed', 'switched off while working: cannot complete the stage she held'

@@ -196,6 +196,102 @@ export type Database = {
           },
         ];
       };
+      inventory_transactions: {
+        Row: {
+          created_at: string;
+          created_by: string | null;
+          employee_id: string | null;
+          id: string;
+          job_id: string | null;
+          lot_id: string;
+          material_id: string;
+          quantity_change: number;
+          reason: string | null;
+          reverses_id: string | null;
+          stage_id: string | null;
+          type: Database["public"]["Enums"]["inventory_transaction_type"];
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          created_by?: string | null;
+          employee_id?: string | null;
+          id?: string;
+          job_id?: string | null;
+          lot_id: string;
+          material_id: string;
+          quantity_change: number;
+          reason?: string | null;
+          reverses_id?: string | null;
+          stage_id?: string | null;
+          type: Database["public"]["Enums"]["inventory_transaction_type"];
+        };
+        Update: {
+          created_at?: string;
+          created_by?: string | null;
+          employee_id?: string | null;
+          id?: string;
+          job_id?: string | null;
+          lot_id?: string;
+          material_id?: string;
+          quantity_change?: number;
+          reason?: string | null;
+          reverses_id?: string | null;
+          stage_id?: string | null;
+          type?: Database["public"]["Enums"]["inventory_transaction_type"];
+        };
+        Relationships: [
+          {
+            foreignKeyName: "inventory_transactions_created_by_fkey";
+            columns: ["created_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "inventory_transactions_employee_id_fkey";
+            columns: ["employee_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "inventory_transactions_job_id_fkey";
+            columns: ["job_id"];
+            isOneToOne: false;
+            referencedRelation: "jobs";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "inventory_transactions_lot_id_fkey";
+            columns: ["lot_id"];
+            isOneToOne: false;
+            referencedRelation: "material_lots";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "inventory_transactions_material_id_fkey";
+            columns: ["material_id"];
+            isOneToOne: false;
+            referencedRelation: "materials";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "inventory_transactions_reverses_id_fkey";
+            columns: ["reverses_id"];
+            isOneToOne: true;
+            referencedRelation: "inventory_transactions";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "inventory_transactions_stage_id_fkey";
+            columns: ["stage_id"];
+            isOneToOne: false;
+            referencedRelation: "job_stages";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       invitations: {
         Row: {
           clinic_id: string | null;
@@ -795,6 +891,216 @@ export type Database = {
           },
         ];
       };
+      lot_costs: {
+        Row: {
+          from_purchases: boolean;
+          id: string;
+          lot_id: string;
+          supplier: string | null;
+          unit_cost: number | null;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          from_purchases?: boolean;
+          id?: string;
+          lot_id: string;
+          supplier?: string | null;
+          unit_cost?: number | null;
+          updated_at?: string;
+        };
+        Update: {
+          from_purchases?: boolean;
+          id?: string;
+          lot_id?: string;
+          supplier?: string | null;
+          unit_cost?: number | null;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "lot_costs_lot_id_fkey";
+            columns: ["lot_id"];
+            isOneToOne: true;
+            referencedRelation: "material_lots";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      material_lots: {
+        Row: {
+          created_at: string;
+          created_by: string | null;
+          expired_use_allowed: boolean;
+          expiry_date: string | null;
+          id: string;
+          lot_number: string;
+          material_id: string;
+          needs_review: boolean;
+          negative_allowed: boolean;
+          received_qty: number;
+          remaining_qty: number;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          created_by?: string | null;
+          expired_use_allowed?: boolean;
+          expiry_date?: string | null;
+          id?: string;
+          lot_number: string;
+          material_id: string;
+          needs_review?: boolean;
+          negative_allowed?: boolean;
+          received_qty?: number;
+          remaining_qty?: number;
+          updated_at?: string;
+        };
+        Update: {
+          created_at?: string;
+          created_by?: string | null;
+          expired_use_allowed?: boolean;
+          expiry_date?: string | null;
+          id?: string;
+          lot_number?: string;
+          material_id?: string;
+          needs_review?: boolean;
+          negative_allowed?: boolean;
+          received_qty?: number;
+          remaining_qty?: number;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "material_lots_created_by_fkey";
+            columns: ["created_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "material_lots_material_id_fkey";
+            columns: ["material_id"];
+            isOneToOne: false;
+            referencedRelation: "materials";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      material_purchases: {
+        Row: {
+          created_at: string;
+          created_by: string | null;
+          id: string;
+          lot_id: string;
+          purchase_date: string;
+          quantity: number;
+          supplier: string;
+          transaction_id: string;
+          unit_price: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          created_by?: string | null;
+          id?: string;
+          lot_id: string;
+          purchase_date: string;
+          quantity: number;
+          supplier: string;
+          transaction_id: string;
+          unit_price: number;
+        };
+        Update: {
+          created_at?: string;
+          created_by?: string | null;
+          id?: string;
+          lot_id?: string;
+          purchase_date?: string;
+          quantity?: number;
+          supplier?: string;
+          transaction_id?: string;
+          unit_price?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "material_purchases_created_by_fkey";
+            columns: ["created_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "material_purchases_lot_id_fkey";
+            columns: ["lot_id"];
+            isOneToOne: false;
+            referencedRelation: "material_lots";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "material_purchases_transaction_id_fkey";
+            columns: ["transaction_id"];
+            isOneToOne: true;
+            referencedRelation: "inventory_transactions";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      materials: {
+        Row: {
+          category: string | null;
+          created_at: string;
+          created_by: string | null;
+          description: string | null;
+          id: string;
+          is_active: boolean;
+          manufacturer: string | null;
+          min_stock: number | null;
+          name: string;
+          needs_review: boolean;
+          unit: string;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          category?: string | null;
+          created_at?: string;
+          created_by?: string | null;
+          description?: string | null;
+          id?: string;
+          is_active?: boolean;
+          manufacturer?: string | null;
+          min_stock?: number | null;
+          name: string;
+          needs_review?: boolean;
+          unit: string;
+          updated_at?: string;
+        };
+        Update: {
+          category?: string | null;
+          created_at?: string;
+          created_by?: string | null;
+          description?: string | null;
+          id?: string;
+          is_active?: boolean;
+          manufacturer?: string | null;
+          min_stock?: number | null;
+          name?: string;
+          needs_review?: boolean;
+          unit?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "materials_created_by_fkey";
+            columns: ["created_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       note_phrases: {
         Row: {
           body: string;
@@ -968,6 +1274,67 @@ export type Database = {
           {
             foreignKeyName: "profiles_created_by_fkey";
             columns: ["created_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      purchase_documents: {
+        Row: {
+          bucket: string;
+          completed_at: string | null;
+          created_at: string;
+          extension: string;
+          id: string;
+          mime_type: string | null;
+          original_name: string;
+          purchase_id: string;
+          size_bytes: number;
+          status: Database["public"]["Enums"]["file_upload_status"];
+          storage_path: string;
+          uploaded_by: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          bucket?: string;
+          completed_at?: string | null;
+          created_at?: string;
+          extension: string;
+          id?: string;
+          mime_type?: string | null;
+          original_name: string;
+          purchase_id: string;
+          size_bytes: number;
+          status?: Database["public"]["Enums"]["file_upload_status"];
+          storage_path: string;
+          uploaded_by?: string | null;
+        };
+        Update: {
+          bucket?: string;
+          completed_at?: string | null;
+          created_at?: string;
+          extension?: string;
+          id?: string;
+          mime_type?: string | null;
+          original_name?: string;
+          purchase_id?: string;
+          size_bytes?: number;
+          status?: Database["public"]["Enums"]["file_upload_status"];
+          storage_path?: string;
+          uploaded_by?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "purchase_documents_purchase_id_fkey";
+            columns: ["purchase_id"];
+            isOneToOne: false;
+            referencedRelation: "material_purchases";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "purchase_documents_uploaded_by_fkey";
+            columns: ["uploaded_by"];
             isOneToOne: false;
             referencedRelation: "profiles";
             referencedColumns: ["id"];
@@ -1183,6 +1550,19 @@ export type Database = {
         };
         Returns: undefined;
       };
+      add_stage_material: {
+        Args: { p_lot_id: string; p_quantity: number; p_stage_id: string };
+        Returns: undefined;
+      };
+      adjust_stock: {
+        Args: {
+          p_allow_negative?: boolean;
+          p_lot_id: string;
+          p_new_quantity: number;
+          p_reason: string;
+        };
+        Returns: undefined;
+      };
       answer_inquiry_info: {
         Args: { p_job_id: string; p_message: string };
         Returns: undefined;
@@ -1198,8 +1578,13 @@ export type Database = {
       };
       bootstrap_owner: { Args: { p_user_id: string }; Returns: undefined };
       cancel_file_upload: { Args: { p_version_id: string }; Returns: boolean };
+      cancel_purchase_document: {
+        Args: { p_document_id: string };
+        Returns: undefined;
+      };
       complete_stage: {
         Args: {
+          p_materials?: Json;
           p_next_assignee_id?: string;
           p_note: string;
           p_request_id: string;
@@ -1236,11 +1621,26 @@ export type Database = {
         };
         Returns: string;
       };
+      create_material: {
+        Args: {
+          p_category?: string;
+          p_description?: string;
+          p_manufacturer?: string;
+          p_min_stock?: number;
+          p_name: string;
+          p_unit: string;
+        };
+        Returns: string;
+      };
       duplicate_template: {
         Args: { p_name: string; p_template_id: string };
         Returns: string;
       };
       finish_file_upload: { Args: { p_version_id: string }; Returns: undefined };
+      finish_purchase_document: {
+        Args: { p_document_id: string };
+        Returns: undefined;
+      };
       get_invitation: {
         Args: { p_token_hash: string };
         Returns: {
@@ -1263,6 +1663,19 @@ export type Database = {
           type: string;
         }[];
       };
+      job_material_costs: {
+        Args: { p_job_id: string };
+        Returns: {
+          cost: number;
+          is_complete: boolean;
+          lot_number: string;
+          material_name: string;
+          quantity: number;
+          total_cost: number;
+          unit: string;
+          unit_cost: number;
+        }[];
+      };
       job_names: {
         Args: { p_job_ids: string[] };
         Returns: {
@@ -1276,6 +1689,7 @@ export type Database = {
         Returns: {
           completed_at: string;
           job_number: string;
+          materials: Json;
           note: string;
           stage_id: string;
           stage_name: string;
@@ -1293,6 +1707,21 @@ export type Database = {
       reassign_stage: {
         Args: { p_assignee_id?: string; p_reason?: string; p_stage_id: string };
         Returns: undefined;
+      };
+      receive_material: {
+        Args: {
+          p_expiry_date?: string;
+          p_lot_number: string;
+          p_material_id: string;
+          p_purchase_date?: string;
+          p_quantity: number;
+          p_supplier?: string;
+          p_unit_price?: number;
+        };
+        Returns: {
+          received_lot_id: string;
+          recorded_purchase_id: string;
+        }[];
       };
       redeem_invitation: {
         Args: {
@@ -1314,6 +1743,10 @@ export type Database = {
       };
       request_inquiry_info: {
         Args: { p_job_id: string; p_message: string };
+        Returns: undefined;
+      };
+      reverse_inventory_transaction: {
+        Args: { p_allow_negative?: boolean; p_reason: string; p_transaction_id: string };
         Returns: undefined;
       };
       revoke_invitation: {
@@ -1341,6 +1774,10 @@ export type Database = {
         Args: { p_final: boolean; p_version_id: string };
         Returns: undefined;
       };
+      set_lot_cost: {
+        Args: { p_lot_id: string; p_supplier?: string; p_unit_cost: number };
+        Returns: undefined;
+      };
       set_user_active: {
         Args: { p_active: boolean; p_profile_id: string };
         Returns: undefined;
@@ -1360,6 +1797,19 @@ export type Database = {
           object_path: string;
           parent_file_id: string;
           version_id: string;
+        }[];
+      };
+      start_purchase_document: {
+        Args: {
+          p_mime_type?: string;
+          p_original_name: string;
+          p_purchase_id: string;
+          p_size_bytes: number;
+        };
+        Returns: {
+          bucket_name: string;
+          document_id: string;
+          object_path: string;
         }[];
       };
       submit_inquiry: {
@@ -1383,6 +1833,22 @@ export type Database = {
           assignee_name: string;
           taken: boolean;
         }[];
+      };
+      update_lot: {
+        Args: { p_expired_use_allowed?: boolean; p_expiry_date?: string; p_lot_id: string };
+        Returns: undefined;
+      };
+      update_material: {
+        Args: {
+          p_category?: string;
+          p_description?: string;
+          p_manufacturer?: string;
+          p_material_id: string;
+          p_min_stock?: number;
+          p_name: string;
+          p_unit: string;
+        };
+        Returns: undefined;
       };
       update_inquiry: {
         Args: {
@@ -1419,6 +1885,7 @@ export type Database = {
       file_upload_status: "pending" | "ready";
       file_visibility: "private" | "clinic";
       inquiry_message_kind: "info_request" | "info_answer" | "rejection";
+      inventory_transaction_type: "receipt" | "consumption" | "adjustment" | "reversal";
       job_closed_reason: "rejected" | "cancelled";
       job_priority: "normal" | "high" | "urgent";
       job_status: "inquiry" | "started" | "correction" | "done";
@@ -1561,6 +2028,7 @@ export const Constants = {
       file_upload_status: ["pending", "ready"],
       file_visibility: ["private", "clinic"],
       inquiry_message_kind: ["info_request", "info_answer", "rejection"],
+      inventory_transaction_type: ["receipt", "consumption", "adjustment", "reversal"],
       job_closed_reason: ["rejected", "cancelled"],
       job_priority: ["normal", "high", "urgent"],
       job_status: ["inquiry", "started", "correction", "done"],

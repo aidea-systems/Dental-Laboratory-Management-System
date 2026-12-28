@@ -63,6 +63,45 @@ describe("databaseErrorMessage", () => {
     );
   });
 
+  it("names the LOT that is short, with what is left and its unit (BUILD_PHASES 4.3)", () => {
+    const details = JSON.stringify({
+      material: "Cirkon disk",
+      lot: "L-100",
+      remaining: 4.5,
+      unit: "g",
+    });
+    expect(databaseErrorMessage({ message: "lot_stock_too_low", details })).toBe(
+      "Na LOT-u L-100 (Cirkon disk) nema dovoljno: preostalo je 4,5\u00a0g. Ništa nije spremljeno. Ispravite količinu ili odaberite drugi LOT.",
+    );
+    expect(
+      databaseErrorMessage({
+        message: "lot_expired",
+        details: JSON.stringify({ material: "Cirkon disk", lot: "X1" }),
+      }),
+    ).toBe("LOT-u X1 (Cirkon disk) istekao je rok. Odaberite drugi LOT ili se javite vlasniku.");
+    expect(
+      databaseErrorMessage({
+        message: "material_not_active",
+        details: JSON.stringify({ material: "Akrilat" }),
+      }),
+    ).toBe("Materijal „Akrilat“ više nije u upotrebi. Odaberite drugi.");
+  });
+
+  it("falls back to the general sentence when the details are missing or unreadable", () => {
+    const general = t("materials.errors.stockTooLow");
+    expect(databaseErrorMessage({ message: "lot_stock_too_low" })).toBe(general);
+    expect(databaseErrorMessage({ message: "lot_stock_too_low", details: "nije JSON" })).toBe(
+      general,
+    );
+    expect(databaseErrorMessage({ message: "lot_stock_too_low", details: '"tekst"' })).toBe(
+      general,
+    );
+    expect(
+      databaseErrorMessage({ message: "lot_stock_too_low", details: JSON.stringify({ lot: 5 }) }),
+    ).toBe(general);
+    expect(general).toContain("Ništa nije spremljeno.");
+  });
+
   it("explains a refusal by the database's permission rules", () => {
     expect(
       databaseErrorMessage({ code: "42501", message: "permission denied for table profiles" }),

@@ -1,10 +1,11 @@
 import { expect, test, type Page } from "@playwright/test";
 import { DEMO_ACCOUNTS, DEMO_CLINIC, uniqueName } from "./support/env";
-import { newEmployee, newProductionJob, ownerApi } from "./support/jobs";
+import { lotRemaining, newEmployee, newMaterial, newProductionJob, ownerApi } from "./support/jobs";
 import {
   alertWith,
   button,
   choice,
+  chooseContaining,
   dialogNamed,
   field,
   freshWindow,
@@ -27,7 +28,8 @@ import {
 //   - nothing in the interface looks like a timer
 //   - reassignment history shows who, from whom, when and why
 //
-// Step 7 of the scenario (materials and LOT numbers) arrives with Phase 6.
+// Step 7 of the scenario (materials and LOT numbers) came with Phase 6; the rest of the
+// materials module is in scenario-7-material-traceability.spec.ts.
 //
 // Every test makes its own employees and its own jobs. The employees, the patient and the
 // notes are invented.
@@ -44,13 +46,14 @@ test.describe("scenario 2: an employee takes a job and completes a stage", () =>
     const owner = await ownerApi();
     const patient = uniqueName("Pacijent Probni", testInfo);
     const phrase = uniqueName("Sve prema uputi", testInfo);
-    const [ana, boris, job] = await Promise.all([
+    const [ana, boris, job, material] = await Promise.all([
       newEmployee(owner, testInfo, "Ana"),
       newEmployee(owner, testInfo, "Boris"),
       newProductionJob(owner, testInfo, {
         patientName: patient,
         labInstruction: "Boja A2, paziti na rub.",
       }),
+      newMaterial(owner, testInfo),
       owner.from("note_phrases").insert({ body: phrase }),
     ]);
 
@@ -96,6 +99,13 @@ test.describe("scenario 2: an employee takes a job and completes a stage", () =>
     await button(page, phrase).click();
     await expect(field(page, "Napomena")).toHaveValue(`Modeli izliveni.\n${phrase}`);
 
+    // 7. The employee records the material and its LOT number, with the quantity.
+    await button(page, "Dodaj materijal").click();
+    const used = page.getByRole("group", { name: "Materijal 1" });
+    await chooseContaining(choice(used, "Materijal"), material.name);
+    await chooseContaining(choice(used, "LOT"), material.lotNumber);
+    await field(used, "Količina (g)").fill("1,5");
+
     // 10. The next stage goes straight to a colleague.
     await expect(shown(page, "Sljedeća je faza „Izrada“. Tko je radi?")).toBeVisible();
     await page.getByRole("radio", { name: "Predaj kolegi" }).check();
@@ -107,6 +117,9 @@ test.describe("scenario 2: an employee takes a job and completes a stage", () =>
     await expect(field(page, "Napomena")).toHaveValue(`Modeli izliveni.\n${phrase}`);
     await expect(page.getByRole("radio", { name: "Predaj kolegi" })).toBeChecked();
     await expect(choice(page, "Kolega")).toHaveValue(boris.id);
+    await expect(choice(used, "Materijal")).toHaveValue(material.id);
+    await expect(choice(used, "LOT")).toHaveValue(material.lotId);
+    await expect(field(used, "Količina (g)")).toHaveValue("1,5");
 
     // 9. The employee completes the stage.
     await button(page, "Završi fazu").click();
@@ -136,6 +149,7 @@ test.describe("scenario 2: an employee takes a job and completes a stage", () =>
       },
       { name: "Kontrola", status: "pending", assignee_id: null, completed_by: null, note: null },
     ]);
+    expect(await lotRemaining(owner, material.lotId)).toBe(48.5);
 
     // The colleague is notified, and the job is under their "Moji poslovi".
     const borisPage = await freshWindow(browser);
@@ -173,6 +187,7 @@ test.describe("scenario 2: an employee takes a job and completes a stage", () =>
     const entry = page.getByRole("main").getByRole("listitem").filter({ hasText: job.number });
     await expect(entry).toContainText(`Posao ${job.number}, faza „Priprema“`);
     await expect(entry).toContainText("Modeli izliveni.");
+    await expect(entry).toContainText(`${material.name} · LOT ${material.lotNumber} · 1,5 g`);
     await expect(entry.getByRole("link")).toHaveCount(0);
   });
 
@@ -277,6 +292,7 @@ test.describe("scenario 2: an employee takes a job and completes a stage", () =>
     await signInEmployee(page, ana);
     await page.goto(`/zaposlenik/poslovi/${job.id}/zavrsi`);
     await field(page, "Napomena").fill("Gotovo, bez primjedbi.");
+    await page.getByRole("checkbox", { name: "Nije korišten materijal" }).check();
     await button(page, "Završi fazu").dblclick();
     await expect(page).toHaveURL(/\/zaposlenik$/);
     await expect(statusWith(page, "Faza je završena.")).toHaveCount(1);
@@ -307,6 +323,7 @@ test.describe("scenario 2: an employee takes a job and completes a stage", () =>
       p_stage_id: second.stageIds[0],
       p_note: "Poslano dvaput.",
       p_request_id: crypto.randomUUID(),
+      p_materials: [],
     };
     const [one, two] = await Promise.all([
       ana.api.rpc("complete_stage", request),
@@ -392,6 +409,7 @@ test.describe("scenario 2: an employee takes a job and completes a stage", () =>
         p_note: `Napomena ${index + 1}`,
         p_request_id: crypto.randomUUID(),
         p_next_assignee_id: last ? undefined : ana.id,
+        p_materials: [],
       });
       expect(done.error, `stage ${index + 1}`).toBeNull();
     }
@@ -543,6 +561,7 @@ test.describe("the owner assigns and reassigns, and employees take over", () => 
     await button(complete, "Završi fazu").click();
     await expect(shown(page, "Upišite napomenu: kratko opišite što je napravljeno.")).toBeVisible();
     await field(complete, "Napomena").fill("Završio vlasnik, Ana je na terenu.");
+    await complete.getByRole("checkbox", { name: "Nije korišten materijal" }).check();
     await complete.getByRole("radio", { name: "Dodijeli zaposleniku" }).check();
     await choice(complete, "Zaposlenik").selectOption({ label: boris.name });
     await button(complete, "Završi fazu").click();

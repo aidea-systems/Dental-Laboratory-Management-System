@@ -1,3 +1,4 @@
+import { formatQuantity } from "@/lib/format";
 import { t, type MessageKey } from "@/lib/i18n";
 
 /**
@@ -74,7 +75,70 @@ const DATABASE_MESSAGES: Record<string, MessageKey> = {
   stage_already_assigned: "errors.stageAlreadyAssigned",
   reason_required: "errors.reasonRequired",
   reason_too_long: "validation.tooLong",
+  // Materials and LOTs (Phase 6).
+  value_too_long: "validation.tooLong",
+  quantity_invalid: "materials.errors.quantityInvalid",
+  unit_invalid: "materials.form.unitRequired",
+  material_exists: "materials.errors.exists",
+  material_not_found: "materials.errors.notFound",
+  material_not_active: "materials.errors.notActive",
+  unit_in_use: "materials.errors.unitInUse",
+  lot_not_found: "materials.errors.lotNotFound",
+  lot_number_required: "validation.required",
+  lot_expired: "materials.errors.lotExpired",
+  lot_stock_too_low: "materials.errors.stockTooLow",
+  lot_cost_from_purchases: "materials.errors.costFromPurchases",
+  materials_required: "materials.step.required",
+  materials_invalid: "materials.errors.listInvalid",
+  too_many_materials: "materials.errors.listInvalid",
+  supplier_required: "validation.required",
+  price_invalid: "materials.errors.priceInvalid",
+  purchase_date_required: "validation.date.empty",
+  date_in_future: "materials.errors.dateInFuture",
+  stock_unchanged: "materials.errors.stockUnchanged",
+  stock_would_be_negative: "materials.errors.wouldBeNegative",
+  transaction_not_found: "materials.errors.entryNotFound",
+  transaction_not_reversible: "materials.errors.notReversible",
+  transaction_already_reversed: "materials.errors.alreadyReversed",
+  stage_not_completed: "materials.errors.stageNotCompleted",
+  purchase_not_found: "materials.errors.purchaseNotFound",
+  document_type_not_allowed: "materials.documents.problems.type",
+  document_too_large: "materials.documents.problems.tooLarge",
 };
+
+/**
+ * Codes whose sentence names what the database found: the function puts the names in the
+ * error's details, as JSON. BUILD_PHASES 4.3: "the message names that LOT".
+ */
+const DETAILED_MESSAGES: Record<string, (details: Record<string, unknown>) => string | null> = {
+  lot_stock_too_low: ({ material, lot, remaining, unit }) =>
+    typeof material === "string" && typeof lot === "string" && typeof unit === "string"
+      ? t("materials.errors.stockTooLowNamed", {
+          material,
+          lot,
+          remaining: formatQuantity(remaining as number, unit),
+        })
+      : null,
+  lot_expired: ({ material, lot }) =>
+    typeof material === "string" && typeof lot === "string"
+      ? t("materials.errors.lotExpiredNamed", { material, lot })
+      : null,
+  material_not_active: ({ material }) =>
+    typeof material === "string" ? t("materials.errors.notActiveNamed", { material }) : null,
+};
+
+function detailedMessage(error: ErrorLike): string | null {
+  const describe = DETAILED_MESSAGES[String(error.message ?? "")];
+  if (!describe || !error.details) return null;
+  try {
+    const details: unknown = JSON.parse(error.details);
+    return typeof details === "object" && details !== null
+      ? describe(details as Record<string, unknown>)
+      : null;
+  } catch {
+    return null;
+  }
+}
 
 /** Every code our database functions can raise has a sentence here (checked by a test). */
 export const KNOWN_DATABASE_CODES = Object.keys(DATABASE_MESSAGES);
@@ -98,6 +162,7 @@ const AUTH_MESSAGES: Record<string, MessageKey> = {
 interface ErrorLike {
   code?: string | null;
   message?: string | null;
+  details?: string | null;
   name?: string | null;
   status?: number | null;
 }
@@ -117,6 +182,8 @@ function isNetworkFailure(error: ErrorLike): boolean {
 export function databaseErrorMessage(error: ErrorLike): string {
   if (isNetworkFailure(error)) return t("errors.unavailable");
 
+  const detailed = detailedMessage(error);
+  if (detailed) return detailed;
   const known = DATABASE_MESSAGES[String(error.message ?? "")];
   if (known) return t(known);
 

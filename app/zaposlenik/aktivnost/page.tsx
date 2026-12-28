@@ -6,12 +6,13 @@ import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { listMyActivity } from "@/features/production/queries";
 import { requireRole } from "@/lib/auth/session";
-import { formatDate } from "@/lib/format";
+import { formatDate, formatQuantity } from "@/lib/format";
 import { t } from "@/lib/i18n";
 
 export const metadata: Metadata = { title: t("production.activity.title") };
 
-// "Moja aktivnost" (D7): the stages the person completed, with the day and their own note.
+// "Moja aktivnost" (D7): the stages the person completed, with the day, their own note and
+// the materials they recorded.
 // Also of jobs that are finished or archived, which the person can no longer open, so an
 // entry is text only and leads nowhere.
 export default async function ActivityPage() {
@@ -48,6 +49,19 @@ export default async function ActivityPage() {
                     <p className="mt-2 break-words whitespace-pre-line text-slate-800">
                       {entry.note}
                     </p>
+                  ) : null}
+                  {entry.materials.length > 0 ? (
+                    <ul className="mt-2 flex flex-col gap-1 text-slate-800">
+                      {entry.materials.map((item, index) => (
+                        <li key={index} className="break-words">
+                          {t("materials.job.entry", {
+                            material: item.material,
+                            lot: item.lot,
+                            quantity: formatQuantity(item.quantity, item.unit),
+                          })}
+                        </li>
+                      ))}
+                    </ul>
                   ) : null}
                 </Card>
               </li>

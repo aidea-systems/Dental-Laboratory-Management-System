@@ -4,6 +4,8 @@ import { useId } from "react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
+import { MaterialFields } from "@/features/materials/components/material-fields";
+import type { MaterialOption } from "@/features/materials/queries";
 import type { StageKind } from "@/features/templates/stage-list";
 import { t } from "@/lib/i18n";
 import { cn } from "@/lib/utils/cn";
@@ -62,8 +64,8 @@ function Choice({
 }
 
 /**
- * What "Završi fazu" asks (SRS 7.3, 7.4): the note, with the owner's ready-made sentences
- * one tap away, and who gets the next stage. Used by the employee's page and by the
+ * What "Završi fazu" asks (SRS 7.3, 7.4, 12.3): the note, with the owner's ready-made
+ * sentences one tap away, the materials the stage used, and who gets the next stage. Used by the employee's page and by the
  * owner's dialog; whoever uses it keeps the values.
  *
  * When the next stage is the approval of a prototype, or there is none, there is nothing
@@ -74,6 +76,9 @@ export function CompletionFields({
   onChange,
   errors,
   phrases,
+  materials,
+  onMissingMaterial,
+  onMissingLot,
   people,
   next,
   audience,
@@ -82,6 +87,11 @@ export function CompletionFields({
   onChange: (values: CompletionValues) => void;
   errors?: Record<string, string | undefined>;
   phrases: string[];
+  /** The materials and LOTs that can be recorded. */
+  materials: MaterialOption[];
+  /** Only an employee adds what is missing from the list while completing a stage. */
+  onMissingMaterial?: (rowIndex: number) => void;
+  onMissingLot?: (rowIndex: number) => void;
   /** Who the next stage can be given to. */
   people: Person[];
   next: NextStage | null;
@@ -127,6 +137,15 @@ export function CompletionFields({
           </div>
         </div>
       ) : null}
+
+      <MaterialFields
+        value={values.materials}
+        onChange={(chosen) => onChange({ ...values, materials: chosen })}
+        options={materials}
+        errors={errors}
+        onMissingMaterial={onMissingMaterial}
+        onMissingLot={onMissingLot}
+      />
 
       {next === null ? (
         <p className="rounded-xl bg-slate-100 px-4 py-3 text-slate-800">

@@ -7,6 +7,23 @@ function field(payload: Json, name: string): string {
   return typeof value === "string" ? value : "";
 }
 
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/**
+ * Where a notification about materials leads, for the owner: an entry that waits for
+ * review to the review list, a material that is running low to its page.
+ */
+export function materialNotificationPath(type: string, payload: Json): string | null {
+  if (type === "material_needs_review" || type === "lot_needs_review") {
+    return "/vlasnik/materijali/pregled";
+  }
+  const materialId = field(payload, "material_id");
+  if (type === "material_low_stock" && UUID.test(materialId)) {
+    return `/vlasnik/materijali/${materialId}`;
+  }
+  return null;
+}
+
 /**
  * The sentence shown for a notification. Types are added phase by phase; a type this
  * version does not know yet still gets a neutral sentence instead of a blank row.
@@ -61,6 +78,18 @@ export function describeNotification(type: string, payload: Json): string {
         stage: field(payload, "stage"),
         by: field(payload, "by"),
       });
+    // Materials (Phase 6), for the owner. Never a price or a quantity.
+    case "material_needs_review":
+      return t("notifications.types.materialNeedsReview", {
+        material: field(payload, "material"),
+      });
+    case "lot_needs_review":
+      return t("notifications.types.lotNeedsReview", {
+        material: field(payload, "material"),
+        lot: field(payload, "lot"),
+      });
+    case "material_low_stock":
+      return t("notifications.types.materialLowStock", { material: field(payload, "material") });
     default:
       return t("notifications.types.unknown");
   }

@@ -76,6 +76,7 @@ test.describe("each role has its own home screen and navigation", () => {
       "Početna",
       "Poslovi",
       "Ordinacije",
+      "Materijali",
       "Predlošci",
       "Vrste radova",
       "Brze napomene",
@@ -169,6 +170,9 @@ test.describe("each role has its own home screen and navigation", () => {
 
       await open("Ordinacije");
       await expect(page.getByRole("link", { name: new RegExp(DEMO_CLINIC) })).toBeVisible();
+
+      await open("Materijali", true);
+      await expect(page.getByRole("button", { name: "Novi materijal" })).toBeVisible();
 
       await open("Predlošci", true);
       await expect(page.getByRole("link", { name: "Novi predložak" })).toBeVisible();

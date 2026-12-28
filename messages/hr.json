@@ -187,7 +187,8 @@
     "availableJobs": "Dostupni",
     "allJobs": "Svi poslovi",
     "activity": "Moja aktivnost",
-    "phrases": "Brze napomene"
+    "phrases": "Brze napomene",
+    "materials": "Materijali"
   },
   "owner": {
     "home": {
@@ -352,7 +353,10 @@
       "stageAssigned": "Dodijeljena vam je faza „{stage}“ na poslu {number}.",
       "stageHandedOver": "{from} vam je predao/la fazu „{stage}“ na poslu {number}.",
       "stageReassigned": "Faza „{stage}“ na poslu {number} više nije kod vas.",
-      "stageTakenOver": "{by} je preuzeo/la vašu fazu „{stage}“ na poslu {number}."
+      "stageTakenOver": "{by} je preuzeo/la vašu fazu „{stage}“ na poslu {number}.",
+      "materialNeedsReview": "Zaposlenik je dodao novi materijal „{material}“. Pregledajte ga.",
+      "lotNeedsReview": "Zaposlenik je dodao LOT {lot} za materijal „{material}“. Pregledajte ga.",
+      "materialLowStock": "Materijala „{material}“ ima manje od najmanje zalihe."
     }
   },
   "profile": {
@@ -374,7 +378,8 @@
     "workTypes": "Što laboratorij izrađuje: krunica, most i drugo.",
     "users": "Računi i pozivnice.",
     "profile": "Vaši podaci, lozinka i odjava.",
-    "phrases": "Gotove rečenice za napomenu uz završenu fazu."
+    "phrases": "Gotove rečenice za napomenu uz završenu fazu.",
+    "materials": "Zalihe, LOT-ovi, nabava i utrošak po poslovima."
   },
   "workTypes": {
     "title": "Vrste radova",
@@ -609,7 +614,9 @@
       "stageReleased": "Faza „{stage}“ vraćena je među dostupne.",
       "stageCompleted": "Završena je faza „{stage}“.",
       "stageCompletedNext": "Završena je faza „{stage}“. Slijedi „{next}“.",
-      "jobCompleted": "Posao je gotov."
+      "jobCompleted": "Posao je gotov.",
+      "materialReversed": "Storniran je unos materijala na fazi „{stage}“.",
+      "materialAdded": "Dodan je utrošak materijala na fazi „{stage}“."
     },
     "errors": {
       "dentistNotFound": "Taj doktor nije aktivan u odabranoj ordinaciji. Odaberite drugog.",
@@ -1057,6 +1064,282 @@
       "deactivated": "Napomena se više ne nudi zaposlenicima.",
       "activated": "Napomena se ponovno nudi zaposlenicima.",
       "taken": "Takva napomena već postoji."
+    }
+  },
+  "materials": {
+    "title": "Materijali",
+    "backToList": "Natrag na materijale",
+    "units": {
+      "kom": "kom (komad)",
+      "g": "g (gram)",
+      "kg": "kg (kilogram)",
+      "mg": "mg (miligram)",
+      "ml": "ml (mililitar)",
+      "l": "l (litra)",
+      "cm": "cm (centimetar)",
+      "m": "m (metar)",
+      "pak": "pak (pakiranje)"
+    },
+    "list": {
+      "empty": "Još nema materijala.",
+      "emptyHint": "Dodajte prvi materijal, a zatim zaprimite njegovu količinu.",
+      "inactive": "Nije u upotrebi",
+      "belowMinimum": "Ispod najmanje zalihe",
+      "expiredStock": "Istekao rok",
+      "needsReview": "Za pregled",
+      "stock": "Na stanju: {quantity}",
+      "lots": {
+        "one": "{count} LOT",
+        "few": "{count} LOT-a",
+        "other": "{count} LOT-ova"
+      },
+      "minimum": "najmanje {quantity}"
+    },
+    "review": {
+      "waiting": {
+        "one": "{count} unos zaposlenika čeka vaš pregled.",
+        "few": "{count} unosa zaposlenika čekaju vaš pregled.",
+        "other": "{count} unosa zaposlenika čeka vaš pregled."
+      },
+      "title": "Unosi za pregled",
+      "hint": "Materijali i LOT-ovi koje su zaposlenici dodali dok su završavali fazu. Već se mogu koristiti. Provjerite ih, a cijenu LOT-a upišite na stranici materijala.",
+      "empty": "Nema unosa koji čekaju pregled.",
+      "lotOf": "LOT {lot}, {material}",
+      "kind": {
+        "material": "Novi materijal",
+        "lot": "Novi LOT"
+      },
+      "received": "Zaprimljeno: {quantity}",
+      "unit": "Jedinica: {unit}",
+      "enteredBy": "Upisao/la: {name}, {date}",
+      "open": "Otvori materijal",
+      "confirm": "Pregledano",
+      "confirmed": "Označeno kao pregledano."
+    },
+    "form": {
+      "new": "Novi materijal",
+      "newTitle": "Novi materijal",
+      "create": "Dodaj materijal",
+      "edit": "Uredi podatke",
+      "editTitle": "Uredi materijal",
+      "name": "Naziv materijala",
+      "unit": "Jedinica mjere",
+      "selectUnit": "Odaberite jedinicu",
+      "unitRequired": "Odaberite jedinicu mjere.",
+      "unitHint": "U toj se jedinici upisuju sve količine ovog materijala.",
+      "unitLocked": "Jedinica se više ne može mijenjati jer su u njoj već upisane količine.",
+      "category": "Kategorija",
+      "manufacturer": "Proizvođač",
+      "minStock": "Najmanja zaliha",
+      "minStockIn": "Najmanja zaliha ({unit})",
+      "minStockHint": "Kad zaliha padne ispod ove količine, dobit ćete obavijest.",
+      "description": "Opis",
+      "created": "Materijal je dodan.",
+      "saved": "Promjene su spremljene."
+    },
+    "errors": {
+      "quantityPositive": "Količina mora biti veća od nule.",
+      "quantityInvalid": "Količina nije ispravna. Upišite broj veći od nule, s najviše tri decimale.",
+      "priceInvalid": "Cijena nije ispravna. Upišite broj, na primjer 12,50.",
+      "exists": "Materijal s tim nazivom i proizvođačem već postoji.",
+      "existsForEmployee": "Takav materijal već postoji. Odaberite ga s popisa; ako ga ne vidite, javite se vlasniku.",
+      "unitInUse": "Jedinica se više ne može mijenjati jer su u njoj već upisane količine.",
+      "notFound": "Ovaj materijal više ne postoji. Osvježite stranicu.",
+      "notActive": "Materijal više nije u upotrebi. Odaberite drugi.",
+      "notActiveNamed": "Materijal „{material}“ više nije u upotrebi. Odaberite drugi.",
+      "lotNotFound": "Ovaj LOT više ne postoji. Osvježite stranicu.",
+      "lotExpired": "Odabranom LOT-u istekao je rok. Odaberite drugi LOT ili se javite vlasniku.",
+      "lotExpiredNamed": "LOT-u {lot} ({material}) istekao je rok. Odaberite drugi LOT ili se javite vlasniku.",
+      "stockTooLow": "Na odabranom LOT-u nema dovoljno materijala. Ništa nije spremljeno. Provjerite količinu.",
+      "stockTooLowNamed": "Na LOT-u {lot} ({material}) nema dovoljno: preostalo je {remaining}. Ništa nije spremljeno. Ispravite količinu ili odaberite drugi LOT.",
+      "costFromPurchases": "Cijena ovog LOT-a računa se iz upisanih nabava i ne može se upisati ručno.",
+      "listInvalid": "Popis materijala nije ispravan. Osvježite stranicu pa pokušajte ponovno.",
+      "dateInFuture": "Datum nabave ne može biti u budućnosti.",
+      "stockUnchanged": "To je stanje već upisano. Upišite drugu količinu.",
+      "wouldBeNegative": "Stanje bi palo ispod nule. Ako je to zaista točno, označite da dopuštate stanje ispod nule.",
+      "entryNotFound": "Ovaj unos više ne postoji. Osvježite stranicu.",
+      "notReversible": "Storno se ne može stornirati. Ako je bio pogrešan, ispravite stanje.",
+      "alreadyReversed": "Ovaj je unos već storniran.",
+      "stageNotCompleted": "Utrošak se može dodati samo na završenu fazu.",
+      "purchaseNotFound": "Ova nabava više ne postoji. Osvježite stranicu."
+    },
+    "step": {
+      "title": "Materijali",
+      "required": "Upišite korišteni materijal ili označite „Nije korišten materijal“.",
+      "tooMany": {
+        "one": "Na jednoj fazi može biti najviše {count} materijal.",
+        "few": "Na jednoj fazi mogu biti najviše {count} materijala.",
+        "other": "Na jednoj fazi može biti najviše {count} materijala."
+      },
+      "row": "Materijal {number}",
+      "material": "Materijal",
+      "selectMaterial": "Odaberite materijal",
+      "materialRequired": "Odaberite materijal ili uklonite ovaj red.",
+      "lot": "LOT",
+      "selectLot": "Odaberite LOT",
+      "lotRequired": "Odaberite LOT.",
+      "noLots": "Za ovaj materijal nema LOT-a na stanju. Dodajte LOT koji imate ili se javite vlasniku.",
+      "lotLeft": "{lot} · preostalo {remaining}",
+      "lotExpiry": "rok {date}",
+      "quantity": "Količina",
+      "quantityIn": "Količina ({unit})",
+      "quantityRequired": "Upišite količinu.",
+      "duplicateLot": "Isti LOT naveden je dvaput. Zbrojite količinu u jedan red.",
+      "remove": "Ukloni",
+      "add": "Dodaj materijal",
+      "addAnother": "Dodaj još jedan materijal",
+      "none": "Nije korišten materijal"
+    },
+    "missing": {
+      "materialButton": "Materijal nije na popisu",
+      "materialTitle": "Novi materijal",
+      "materialHint": "Upišite materijal koji koristite, a nema ga na popisu. Moći ćete ga odmah odabrati, a vlasnik će ga pregledati.",
+      "materialSubmit": "Dodaj materijal",
+      "materialAdded": "Materijal je dodan. Sada dodajte njegov LOT.",
+      "lotButton": "LOT nije na popisu",
+      "lotTitle": "Novi LOT",
+      "lotHint": "Materijal: {material}. Upišite LOT s pakiranja. Moći ćete ga odmah odabrati, a vlasnik će ga pregledati.",
+      "lotSubmit": "Dodaj LOT",
+      "lotAdded": "LOT je dodan.",
+      "received": "Zaprimljena količina ({unit})",
+      "receivedHint": "Koliko je materijala u pakiranju, a ne koliko ste potrošili."
+    },
+    "lot": {
+      "number": "LOT broj",
+      "named": "LOT {lot}",
+      "expiry": "Rok trajanja",
+      "noExpiry": "bez roka trajanja",
+      "noCost": "cijena nije upisana",
+      "remainingOf": "Preostalo {remaining} od zaprimljenih {received}",
+      "expired": "Istekao rok",
+      "expiredAllowed": "Istekao rok, upotreba dopuštena",
+      "negative": "Stanje ispod nule",
+      "edit": "Rok trajanja",
+      "editTitle": "LOT {lot}",
+      "allowExpired": "Dopusti upotrebu nakon isteka roka",
+      "allowExpiredHint": "Zaposlenici inače ne mogu odabrati LOT kojem je istekao rok. Ova se iznimka bilježi.",
+      "saved": "LOT je spremljen."
+    },
+    "receive": {
+      "button": "Zaprimi materijal",
+      "title": "Zaprimi: {material}",
+      "hint": "Količina se dodaje na stanje LOT-a. Ako LOT s tim brojem već postoji, količina mu se pribraja.",
+      "submit": "Zaprimi",
+      "supplier": "Dobavljač",
+      "lotHint": "Kako piše na pakiranju.",
+      "quantity": "Količina ({unit})",
+      "unitPrice": "Cijena po jedinici (€ za 1 {unit})",
+      "unitPriceHint": "Upisujte cijene uvijek na isti način: sve s PDV-om ili sve bez PDV-a.",
+      "purchaseDate": "Datum nabave",
+      "done": "Materijal je zaprimljen."
+    },
+    "documents": {
+      "field": "Račun ili otpremnica",
+      "fieldHint": "PDF ili fotografija, do 20 MB.",
+      "choose": "Odaberi dokument",
+      "change": "Odaberi drugi dokument",
+      "add": "Dodaj dokument",
+      "added": "Dokument je dodan uz nabavu.",
+      "notSent": "Nabava je spremljena, ali dokument nije poslan: {reason} Dodajte ga uz nabavu.",
+      "failed": "Dokument nije poslan. Provjerite vezu pa pokušajte ponovno.",
+      "problems": {
+        "name": "Naziv datoteke nije ispravan ili je predug. Preimenujte datoteku pa pokušajte ponovno.",
+        "type": "Uz nabavu se može dodati PDF ili fotografija (JPG, PNG, WEBP ili HEIC).",
+        "empty": "Datoteka je prazna. Odaberite drugu datoteku.",
+        "tooLarge": "Dokument je veći od dopuštenih 20 MB."
+      }
+    },
+    "adjust": {
+      "button": "Ispravi stanje",
+      "title": "Ispravi stanje: LOT {lot}",
+      "hint": "Sada je upisano {remaining}. Upišite koliko materijala stvarno ima i zašto se razlikuje.",
+      "submit": "Ispravi stanje",
+      "newQuantity": "Stvarno stanje ({unit})",
+      "reason": "Razlog",
+      "allowNegative": "Dopusti stanje ispod nule",
+      "allowNegativeHint": "Označite samo ako stanje zaista treba biti manje od nule.",
+      "done": "Stanje je ispravljeno."
+    },
+    "reverse": {
+      "button": "Storniraj",
+      "title": "Storniraj unos",
+      "hint": "{subject}. Unos ostaje u povijesti, a dodaje se novi sa suprotnom količinom.",
+      "submit": "Storniraj",
+      "reason": "Razlog",
+      "allowNegativeHint": "Dio ove količine možda je već potrošen. Označite ako stanje smije pasti ispod nule.",
+      "done": "Unos je storniran."
+    },
+    "cost": {
+      "button": "Upiši cijenu",
+      "title": "Cijena: LOT {lot}",
+      "hint": "Za ovaj LOT nije upisana nabava. Upišite koliko je koštao, da se trošak poslova može izračunati.",
+      "saved": "Cijena je spremljena.",
+      "section": "Trošak materijala",
+      "show": "Prikaži trošak materijala",
+      "hide": "Sakrij",
+      "loadFailed": "Trošak trenutačno nije moguće prikazati. Pokušajte ponovno.",
+      "nothingUsed": "Na ovom poslu nije zabilježen materijal.",
+      "unknown": "cijena nije upisana",
+      "perUnit": "{price} € za 1 {unit}",
+      "noPrice": "–",
+      "total": "Ukupno: {total}",
+      "totalKnown": "Poznati dio: {total}",
+      "incomplete": "Trošak nepotpun",
+      "incompleteHint": "Cijena nije upisana za: {lots}. Upišite je na stranici materijala.",
+      "lotOf": "LOT {lot} ({material})"
+    },
+    "job": {
+      "title": "Materijali",
+      "hint": "Što je koja faza potrošila. Pogrešan unos stornirajte pa dodajte ispravan.",
+      "empty": "Na ovom poslu još nije zabilježen materijal.",
+      "usedOnStage": "Utrošeni materijal:",
+      "entry": "{material} · LOT {lot} · {quantity}",
+      "add": "Dodaj utrošak",
+      "addTitle": "Dodaj utrošak",
+      "addHint": "Materijal se skida sa stanja i bilježi na završenu fazu.",
+      "addSubmit": "Dodaj utrošak",
+      "added": "Utrošak je dodan.",
+      "stage": "Faza",
+      "selectStage": "Odaberite fazu",
+      "stageRequired": "Odaberite fazu."
+    },
+    "history": {
+      "title": "Povijest zalihe",
+      "hint": "Svaka promjena količine: zaprimanje, utrošak s poslom i fazom, ispravak i storno.",
+      "empty": "Još nema promjena.",
+      "reversed": "Stornirano",
+      "subject": "{type} {quantity}, LOT {lot}",
+      "type": {
+        "receipt": "Zaprimanje",
+        "consumption": "Utrošak",
+        "adjustment": "Ispravak stanja",
+        "reversal": "Storno"
+      },
+      "job": "Posao {number}",
+      "stage": "faza „{stage}“",
+      "reason": "Razlog: {reason}",
+      "cut": {
+        "one": "Prikazan je zadnji {count} unos.",
+        "few": "Prikazana su zadnja {count} unosa.",
+        "other": "Prikazano je zadnjih {count} unosa."
+      }
+    },
+    "detail": {
+      "data": "Podaci",
+      "stock": "Na stanju",
+      "lots": "LOT-ovi",
+      "lotsHint": "Prvo se troši LOT kojem rok istječe najranije.",
+      "noLots": "Još nema LOT-ova. Zaprimite materijal.",
+      "purchases": "Nabave",
+      "noPurchases": "Još nema upisanih nabava.",
+      "deactivate": "Makni iz upotrebe",
+      "deactivated": "Materijal više nije u upotrebi.",
+      "activate": "Vrati u upotrebu",
+      "activated": "Materijal je ponovno u upotrebi."
+    },
+    "purchase": {
+      "subject": "Nabava {date}, LOT {lot}",
+      "line": "{supplier} · {quantity} · {price} za 1 {unit}"
     }
   }
 }

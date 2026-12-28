@@ -10,6 +10,7 @@ import {
   LayoutList,
   ListChecks,
   MessageSquareText,
+  Package,
   Shapes,
   Users,
 } from "lucide-react";
@@ -48,6 +49,12 @@ const NAVIGATION: Record<UserRole, NavItem[]> = {
       icon: <Building2 aria-hidden="true" className={icon} />,
     },
     {
+      href: "/vlasnik/materijali",
+      label: t("nav.materials"),
+      icon: <Package aria-hidden="true" className={icon} />,
+      only: "side",
+    },
+    {
       href: "/vlasnik/predlosci",
       label: t("nav.templates"),
       icon: <ListChecks aria-hidden="true" className={icon} />,
@@ -78,12 +85,13 @@ const NAVIGATION: Record<UserRole, NavItem[]> = {
       only: "side",
     },
     {
-      // On a phone the five pages above are reached through this one (SRS 3.1, "More").
+      // On a phone the six pages above are reached through this one (SRS 3.1, "More").
       href: "/vlasnik/vise",
       label: t("nav.more"),
       icon: <Ellipsis aria-hidden="true" className={icon} />,
       only: "bottom",
       covers: [
+        "/vlasnik/materijali",
         "/vlasnik/predlosci",
         "/vlasnik/vrste-radova",
         "/vlasnik/brze-napomene",

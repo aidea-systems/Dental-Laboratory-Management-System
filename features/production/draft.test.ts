@@ -47,6 +47,10 @@ describe("the draft of a completion form", () => {
       note: "Krunica glazirana.",
       handover: "person" as const,
       nextAssigneeId: COLLEAGUE,
+      materials: {
+        none: false,
+        rows: [{ materialId: COLLEAGUE, lotId: STAGE, quantity: "2,5" }],
+      },
     };
     saveStageDraft(storage, USER, STAGE, { requestId: REQUEST, values }, NOW);
 

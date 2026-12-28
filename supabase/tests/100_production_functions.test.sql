@@ -276,14 +276,14 @@ select is(tests.assignments('j1'), 1::bigint, 'the loser leaves no trace in the 
 
 select throws_ok(
   format(
-    'select public.complete_stage(%L, %L, %L)',
+    'select public.complete_stage(%L, %L, %L, p_materials => jsonb_build_array())',
     (tests.stage('j1', 1)).id, 'Napravljeno', tests.id('k1')
   ),
   'P0001', 'stage_not_yours', 'Boris cannot complete Ana''s stage'
 );
 select throws_ok(
   format(
-    'select public.complete_stage(%L, %L, %L)',
+    'select public.complete_stage(%L, %L, %L, p_materials => jsonb_build_array())',
     (tests.stage('j1', 2)).id, 'Napravljeno', tests.id('k1')
   ),
   'P0001', 'stage_not_in_progress', 'a stage nobody has started cannot be completed'
@@ -292,7 +292,7 @@ select throws_ok(
 select tests.login_as('00000000-0000-0000-0000-0000000000a4');
 select throws_ok(
   format(
-    'select public.complete_stage(%L, %L, %L)',
+    'select public.complete_stage(%L, %L, %L, p_materials => jsonb_build_array())',
     (tests.stage('j1', 1)).id, 'Napravljeno', tests.id('k1')
   ),
   '42501', 'not_allowed', 'a dentist cannot complete a stage'
@@ -300,30 +300,30 @@ select throws_ok(
 
 select tests.login_as('00000000-0000-0000-0000-0000000000a2');
 select throws_ok(
-  format('select public.complete_stage(%L, %L, %L)', (tests.stage('j1', 1)).id, '   ', tests.id('k1')),
+  format('select public.complete_stage(%L, %L, %L, p_materials => jsonb_build_array())', (tests.stage('j1', 1)).id, '   ', tests.id('k1')),
   'P0001', 'note_required', 'a note is required'
 );
 select throws_ok(
   format(
-    'select public.complete_stage(%L, %L, %L)',
+    'select public.complete_stage(%L, %L, %L, p_materials => jsonb_build_array())',
     (tests.stage('j1', 1)).id, repeat('a', 4001), tests.id('k1')
   ),
   'P0001', 'note_too_long', 'a note longer than 4000 characters is refused'
 );
 select throws_ok(
-  format('select public.complete_stage(%L, %L, null)', (tests.stage('j1', 1)).id, 'Napravljeno'),
+  format('select public.complete_stage(%L, %L, null, p_materials => jsonb_build_array())', (tests.stage('j1', 1)).id, 'Napravljeno'),
   'P0001', 'value_required', 'a request without its key is refused'
 );
 select throws_ok(
   format(
-    'select public.complete_stage(%L, %L, %L, %L)',
+    'select public.complete_stage(%L, %L, %L, %L, jsonb_build_array())',
     (tests.stage('j1', 1)).id, 'Napravljeno', tests.id('k1'), '00000000-0000-0000-0000-0000000000a7'
   ),
   'P0001', 'assignee_not_found', 'the next stage cannot go to an account that was switched off'
 );
 select throws_ok(
   format(
-    'select public.complete_stage(%L, %L, %L, %L)',
+    'select public.complete_stage(%L, %L, %L, %L, jsonb_build_array())',
     (tests.stage('j1', 1)).id, 'Napravljeno', tests.id('k1'), '00000000-0000-0000-0000-0000000000a4'
   ),
   'P0001', 'assignee_not_found', 'nor to somebody who is not an employee'
@@ -336,7 +336,7 @@ select is((tests.stage('j1', 1)).note, null, 'and saves no note');
 
 select lives_ok(
   format(
-    'select public.complete_stage(%L, %L, %L)',
+    'select public.complete_stage(%L, %L, %L, p_materials => jsonb_build_array())',
     (tests.stage('j1', 1)).id, '  Modeli izliveni.  ', tests.id('k1')
   ),
   'Ana completes her stage and leaves the next one free'
@@ -368,7 +368,7 @@ select is(tests.assignments('j1'), 1::bigint, 'a stage left free adds nothing to
 
 select lives_ok(
   format(
-    'select public.complete_stage(%L, %L, %L)',
+    'select public.complete_stage(%L, %L, %L, p_materials => jsonb_build_array())',
     (tests.stage('j1', 1)).id, 'Modeli izliveni.', tests.id('k1')
   ),
   'the same request arriving again is not an error'
@@ -380,7 +380,7 @@ select is(
 );
 select throws_ok(
   format(
-    'select public.complete_stage(%L, %L, %L)',
+    'select public.complete_stage(%L, %L, %L, p_materials => jsonb_build_array())',
     (tests.stage('j1', 1)).id, 'Drugi put', tests.id('k2')
   ),
   'P0001', 'stage_not_in_progress', 'a new request for a completed stage is refused'
@@ -390,7 +390,7 @@ select is((tests.stage('j1', 1)).note, 'Modeli izliveni.', 'the note is not over
 select tests.login_as('00000000-0000-0000-0000-0000000000a3');
 select throws_ok(
   format(
-    'select public.complete_stage(%L, %L, %L)',
+    'select public.complete_stage(%L, %L, %L, p_materials => jsonb_build_array())',
     (tests.stage('j1', 1)).id, 'Tudji kljuc', tests.id('k1')
   ),
   'P0001', 'stage_not_in_progress', 'somebody else''s key opens nothing'
@@ -404,7 +404,7 @@ select results_eq(
 );
 select lives_ok(
   format(
-    'select public.complete_stage(%L, %L, %L, %L)',
+    'select public.complete_stage(%L, %L, %L, %L, jsonb_build_array())',
     (tests.stage('j1', 2)).id, 'Krunica izradena.', tests.id('k2'),
     '00000000-0000-0000-0000-0000000000a2'
   ),
@@ -449,14 +449,14 @@ select is((tests.job('j1')).current_stage_name, 'Kontrola', 'the job shows the t
 select tests.login_as('00000000-0000-0000-0000-0000000000a2');
 select throws_ok(
   format(
-    'select public.complete_stage(%L, %L, %L, %L)',
+    'select public.complete_stage(%L, %L, %L, %L, jsonb_build_array())',
     (tests.stage('j1', 3)).id, 'Gotovo', tests.id('k3'), '00000000-0000-0000-0000-0000000000a3'
   ),
   'P0001', 'handover_not_possible', 'after the last stage there is nothing to hand over'
 );
 select lives_ok(
   format(
-    'select public.complete_stage(%L, %L, %L)', (tests.stage('j1', 3)).id, 'Gotovo', tests.id('k3')
+    'select public.complete_stage(%L, %L, %L, p_materials => jsonb_build_array())', (tests.stage('j1', 3)).id, 'Gotovo', tests.id('k3')
   ),
   'Ana completes the last stage'
 );
@@ -476,14 +476,14 @@ select is(
 );
 select lives_ok(
   format(
-    'select public.complete_stage(%L, %L, %L)', (tests.stage('j1', 3)).id, 'Gotovo', tests.id('k3')
+    'select public.complete_stage(%L, %L, %L, p_materials => jsonb_build_array())', (tests.stage('j1', 3)).id, 'Gotovo', tests.id('k3')
   ),
   'the request that finished the job, arriving again, is not an error'
 );
 select is(tests.events('j1', 'job.completed'), 1::bigint, 'and does not finish the job twice');
 select throws_ok(
   format(
-    'select public.complete_stage(%L, %L, %L)', (tests.stage('j1', 3)).id, 'Opet', tests.id('k4')
+    'select public.complete_stage(%L, %L, %L, p_materials => jsonb_build_array())', (tests.stage('j1', 3)).id, 'Opet', tests.id('k4')
   ),
   'P0001', 'job_not_in_production', 'nothing can be completed on a finished job'
 );
@@ -500,7 +500,7 @@ select results_eq(
 );
 select lives_ok(
   format(
-    'select public.complete_stage(%L, %L, %L)',
+    'select public.complete_stage(%L, %L, %L, p_materials => jsonb_build_array())',
     (tests.stage('single', 1)).id, 'Jedina faza gotova.', tests.id('k4')
   ),
   'and completes it'
@@ -515,7 +515,7 @@ select results_eq(
 );
 select lives_ok(
   format(
-    'select public.complete_stage(%L, %L, %L, %L)',
+    'select public.complete_stage(%L, %L, %L, %L, jsonb_build_array())',
     (tests.stage('self', 1)).id, 'Nastavljam.', tests.id('k5'), '00000000-0000-0000-0000-0000000000a2'
   ),
   'and keeps the next stage for herself'
@@ -542,7 +542,7 @@ select results_eq(
 );
 select throws_ok(
   format(
-    'select public.complete_stage(%L, %L, %L, %L)',
+    'select public.complete_stage(%L, %L, %L, %L, jsonb_build_array())',
     (tests.stage('approval', 1)).id, 'Prototip izraden.', tests.id('k6'),
     '00000000-0000-0000-0000-0000000000a3'
   ),
@@ -550,7 +550,7 @@ select throws_ok(
 );
 select lives_ok(
   format(
-    'select public.complete_stage(%L, %L, %L)',
+    'select public.complete_stage(%L, %L, %L, p_materials => jsonb_build_array())',
     (tests.stage('approval', 1)).id, 'Prototip izraden.', tests.id('k6')
   ),
   'Ana completes the stage before the approval'
@@ -578,7 +578,7 @@ select throws_ok(
 select tests.login_as('00000000-0000-0000-0000-0000000000a1');
 select throws_ok(
   format(
-    'select public.complete_stage(%L, %L, %L)',
+    'select public.complete_stage(%L, %L, %L, p_materials => jsonb_build_array())',
     (tests.stage('approval', 2)).id, 'Odobreno', tests.id('k7')
   ),
   'P0001', 'stage_not_in_progress', 'the owner does not complete an approval as a production stage'
@@ -668,7 +668,7 @@ select is(tests.events('self', 'stage.taken_over'), 1::bigint, 'the history has 
 select tests.login_as('00000000-0000-0000-0000-0000000000a2');
 select throws_ok(
   format(
-    'select public.complete_stage(%L, %L, %L)', (tests.stage('self', 2)).id, 'Kasnim', tests.id('k7')
+    'select public.complete_stage(%L, %L, %L, p_materials => jsonb_build_array())', (tests.stage('self', 2)).id, 'Kasnim', tests.id('k7')
   ),
   'P0001', 'stage_not_yours', 'Ana can no longer complete the stage that was taken from her'
 );
@@ -828,13 +828,13 @@ select throws_ok(
 -- The owner completes stages too: a free one, and one that is somebody's.
 select throws_ok(
   format(
-    'select public.complete_stage(%L, %L, %L)', (tests.stage('owner', 2)).id, 'Rano', tests.id('k7')
+    'select public.complete_stage(%L, %L, %L, p_materials => jsonb_build_array())', (tests.stage('owner', 2)).id, 'Rano', tests.id('k7')
   ),
   'P0001', 'stage_not_in_progress', 'the owner cannot complete a stage whose turn has not come'
 );
 select lives_ok(
   format(
-    'select public.complete_stage(%L, %L, %L, %L)',
+    'select public.complete_stage(%L, %L, %L, %L, jsonb_build_array())',
     (tests.stage('owner', 1)).id, 'Odradio vlasnik.', tests.id('k7'),
     '00000000-0000-0000-0000-0000000000a2'
   ),
@@ -860,7 +860,7 @@ select is(
 );
 select lives_ok(
   format(
-    'select public.complete_stage(%L, %L, %L)',
+    'select public.complete_stage(%L, %L, %L, p_materials => jsonb_build_array())',
     (tests.stage('owner', 2)).id, 'Vlasnik zavrsio umjesto Ane.', tests.id('k8')
   ),
   'the owner completes Ana''s stage for her'

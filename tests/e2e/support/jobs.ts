@@ -145,6 +145,74 @@ export async function newProductionJob(
   };
 }
 
+export interface OwnMaterial {
+  id: string;
+  name: string;
+  unit: string;
+  lotId: string;
+  lotNumber: string;
+  purchaseId: string;
+}
+
+/** A day near today, as the database writes it. Yesterday is never "in the future". */
+export function dayFromToday(days: number): string {
+  return new Date(Date.now() + days * 86_400_000).toISOString().slice(0, 10);
+}
+
+/**
+ * A material of this test's own with one purchased LOT (invented supplier and price).
+ * Quantities and prices are sent as text, so nothing is rounded on the way.
+ */
+export async function newMaterial(
+  owner: SupabaseClient,
+  testInfo: TestInfo,
+  details: {
+    unit?: string;
+    quantity?: string;
+    unitPrice?: string;
+    minStock?: string;
+    expiryDate?: string;
+  } = {},
+): Promise<OwnMaterial> {
+  const name = uniqueName("Cirkon probni", testInfo);
+  const unit = details.unit ?? "g";
+  const lotNumber = `L-${Math.floor(Math.random() * 1e8)}`;
+  const created = await owner.rpc("create_material", {
+    p_name: name,
+    p_unit: unit,
+    p_min_stock: details.minStock,
+  });
+  expect(created.error, "create_material").toBeNull();
+  const id = created.data as string;
+
+  const received = await owner.rpc("receive_material", {
+    p_material_id: id,
+    p_lot_number: lotNumber,
+    p_quantity: details.quantity ?? "50",
+    p_expiry_date: details.expiryDate,
+    p_supplier: "Dental opskrba probna d.o.o.",
+    p_unit_price: details.unitPrice ?? "2.50",
+    p_purchase_date: dayFromToday(-1),
+  });
+  expect(received.error, "receive_material").toBeNull();
+  const row = (received.data as { received_lot_id: string; recorded_purchase_id: string }[])[0];
+  return {
+    id,
+    name,
+    unit,
+    lotNumber,
+    lotId: row?.received_lot_id as string,
+    purchaseId: row?.recorded_purchase_id as string,
+  };
+}
+
+/** What is left of a LOT, as the database holds it. */
+export async function lotRemaining(api: SupabaseClient, lotId: string): Promise<number> {
+  const lot = await api.from("material_lots").select("remaining_qty").eq("id", lotId).single();
+  expect(lot.error, "the LOT").toBeNull();
+  return Number(lot.data?.remaining_qty);
+}
+
 export interface OwnEmployee {
   id: string;
   name: string;

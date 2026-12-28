@@ -8,6 +8,7 @@ import { FormDialog } from "@/components/ui/form-dialog";
 import { Textarea } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { useToast } from "@/components/ui/toast";
+import type { MaterialOption } from "@/features/materials/queries";
 import { t } from "@/lib/i18n";
 import type { FormState } from "@/lib/validation/form-state";
 import {
@@ -231,11 +232,13 @@ export function AssignStageButton({
 function OwnerCompletionFields({
   state,
   phrases,
+  materials,
   employees,
   next,
 }: {
   state: FormState<CompletedStage>;
   phrases: string[];
+  materials: MaterialOption[];
   employees: Person[];
   next: NextStage | null;
 }) {
@@ -251,6 +254,7 @@ function OwnerCompletionFields({
         onChange={setValues}
         errors={state.status === "error" ? state.fieldErrors : undefined}
         phrases={phrases}
+        materials={materials}
         people={employees}
         next={next}
         audience="owner"
@@ -267,12 +271,14 @@ export function OwnerCompleteStageButton({
   jobId,
   stage,
   phrases,
+  materials,
   employees,
   next,
 }: {
   jobId: string;
   stage: StageRef;
   phrases: string[];
+  materials: MaterialOption[];
   employees: Person[];
   next: NextStage | null;
 }) {
@@ -305,6 +311,7 @@ export function OwnerCompleteStageButton({
             <OwnerCompletionFields
               state={state}
               phrases={phrases}
+              materials={materials}
               employees={employees}
               next={next}
             />

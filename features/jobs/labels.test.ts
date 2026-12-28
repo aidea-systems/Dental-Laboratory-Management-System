@@ -193,6 +193,17 @@ describe("clinicJobState", () => {
   });
 });
 
+describe("describeJobEvent for materials", () => {
+  it("names the stage, never the material or the quantity", () => {
+    expect(describeJobEvent("material.reversed", { stage: "Priprema" })).toBe(
+      "Storniran je unos materijala na fazi „Priprema“.",
+    );
+    expect(describeJobEvent("material.added", { stage: "Priprema" })).toBe(
+      "Dodan je utrošak materijala na fazi „Priprema“.",
+    );
+  });
+});
+
 describe("isOpenInquiry", () => {
   const inquiry = { status: "inquiry", closedReason: null, isArchived: false } as const;
 

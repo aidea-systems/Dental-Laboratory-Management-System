@@ -4,6 +4,7 @@ import { BackLink } from "@/components/layout/back-link";
 import { PageHeader } from "@/components/layout/page-header";
 import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
+import { listMaterialOptions } from "@/features/materials/queries";
 import { CompleteStageForm } from "@/features/production/components/complete-stage-form";
 import {
   assignableStaff,
@@ -26,10 +27,11 @@ export default async function CompleteStagePage({
 }: PageProps<"/zaposlenik/poslovi/[id]/zavrsi">) {
   const user = await requireRole("employee");
   const { id } = await params;
-  const [job, staff, phrases] = await Promise.all([
+  const [job, staff, phrases, materials] = await Promise.all([
     getProductionJob(id),
     listStaff(),
     listActivePhrases(),
+    listMaterialOptions(user.id),
   ]);
 
   const current = job ? currentStageOf(job.stages) : null;
@@ -72,6 +74,7 @@ export default async function CompleteStagePage({
         jobId={job.id}
         stageId={mine.id}
         phrases={phrases}
+        materials={materials}
         colleagues={assignableStaff(staff, user.id).map(({ id: personId, name }) => ({
           id: personId,
           name,

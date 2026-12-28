@@ -9,7 +9,7 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { formatDateTime } from "@/lib/format";
 import { t } from "@/lib/i18n";
 import { markAllNotificationsReadAction } from "../actions";
-import { describeNotification } from "../describe";
+import { describeNotification, materialNotificationPath } from "../describe";
 import { listNotifications, type NotificationItem } from "../queries";
 
 /**
@@ -64,11 +64,19 @@ export async function NotificationsScreen({ role }: { role: keyof typeof JOB_PAT
             const unread = notification.readAt ? null : (
               <Badge tone="brand">{t("notifications.unread")}</Badge>
             );
+            // A job opens in the area of the role that reads it; a notification about
+            // materials, which only the owner gets, opens the materials.
+            const href =
+              jobPath && notification.jobId
+                ? `${jobPath}/${notification.jobId}`
+                : role === "owner"
+                  ? materialNotificationPath(notification.type, notification.payload)
+                  : null;
             return (
               <li key={notification.id}>
-                {jobPath && notification.jobId ? (
+                {href ? (
                   <Link
-                    href={`${jobPath}/${notification.jobId}` as Route}
+                    href={href as Route}
                     className="block rounded-2xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700"
                   >
                     <Card className="flex min-h-16 items-center justify-between gap-3 hover:border-brand-300">

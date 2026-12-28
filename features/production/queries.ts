@@ -109,6 +109,30 @@ export interface ActivityItem {
   stageName: string;
   completedAt: string;
   note: string | null;
+  /** What the person recorded on the stage: material, LOT, quantity and unit. */
+  materials: ActivityMaterial[];
+}
+
+export interface ActivityMaterial {
+  material: string;
+  lot: string;
+  quantity: number;
+  unit: string;
+}
+
+/** The materials of an activity entry, as the function returns them. */
+function activityMaterials(value: Json): ActivityMaterial[] {
+  if (!Array.isArray(value)) return [];
+  return value.flatMap((item) => {
+    if (typeof item !== "object" || item === null || Array.isArray(item)) return [];
+    const { material, lot, quantity, unit } = item;
+    return typeof material === "string" &&
+      typeof lot === "string" &&
+      typeof quantity === "number" &&
+      typeof unit === "string"
+      ? [{ material, lot, quantity, unit }]
+      : [];
+  });
 }
 
 export const PRODUCTION_LIST_LIMIT = 200;
@@ -427,7 +451,8 @@ export async function listActivePhrases(): Promise<string[]> {
 }
 
 /**
- * "Moja aktivnost" (D7): the stages the person completed, with their own note. Also of
+ * "Moja aktivnost" (D7): the stages the person completed, with their own note and their
+ * own materials. Also of
  * jobs that are finished, which is why it comes from a function and does not open the job.
  */
 export async function listMyActivity(limit = 50): Promise<ActivityItem[]> {
@@ -441,5 +466,6 @@ export async function listMyActivity(limit = 50): Promise<ActivityItem[]> {
     stageName: row.stage_name,
     completedAt: row.completed_at,
     note: row.note,
+    materials: activityMaterials(row.materials),
   }));
 }

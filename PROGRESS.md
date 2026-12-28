@@ -9,8 +9,9 @@ Current state of the build. Updated at the end of every phase (BUILD_PHASES 1.1 
 | 2     | Templates, jobs, job numbers         | **Built and tested on this machine.** Uses the defaults for Q1 and Q3. On the real project jobs were created and the job card was used as part of the file check; its other screens have not run there.            |
 | 3     | Files: upload, versions, sharing     | **Built and tested, on this machine and against the real Supabase Storage** (2026-12-27). Not tried: a real phone, files near the size limit.                                                                      |
 | 4     | Dentist inquiry                      | **Built and tested on this machine** (2026-12-28). Its migration is **not applied to the real Supabase project yet**. Not tried: a real phone.                                                                     |
-| 5     | Production by employees              | **Built and tested on this machine** (2026-12-28). Its migration is **not applied to the real Supabase project yet**, nor is Phase 4's. Not tried: a real phone. Materials in "Završi fazu" come with Phase 6.     |
-| 6-15  |                                      | Not started.                                                                                                                                                                                                       |
+| 5     | Production by employees              | **Built and tested on this machine** (2026-12-28). Its migration is **not applied to the real Supabase project yet**, nor is Phase 4's. Not tried: a real phone.                                                   |
+| 6     | Materials and LOTs                   | **Built and tested on this machine** (2026-12-28). Its migration is **not applied to the real Supabase project yet**, nor are those of Phases 4 and 5. Not tried: a real phone, the real Storage for documents.    |
+| 7-15  |                                      | Not started.                                                                                                                                                                                                       |
 
 ## Hosted set-up (2026-12-27, after Phase 2)
 
@@ -37,9 +38,188 @@ Current state of the build. Updated at the end of every phase (BUILD_PHASES 1.1 
 - **After Phase 5:** the migration `20261228200000_production.sql` is **not applied there
   either**. Two migrations are waiting for the owner's yes, and they must be applied in
   order. The types file was extended by hand again, in the generator's shape.
-- **Not pushed:** the commits of Phases 4 and 5 are on this computer only; the push to
+- **After Phase 6:** the migration `20261228300000_materials_and_lots.sql` is **not
+  applied there either**: three migrations are waiting, to be applied in order. It also
+  creates a second private bucket, `documents`. The types file was extended by hand again.
+- **Not pushed:** the commits of Phases 4, 5 and 6 are on this computer only; the push to
   GitHub needs the owner's yes.
 - **Not done yet:** Vercel, Site URL and e-mail templates, the owner account.
+
+---
+
+## Phase 6: Materials and LOTs
+
+Built on 2026-12-28. A short plan was stated at the start and building went on without a
+separate approval (rule 2), so every choice is listed under "Decisions made in Phase 6".
+The owner's "go phase 6" did not answer the question asked at the end of Phase 5 (push to
+GitHub, apply the two waiting migrations), so neither was done. The defaults for Q5 are
+used: a LOT an employee enters can be used before the owner reviews it, and an expired LOT
+is blocked.
+
+### Done when
+
+- [x] **Playwright passes scenario 7.** `tests/e2e/scenario-7-material-traceability.spec.ts`,
+      on a desktop and at 375 px, step by step as the specification lists them: the owner
+      creates a material on screen; registers a LOT with supplier, price, expiry date and
+      an invoice (which is then downloaded and compared byte for byte); an employee opens
+      "Završi fazu", chooses the material, chooses the LOT (offered with what is left and
+      its unit), types the quantity; the LOT's quantity falls from 50 g to 47,5 g; the owner
+      sees the consumption in the material's history with the job and the stage, follows
+      the link to the job, and reads there what the stage used and what it cost.
+- [x] **Two simultaneous uses of the last quantity cannot make stock negative.** Two
+      employees, two jobs, one LOT with 1 g, each asking for 0,6 g at the same moment, five
+      rounds over the API: every time exactly one request succeeds, the other is refused
+      with the name of the LOT and "0,4 left", the LOT holds 0,4 g, and its history has one
+      consumption. The database test also asks for one thousandth more than is left
+      (refused), then for exactly what is left, and tries a negative quantity directly on
+      the table (refused by a check).
+      Consumption is one conditional update, as BUILD_PHASES 4.5 says.
+- [x] **A failed row leaves stage, stock and history unchanged.** On screen: 60 g asked of
+      a LOT with 50 g; the message names the LOT and what is left, and afterwards the stage
+      is still in progress, the LOT still holds 50 g and its history has no new entry.
+      Over the API and in the database test with two rows, the first of which would have
+      succeeded: neither LOT changes, the stage stays open, the next stage does not open,
+      the job's history gets nothing. The same request, corrected, then goes through, and
+      sending it twice takes the material once.
+- [x] **For every LOT, the sum of transactions equals the remaining quantity.** The last
+      test of `120_material_functions` checks it over every LOT the file made, after
+      receipts, consumption, adjustments, reversals (of a consumption, an adjustment and
+      two receipts) and a LOT taken below zero and back. The browser tests check it on
+      their own LOTs after each flow.
+- [x] **An employee API request cannot return cost or supplier.** An employee signed in
+      over the API, with a job that used a priced LOT: `lot_costs`,
+      `material_purchases` and `purchase_documents` return nothing; `job_material_costs`
+      returns nothing; the tables the employee does read hold no such column; joining the
+      cost or the purchases into a LOT returns nothing; no receipt is listed; the document
+      cannot be downloaded, linked or listed; nothing answered contains the price or the
+      supplier's name. The same for a dentist and the accountant, who read no material at
+      all. `110_materials_permissions` checks every table and function for every role.
+
+**Watch out** (BUILD_PHASES Phase 6):
+
+- _Always show the unit beside the quantity._ Every quantity on screen is written with its
+  unit, and every field for a quantity has the unit in its label ("Količina (g)",
+  "Zaprimljena količina (ml)", "Stvarno stanje (g)"). The unit of a material cannot
+  change once a quantity was recorded in it.
+- _The owner corrects a wrong entry with a reversal, not an edit._ "Storniraj" adds an
+  opposite entry and leaves the wrong one in place, marked "Stornirano". No entry of the
+  stock history can be changed or deleted, by anybody; tested for the owner over the API.
+
+### What was built
+
+- [x] **"Materijali"** (owner; under "Više" on a phone): every material with what is on the
+      shelf, in its unit, and in words what needs attention: below the minimum, a LOT past
+      its date with something left, an entry of an employee waiting for review. No price
+      on the list.
+- [x] **One material**: its data; its LOTs with what is left of what was received, the
+      expiry date, the price per unit and the supplier; its purchases with their
+      documents; and the history of every change of a quantity, each consumption linked to
+      its job and stage.
+- [x] **"Zaprimi materijal"**: supplier, LOT number, quantity, price per unit, date,
+      expiry date, and optionally the invoice or delivery note (PDF or a photograph, up to
+      20 MB). The same LOT bought again is added to, and its cost becomes the weighted
+      average (D26).
+- [x] **The material step of "Završi fazu"**: rows of material, LOT and quantity, or the
+      explicit "Nije korišten materijal"; one of the two is required. The materials the
+      person used last come first, and of a material the LOT that expires first. An
+      expired or empty LOT is not offered. The same step is in the owner's dialog.
+- [x] **"Materijal nije na popisu" and "LOT nije na popisu"** (D23): an employee adds what
+      is in their hand, and it is chosen in the row at once. No price and no supplier is
+      asked for. The owner is notified.
+- [x] **"Unosi za pregled"**: what employees added, with who and when; "Pregledano", or
+      open the material and enter the price of the LOT, which is its review.
+- [x] **"Ispravi stanje"** with a reason; **"Storniraj"** for any entry, once; **"Dodaj
+      utrošak"** on a completed stage, for the right entry after a wrong one.
+- [x] **D25**: the owner can allow one expired LOT to be used ("Dopusti upotrebu nakon
+      isteka roka"); the exception is in the audit log.
+- [x] **Low stock**: a minimum per material; when a use takes the material below it the
+      owner gets a notification, once.
+- [x] **Material cost of a job**, on the owner's job card: closed every time, read only
+      when the owner opens it; "Trošak nepotpun" with the LOTs whose price is missing
+      (D24).
+- [x] **What the employee sees afterwards**: the materials of each stage on the job, and
+      their own in "Moja aktivnost". Never a price.
+- [x] One migration (`20261228300000_materials_and_lots.sql`): six tables
+      (`materials`, `material_lots`, `lot_costs`, `inventory_transactions`,
+      `material_purchases`, `purchase_documents`), the bucket `documents`, twelve new
+      functions, `complete_stage` and `my_activity` replaced. With permission tests
+      (`110`) and function tests (`120`).
+
+**Not in this phase** (rule 3): work type prices and the profit of a job (Phase 14, where
+material cost is one of its parts); a stock report or export (Phases 8 and 14); expiry
+reminders by date (nothing runs on a schedule yet: a LOT past its date is marked on the
+owner's lists when they are opened); a barcode or QR reader for LOT numbers; ordering.
+
+### Found by the tests and fixed
+
+1. **A tick box was announced with its hint as part of its name.** A screen reader read
+   "Dopusti stanje ispod nule Označite samo ako…" as the name of the box. The label is now
+   the name and the hint its description (`components/ui/checkbox.tsx`). Found while
+   writing the browser tests.
+2. **Starting a document upload did not tidy abandoned ones.** A job's file does that
+   whenever a new upload starts (P66); the document of a purchase did not, so an abandoned
+   one would have waited for the next job file. Found while writing these notes, not by a
+   test; the test now goes through the real path.
+3. **Nothing else in the product.** The 286 new database tests and the browser tests found
+   no fault in the functions or on the screens. Where a test failed at first, the test was
+   wrong: it expected an error where Row Level Security changes no row and says nothing,
+   or it read the owner's notifications while signed in as an employee. A first run this
+   clean deserves suspicion, so what the tests do not reach is listed under "Not verified
+   yet".
+
+### Test results (local, Windows, Node 24.19)
+
+| Suite                        | Result                                                                   |
+| ---------------------------- | ------------------------------------------------------------------------ |
+| `npm run lint`               | pass                                                                     |
+| `npm run typecheck`          | pass                                                                     |
+| `npm run format:check`       | pass                                                                     |
+| `npm run test` (Vitest)      | 373 passed (32 files)                                                    |
+| `npm run test:db:lite`       | 1479 passed (13 files; 89 materials permissions, 197 material functions) |
+| `npm run test:e2e`           | 178 passed, 17 skipped (see below)                                       |
+| `npm run build`              | pass, 49 routes                                                          |
+| `npm run test:db` (Supabase) | **not run** (no Docker)                                                  |
+| Real Supabase project        | **not run**: none of the three waiting migrations is applied there       |
+
+The 17 skipped browser tests are 14 API-only tests skipped in the phone project (three of
+them new) and the 3 phone-only tests skipped on desktop; every screen test of scenario 7
+runs at both sizes. After that full run one more check was added to the first test of
+scenario 7 (the order in which materials and LOTs are offered); scenario 7 was then run
+again on its own and passed, and once more after the change described under "Found by the
+tests and fixed", point 2. Earlier tests that changed: scenario 2 now records a material
+as its step 7, and its other completions say "Nije korišten materijal"; the owner's
+navigation ("Materijali") in `accounts.spec.ts`; the database tests of Phase 5 pass an
+empty list of materials to `complete_stage`.
+
+### Not verified yet
+
+Everything listed under Phases 1 to 5 still applies, and Phase 6 adds to it:
+
+1. **Nothing of this phase has run on the real Supabase project.** Three migrations are
+   waiting. The new bucket `documents` has only been used on the local stand-in for
+   Storage, which applies the bucket's real rules but is not the real service.
+2. **A real phone.** The material step was tried at 375 px in a desktop browser. Choosing
+   from a long list of materials with a thumb, and typing a decimal comma on a phone's
+   number keyboard, were not tried on a device.
+3. **Many materials and LOTs.** The lists were tried with what the tests make. The step
+   offers every active material in one list, without search; the stock history of a
+   material shows its last 300 entries.
+4. **More than two requests at once.** The race for the last quantity was tried with two
+   callers at a time, five times. The rule is one SQL statement.
+5. **`lib/supabase/database.types.ts` was extended by hand** for this migration too.
+6. **Tidying of unfinished document uploads** happens when the next upload starts, of a
+   document or of a job's file (as P66), not by the clock: nothing runs on a schedule yet.
+
+### Needed from the project owner
+
+1. **A yes to pushing the three commits to GitHub and to applying the three migrations**
+   to the Supabase project (`OWNER_TODO.md` sections 2 and 3).
+2. **Seven questions** in `OWNER_TODO.md` section 6, marked "New in Phase 6": prices with
+   or without VAT, the units, whether an employee may add to a LOT you registered, what
+   counts towards the minimum, whether past costs should follow a corrected price, who
+   may see stock, and whether an invoice may be removed.
+3. **The laboratory's real materials**: names, units and the minimum of each. Nothing is
+   created by the migration.
 
 ---
 
@@ -933,6 +1113,42 @@ the owner's to change.
 | P122 | The database now refuses a stage that is "in progress" without an assignee, a waiting stage with one, and a completed stage without its time.                                                                                                                                                                                               | States the functions never produce should not be producible by a mistake in a later migration either.                                                            |
 | P123 | The generated types were extended by hand again, for this migration.                                                                                                                                                                                                                                                                        | As P99: the hosted project is changed only with the owner's yes.                                                                                                 |
 
+## Decisions made in Phase 6
+
+The plan was stated and building went on without a separate approval, so each of these is
+the owner's to change.
+
+| #    | Decision                                                                                                                                                                                                                                                                                                              | Why                                                                                                                                                                                     |
+| ---- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| P124 | Six tables. `materials` and `material_lots` hold names, units and quantities and no money. Cost and supplier are in `lot_costs`; purchases (supplier, quantity, price, date) in `material_purchases` with their documents in `purchase_documents`. Only the owner reads those three.                                  | D2 and the permission matrix (4.8): Row Level Security hides rows, not columns, so what an employee must not read is in a table an employee cannot read.                                |
+| P125 | A quantity changes only through a database function, which writes the transaction in the same step. Nobody writes a quantity directly, the owner included. `inventory_transactions` and `material_purchases` cannot be changed, deleted or emptied. The only direct writes left are "in use" and "looked at".         | BUILD_PHASES 4.5: the transactions are the source of truth and `remaining_qty` must always equal their sum.                                                                             |
+| P126 | `complete_stage` got one more parameter, the list of materials. It must be given: without it the request is refused, and an empty list is the explicit "Nije korišten materijal". Thirty rows at most. The request key works as before.                                                                               | BUILD_PHASES Phase 6 ("as an explicit choice"). A form that forgets the step must not look like "nothing was used".                                                                     |
+| P127 | Taking material is one conditional update per LOT, and the LOTs of a request are taken in a fixed order. A refusal carries the material, the LOT, what is left and the unit, and the person reads a sentence with them.                                                                                               | BUILD_PHASES 4.3 ("the message names that LOT") and 4.5. A fixed order means two requests using the same two LOTs cannot block each other.                                              |
+| P128 | The unit of a material is one of nine: kom, g, kg, mg, ml, l, cm, m, pak. It cannot change once any quantity was recorded in it.                                                                                                                                                                                      | A free text gives "g", "gr" and "gram" for one thing. Changing a unit later would silently change the meaning of every number. Question for the owner.                                  |
+| P129 | Quantities have up to three decimals, prices of a purchase two, the unit cost of a LOT four. They travel from the form to the database as text, never as a rounded number.                                                                                                                                            | A milligram of a gram; cents; the average of two prices rarely has two decimals. BUILD_PHASES: never a float for money.                                                                 |
+| P130 | A purchase is entered as a **price per unit** (for 1 g, 1 ml, 1 piece), not as the total of the invoice. Whether the price includes VAT is not asked; the form says to enter all prices the same way.                                                                                                                 | A unit cost is what the cost of a job needs. VAT depends on Q8, which is open: question for the owner.                                                                                  |
+| P131 | D26: the unit cost of a LOT is the average of its purchases weighted by quantity; a purchase whose receipt was reversed does not count. The cost of a job is calculated when it is opened, from the LOT's cost at that moment, so a corrected price changes what earlier jobs show.                                   | D26. A price is usually wrong because it was mistyped, and then the earlier figure was wrong too. Phase 14 (profit) may want the cost fixed at the time of use: question for the owner. |
+| P132 | A LOT nobody bought (an employee entered it) gets its cost from the owner, typed in ("Upiši cijenu"), with the supplier if wanted; that is also its review. The cost of a LOT with purchases cannot be typed over.                                                                                                    | D23 leaves the cost empty; D24 needs a way to fill it. Two sources for one figure would contradict each other.                                                                          |
+| P133 | An employee who enters the number of a LOT that already exists adds the quantity to it. The LOT is marked for review, its cost stays, and the employee's expiry date is used only if the LOT had none.                                                                                                                | A second package of the same LOT is the usual reason for "it is not on the list". Refusing would make the employee invent a number. Question for the owner.                             |
+| P134 | What an employee adds (D23) is chosen in the row at once, and the owner gets a notification for the material and one for the LOT. "Unosi za pregled" lists them with who and when; "Pregledano" clears an entry.                                                                                                      | D23, Q5 default. The owner must be able to see each entry without hunting for it.                                                                                                       |
+| P135 | D25: a LOT is good through the day on it, by the date in Zagreb. An expired LOT is not offered, and the database refuses it for the owner too. The owner allows the exception per LOT, and it stays until the owner removes it; the audit log records it.                                                             | D25. "The owner can allow an exception, which is logged." Per use would need a second dialog in the middle of "Završi fazu".                                                            |
+| P136 | Stock goes below zero only when the owner says so: a tick, "Dopusti stanje ispod nule", in "Ispravi stanje" or when reversing a receipt of which part was used. The table refuses a negative quantity otherwise.                                                                                                      | BUILD_PHASES 4.5: "only the owner can go below zero, through `adjust_stock` with a reason."                                                                                             |
+| P137 | "Ispravi stanje" asks for the real quantity on the shelf and a reason; the history stores the difference.                                                                                                                                                                                                             | After counting, a person knows how much there is, not by how much the record is wrong.                                                                                                  |
+| P138 | "Storniraj" takes back one receipt, consumption or adjustment, once, with a reason. The original stays as it is; a reversal cannot be reversed. Reversing a receipt also lowers what was received and averages the cost again. The job's history says an entry of a stage was reversed, without material or quantity. | BUILD_PHASES Phase 6: "a reversal, not an edit". A reversal of a reversal would make the history unreadable; a wrong one is corrected with "Ispravi stanje".                            |
+| P139 | "Dodaj utrošak": the owner records what a completed stage really used. The entry names the owner, and follows the same rules as an employee's (nothing below zero, no expired LOT).                                                                                                                                   | A reversal alone leaves the stage without its material. The employee cannot open a completed stage again.                                                                               |
+| P140 | The minimum is per material and counts all its LOTs, expired ones too. The owner is notified once, by the use that takes the material below the minimum; the list marks it for as long as it lasts. No notification on an adjustment or a reversal, and none by the calendar.                                         | SRS 12.4. The owner makes adjustments personally. Nothing runs on a schedule yet. Question for the owner.                                                                               |
+| P141 | An employee reads every material and LOT with its quantities, and the consumption of jobs in production and their own. Never receipts, adjustments, costs, purchases or documents. Dentists and the accountant read nothing of this module.                                                                           | Permission matrix 4.8. A receipt is where a purchase would be guessed from.                                                                                                             |
+| P142 | In the step the materials the person used most recently come first, the rest by name; of a material, the LOT that expires first. Materials out of use and LOTs that are empty or expired are not offered.                                                                                                             | BUILD_PHASES Phase 6: "recently used materials first; LOTs with the nearest expiry first."                                                                                              |
+| P143 | A purchase can carry documents: PDF or a photograph, 20 MB at most, in a second private bucket that only the owner reads. They are sent after the purchase is saved, in the three steps files use, and cannot be deleted or replaced.                                                                                 | SRS 12.5; BUILD_PHASES 4.7. An invoice is not a clinic's file and must not sit under a clinic's folder.                                                                                 |
+| P144 | The cost of a job's materials is a section of the owner's job card that is closed every time it is shown; the figures are read when the owner opens it. With a LOT that has no price it shows "Poznati dio" and "Trošak nepotpun", and names the LOTs. No price on the list of materials or in a notification.        | BUILD_PHASES 3.4 and D24.                                                                                                                                                               |
+| P145 | The owner's "Završi fazu" dialog has the material step, without "nije na popisu": the owner adds materials and LOTs on the stock screens.                                                                                                                                                                             | A dialog inside a dialog; and the owner's entry would need the purchase anyway.                                                                                                         |
+| P146 | A material is never deleted. "Makni iz upotrebe" hides it from the step; it can be neither used nor received until it is put back.                                                                                                                                                                                    | Its history must stay readable (SRS 12.2 traceability).                                                                                                                                 |
+| P147 | A category is free text with the earlier ones offered while typing. Two materials may share a name when the manufacturer differs.                                                                                                                                                                                     | SRS 12.1 names both; a second list to maintain is not worth a screen yet.                                                                                                               |
+| P148 | The form refuses the same LOT in two rows and asks for one row.                                                                                                                                                                                                                                                       | Two rows of one LOT are almost always a slip, and one figure is easier to check.                                                                                                        |
+| P149 | The unsent "Završi fazu" form keeps its material rows on the device with the note (the ids of material and LOT, and the quantity).                                                                                                                                                                                    | BUILD_PHASES Phase 5: an unsent form survives a refresh. No price and no patient is in it.                                                                                              |
+| P150 | A material's stock history shows its last 300 entries, with a line saying so.                                                                                                                                                                                                                                         | A page must end somewhere; search and export come with reporting.                                                                                                                       |
+| P151 | The generated types were extended by hand again, for this migration.                                                                                                                                                                                                                                                  | As P99 and P123: the hosted project is changed only with the owner's yes.                                                                                                               |
+
 ---
 
 ## Known issues and risks
@@ -1006,8 +1222,6 @@ the owner's to change.
   (P103). The stage shows "Čeka vlasnika" and nobody can move it on. While it has not
   started the owner can still remove it under "Uredi faze". Do not use a template with an
   approval stage for a job that must be finished before Phase 7 is built.
-- **"Završi fazu" records no materials yet.** Phase 6 replaces the function and adds them
-  to the same form.
 - **An employee sees the names of everyone in the laboratory, the owner included, and the
   notes colleagues left on a job's stages** (P109, permission matrix 4.8). Former
   employees stay named in the history.
@@ -1025,9 +1239,28 @@ the owner's to change.
   always works.
 - **A job list longer than 200 open jobs is cut**, with a line saying so. Phase 8 adds
   filters and search. The same holds for the owner's inquiries and a dentist's list.
-- **The Phase 4 and Phase 5 migrations are not on the real Supabase project.** The app
+- **The migrations of Phases 4, 5 and 6 are not on the real Supabase project.** The app
   built from the current code asks for columns and functions that do not exist there until
-  both are applied, in order.
+  all three are applied, in order.
+- **The cost of a past job changes when a LOT's price is corrected** (P131). Nothing keeps
+  the figure as it was on the day of use. Decide before Phase 14 builds on it.
+- **An exception for an expired LOT stays until the owner removes it** (P135); every use of
+  that LOT is then allowed, not one.
+- **An employee can add quantity to any LOT** by entering its number (P133). The LOT is
+  marked for review, but the quantity counts at once and at the LOT's price.
+- **Nothing warns about a LOT that is about to expire.** A LOT past its date is marked on
+  the owner's lists; there is no reminder by date, because nothing runs on a schedule yet.
+- **The low-stock notification is sent once**, by the use that crosses the minimum (P140).
+  A material that is still low a month later is marked on the list and nothing more.
+- **The material list in "Završi fazu" has no search.** Every material in use is in one
+  list, the person's recent ones first. Fine for some dozens; ask the laboratory how many
+  it has.
+- **A document of a purchase cannot be removed** (P143), like a job's file.
+- **Prices are whatever the owner types** (P130): the app does not know whether they
+  include VAT, and does not convert between units (a material bought by the kilogram and
+  used by the gram must be entered in grams).
+- **An unfinished document upload is tidied after 24 hours, when the next upload starts**
+  (P66), not by the clock.
 - **A dentist's draft lives on one device** (P80). It does not follow the dentist to
   another device or browser, and a browser set to forget everything on closing loses it.
 - **A page does not update by itself.** A dentist who has an inquiry open does not see that

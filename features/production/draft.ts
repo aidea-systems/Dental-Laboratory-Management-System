@@ -1,3 +1,9 @@
+import {
+  isUntouchedMaterials,
+  NO_MATERIALS_CHOSEN,
+  readStageMaterials,
+  type StageMaterials,
+} from "@/features/materials/stage-materials";
 import { isHandoverChoice, NOTE_MAX_LENGTH, type HandoverChoice } from "./schemas";
 
 // The "Završi fazu" form before it is sent (BUILD_PHASES Phase 5: "an unsent completion
@@ -7,7 +13,7 @@ import { isHandoverChoice, NOTE_MAX_LENGTH, type HandoverChoice } from "./schema
 // and of the stage. With it goes the key of the request: the same form sent twice, by a
 // double tap or after a lost answer, completes the stage once (BUILD_PHASES 4.3).
 //
-// A draft holds a production note only, never anything about a patient. It is removed when
+// A draft holds a production note and the materials chosen, never anything about a patient. It is removed when
 // the stage is completed and when the person logs out, and ignored after 7 days.
 
 export interface CompletionValues {
@@ -15,6 +21,8 @@ export interface CompletionValues {
   handover: HandoverChoice;
   /** The colleague chosen for the next stage, when `handover` is "person". */
   nextAssigneeId: string;
+  /** What the stage used, or that it used nothing (Phase 6). */
+  materials: StageMaterials;
 }
 
 export interface CompletionDraft {
@@ -27,6 +35,7 @@ export const EMPTY_COMPLETION: CompletionValues = {
   note: "",
   handover: "queue",
   nextAssigneeId: "",
+  materials: NO_MATERIALS_CHOSEN,
 };
 
 const PREFIX = "dental-lab.stage-draft.";
@@ -46,7 +55,8 @@ export function isUntouched(values: CompletionValues): boolean {
   return (
     values.note.trim() === "" &&
     values.handover === EMPTY_COMPLETION.handover &&
-    values.nextAssigneeId === ""
+    values.nextAssigneeId === "" &&
+    isUntouchedMaterials(values.materials)
   );
 }
 
@@ -68,12 +78,14 @@ export function parseStageDraft(raw: string | null, now = Date.now()): Completio
   if (typeof requestId !== "string" || !UUID.test(requestId)) return null;
   if (typeof values !== "object" || values === null) return null;
 
-  const { note, handover, nextAssigneeId } = values as Record<string, unknown>;
+  const { note, handover, nextAssigneeId, materials } = values as Record<string, unknown>;
   const result: CompletionValues = {
     note: typeof note === "string" ? note.slice(0, NOTE_MAX_LENGTH) : "",
     handover: isHandoverChoice(handover) ? handover : EMPTY_COMPLETION.handover,
     nextAssigneeId:
       typeof nextAssigneeId === "string" && UUID.test(nextAssigneeId) ? nextAssigneeId : "",
+    // A draft written before materials existed has none: nothing is chosen yet.
+    materials: readStageMaterials(materials),
   };
   if (isUntouched(result)) return null;
   return { requestId, values: result };

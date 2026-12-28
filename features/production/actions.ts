@@ -2,8 +2,14 @@
 
 import { refresh } from "next/cache";
 import { isUuid } from "@/features/clinics/queries";
+import {
+  checkStageMaterials,
+  MATERIALS_FIELD,
+  readStageMaterials,
+} from "@/features/materials/stage-materials";
 import { getSessionUser, requireAnyRole, requireRole } from "@/lib/auth/session";
 import { t } from "@/lib/i18n";
+import type { Json } from "@/lib/supabase/database.types";
 import { databaseErrorMessage } from "@/lib/supabase/errors";
 import { createClient } from "@/lib/supabase/server";
 import { text } from "@/lib/validation/fields";
@@ -83,8 +89,10 @@ export async function takeOverStageAction(
 }
 
 /**
- * "Završi fazu" (SRS 7.3, 7.4): the note, and what happens to the next stage. The form
- * sends a key with it; the same key arriving twice completes the stage once.
+ * "Završi fazu" (SRS 7.3, 7.4, 12.3): the note, the materials the stage used (or the
+ * explicit "none"), and what happens to the next stage. The database saves all of it in
+ * one step or nothing at all. The form sends a key with it; the same key arriving twice
+ * completes the stage once and takes the materials from stock once.
  */
 export async function completeStageAction(
   jobId: string,
@@ -101,7 +109,21 @@ export async function completeStageAction(
     handover: text(formData, "handover") || "queue",
     nextAssigneeId: text(formData, "nextAssigneeId"),
   });
-  if (!parsed.success) return invalidState(parsed.error, values);
+  const materials = checkStageMaterials(readStageMaterials(text(formData, MATERIALS_FIELD)));
+  if (!parsed.success) {
+    const invalid = invalidState<CompletedStage>(parsed.error, values);
+    return materials.ok
+      ? invalid
+      : { ...invalid, fieldErrors: { ...invalid.fieldErrors, ...materials.errors } };
+  }
+  if (!materials.ok) {
+    return {
+      status: "error",
+      message: t("errors.formInvalid"),
+      fieldErrors: materials.errors,
+      values,
+    };
+  }
   const { note, requestId, handover, nextAssigneeId } = parsed.data;
 
   // "Nastavljam ja": the next stage goes to the person who is signed in, whoever the form
@@ -115,6 +137,8 @@ export async function completeStageAction(
     p_note: note,
     p_request_id: requestId,
     p_next_assignee_id: nextAssignee,
+    // Quantities as the exact text that was typed, never as floats.
+    p_materials: materials.list as unknown as Json,
   });
   if (error) {
     refresh();

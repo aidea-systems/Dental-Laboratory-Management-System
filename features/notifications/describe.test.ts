@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { t } from "@/lib/i18n";
-import { describeNotification } from "./describe";
+import { describeNotification, materialNotificationPath } from "./describe";
 
 describe("describeNotification", () => {
   it("names the dentist who is waiting", () => {
@@ -57,6 +57,39 @@ describe("describeNotification", () => {
     expect(describeNotification("stage_taken_over", payload)).toBe(
       "Ana Proba je preuzeo/la vašu fazu „Modelacija“ na poslu JOB-0042.",
     );
+  });
+
+  it("tells the owner about materials: what an employee added, and what is running low", () => {
+    const id = "3f2b8c1e-5a7d-4e9f-8b1a-2c3d4e5f6a7b";
+    const payload = { material: "Cirkon disk", lot: "L-100", material_id: id };
+    expect(describeNotification("material_needs_review", payload)).toBe(
+      "Zaposlenik je dodao novi materijal „Cirkon disk“. Pregledajte ga.",
+    );
+    expect(describeNotification("lot_needs_review", payload)).toBe(
+      "Zaposlenik je dodao LOT L-100 za materijal „Cirkon disk“. Pregledajte ga.",
+    );
+    expect(describeNotification("material_low_stock", payload)).toBe(
+      "Materijala „Cirkon disk“ ima manje od najmanje zalihe.",
+    );
+    // No price is ever part of a notification (BUILD_PHASES 3.4).
+    for (const type of ["material_needs_review", "lot_needs_review", "material_low_stock"]) {
+      expect(describeNotification(type, payload)).not.toContain("€");
+    }
+
+    expect(materialNotificationPath("material_needs_review", payload)).toBe(
+      "/vlasnik/materijali/pregled",
+    );
+    expect(materialNotificationPath("lot_needs_review", payload)).toBe(
+      "/vlasnik/materijali/pregled",
+    );
+    expect(materialNotificationPath("material_low_stock", payload)).toBe(
+      `/vlasnik/materijali/${id}`,
+    );
+    // An address is built only from an id that looks like one.
+    expect(materialNotificationPath("material_low_stock", { material_id: "../korisnici" })).toBe(
+      null,
+    );
+    expect(materialNotificationPath("stage_assigned", payload)).toBe(null);
   });
 
   it("copes with a payload that is not what it expects", () => {

@@ -1,6 +1,6 @@
 import { z } from "zod";
-import { parseDate } from "@/lib/format";
-import { t } from "@/lib/i18n";
+import { parseDate, parseDecimal } from "@/lib/format";
+import { t, tPlural } from "@/lib/i18n";
 
 /**
  * Shared field rules. The limits match the database constraints, so a value that passes
@@ -107,3 +107,53 @@ export function text(formData: FormData, name: string): string {
   const value = formData.get(name);
   return typeof value === "string" ? value.replace(/\r\n?/g, "\n") : "";
 }
+
+const NUMBER_ERRORS = {
+  empty: () => t("validation.number.empty"),
+  invalid: () => t("validation.number.invalid"),
+  ambiguous: () => t("validation.number.ambiguous"),
+  negative: () => t("validation.number.negative"),
+} as const;
+
+/**
+ * A number typed the Croatian way (`2,5`). The result is the text the database takes
+ * (`"2.5"`), never a float. `empty` is refused: wrap the field in `optionalNumberField`
+ * for a number that may be left out.
+ */
+export function numberField(options: { maxDecimals: number; allowNegative?: boolean }) {
+  return z.string({ error: t("validation.number.empty") }).transform((value, context) => {
+    const result = parseDecimal(value, options);
+    if (result.ok) return result.normalized;
+    context.addIssue({
+      code: "custom",
+      message:
+        result.error === "too_many_decimals"
+          ? tPlural("validation.number.tooManyDecimals", options.maxDecimals)
+          : NUMBER_ERRORS[result.error](),
+    });
+    return z.NEVER;
+  });
+}
+
+/** As `numberField`; nothing typed becomes null. */
+export function optionalNumberField(options: { maxDecimals: number; allowNegative?: boolean }) {
+  return z.string({ error: t("validation.number.empty") }).transform((value, context) => {
+    if (value.trim() === "") return null;
+    const result = parseDecimal(value, options);
+    if (result.ok) return result.normalized;
+    context.addIssue({
+      code: "custom",
+      message:
+        result.error === "too_many_decimals"
+          ? tPlural("validation.number.tooManyDecimals", options.maxDecimals)
+          : NUMBER_ERRORS[result.error === "empty" ? "invalid" : result.error](),
+    });
+    return z.NEVER;
+  });
+}
+
+/** A date that must be filled in; the result is `2026-12-27`. */
+export const requiredDateField = optionalDateField.refine(
+  (value): value is string => value !== null,
+  t("validation.date.empty"),
+);

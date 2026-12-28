@@ -3,6 +3,7 @@ import {
   CircleUser,
   ListChecks,
   MessageSquareText,
+  Package,
   Shapes,
   Users,
 } from "lucide-react";
@@ -20,6 +21,12 @@ const icon = "size-6 shrink-0 text-slate-600";
 
 /** The owner's pages that do not fit in the bar at the bottom of a phone (SRS 3.1). */
 const PAGES: { href: Route; title: string; description: string; icon: ReactNode }[] = [
+  {
+    href: "/vlasnik/materijali",
+    title: t("nav.materials"),
+    description: t("more.materials"),
+    icon: <Package aria-hidden="true" className={icon} />,
+  },
   {
     href: "/vlasnik/predlosci",
     title: t("nav.templates"),

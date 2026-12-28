@@ -16,9 +16,10 @@ Do the steps in this order. Each one says how you know it worked.
 > once on your Supabase project, with invented accounts and files that were removed again;
 > `PROGRESS.md` (Phase 3, "What the real Supabase Storage showed") has the results.
 >
-> **Phases 4 and 5 are not on your Supabase project yet, and not on GitHub.** Their database
-> changes (`20261228100000_dentist_inquiries.sql` and `20261228200000_production.sql`) are
-> tested on this computer only, and their two commits are on this computer only. Until the
+> **Phases 4, 5 and 6 are not on your Supabase project yet, and not on GitHub.** Their
+> database changes (`20261228100000_dentist_inquiries.sql`,
+> `20261228200000_production.sql` and `20261228300000_materials_and_lots.sql`) are tested
+> on this computer only, and their three commits are on this computer only. Until the
 > changes are applied, the app built from the current code does not work against your
 > project: say "yes" when Claude asks to push and to apply them.
 
@@ -71,8 +72,10 @@ no account needed.
       more.
 - [ ] After every phase that changes the database, the new migration has to be applied to
       this project (`npx supabase db push`). Claude does it, and asks you first each time.
-      **Waiting now:** the Phase 4 migration (dentist inquiries) and the Phase 5 migration
-      (production by employees), in that order.
+      **Waiting now:** the Phase 4 migration (dentist inquiries), the Phase 5 migration
+      (production by employees) and the Phase 6 migration (materials and LOTs), in that
+      order. The last one also creates a second private place for files, `documents`, for
+      invoices and delivery notes.
 - [ ] Create the owner account: `npm run setup:owner`.
 - [ ] Run `npm run dev`, open http://localhost:3000 and sign in. **Worked if:** you land on
       the owner's home page.
@@ -96,6 +99,12 @@ no account needed.
       the camera on the inquiry's page. Half-way through the form close the browser and
       open it again. **Worked if:** the form continues where you stopped, the inquiry gets
       a number, and you (as the owner) find it under "Poslovi", "Upiti".
+- [ ] **Materials on a phone** (Phase 6). As the owner add an invented material under
+      "Više", "Materijali", and receive a LOT of it; attach a photo of any piece of paper
+      as the "invoice". As an employee take a job, press "Završi fazu", choose that
+      material and LOT and type a quantity with a decimal comma. **Worked if:** the stage
+      is completed, the material's page shows less on the shelf, and its history names the
+      job.
 
 ## 5. Resend (sending e-mail)
 
@@ -198,7 +207,39 @@ first three are the expensive ones (BUILD_PHASES section 7).
       job stops at that stage ("Čeka vlasnika") until approving a prototype is built in
       Phase 7. For trying the app before then, use templates without that kind of stage.
 - [ ] **Q5** May a LOT entered by an employee be used before you review it? Are expired LOTs
-      blocked? Default: yes; yes.
+      blocked? Default: yes; yes. Built in since Phase 6: such a LOT can be used at once and
+      appears under "Unosi za pregled"; an expired LOT cannot be chosen unless you allow it
+      for that LOT.
+- [ ] **New in Phase 6: are your prices with VAT or without?** When you receive material
+      you type the price **for one unit** (1 g, 1 ml, 1 piece), not the total of the
+      invoice. The app does not ask about VAT; it only says to enter all prices the same
+      way. Say which way you want, and whether you would rather type the invoice total and
+      let the app divide.
+- [ ] **New in Phase 6: which units and which materials?** A material's unit is one of: kom,
+      g, kg, mg, ml, l, cm, m, pak. It cannot be changed once a quantity was entered, and
+      the app does not convert (bought by the kilogram, used by the gram: enter grams). Say
+      if a unit is missing. The list of materials starts empty: the laboratory's real
+      materials, each with its unit and its smallest sensible stock, are yours to enter or
+      to send.
+- [ ] **New in Phase 6: may an employee add to a LOT you registered?** Today an employee who
+      types the number of a LOT that exists adds the quantity to it (a second package of
+      the same LOT). You see the LOT under "Unosi za pregled". The other choice: an
+      employee may only add LOTs that do not exist yet.
+- [ ] **New in Phase 6: what counts towards the smallest stock?** Today everything on the
+      shelf counts, LOTs past their date too, and you are told once, when a use takes a
+      material below its minimum. There is no reminder before a LOT expires. Say if
+      expired LOTs should not count, and if you want a reminder some days before a date.
+- [ ] **New in Phase 6: should the cost of an old job follow a corrected price?** Today it
+      does: the cost of a job is worked out when you open it, from what its LOTs cost now.
+      Correct a mistyped price and every job that used the LOT shows the right cost. The
+      other choice is to fix the cost on the day of use, so that old jobs never change.
+      This matters for the profit figures of Phase 14.
+- [ ] **New in Phase 6: who may see stock?** Today employees see every material and LOT and
+      how much is left, never a price or a supplier. Dentists and the accountant see
+      nothing of it. Say if the accountant should see purchases (Q9).
+- [ ] **New in Phase 6: may an invoice be removed?** Today a document attached to a purchase
+      cannot be deleted or replaced, like a job's file; a wrong one stays beside the right
+      one.
 - [ ] **Q6** A current declaration as a sample, and who confirms its text. (Phase 13)
 - [ ] **Q7** How long is each kind of record kept? Which products count as implantable?
 - [ ] **Q8** Is the laboratory in the VAT system? What issues e-invoices today? (Phase 12)
@@ -241,6 +282,17 @@ Each phase lists the choices made where the documents were silent, in `PROGRESS.
     it was completed. Your job card shows start and end.
   - **P121** A stage stays with an employee whose account you switch off, until you move
     it or a colleague takes it over.
+- [ ] Phase 6: P124 to P151. Six to read first:
+  - **P126** "Završi fazu" cannot be sent without saying what was used: a material, or the
+    tick "Nije korišten materijal".
+  - **P130** You type the price for one unit, and the app does not know about VAT (see
+    section 6).
+  - **P131** The cost of a job follows a corrected price (see section 6).
+  - **P133** An employee can add quantity to a LOT that exists (see section 6).
+  - **P135** Allowing an expired LOT holds for that LOT until you take the tick away, not
+    for one use.
+  - **P138** A wrong entry is never edited: "Storniraj" adds the opposite entry and both
+    stay in the history.
 
 ## 8. Before any real patient data
 

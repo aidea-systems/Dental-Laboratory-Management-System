@@ -198,6 +198,15 @@ export function describeJobEvent(type: string, details: Json): string {
       return describeStageEvent(type, details);
     case "job.completed":
       return t("jobs.history.jobCompleted");
+    // Materials (Phase 6): the stage is named, never the material or the quantity.
+    case "material.reversed":
+    case "material.added": {
+      const stage = textDetail(details, "stage");
+      if (stage === "") return t("jobs.history.unknown");
+      return type === "material.added"
+        ? t("jobs.history.materialAdded", { stage })
+        : t("jobs.history.materialReversed", { stage });
+    }
     // A file entry says what kind of file it was, never its name: a file name can hold
     // the name of a patient.
     case "file.added":
