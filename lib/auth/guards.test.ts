@@ -69,7 +69,7 @@ describe("server actions", () => {
   // the open inquiries of their own clinic); this list is so that opening an action to
   // another role is a decision somebody wrote down.
   const OWNER_FEATURES =
-    /features\/(accounts|clinics|files|inquiries|jobs|materials|production|templates|work-types)\//;
+    /features\/(accounts|clinics|corrections|files|inquiries|jobs|materials|production|templates|work-types)\//;
   const NOT_OWNER_ONLY: Record<string, string> = {
     // A dentist sends, corrects and answers an inquiry (Phase 4).
     submitInquiryAction: 'requireRole("dentist")',
@@ -89,6 +89,10 @@ describe("server actions", () => {
     // (Phase 6, D23). Everything else about materials is the owner's.
     addMissingMaterialAction: 'requireRole("employee")',
     addMissingLotAction: 'requireRole("employee")',
+    // A dentist approves a prototype and asks for a correction (Phase 7). What the owner
+    // enters on a dentist's behalf are other actions, which a dentist cannot call (D15).
+    approvePrototypeAction: 'requireRole("dentist")',
+    requestCorrectionAction: 'requireRole("dentist")',
   };
 
   const actionFiles = [
@@ -103,6 +107,8 @@ describe("server actions", () => {
       "features/accounts/actions.ts",
       "features/auth/actions.ts",
       "features/clinics/actions.ts",
+      "features/communication/actions.ts",
+      "features/corrections/actions.ts",
       "features/files/actions.ts",
       "features/inquiries/actions.ts",
       "features/jobs/actions.ts",

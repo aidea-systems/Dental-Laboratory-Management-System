@@ -51,7 +51,10 @@ const button = (scope: Page | Locator, name: string) =>
 
 async function openJob(page: Page, jobId: string) {
   await page.goto(`/vlasnik/poslovi/${jobId}`);
-  await expect(page.getByRole("heading", { level: 2, name: "Datoteke" })).toBeVisible();
+  // Exactly "Datoteke": the card also has "Interne datoteke" (Phase 7).
+  await expect(
+    page.getByRole("heading", { level: 2, name: "Datoteke", exact: true }),
+  ).toBeVisible();
 }
 
 /** Presses an "add" button and gives the device's file chooser these files. */

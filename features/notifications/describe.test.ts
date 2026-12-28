@@ -92,6 +92,56 @@ describe("describeNotification", () => {
     expect(materialNotificationPath("stage_assigned", payload)).toBe(null);
   });
 
+  it("tells of a message without its text", () => {
+    const payload = {
+      number: "JOB-0042",
+      clinic: "Ordinacija Proba",
+      dentist: "dr. Iva Proba",
+      from: "Ana Proba",
+      // Never sent by the database; if it were, it must still not be shown.
+      body: "tekst poruke",
+    };
+    expect(describeNotification("laboratory_comment", payload)).toBe(
+      "Laboratorij vam je poslao poruku o poslu JOB-0042.",
+    );
+    expect(describeNotification("clinic_comment", payload)).toBe(
+      "dr. Iva Proba (Ordinacija Proba) poslao/la je poruku o poslu JOB-0042.",
+    );
+    expect(describeNotification("internal_comment", payload)).toBe(
+      "Ana Proba je napisao/la internu napomenu na poslu JOB-0042.",
+    );
+  });
+
+  it("tells of a prototype and of a correction by the number of the job", () => {
+    const payload = {
+      number: "JOB-0042",
+      clinic: "Ordinacija Proba",
+      dentist: "dr. Iva Proba",
+      stage: "Glazura",
+    };
+    expect(describeNotification("prototype_ready", payload)).toBe(
+      "Prototip za posao JOB-0042 čeka vaše odobrenje.",
+    );
+    expect(describeNotification("prototype_approved", payload)).toBe(
+      "dr. Iva Proba je odobrio/la prototip za posao JOB-0042.",
+    );
+    expect(describeNotification("correction_requested", payload)).toBe(
+      "dr. Iva Proba (Ordinacija Proba) traži korekciju za posao JOB-0042.",
+    );
+    for (const type of [
+      "correction_accepted",
+      "correction_declined",
+      "stage_paused",
+      "stage_resumed",
+      "stage_superseded",
+    ]) {
+      const sentence = describeNotification(type, payload);
+      expect(sentence).toContain("JOB-0042");
+      expect(sentence).not.toBe(t("notifications.types.unknown"));
+    }
+    expect(describeNotification("stage_paused", payload)).toContain("„Glazura“");
+  });
+
   it("copes with a payload that is not what it expects", () => {
     for (const payload of [null, "text", 5, ["a"], { full_name: 7 }, {}]) {
       expect(() => describeNotification("dentist_pending", payload)).not.toThrow();

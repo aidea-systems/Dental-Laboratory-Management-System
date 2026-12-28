@@ -148,6 +148,9 @@ directly: the helpers give identical text on server and client.
 - The secret key (`lib/supabase/admin.ts`) is used for invitations only: the invitation
   page looks one up, and the action that accepts it creates the login. A test lists the
   files allowed to import it. Ask before adding another.
+- An action a dentist calls and the action with which the owner enters the same thing
+  for the dentist are two actions (`approvePrototypeAction` / `recordApprovalAction`):
+  the dentist's sends no source, so a dentist cannot claim one.
 - Each role has its own folder: `/vlasnik`, `/zaposlenik`, `/doktor`, `/racunovodstvo`.
   Navigation (`components/layout/nav-links.tsx`) lists only pages that work. The bar at the
   bottom of a phone holds four items at most: mark the rest `only: "side"` and reach them
@@ -235,6 +238,30 @@ directly: the helpers give identical text on server and client.
 - A dentist reads the history of a job only through `job_history_for_dentist()`: the
   entries marked for dentists, with nobody of the laboratory named (D5). Dentists have no
   policy on `job_events`.
+- The two conversations of a job are two tables with two functions, two actions and two
+  forms: `external_comments` / `send_external_comment` (owner and the clinic's dentists)
+  and `internal_comments` / `send_internal_comment` (owner and employees). Nothing takes
+  a parameter that chooses the conversation: never add one, and never one box with a
+  switch (BUILD_PHASES Phase 7). On the owner's card they differ in colour, icon, badge
+  and button ("Pošalji doktoru", "Pošalji zaposlenicima"). What a person has read is
+  `comment_reads` (the last message number per person, job and conversation), marked
+  from the browser once the page is shown (`MarkExternalRead`), never while rendering.
+- A notification and a history entry say that something happened and on which job. They
+  never hold the text of a message, a correction, an explanation or an instruction.
+- A prototype and a correction change only through `mark_prototype_ready`,
+  `approve_prototype`, `request_correction` and `resolve_correction`. A dentist's
+  function call has no source; the owner entering a dentist's decision must give one
+  (`phone`, `email`, `in_person`: D15), through an action of its own.
+- A job has the status `correction` exactly while one of its requests is `open`, and its
+  active stage is `paused` exactly then (`job_stages.paused_from` remembers what it was,
+  `jobs.correction_from` what the job returns to). A finished stage is never reopened: a
+  return to an earlier stage makes new rows with `round + 1` and marks the unfinished old
+  ones `superseded`. The stages a job can return to come from `planStagesOf`
+  (`features/corrections/plan.ts`).
+- What the dentist wrote is in `correction_requests` (owner and the clinic). What the
+  owner tells the employees is in `correction_instructions` (owner and employees). Never
+  put the instruction on the request: dentists read that table (D3).
+- An approval stage has no `completed_by`: `prototype_reviews` says who approved.
 
 **Files and Storage.**
 
@@ -257,7 +284,12 @@ directly: the helpers give identical text on server and client.
   bucket, `documents`, at `purchases/{purchase}/{document}`, with the same three steps
   (`features/materials/upload-document.ts`). Its rules are in `features/materials/rules.ts`
   and in the migration, compared by a test in the same way.
-- A dentist uploads only while the clinic's inquiry is still open. Such a file has
+- The laboratory's own files of a job are in a third private bucket, `internal-files`,
+  at `{job}/{file}`, with their records in `internal_files` (owner, and employees while
+  the job is in production; never a dentist). The same three steps
+  (`features/communication/upload-internal-file.ts`), the extensions of an attachment.
+- A dentist uploads only while the clinic's inquiry is still open, or while a correction
+  the clinic asked for waits for the laboratory (`ClinicJobFiles during="correction"`). Such a file has
   `job_files.from_clinic` set, is always visible to the clinic, and the owner cannot stop
   sharing it. A dentist's picture links live 10 minutes, the owner's one hour
   (`PREVIEW_SECONDS`).
@@ -297,7 +329,11 @@ directly: the helpers give identical text on server and client.
   `newProductionJob` (urgent, so it is near the top of every list). The lists of jobs in
   production are shared by all tests: find a job's card by its number (`jobCard`).
   A material with a purchased LOT comes from `newMaterial`; `lotRemaining` reads what is
-  left. A test that completes a stage on screen ticks "Nije korišten materijal" or adds a
+  left. A job in the test's own clinic comes from `newClinicJob` (with `prototype: true`
+  its second stage is a prototype approval); `completeStage`, `stagesOf` and `jobState`
+  move it and read it.
+- A field's error is plain text under the field (`dialog.getByText`), not an alert; only
+  the message of a form and an error toast have the role `alert`. A test that completes a stage on screen ticks "Nije korišten materijal" or adds a
   row, and one that calls `complete_stage` sends `p_materials`.
 - A quantity on screen has a non-breaking space before its unit. `toContainText` and
   `getByText` treat it as a space; an option of a list is chosen with `chooseContaining`.
@@ -307,9 +343,14 @@ directly: the helpers give identical text on server and client.
   `npm run test:db:lite`. Each phase has one file that covers its tables for every role
   (`010_accounts_permissions`, `030_jobs_permissions`, `050_files_permissions`, which
   also covers `storage.objects`, `070_inquiry_permissions`,
-  `090_production_permissions`, `110_materials_permissions`) and one for its functions
+  `090_production_permissions`, `110_materials_permissions`,
+  `130_communication_permissions`) and one for its functions
   (`020_account_functions`, `040_job_functions`, `060_file_functions`,
-  `080_inquiry_functions`, `100_production_functions`, `120_material_functions`).
+  `080_inquiry_functions`, `100_production_functions`, `120_material_functions`,
+  `140_correction_functions`).
+- `private.audit_row_change` reads `new.id`: every audited table has a column `id`.
+- A pgTAP helper that calls functions to see them refused really runs them for the roles
+  that are allowed: count what it leaves behind in the expectations that follow.
 - A pgTAP test that needs the details of an error catches it itself (`tests.failure` in
   `120_material_functions`): `throws_ok` compares the code and the message only. A write
   that Row Level Security does not allow changes no row and raises nothing: count the rows

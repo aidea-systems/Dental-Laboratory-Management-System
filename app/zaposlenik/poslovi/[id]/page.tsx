@@ -7,6 +7,9 @@ import { Badge } from "@/components/ui/badge";
 import { buttonClasses } from "@/components/ui/button";
 import { Card, CardTitle } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
+import { InternalFiles } from "@/features/communication/components/internal-files";
+import { InternalThread } from "@/features/communication/components/threads";
+import { listCorrectionInstructions } from "@/features/corrections/queries";
 import {
   JobStatusBadge,
   PriorityBadge,
@@ -36,6 +39,14 @@ function Fact({ label, children, wide }: { label: string; children: ReactNode; w
       <dd className="break-words whitespace-pre-line text-slate-900">{children ?? EMPTY_VALUE}</dd>
     </div>
   );
+}
+
+/**
+ * An entry a dentist can be the author of. An employee does not know the names of
+ * dentists' accounts, so such an entry without a known author is "Ordinacija".
+ */
+function isClinicEvent(type: string): boolean {
+  return type === "correction.requested" || type === "prototype.approved";
 }
 
 /** What the person can do with the stage that is on turn, and the one button for it. */
@@ -77,7 +88,8 @@ function CurrentStage({
   } else if (stage.status === "awaiting_dentist") {
     sentence = t("production.job.awaitingDentist");
   } else {
-    sentence = t("production.job.paused");
+    // Paused: a dentist asked for a correction, and the owner has not decided yet (D16).
+    sentence = t("production.job.pausedHint");
   }
 
   return (
@@ -104,13 +116,19 @@ function CurrentStage({
 // and dentist, the owner's instruction, the stages with the notes left on them, and who
 // had which stage. Nothing about the patient and none of the clinic's files: the database
 // does not give either to an employee.
+//
+// From Phase 7 the page also holds what the owner wrote about a correction (D3: the
+// employee reads the owner's instruction, never the dentist's words), the laboratory's
+// internal notes and its internal files. The messages with the clinic are not here, and
+// the database gives an employee none of them.
 export default async function EmployeeJobPage({ params }: PageProps<"/zaposlenik/poslovi/[id]">) {
   const user = await requireRole("employee");
   const { id } = await params;
-  const [job, assignments, usedMaterials] = await Promise.all([
+  const [job, assignments, usedMaterials, instructions] = await Promise.all([
     getProductionJob(id),
     listStageAssignments(id),
     listJobMaterials(id),
+    listCorrectionInstructions(id),
   ]);
 
   // A finished job, or one reached through an old notification: said plainly, with the way
@@ -144,6 +162,38 @@ export default async function EmployeeJobPage({ params }: PageProps<"/zaposlenik
       <div className="flex flex-col gap-6">
         {current ? (
           <CurrentStage jobId={job.id} jobNumber={job.number} stage={current} userId={user.id} />
+        ) : job.status === "correction" ? (
+          // A finished job a dentist wants corrected: no stage is on turn until the owner
+          // says where the work continues.
+          <Card className="border-brand-300">
+            <p className="text-slate-800">{t("production.job.correctionNoStage")}</p>
+          </Card>
+        ) : null}
+
+        {/* What to fix, in the owner's words. The newest instruction first: it is the one
+            the work continues with. Only the day is shown (SRS 7.3). */}
+        {instructions.length > 0 ? (
+          <Card className="border-amber-400 bg-amber-50">
+            <CardTitle>{t("production.job.correctionInstructions")}</CardTitle>
+            <ul
+              aria-label={t("production.job.correctionInstructions")}
+              className="mt-4 flex flex-col gap-3"
+            >
+              {instructions.toReversed().map((item) => (
+                <li key={item.id} className="rounded-xl border border-amber-300 bg-white p-3">
+                  <p className="text-sm text-slate-600">
+                    {t("production.job.correctionInstructionFor", {
+                      stage: item.stageName ?? EMPTY_VALUE,
+                      date: formatDate(item.createdAt),
+                    })}
+                  </p>
+                  <p className="mt-1 break-words whitespace-pre-line text-slate-900">
+                    {item.instruction}
+                  </p>
+                </li>
+              ))}
+            </ul>
+          </Card>
         ) : null}
 
         <Card>
@@ -200,7 +250,12 @@ export default async function EmployeeJobPage({ params }: PageProps<"/zaposlenik
                   ) : null}
                   {/* Who and on which day. No start and no duration: nothing here counts
                       time (SRS 7.3). */}
-                  {stage.status === "completed" ? (
+                  {stage.status === "completed" && stage.kind === "prototype_approval" ? (
+                    // Nobody of the laboratory completes it: it ends with the approval.
+                    <p className="mt-1 text-sm text-slate-600">
+                      {t("production.job.approvedOn", { date: formatDate(stage.completedAt) })}
+                    </p>
+                  ) : stage.status === "completed" ? (
                     <p className="mt-1 text-sm text-slate-600">
                       {t("production.job.completedBy", {
                         name: stage.completedByName ?? t("production.assignments.unknown"),
@@ -229,6 +284,9 @@ export default async function EmployeeJobPage({ params }: PageProps<"/zaposlenik
 
         <AssignmentHistory assignments={assignments} />
 
+        <InternalThread jobId={job.id} viewer="employee" userId={user.id} canSend />
+        <InternalFiles jobId={job.id} canAdd />
+
         <Card>
           <CardTitle>{t("jobs.card.history")}</CardTitle>
           {job.history.length === 0 ? (
@@ -239,7 +297,7 @@ export default async function EmployeeJobPage({ params }: PageProps<"/zaposlenik
                 <li key={entry.id} className="border-l-2 border-slate-200 pl-3">
                   <p className="text-slate-900">{describeJobEvent(entry.type, entry.details)}</p>
                   <p className="text-sm text-slate-600">
-                    {`${entry.actorName ?? t("jobs.history.unknownActor")} · ${formatDateTime(entry.createdAt)}`}
+                    {`${entry.actorName ?? (isClinicEvent(entry.type) ? t("comments.clinic") : t("jobs.history.unknownActor"))} · ${formatDateTime(entry.createdAt)}`}
                   </p>
                 </li>
               ))}

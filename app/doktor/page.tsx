@@ -9,7 +9,7 @@ import { FormMessage } from "@/components/ui/form-message";
 import { getOwnClinic } from "@/features/clinics/queries";
 import { CLINIC_JOB_LIST_LIMIT, listClinicJobs } from "@/features/jobs/clinic-queries";
 import { ClinicJobRow } from "@/features/jobs/components/clinic-job-row";
-import { clinicJobState } from "@/features/jobs/labels";
+import { clinicJobState, isWaitingForClinic } from "@/features/jobs/labels";
 import { requireRole } from "@/lib/auth/session";
 import { t } from "@/lib/i18n";
 import { cn } from "@/lib/utils/cn";
@@ -45,10 +45,12 @@ export default async function DentistHomePage({ searchParams }: PageProps<"/dokt
   const onlyMine = moji === "1";
   const jobs = onlyMine ? allJobs.filter((job) => job.isMine) : allJobs;
 
-  const waitingForYou = jobs.filter((job) => clinicJobState(job) === "needsInfo");
+  const waitingForYou = jobs.filter(
+    (job) => job.closedReason === null && isWaitingForClinic(clinicJobState(job)),
+  );
   const closed = jobs.filter((job) => job.closedReason !== null);
   const others = jobs.filter(
-    (job) => job.closedReason === null && clinicJobState(job) !== "needsInfo",
+    (job) => job.closedReason === null && !isWaitingForClinic(clinicJobState(job)),
   );
 
   return (

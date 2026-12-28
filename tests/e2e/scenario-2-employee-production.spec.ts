@@ -82,9 +82,12 @@ test.describe("scenario 2: an employee takes a job and completes a stage", () =>
     await expect(heading(page, job.number)).toBeVisible();
     await expect(shown(page, "Boja A2, paziti na rub.")).toBeVisible();
     await expect(shown(page, "Ovu fazu radite vi.")).toBeVisible();
-    // D1 and SRS 7.7: nothing about the patient, and no files.
+    // D1 and SRS 7.7: nothing about the patient, and none of the clinic's files or
+    // messages. (The laboratory's own notes and files are there since Phase 7.)
     await expect(page.getByText(patient)).toHaveCount(0);
-    await expect(page.getByRole("heading", { name: "Datoteke" })).toHaveCount(0);
+    await expect(page.getByRole("heading", { name: "Datoteke", exact: true })).toHaveCount(0);
+    await expect(page.getByRole("heading", { name: /^Poruke/ })).toHaveCount(0);
+    await expect(page.getByRole("heading", { name: "Interne napomene" })).toBeVisible();
     await expect(page.getByRole("heading", { name: "Pacijent" })).toHaveCount(0);
 
     // 8. A production note is required.

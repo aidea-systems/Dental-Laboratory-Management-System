@@ -54,7 +54,11 @@
     "assigneeNotFound": "Odabrana osoba ne može dobiti fazu. Odaberite zaposlenika s aktivnim računom.",
     "stageNotAssignable": "Ova se faza ne može dodijeliti. Osvježite stranicu.",
     "stageAlreadyAssigned": "Faza je već tamo kamo je želite premjestiti. Osvježite stranicu.",
-    "reasonRequired": "Upišite razlog."
+    "reasonRequired": "Upišite razlog.",
+    "jobNotOpen": "Ovo je moguće tek kad upit postane posao, i samo dok posao nije zatvoren.",
+    "stageNotAwaitingOwner": "Ova faza više ne čeka vlasnika. Osvježite stranicu.",
+    "reviewNotPending": "Ovaj prototip više ne čeka odobrenje. Osvježite stranicu.",
+    "correctionAlreadyResolved": "O ovom je zahtjevu već odlučeno. Osvježite stranicu."
   },
   "validation": {
     "number": {
@@ -188,7 +192,8 @@
     "allJobs": "Svi poslovi",
     "activity": "Moja aktivnost",
     "phrases": "Brze napomene",
-    "materials": "Materijali"
+    "materials": "Materijali",
+    "messages": "Poruke"
   },
   "owner": {
     "home": {
@@ -356,7 +361,18 @@
       "stageTakenOver": "{by} je preuzeo/la vašu fazu „{stage}“ na poslu {number}.",
       "materialNeedsReview": "Zaposlenik je dodao novi materijal „{material}“. Pregledajte ga.",
       "lotNeedsReview": "Zaposlenik je dodao LOT {lot} za materijal „{material}“. Pregledajte ga.",
-      "materialLowStock": "Materijala „{material}“ ima manje od najmanje zalihe."
+      "materialLowStock": "Materijala „{material}“ ima manje od najmanje zalihe.",
+      "laboratoryComment": "Laboratorij vam je poslao poruku o poslu {number}.",
+      "clinicComment": "{dentist} ({clinic}) poslao/la je poruku o poslu {number}.",
+      "internalComment": "{from} je napisao/la internu napomenu na poslu {number}.",
+      "prototypeReady": "Prototip za posao {number} čeka vaše odobrenje.",
+      "prototypeApproved": "{dentist} je odobrio/la prototip za posao {number}.",
+      "correctionRequested": "{dentist} ({clinic}) traži korekciju za posao {number}.",
+      "correctionAccepted": "Laboratorij je prihvatio korekciju za posao {number} i nastavlja izradu.",
+      "correctionDeclined": "Laboratorij nije prihvatio korekciju za posao {number}. Objašnjenje pročitajte na poslu.",
+      "stagePaused": "Faza „{stage}“ na poslu {number} je pauzirana: doktor traži korekciju. Čeka se odluka vlasnika.",
+      "stageResumed": "Faza „{stage}“ na poslu {number} se nastavlja. Pročitajte uputu vlasnika.",
+      "stageSuperseded": "Posao {number} vraćen je na drugu fazu. Faza „{stage}“ više nije kod vas."
     }
   },
   "profile": {
@@ -562,7 +578,8 @@
       "completeStage": "Završi fazu",
       "stageNote": "Napomena: {note}",
       "completedBy": "Završio/la: {name}",
-      "approvalSoonHint": "Odobravanje prototipa još nije dostupno u aplikaciji. Posao do tada čeka na ovoj fazi."
+      "approvedOn": "Odobreno: {time}",
+      "correctionWaiting": "Posao je u korekciji. Faza je pauzirana dok ne odlučite o zahtjevu za korekciju."
     },
     "history": {
       "created": "Posao je izrađen.",
@@ -616,7 +633,16 @@
       "stageCompletedNext": "Završena je faza „{stage}“. Slijedi „{next}“.",
       "jobCompleted": "Posao je gotov.",
       "materialReversed": "Storniran je unos materijala na fazi „{stage}“.",
-      "materialAdded": "Dodan je utrošak materijala na fazi „{stage}“."
+      "materialAdded": "Dodan je utrošak materijala na fazi „{stage}“.",
+      "prototypeReady": "Prototip je poslan doktoru na odobrenje.",
+      "prototypeApproved": "Doktor je odobrio prototip.",
+      "prototypeApprovedOnBehalf": "Prototip je odobren. Odobrenje doktora upisao je laboratorij.",
+      "correctionRequested": "Doktor je zatražio korekciju.",
+      "correctionRequestedOnBehalf": "Zatražena je korekcija. Zahtjev doktora upisao je laboratorij.",
+      "correctionReturned": "Korekcija je prihvaćena. Posao se nastavlja od faze „{stage}“.",
+      "correctionReturnedPlain": "Korekcija je prihvaćena. Posao je vraćen u proizvodnju.",
+      "correctionDeclined": "Laboratorij nije prihvatio korekciju.",
+      "internalFileAdded": "Dodana je interna datoteka."
     },
     "errors": {
       "dentistNotFound": "Taj doktor nije aktivan u odabranoj ordinaciji. Odaberite drugog.",
@@ -716,7 +742,8 @@
     "clinic": {
       "none": "Laboratorij još nije podijelio datoteke s ordinacijom.",
       "noteOpen": "Dodajte STL datoteke, fotografije i nalaze. Vide ih vlasnik laboratorija i doktori vaše ordinacije. Dodavati ih možete dok laboratorij ne prihvati upit.",
-      "noteClosed": "Datoteke koje je dodala vaša ordinacija i one koje je laboratorij podijelio s vama."
+      "noteClosed": "Datoteke koje je dodala vaša ordinacija i one koje je laboratorij podijelio s vama.",
+      "noteCorrection": "Dodajte fotografije, STL datoteke i nalaze koji pokazuju što treba promijeniti. Vide ih vlasnik laboratorija i doktori vaše ordinacije. Dodavati ih možete dok laboratorij ne odluči o korekciji."
     }
   },
   "dentist": {
@@ -737,7 +764,8 @@
     "clinic": {
       "title": "Ordinacija",
       "colleagues": "Doktori u ordinaciji",
-      "readOnly": "Podatke o ordinaciji mijenja laboratorij. Ako nešto nije točno, javite im."
+      "readOnly": "Podatke o ordinaciji mijenja laboratorij. Ako nešto nije točno, javite im.",
+      "link": "Podaci o ordinaciji i doktori u njoj."
     },
     "jobs": {
       "backToList": "Moji poslovi",
@@ -754,8 +782,9 @@
         "rejected": "Laboratorij je odbio upit",
         "cancelled": "Posao je otkazan",
         "inProduction": "U izradi",
-        "correction": "Korekcija u tijeku",
-        "done": "Rad je gotov"
+        "correction": "Korekcija čeka odluku laboratorija",
+        "done": "Rad je gotov",
+        "awaitingApproval": "Prototip čeka vaše odobrenje"
       },
       "stateHint": {
         "needsInfo": "Laboratorij treba još podataka prije nego što prihvati upit. Pročitajte pitanje i odgovorite.",
@@ -763,9 +792,11 @@
         "rejected": "Laboratorij neće izraditi ovaj rad. Razlog je naveden u nastavku.",
         "cancelled": "Ovaj je posao otkazan.",
         "inProduction": "Laboratorij je prihvatio upit i radi na njemu.",
-        "correction": "Laboratorij radi na korekciji.",
-        "done": "Laboratorij je završio rad."
-      }
+        "correction": "Laboratorij je dobio vaš zahtjev i još nije odlučio. Dok je zahtjev otvoren, fotografije i datoteke možete dodati u dijelu „Datoteke“.",
+        "done": "Laboratorij je završio rad. Ako nešto ipak treba promijeniti, zatražite korekciju.",
+        "awaitingApproval": "Pregledajte prototip. Ako je u redu, odobrite ga i laboratorij nastavlja izradu. Ako nije, zatražite korekciju."
+      },
+      "correctionHint": "Ako na radu nešto treba promijeniti, zatražite korekciju. Laboratorij dobiva obavijest."
     }
   },
   "accountant": {
@@ -927,7 +958,8 @@
       "noDeadline": "Bez roka",
       "assignee": "Radi: {name}",
       "you": "Radite vi",
-      "open": "Otvori posao"
+      "open": "Otvori posao",
+      "paused": "Čeka odluku vlasnika"
     },
     "job": {
       "back": "Moji poslovi",
@@ -943,11 +975,16 @@
       "others": "Ovu fazu radi {name}.",
       "awaitingOwner": "Faza čeka vlasnika. Ne možete je preuzeti.",
       "awaitingDentist": "Faza čeka odgovor doktora. Ne možete je preuzeti.",
-      "paused": "Faza čeka odluku vlasnika.",
       "stages": "Faze izrade",
       "stageNote": "Napomena: {note}",
       "completedBy": "Završio/la: {name}, {date}",
-      "assignee": "Radi: {name}"
+      "assignee": "Radi: {name}",
+      "approvedOn": "Odobreno {date}",
+      "correctionNoStage": "Doktor je zatražio korekciju gotovog posla. Posao čeka odluku vlasnika.",
+      "pausedHint": "Čeka odluku vlasnika. Doktor je zatražio korekciju, pa fazu ne možete završiti dok vlasnik ne odluči.",
+      "correctionInstructions": "Upute za korekciju",
+      "correctionInstructionFor": "Faza „{stage}“ · {date}",
+      "correctionInstructionHere": "Uputa vlasnika za korekciju"
     },
     "take": {
       "button": "Preuzmi",
@@ -1340,6 +1377,188 @@
     "purchase": {
       "subject": "Nabava {date}, LOT {lot}",
       "line": "{supplier} · {quantity} · {price} za 1 {unit}"
+    }
+  },
+  "comments": {
+    "laboratory": "Laboratorij",
+    "clinic": "Ordinacija",
+    "you": "Vi",
+    "unread": "Novo",
+    "unknownAuthor": "Nepoznato",
+    "bodyRequired": "Upišite poruku.",
+    "external": {
+      "titleOwner": "Poruke s ordinacijom",
+      "titleDentist": "Poruke s laboratorijem",
+      "badgeOwner": "Vidi doktor",
+      "audienceOwner": "Sve što ovdje napišete vide doktori ordinacije {clinic}. Zaposlenici laboratorija ovo ne vide.",
+      "audienceDentist": "Ovo vide laboratorij i doktori vaše ordinacije.",
+      "empty": "Još nema poruka.",
+      "fieldOwner": "Poruka doktoru",
+      "fieldDentist": "Poruka laboratoriju",
+      "sendOwner": "Pošalji doktoru",
+      "sendDentist": "Pošalji laboratoriju",
+      "sentOwner": "Poruka je poslana doktoru.",
+      "sentDentist": "Poruka je poslana laboratoriju.",
+      "closed": "Na ovom se poslu više ne mogu slati poruke.",
+      "listLabel": "Poruke s ordinacijom",
+      "listLabelDentist": "Poruke s laboratorijem"
+    },
+    "internal": {
+      "title": "Interne napomene",
+      "badge": "Samo laboratorij",
+      "audienceOwner": "Ovo vide samo vlasnik i zaposlenici laboratorija. Doktor i ordinacija ovo ne vide.",
+      "audienceEmployee": "Ovo vide samo vlasnik i zaposlenici laboratorija.",
+      "empty": "Još nema internih napomena.",
+      "fieldOwner": "Napomena zaposlenicima",
+      "fieldEmployee": "Napomena za laboratorij",
+      "sendOwner": "Pošalji zaposlenicima",
+      "sendEmployee": "Pošalji napomenu",
+      "sentOwner": "Napomena je poslana zaposlenicima.",
+      "sentEmployee": "Napomena je poslana.",
+      "listLabel": "Interne napomene"
+    },
+    "inbox": {
+      "title": "Poruke",
+      "description": "Razgovori s laboratorijem, po poslovima. Najnoviji je na vrhu.",
+      "empty": "Još nema poruka.",
+      "emptyHint": "Poruku laboratoriju pišete na stranici posla, u dijelu „Poruke s laboratorijem“.",
+      "unread": {
+        "one": "{count} nepročitana poruka",
+        "few": "{count} nepročitane poruke",
+        "other": "{count} nepročitanih poruka"
+      },
+      "fromLaboratory": "Laboratorij: {text}",
+      "fromClinic": "Ordinacija: {text}",
+      "loadFailed": "Poruke se nisu učitale."
+    },
+    "files": {
+      "title": "Interne datoteke",
+      "note": "Skice, fotografije i dokumenti laboratorija. Vide ih samo vlasnik i zaposlenici.",
+      "empty": "Nema internih datoteka.",
+      "add": "Dodaj internu datoteku",
+      "sending": "Šaljem datoteku {name}…",
+      "added": "Datoteka {name} je dodana.",
+      "failed": "Datoteka nije poslana. Provjerite internetsku vezu pa pokušajte ponovno.",
+      "details": "{size} · {name}, {date}",
+      "download": "Preuzmi",
+      "listLabel": "Interne datoteke"
+    }
+  },
+  "reviews": {
+    "source": {
+      "label": "Kako je doktor javio",
+      "select": "Odaberite",
+      "required": "Odaberite kako je doktor javio odluku.",
+      "portal": "u aplikaciji",
+      "phone": "telefonom",
+      "email": "e-poštom",
+      "in_person": "osobno"
+    },
+    "owner": {
+      "markReady": "Prototip je spreman",
+      "markReadyTitle": "Pošalji prototip doktoru na odobrenje",
+      "markReadyHint": "Doktor {dentist} dobit će obavijest. Prototip može odobriti ili zatražiti korekciju.",
+      "note": "Poruka doktoru uz prototip",
+      "noteHint": "Vide je doktori ordinacije.",
+      "markReadySubmit": "Pošalji doktoru na odobrenje",
+      "markedReady": "Prototip je poslan doktoru na odobrenje.",
+      "waiting": "Čeka se odgovor doktora. Ako je doktor odgovorio telefonom, e-poštom ili osobno, upišite njegovu odluku.",
+      "recordApproval": "Upiši odobrenje doktora",
+      "recordApprovalTitle": "Upiši odobrenje u ime doktora",
+      "recordApprovalHint": "Bit će zabilježeno kao odobrenje doktora {dentist}, s napomenom da ste ga upisali vi.",
+      "recordApprovalSubmit": "Upiši odobrenje",
+      "approvalRecorded": "Odobrenje je upisano. Posao ide dalje."
+    },
+    "dentist": {
+      "noteLabel": "Poruka laboratorija uz prototip",
+      "approve": "Odobri prototip",
+      "approveTitle": "Odobriti prototip?",
+      "approveDescription": "Laboratorij će nastaviti izradu prema ovom prototipu. Odobrenje se ne može povući.",
+      "approved": "Prototip je odobren. Laboratorij nastavlja izradu."
+    },
+    "history": {
+      "title": "Odobrenja i korekcije",
+      "note": "Sve što je poslano na odobrenje i sve zatražene korekcije, redom.",
+      "review": "Odobrenje prototipa, {round}. put",
+      "sent": "Poslano doktoru: {time}",
+      "result": {
+        "pending": "Čeka odgovor doktora",
+        "approved": "Odobreno",
+        "correction_requested": "Zatražena korekcija"
+      },
+      "byDentist": "{name} · {time}",
+      "onBehalf": "{name} · {time} · upisao laboratorij ({source})",
+      "onBehalfOwner": "{name} · {time} · upisao/la {by} ({source})",
+      "unknownDentist": "Doktor",
+      "empty": "Još nema odobrenja ni korekcija."
+    }
+  },
+  "corrections": {
+    "request": {
+      "button": "Zatraži korekciju",
+      "title": "Zatraži korekciju za posao {number}",
+      "hint": "Opišite što treba promijeniti. Laboratorij dobiva obavijest i odlučuje kako dalje. Fotografije i datoteke možete dodati odmah nakon slanja, u dijelu „Datoteke“.",
+      "description": "Što treba promijeniti",
+      "descriptionRequired": "Opišite što treba promijeniti.",
+      "submit": "Pošalji zahtjev za korekciju",
+      "sent": "Zahtjev za korekciju je poslan laboratoriju."
+    },
+    "record": {
+      "button": "Upiši korekciju u ime doktora",
+      "title": "Upiši korekciju u ime doktora",
+      "hint": "Za korekciju koju je doktor {dentist} zatražio telefonom, e-poštom ili osobno. Bit će zabilježeno da ste je upisali vi.",
+      "description": "Što doktor traži",
+      "submit": "Upiši korekciju",
+      "recorded": "Korekcija je upisana. Posao je u statusu KOREKCIJA.",
+      "card": "Ako je doktor korekciju zatražio telefonom, e-poštom ili osobno, upišite je ovdje."
+    },
+    "open": {
+      "title": "Korekcija čeka vašu odluku",
+      "hint": "Posao je u statusu KOREKCIJA i rad na njemu stoji dok ne odlučite o svakom zahtjevu. Fotografije i datoteke koje je ordinacija dodala nalaze se u dijelu „Datoteke“.",
+      "return": "Vrati u proizvodnju",
+      "decline": "Odbij korekciju"
+    },
+    "return": {
+      "title": "Vrati posao u proizvodnju",
+      "hint": "Zaposlenici ne vide što je doktor napisao. Napišite im što treba napraviti.",
+      "stage": "Faza od koje se posao nastavlja",
+      "stageHint": "Završene faze ostaju kako jesu. Ako odaberete fazu koja nije pauzirana, izradit će se nove faze od nje do kraja.",
+      "selectStage": "Odaberite fazu",
+      "stageOption": "{number}. {name}",
+      "stageOptionPaused": "{number}. {name} (pauzirana: nastavlja se)",
+      "stageOptionCompleted": "{number}. {name} (završena: radi se ponovno)",
+      "stageRequired": "Odaberite fazu od koje se posao nastavlja.",
+      "instruction": "Uputa zaposlenicima",
+      "instructionHint": "Vide je vlasnik i zaposlenici. Doktor je ne vidi.",
+      "instructionRequired": "Napišite zaposlenicima što treba napraviti.",
+      "assignee": "Dodijeli zaposleniku",
+      "assigneeNobody": "Bez promjene: faza ostaje kod koga je bila ili ide među dostupne",
+      "submit": "Vrati u proizvodnju",
+      "done": "Posao je vraćen u proizvodnju.",
+      "doneStillOpen": "Zahtjev je riješen. Posao ostaje u korekciji dok ne riješite i ostale zahtjeve."
+    },
+    "decline": {
+      "title": "Odbij korekciju",
+      "hint": "Doktor će vidjeti vaše objašnjenje. Ako nema drugih zahtjeva, posao se vraća u stanje u kojem je bio.",
+      "explanation": "Objašnjenje doktoru",
+      "explanationRequired": "Napišite doktoru zašto korekcija nije prihvaćena.",
+      "submit": "Odbij korekciju",
+      "done": "Korekcija je odbijena.",
+      "doneStillOpen": "Korekcija je odbijena. Posao ostaje u korekciji dok ne riješite i ostale zahtjeve."
+    },
+    "status": {
+      "open": "Čeka odluku laboratorija",
+      "returned": "Prihvaćena",
+      "declined": "Odbijena"
+    },
+    "item": {
+      "title": "Zahtjev za korekciju",
+      "byDentist": "{name} · {time}",
+      "onBehalf": "{name} · {time} · upisao laboratorij ({source})",
+      "onBehalfOwner": "{name} · {time} · upisao/la {by} ({source})",
+      "declineReason": "Objašnjenje laboratorija: {reason}",
+      "instruction": "Uputa zaposlenicima: {instruction}",
+      "stage": "Nastavak od faze „{stage}“"
     }
   }
 }

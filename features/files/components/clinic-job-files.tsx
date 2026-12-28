@@ -10,8 +10,9 @@ import { AddFilesButton, DropArea, UploadList, UploadQueueProvider } from "./upl
 
 // "Datoteke" on a dentist's job page: what the clinic uploaded and what the laboratory
 // chose to share with it (D8). Row Level Security decides which files come back; nothing
-// here filters. The clinic adds files only while its inquiry is still waiting for the
-// laboratory (`canAdd`).
+// here filters. The clinic adds files while its inquiry is still waiting for the
+// laboratory, and again while a correction it asked for waits for the laboratory's
+// decision (`canAdd`, and `during` for the sentence that says until when).
 
 /** Laboratory staff are never named to a dentist (D5). */
 const addedBy = (version: JobFileVersion) =>
@@ -166,7 +167,16 @@ function Section({
 }
 
 /** The files of one job as its clinic sees them. */
-export async function ClinicJobFiles({ jobId, canAdd }: { jobId: string; canAdd: boolean }) {
+export async function ClinicJobFiles({
+  jobId,
+  canAdd,
+  during = "inquiry",
+}: {
+  jobId: string;
+  canAdd: boolean;
+  /** Why the clinic can add files now: its inquiry is open, or its correction request is. */
+  during?: "inquiry" | "correction";
+}) {
   const [files, maxBytes] = await Promise.all([
     listJobFiles(jobId, "dentist"),
     getMaxFileSizeBytes(),
@@ -188,7 +198,11 @@ export async function ClinicJobFiles({ jobId, canAdd }: { jobId: string; canAdd:
     <Card>
       <CardTitle>{t("files.title")}</CardTitle>
       <CardDescription className="mt-1">
-        {canAdd ? t("files.clinic.noteOpen") : t("files.clinic.noteClosed")}
+        {!canAdd
+          ? t("files.clinic.noteClosed")
+          : during === "correction"
+            ? t("files.clinic.noteCorrection")
+            : t("files.clinic.noteOpen")}
       </CardDescription>
       <UploadQueueProvider jobId={jobId} maxBytes={maxBytes}>
         <div className="mt-4 flex flex-col gap-4">

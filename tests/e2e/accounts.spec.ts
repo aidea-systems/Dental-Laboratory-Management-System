@@ -91,10 +91,16 @@ test.describe("each role has its own home screen and navigation", () => {
     desktop: ["Moji poslovi", "Dostupni", "Svi poslovi", "Moja aktivnost", "Profil"],
     mobile: ["Moji poslovi", "Dostupni", "Svi poslovi", "Profil"],
   };
+  // The dentist's bar on a phone holds the jobs, a new inquiry, the messages and the
+  // profile; "Ordinacija" is reached from "Profil" there.
+  const DENTIST_NAV = {
+    desktop: ["Poslovi", "Novi upit", "Poruke", "Ordinacija", "Profil"],
+    mobile: ["Poslovi", "Novi upit", "Poruke", "Profil"],
+  };
   const expectations: Record<Exclude<DemoRole, "pending">, { nav: string[]; bell: boolean }> = {
     owner: { nav: OWNER_NAV.desktop, bell: true },
     employee: { nav: EMPLOYEE_NAV.desktop, bell: true },
-    dentist: { nav: ["Poslovi", "Novi upit", "Ordinacija", "Profil"], bell: true },
+    dentist: { nav: DENTIST_NAV.desktop, bell: true },
     accountant: { nav: ["Početna", "Profil"], bell: false },
   };
 
@@ -109,9 +115,11 @@ test.describe("each role has its own home screen and navigation", () => {
         await page.goto("/");
         await expect(page).toHaveURL(new RegExp(`${HOME[role]}$`));
         const onPhone = testInfo.project.name === "mobile";
-        const onThisPhone = { owner: OWNER_NAV.mobile, employee: EMPLOYEE_NAV.mobile }[
-          role as string
-        ];
+        const onThisPhone = {
+          owner: OWNER_NAV.mobile,
+          employee: EMPLOYEE_NAV.mobile,
+          dentist: DENTIST_NAV.mobile,
+        }[role as string];
         await expect(mainNav(page).getByRole("link")).toHaveText(
           onPhone && onThisPhone ? onThisPhone : expected.nav,
         );

@@ -5,18 +5,23 @@ import { Card } from "@/components/ui/card";
 import { formatDate } from "@/lib/format";
 import { t } from "@/lib/i18n";
 import type { ClinicJobListItem } from "../clinic-queries";
-import { CLINIC_STATE_TONE, clinicJobState, type ClinicJobState } from "../labels";
+import {
+  CLINIC_STATE_TONE,
+  clinicJobState,
+  isWaitingForClinic,
+  type ClinicJobState,
+} from "../labels";
 import { JobStatusBadge } from "./job-badges";
 
 /**
- * What a job's state means for the dentist, as a badge. Only "the laboratory is waiting for
- * you" carries an icon: it is the one state that asks something of them.
+ * What a job's state means for the dentist, as a badge. Only what waits for the dentist
+ * (a question, a prototype to approve) carries an icon: those states ask something of them.
  */
 export function ClinicStateBadge({ state }: { state: ClinicJobState }) {
   return (
     <Badge
       tone={CLINIC_STATE_TONE[state]}
-      icon={state === "needsInfo" ? <CircleAlert aria-hidden="true" /> : undefined}
+      icon={isWaitingForClinic(state) ? <CircleAlert aria-hidden="true" /> : undefined}
     >
       {t(`dentist.jobs.state.${state}`)}
     </Badge>

@@ -4,6 +4,13 @@ import { Suspense, type ReactNode } from "react";
 import { BackLink } from "@/components/layout/back-link";
 import { Card, CardDescription, CardTitle } from "@/components/ui/card";
 import { LoadingState } from "@/components/ui/spinner";
+import { ExternalThread } from "@/features/communication/components/threads";
+import {
+  ApprovePrototypeButton,
+  RequestCorrectionButton,
+} from "@/features/corrections/components/review-actions";
+import { ReviewHistory } from "@/features/corrections/components/review-history";
+import { listCorrections, listReviews } from "@/features/corrections/queries";
 import { ClinicJobFiles } from "@/features/files/components/clinic-job-files";
 import {
   AnswerInquiryButton,
@@ -35,6 +42,10 @@ function Fact({ label, children, wide }: { label: string; children: ReactNode; w
 // dentist, the order itself, the patient, what was said with the laboratory, the files and
 // the course of events. Nothing of the laboratory's inner work is here: no stages beyond
 // the name of the current one, no names of its people, no instruction for its employees.
+//
+// From Phase 7 the dentist approves a prototype or asks for a correction here (SRS 9), and
+// writes with the laboratory about the job. The laboratory's internal notes are not on
+// this page, and the database gives a dentist none of them.
 export default async function ClinicJobPage({ params }: PageProps<"/doktor/poslovi/[id]">) {
   const user = await requireRole("dentist");
   const { id } = await params;
@@ -43,10 +54,16 @@ export default async function ClinicJobPage({ params }: PageProps<"/doktor/poslo
 
   const state = clinicJobState(job);
   const open = isOpenInquiry(job);
-  const [messages, workTypes] = await Promise.all([
+  // Past the inquiry, and neither closed nor archived: the clinic can write to the
+  // laboratory and ask for a correction, also after the work is done (D18).
+  const active = job.status !== "inquiry" && job.closedReason === null && !job.isArchived;
+  const [messages, workTypes, reviews, corrections] = await Promise.all([
     listInquiryMessages(job.id, "dentist"),
     open ? listWorkTypeOptions(job.workTypeId) : null,
+    job.status === "inquiry" ? [] : listReviews(job.id, "dentist"),
+    job.status === "inquiry" ? [] : listCorrections(job.id, "dentist"),
   ]);
+  const pendingReview = reviews.find((review) => review.result === "pending");
   // The question the clinic is asked to answer: the last one the laboratory sent.
   const question = job.needsInfo
     ? messages.filter((message) => message.kind === "info_request").at(-1)
@@ -66,7 +83,8 @@ export default async function ClinicJobPage({ params }: PageProps<"/doktor/poslo
         {/* First on the page: where the job stands and what, if anything, to do about it. */}
         <Card
           className={cn(
-            state === "needsInfo" && "border-amber-400 bg-amber-50",
+            (state === "needsInfo" || state === "awaitingApproval") &&
+              "border-amber-400 bg-amber-50",
             state === "rejected" && "border-red-300 bg-red-50",
           )}
         >
@@ -82,7 +100,26 @@ export default async function ClinicJobPage({ params }: PageProps<"/doktor/poslo
               </div>
             </>
           ) : null}
-          {state === "inProduction" || state === "correction" || state === "done" ? (
+          {state === "awaitingApproval" && pendingReview ? (
+            <>
+              {pendingReview.note ? (
+                <div className="mt-3 rounded-xl border border-amber-300 bg-white p-3">
+                  <p className="text-sm text-slate-600">{t("reviews.dentist.noteLabel")}</p>
+                  <p className="break-words whitespace-pre-line text-slate-900">
+                    {pendingReview.note}
+                  </p>
+                </div>
+              ) : null}
+              <div className="mt-3 flex flex-wrap gap-2">
+                <ApprovePrototypeButton reviewId={pendingReview.id} />
+                <RequestCorrectionButton jobId={job.id} jobNumber={job.number} />
+              </div>
+            </>
+          ) : null}
+          {state === "inProduction" ||
+          state === "awaitingApproval" ||
+          state === "correction" ||
+          state === "done" ? (
             <dl className="mt-3 grid gap-x-6 gap-y-3 sm:grid-cols-2">
               {state === "done" ? null : (
                 <Fact label={t("jobs.fields.currentStage")}>{job.currentStageName}</Fact>
@@ -136,8 +173,32 @@ export default async function ClinicJobPage({ params }: PageProps<"/doktor/poslo
             </Card>
           }
         >
-          <ClinicJobFiles jobId={job.id} canAdd={open} />
+          {/* While a correction waits for the laboratory, the clinic can add what shows
+              the problem: a photograph, a scan. */}
+          <ClinicJobFiles
+            jobId={job.id}
+            canAdd={open || (active && job.status === "correction")}
+            during={open ? "inquiry" : "correction"}
+          />
         </Suspense>
+
+        {job.status === "inquiry" ? null : (
+          <ReviewHistory reviews={reviews} corrections={corrections}>
+            {/* While a prototype waits, the same button is at the top of the page. */}
+            {active && state !== "awaitingApproval" ? (
+              <>
+                <p className="text-slate-700">{t("dentist.jobs.correctionHint")}</p>
+                <div>
+                  <RequestCorrectionButton jobId={job.id} jobNumber={job.number} />
+                </div>
+              </>
+            ) : null}
+          </ReviewHistory>
+        )}
+
+        {job.status === "inquiry" ? null : (
+          <ExternalThread jobId={job.id} viewer="dentist" userId={user.id} canSend={active} />
+        )}
 
         {job.history.length > 0 ? (
           <Card>

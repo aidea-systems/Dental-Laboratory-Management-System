@@ -90,6 +90,54 @@ export function describeNotification(type: string, payload: Json): string {
       });
     case "material_low_stock":
       return t("notifications.types.materialLowStock", { material: field(payload, "material") });
+    // Messages, approvals and corrections (Phase 7). A notification says that something
+    // arrived and on which job; it never holds the text of a message, of a correction or
+    // of an instruction, and nothing about the patient.
+    case "laboratory_comment":
+      return t("notifications.types.laboratoryComment", { number: field(payload, "number") });
+    case "clinic_comment":
+      return t("notifications.types.clinicComment", {
+        number: field(payload, "number"),
+        clinic: field(payload, "clinic"),
+        dentist: field(payload, "dentist"),
+      });
+    case "internal_comment":
+      return t("notifications.types.internalComment", {
+        number: field(payload, "number"),
+        from: field(payload, "from"),
+      });
+    case "prototype_ready":
+      return t("notifications.types.prototypeReady", { number: field(payload, "number") });
+    case "prototype_approved":
+      return t("notifications.types.prototypeApproved", {
+        number: field(payload, "number"),
+        dentist: field(payload, "dentist"),
+      });
+    case "correction_requested":
+      return t("notifications.types.correctionRequested", {
+        number: field(payload, "number"),
+        clinic: field(payload, "clinic"),
+        dentist: field(payload, "dentist"),
+      });
+    case "correction_accepted":
+      return t("notifications.types.correctionAccepted", { number: field(payload, "number") });
+    case "correction_declined":
+      return t("notifications.types.correctionDeclined", { number: field(payload, "number") });
+    case "stage_paused":
+      return t("notifications.types.stagePaused", {
+        number: field(payload, "number"),
+        stage: field(payload, "stage"),
+      });
+    case "stage_resumed":
+      return t("notifications.types.stageResumed", {
+        number: field(payload, "number"),
+        stage: field(payload, "stage"),
+      });
+    case "stage_superseded":
+      return t("notifications.types.stageSuperseded", {
+        number: field(payload, "number"),
+        stage: field(payload, "stage"),
+      });
     default:
       return t("notifications.types.unknown");
   }

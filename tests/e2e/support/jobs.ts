@@ -346,3 +346,100 @@ export async function newInquiry(
   expect(row.error, "the inquiry just sent").toBeNull();
   return { id, number: row.data?.number as string };
 }
+
+/** The stages of a job made by `newClinicJob`, in order. */
+export const PLAIN_STAGES = ["Priprema", "Izrada", "Kontrola"] as const;
+/** The same with a prototype the dentist approves in the middle (SRS 9.1). */
+export const PROTOTYPE_STAGES = ["Izrada prototipa", "Odobrenje prototipa", "Završna obrada"];
+
+export interface ClinicJob extends NewJob {
+  number: string;
+  /** The ids of its stages, in order. */
+  stageIds: string[];
+}
+
+/**
+ * A started job in a clinic of the test's own, so that the test's dentist sees it and
+ * nobody else's dentist does. Urgent, so it is near the top of every list. With
+ * `prototype` its second stage is a prototype approval.
+ */
+export async function newClinicJob(
+  owner: SupabaseClient,
+  testInfo: TestInfo,
+  clinic: ClinicAndDentist,
+  details: { prototype?: boolean; patientName?: string; labInstruction?: string } = {},
+): Promise<ClinicJob> {
+  const stages = details.prototype
+    ? PROTOTYPE_STAGES.map((name, index) => ({
+        name,
+        kind: index === 1 ? "prototype_approval" : "production",
+      }))
+    : PLAIN_STAGES.map((name) => ({ name, kind: "production" }));
+  const [workTypeId, template] = await Promise.all([
+    addWorkType(owner, uniqueName("Most", testInfo)),
+    owner.rpc("save_template", { p_name: uniqueName("Predložak", testInfo), p_stages: stages }),
+  ]);
+  expect(template.error, "save_template").toBeNull();
+
+  const created = await owner.rpc("create_job", {
+    p_clinic_id: clinic.clinicId,
+    p_dentist_id: clinic.dentistId,
+    p_work_type_id: workTypeId,
+    p_template_id: template.data as string,
+    p_priority: "urgent",
+    p_patient_name: details.patientName,
+    p_lab_instruction: details.labInstruction,
+  });
+  expect(created.error, "create_job").toBeNull();
+  const id = created.data as string;
+
+  const [job, rows] = await Promise.all([
+    owner.from("jobs").select("number").eq("id", id).single(),
+    owner.from("job_stages").select("id").eq("job_id", id).order("sequence"),
+  ]);
+  expect(job.error).toBeNull();
+  expect(rows.error).toBeNull();
+  return {
+    id,
+    clinicId: clinic.clinicId,
+    number: job.data?.number as string,
+    stageIds: (rows.data ?? []).map((stage) => stage.id as string),
+  };
+}
+
+/**
+ * Completes a stage over the API, with no material used: as the owner (a stage that is
+ * free or in somebody's hands) or as the employee who has it.
+ */
+export async function completeStage(api: SupabaseClient, stageId: string, note = "Gotovo.") {
+  const completed = await api.rpc("complete_stage", {
+    p_stage_id: stageId,
+    p_note: note,
+    p_request_id: crypto.randomUUID(),
+    p_materials: [],
+  });
+  expect(completed.error, "complete_stage").toBeNull();
+}
+
+/** The stages of a job as the database holds them, by round and position. */
+export async function stagesOf(owner: SupabaseClient, jobId: string) {
+  const rows = await owner
+    .from("job_stages")
+    .select("id, round, sequence, name, status, assignee_id")
+    .eq("job_id", jobId)
+    .order("round")
+    .order("sequence");
+  expect(rows.error, "the stages").toBeNull();
+  return rows.data ?? [];
+}
+
+/** The status of a job, and what it returns to after a correction. */
+export async function jobState(owner: SupabaseClient, jobId: string) {
+  const job = await owner
+    .from("jobs")
+    .select("status, correction_from, completed_at, current_stage_name")
+    .eq("id", jobId)
+    .single();
+  expect(job.error, "the job").toBeNull();
+  return job.data;
+}

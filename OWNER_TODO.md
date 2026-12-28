@@ -16,12 +16,13 @@ Do the steps in this order. Each one says how you know it worked.
 > once on your Supabase project, with invented accounts and files that were removed again;
 > `PROGRESS.md` (Phase 3, "What the real Supabase Storage showed") has the results.
 >
-> **Phases 4, 5 and 6 are not on your Supabase project yet, and not on GitHub.** Their
+> **Phases 4, 5, 6 and 7 are not on your Supabase project yet, and not on GitHub.** Their
 > database changes (`20261228100000_dentist_inquiries.sql`,
-> `20261228200000_production.sql` and `20261228300000_materials_and_lots.sql`) are tested
-> on this computer only, and their three commits are on this computer only. Until the
-> changes are applied, the app built from the current code does not work against your
-> project: say "yes" when Claude asks to push and to apply them.
+> `20261228200000_production.sql`, `20261228300000_materials_and_lots.sql` and
+> `20261229100000_communication_prototypes_corrections.sql`) are tested on this computer
+> only, and their four commits are on this computer only. Until the changes are applied,
+> the app built from the current code does not work against your project: say "yes" when
+> Claude asks to push and to apply them.
 
 ---
 
@@ -73,9 +74,11 @@ no account needed.
 - [ ] After every phase that changes the database, the new migration has to be applied to
       this project (`npx supabase db push`). Claude does it, and asks you first each time.
       **Waiting now:** the Phase 4 migration (dentist inquiries), the Phase 5 migration
-      (production by employees) and the Phase 6 migration (materials and LOTs), in that
-      order. The last one also creates a second private place for files, `documents`, for
-      invoices and delivery notes.
+      (production by employees), the Phase 6 migration (materials and LOTs) and the
+      Phase 7 migration (messages, prototypes, corrections), in that order. Phase 6 also
+      creates a second private place for files, `documents`, for invoices and delivery
+      notes, and Phase 7 a third, `internal-files`, for the laboratory's own files of a
+      job.
 - [ ] Create the owner account: `npm run setup:owner`.
 - [ ] Run `npm run dev`, open http://localhost:3000 and sign in. **Worked if:** you land on
       the owner's home page.
@@ -203,9 +206,9 @@ first three are the expensive ones (BUILD_PHASES section 7).
       when a stage is taken, completed or taken over, or when a job is done; you see it on
       the job card. An overview of production comes in Phase 8. Say which of these should
       also reach you as a notification.
-- [ ] **New in Phase 5: a template with "Odobrenje prototipa" cannot be finished yet.** A
-      job stops at that stage ("Čeka vlasnika") until approving a prototype is built in
-      Phase 7. For trying the app before then, use templates without that kind of stage.
+- [x] **New in Phase 5: a template with "Odobrenje prototipa" cannot be finished yet.**
+      Solved in Phase 7: at that stage you press "Prototip je spreman", and the dentist
+      approves or asks for a correction.
 - [ ] **Q5** May a LOT entered by an employee be used before you review it? Are expired LOTs
       blocked? Default: yes; yes. Built in since Phase 6: such a LOT can be used at once and
       appears under "Unosi za pregled"; an expired LOT cannot be chosen unless you allow it
@@ -240,6 +243,34 @@ first three are the expensive ones (BUILD_PHASES section 7).
 - [ ] **New in Phase 6: may an invoice be removed?** Today a document attached to a purchase
       cannot be deleted or replaced, like a job's file; a wrong one stays beside the right
       one.
+- [ ] **New in Phase 7: who should be told about a message?** Today a message you send to
+      a clinic notifies the dentist of that job; the other dentists of the clinic see it
+      under "Poruke" without a notification. A message from a clinic notifies you. Say if
+      every dentist of the clinic should be notified.
+- [ ] **New in Phase 7: who should be told about an internal note?** Today a note written
+      by an employee notifies you, and a note written by anybody else notifies the
+      employee who has the job's current stage. The other employees see it when they open
+      the job. Say if every employee should be notified, or nobody.
+- [ ] **New in Phase 7: may a message be changed or deleted?** Today nobody can, you
+      included: what was said stays as it was said. A mistake is corrected with another
+      message.
+- [ ] **New in Phase 7: may a colleague approve?** Today any dentist of the clinic can
+      approve a prototype or ask for a correction on a colleague's job, the same way they
+      can see each other's jobs. The other choice: only the dentist of the job.
+- [ ] **New in Phase 7: may an approval be taken back?** Today it cannot: the dentist is
+      asked once ("Odobrenje se ne može povući"), and the laboratory goes on at once. A
+      dentist who changes their mind asks for a correction.
+- [ ] **New in Phase 7: who may add internal files?** Today you, and employees while the
+      job is in production. An internal file cannot be deleted. Dentists never see them.
+- [ ] **New in Phase 7: should a message carry photographs?** Today a message is text
+      only. A dentist who asks for a correction adds photographs in "Datoteke", which
+      opens for the clinic while the request waits for you; you add files for the clinic
+      in "Datoteke" and share them. Say if you want files inside the conversation itself.
+- [ ] **New in Phase 7: what should a dentist see of a returned job?** Today the dentist
+      reads "Korekcija je prihvaćena. Posao se nastavlja od faze …" with the name of the
+      stage, and never your instruction for the employees. When you decline, the dentist
+      reads your explanation. Say if the name of the stage should stay inside the
+      laboratory.
 - [ ] **Q6** A current declaration as a sample, and who confirms its text. (Phase 13)
 - [ ] **Q7** How long is each kind of record kept? Which products count as implantable?
 - [ ] **Q8** Is the laboratory in the VAT system? What issues e-invoices today? (Phase 12)
@@ -293,6 +324,20 @@ Each phase lists the choices made where the documents were silent, in `PROGRESS.
     for one use.
   - **P138** A wrong entry is never edited: "Storniraj" adds the opposite entry and both
     stay in the history.
+
+- [ ] Phase 7: P152 to P174. Six to read first:
+  - **P152** Messages to the doctor and notes to the employees are written in two separate
+    boxes with two buttons, "Pošalji doktoru" and "Pošalji zaposlenicima". There is no
+    switch between them, on purpose.
+  - **P156** A message cannot be changed or deleted (see section 6).
+  - **P160** Any dentist of the clinic can approve, and an approval cannot be taken back
+    (see section 6).
+  - **P161** When you enter an approval or a correction for a dentist, you must say how
+    the dentist told you; the record says it is the dentist's decision, entered by you.
+  - **P163** While any correction request of a job is unanswered, nobody can work on that
+    job, even if you already returned another request of the same job to production.
+  - **P164** Returning a job to an earlier stage never reopens finished stages: new ones
+    are made ("Krug 2") and the unfinished old ones are marked "Zamijenjena".
 
 ## 8. Before any real patient data
 

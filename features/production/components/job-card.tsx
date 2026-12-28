@@ -67,6 +67,10 @@ export function ProductionJobCard({ job, userId }: { job: ProductionJob; userId:
           {stage ? <StageStatusBadge status={stage.status} /> : null}
         </p>
         {who ? <p>{who}</p> : null}
+        {/* A dentist asked for a correction: the stage cannot be completed (D16). */}
+        {stage?.status === "paused" ? (
+          <p className="font-medium">{t("production.card.paused")}</p>
+        ) : null}
         <p>
           {job.deadline
             ? t("production.card.deadline", { date: formatDate(job.deadline) })

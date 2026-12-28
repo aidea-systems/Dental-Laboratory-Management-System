@@ -75,6 +75,15 @@ const DATABASE_MESSAGES: Record<string, MessageKey> = {
   stage_already_assigned: "errors.stageAlreadyAssigned",
   reason_required: "errors.reasonRequired",
   reason_too_long: "validation.tooLong",
+  // Messages, approvals and corrections (Phase 7).
+  job_not_open: "errors.jobNotOpen",
+  source_required: "reviews.source.required",
+  stage_not_awaiting_owner: "errors.stageNotAwaitingOwner",
+  review_not_found: "errors.notFoundRecord",
+  review_not_pending: "errors.reviewNotPending",
+  correction_not_found: "errors.notFoundRecord",
+  correction_already_resolved: "errors.correctionAlreadyResolved",
+  stage_required: "corrections.return.stageRequired",
   // Materials and LOTs (Phase 6).
   value_too_long: "validation.tooLong",
   quantity_invalid: "materials.errors.quantityInvalid",

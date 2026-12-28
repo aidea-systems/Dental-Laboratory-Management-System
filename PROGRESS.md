@@ -11,7 +11,8 @@ Current state of the build. Updated at the end of every phase (BUILD_PHASES 1.1 
 | 4     | Dentist inquiry                      | **Built and tested on this machine** (2026-12-28). Its migration is **not applied to the real Supabase project yet**. Not tried: a real phone.                                                                     |
 | 5     | Production by employees              | **Built and tested on this machine** (2026-12-28). Its migration is **not applied to the real Supabase project yet**, nor is Phase 4's. Not tried: a real phone.                                                   |
 | 6     | Materials and LOTs                   | **Built and tested on this machine** (2026-12-28). Its migration is **not applied to the real Supabase project yet**, nor are those of Phases 4 and 5. Not tried: a real phone, the real Storage for documents.    |
-| 7-15  |                                      | Not started.                                                                                                                                                                                                       |
+| 7     | Messages, prototypes, corrections    | **Built and tested on this machine** (2026-12-28). Its migration is **not applied to the real Supabase project yet**, nor are those of Phases 4, 5 and 6. Not tried: a real phone.                                 |
+| 8-15  |                                      | Not started.                                                                                                                                                                                                       |
 
 ## Hosted set-up (2026-12-27, after Phase 2)
 
@@ -41,9 +42,201 @@ Current state of the build. Updated at the end of every phase (BUILD_PHASES 1.1 
 - **After Phase 6:** the migration `20261228300000_materials_and_lots.sql` is **not
   applied there either**: three migrations are waiting, to be applied in order. It also
   creates a second private bucket, `documents`. The types file was extended by hand again.
-- **Not pushed:** the commits of Phases 4, 5 and 6 are on this computer only; the push to
-  GitHub needs the owner's yes.
+- **After Phase 7:** the migration `20261229100000_communication_prototypes_corrections.sql`
+  is **not applied there either**: four migrations are waiting, to be applied in order. It
+  also creates a third private bucket, `internal-files`. The types file was extended by
+  hand again.
+- **Not pushed:** the commits of Phases 4, 5, 6 and 7 are on this computer only; the push
+  to GitHub needs the owner's yes.
 - **Not done yet:** Vercel, Site URL and e-mail templates, the owner account.
+
+---
+
+## Phase 7: Communication, prototypes and corrections
+
+Built on 2026-12-28. A short plan was stated at the start and building went on without a
+separate approval (rule 2), so every choice is listed under "Decisions made in Phase 7".
+The owner's "go phase 7" (followed by "go phase 8", "9" and "10") did not answer the
+question asked at the end of Phase 6 (push to GitHub, apply the three waiting migrations),
+so neither was done.
+
+### Done when
+
+- [x] **Playwright passes scenarios 3 and 4.**
+      `tests/e2e/scenario-3-prototype-approval.spec.ts`, on a desktop and at 375 px, step
+      by step as the specification lists them: the owner marks the prototype ready on the
+      job card, with a message for the dentist; the dentist has a notification that names
+      the job and nothing of the patient, and the job is at the top of the list under
+      "Čeka vaš odgovor"; the dentist opens the job from the notification; approves, after
+      being asked once; the approval is recorded (whose, when, from the application); the
+      next stage is free and an employee takes it.
+      `tests/e2e/scenario-4-correction.spec.ts`: the dentist opens a job; asks for a
+      correction; writes what must change and adds a photograph; the job is KOREKCIJA; the
+      owner has a notification with the job, the clinic and the dentist; the owner returns
+      the job to its stage with an instruction for the employees.
+- [x] **Tests cover a correction during production, during prototype review, and after
+      completion.** Three browser tests and the database tests of
+      `140_correction_functions`. _During production:_ the employee's stage is paused
+      ("Čeka odluku vlasnika"), cannot be completed on screen or over the API, and goes on
+      in the same hands after the owner returns the job to it. _During prototype review:_
+      the review is closed as "Zatražena korekcija"; the owner sends the job back to the
+      stage that makes the prototype; the finished stage stays as it was, the unfinished
+      ones are marked "Zamijenjena", and new stages are made in "Krug 2"; the prototype is
+      made again, sent again, and approved in a second approval round. _After completion:_
+      a finished job becomes KOREKCIJA without any stage being touched; declined, it is
+      GOTOVO again with the same moment of completion; accepted, the work goes on from a
+      new stage in a new round and the job is done again when that is completed.
+- [x] **A second correction while one is open is not lost.** Two requests on one job, the
+      second sent while the first waits; the same request arriving twice (same key) is
+      one. The owner sees both and answers each on its own. After the first is answered
+      the job is still KOREKCIJA, the stage still paused and the employee still cannot
+      complete it; only after the second does the work go on. Checked on screen, over the
+      API and in the database tests (also: one returned and one declined in either order).
+- [x] **A dentist cannot read internal comments, nor an employee external ones, through
+      the API.** `tests/e2e/communication.spec.ts`: signed in over the API, a dentist
+      gets no row of `internal_comments`, `internal_files` or `correction_instructions`,
+      cannot send an internal note, and cannot get a link to an internal file or download
+      it; an employee gets no row of `external_comments`, `correction_requests` or
+      `prototype_reviews`, cannot send a message to the clinic, and gets no conversation.
+      `130_communication_permissions` checks every one of the seven new tables, every
+      new function and the new bucket for every role, a signed-out visitor included.
+
+**Watch out** (BUILD_PHASES Phase 7):
+
+- _Sending an internal note to the dentist is the worst likely mistake. Never one box with
+  a switch._ The owner's card has two cards over two tables: "Poruke s ordinacijom" (blue,
+  the badge "Vidi doktor", the sentence "Sve što ovdje napišete vide doktori ordinacije …")
+  with the button **"Pošalji doktoru"**, and "Interne napomene" (amber, a lock, the badge
+  "Samo laboratorij") with the button **"Pošalji zaposlenicima"**. Each form is tied to its
+  own action and its own database function; nothing takes a value that chooses the
+  conversation. A browser test checks that the page has exactly one of each button and no
+  switch or radio button, and that each text lands in its own table only.
+- _Notification text contains no patient names._ A notification holds the number of the
+  job and, where it matters, the clinic, the dentist, the stage or the colleague. It never
+  holds the text of a message, of a correction, of an explanation or of an instruction;
+  a database test looks through every notification and history entry the file made for
+  the invented patient and the invented texts.
+
+### What was built
+
+- [x] **Two conversations on the job card** (SRS 10): with the clinic, and inside the
+      laboratory. New messages since the reader's last visit are marked "Novo". A message
+      cannot be changed or deleted.
+- [x] **"Poruke" for the dentist** (SRS 3.3): every conversation of the clinic, the one
+      with the newest message first, with how many messages are unread; it opens the job
+      at its conversation. In the navigation on every screen size; on a phone "Ordinacija"
+      moved behind "Profil".
+- [x] **"Interne datoteke"** (SRS 10.2): the laboratory's own files of a job, for the owner
+      and for employees while the job is in production, in a bucket of their own.
+- [x] **"Prototip je spreman"** on the stage of the owner's job card, with an optional
+      message for the dentist; the "Uskoro" note of Phase 5 is gone.
+- [x] **The dentist's approval card**: "Prototip čeka vaše odobrenje", the laboratory's
+      message, "Odobri prototip" (asks once: it cannot be taken back) and "Zatraži
+      korekciju".
+- [x] **"Zatraži korekciju"** for the dentist on any job that is in production, in
+      correction or done, until it is archived (D18). While the request is open the clinic
+      can add files in "Datoteke".
+- [x] **"Korekcija čeka vašu odluku"** at the top of the owner's card: every open request
+      with "Vrati u proizvodnju" (stage, required instruction for the employees, optional
+      employee) and "Odbij korekciju" (required explanation for the clinic).
+- [x] **On the dentist's behalf (D15)**: "Upiši odobrenje doktora" and "Upiši korekciju u
+      ime doktora", each asking how the dentist said it (telefonom, e-poštom, osobno).
+- [x] **"Odobrenja i korekcije"**: the full history for the owner and the clinic. The
+      owner's names who entered a decision and what the employees were told; the clinic's
+      says "upisao laboratorij" and has no instruction.
+- [x] **For the employee**: the paused stage with "Čeka odluku vlasnika" on the list and
+      on the job; "Upute za korekciju" with the owner's words; the internal notes and
+      files. Nothing the dentist wrote.
+- [x] **Eleven new notifications** and nine new history sentences.
+- [x] One migration (`20261229100000_communication_prototypes_corrections.sql`): seven
+      tables (`external_comments`, `internal_comments`, `comment_reads`,
+      `prototype_reviews`, `correction_requests`, `correction_instructions`,
+      `internal_files`), the bucket `internal-files`, twelve new functions,
+      `start_file_upload` and the clean-up of unfinished uploads replaced. With permission
+      tests (`130`) and function tests (`140`).
+
+**Not in this phase** (rule 3): the delivery record that a correction of a finished or
+delivered job must start (BUILD_PHASES 4.4, point 4): deliveries are Phase 8, and the
+note is carried there; a list of unread conversations for the owner (the dashboard is
+Phase 8; until then the owner is notified of every message from a clinic); e-mail for any
+of these notifications; attachments inside a message; live updates (a new message appears
+when the page is opened or read again).
+
+### Found by the tests and fixed
+
+1. **A table that is audited must have a column `id`.** `correction_instructions` had
+   the id of its request as its key, and the audit trigger failed on the first insert.
+   It has its own `id` now. Found by the first run of the permission tests.
+2. **The dentist's files section said "until the laboratory accepts the inquiry"** also
+   while a correction was open. It now says until when files can be added in each case.
+   Found while writing the browser test.
+3. **Nothing else in the product.** Where a test failed at first, the test was wrong: a
+   helper that calls every function "to see it refused" really ran them for the roles
+   that are allowed; an invariant was written per review instead of per stage; a browser
+   test took the dialog's hint for the error under the field (they begin with the same
+   words) and typed before the answer had arrived. As after Phase 6, what the tests do
+   not reach is listed under "Not verified yet".
+
+### Test results (local, Windows, Node 24.19)
+
+| Suite                        | Result                                                                         |
+| ---------------------------- | ------------------------------------------------------------------------------ |
+| `npm run lint`               | pass                                                                           |
+| `npm run typecheck`          | pass                                                                           |
+| `npm run format:check`       | pass                                                                           |
+| `npm run test` (Vitest)      | 393 passed (35 files)                                                          |
+| `npm run test:db:lite`       | 1719 passed (15 files; 93 communication permissions, 147 correction functions) |
+| `npm run test:e2e`           | 194 passed, 19 skipped (see below)                                             |
+| `npm run build`              | pass, 50 routes                                                                |
+| `npm run test:db` (Supabase) | **not run** (no Docker)                                                        |
+| Real Supabase project        | **not run**: none of the four waiting migrations is applied there              |
+
+The 19 skipped browser tests are 16 API-only tests skipped in the phone project (two of
+them new) and the 3 phone-only tests skipped on desktop; every screen test of scenarios 3
+and 4 and of the two conversations runs at both sizes. The first full run had 19
+failures, all in three earlier tests that looked for a heading loosely and now met a new
+section ("Datoteke" also matched "Interne datoteke"; the owner's job card was expected
+to have no "Poruke"; the employee's job page was expected to have no "Datoteke"). Those
+tests were made exact, and the second full run is the result above. Other earlier tests
+that changed: the dentist's navigation in `accounts.spec.ts` ("Poruke"; on a phone
+without "Ordinacija").
+
+### Not verified yet
+
+Everything listed under Phases 1 to 6 still applies, and Phase 7 adds to it:
+
+1. **Nothing of this phase has run on the real Supabase project.** Four migrations are
+   waiting. The new bucket `internal-files` has only been used on the local stand-in for
+   Storage.
+2. **A real phone.** Everything was tried at 375 px in a desktop browser. Writing a long
+   message with a phone's keyboard, and the two conversations one under the other on a
+   small screen, were not tried on a device.
+3. **Long conversations.** A conversation is shown whole, without pages; "Poruke" lists
+   the 200 conversations with the newest messages. Tried with a handful of messages.
+4. **No live updates.** A new message is seen when the page is opened or read again. Two
+   people writing at the same moment each see the other's message only then.
+5. **"Uredi faze" on a job that has been through a correction.** The stage editor of
+   Phase 2 works on the stages of the newest round that have not started. It was not
+   tried on a job with a second round.
+6. **Two owners.** A request is locked while it is answered, and answering it twice is
+   refused (tested); two owner accounts answering different requests of one job at the
+   same instant were not tried.
+7. **Text typed while an answer is arriving.** When a form in a dialog is refused (a
+   required field left empty), the form is drawn again with what was sent; anything typed
+   in the fraction of a second between the press and the answer is lost. This is how every
+   dialog form of the app behaves since Phase 1; a browser test met it here for the first
+   time. Listed under "Known issues and risks".
+8. **`lib/supabase/database.types.ts` was extended by hand** for this migration too.
+
+### Needed from the project owner
+
+1. **A yes to pushing the four commits to GitHub and to applying the four migrations** to
+   the Supabase project (`OWNER_TODO.md` sections 2 and 3).
+2. **Eight questions** in `OWNER_TODO.md` section 6, marked "New in Phase 7": who is told
+   about a message and about an internal note, whether a message may be deleted, whether
+   a colleague may approve, whether an approval may be withdrawn, who may add internal
+   files, whether a message should carry attachments, and what the dentist sees of a
+   returned job.
 
 ---
 
@@ -1151,8 +1344,46 @@ the owner's to change.
 
 ---
 
+## Decisions made in Phase 7
+
+The plan was stated and building went on without a separate approval, so each of these is
+the owner's to change.
+
+| #    | Decision                                                                                                                                                                                                                                                                                                                                                                                                                                                 | Why                                                                                                                                                |
+| ---- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| P152 | The two conversations are two tables, two database functions, two actions and two forms. Nothing takes a value that chooses the conversation.                                                                                                                                                                                                                                                                                                            | BUILD_PHASES Phase 7: "never use one box with a switch". A mistake in a shared piece would send a note to the wrong readers.                       |
+| P153 | On the owner's card the conversation with the clinic is blue with the badge "Vidi doktor", the internal one amber with a lock and "Samo laboratorij". Each says in a sentence who reads it, and its button names the audience.                                                                                                                                                                                                                           | BUILD_PHASES Phase 7 and 3.4: never colour alone.                                                                                                  |
+| P154 | What a person has read is kept as the number of the last message they saw, per job and conversation. It is recorded when the page is really shown, not when it is fetched ahead of a click. A person's own messages are never "new".                                                                                                                                                                                                                     | SRS 10.1 (unread marks). Next.js fetches pages before they are opened; marking then would hide messages nobody saw.                                |
+| P155 | A message from the laboratory notifies the dentist of the job; colleagues in the clinic see it in "Poruke". A message from the clinic notifies the owner. An internal note notifies the owner when an employee wrote it, and the employee who has the job's current stage when somebody else wrote it. Nobody is notified of their own message.                                                                                                          | SRS 15. Telling every employee about every note would bury the notifications that matter. Question for the owner.                                  |
+| P156 | A message cannot be changed or deleted, by anybody. It holds up to 4000 characters and no attachment: files go to "Datoteke" or "Interne datoteke".                                                                                                                                                                                                                                                                                                      | A conversation that can be edited afterwards proves nothing. Question for the owner.                                                               |
+| P157 | Messages, internal files and corrections exist on an accepted job that is neither closed nor archived. An inquiry keeps its own questions and answers (Phase 4). Employees write and add files only while the job is in production.                                                                                                                                                                                                                      | An employee cannot read an inquiry or a finished job (permission matrix 4.8).                                                                      |
+| P158 | Internal files are in a third private bucket, `internal-files`, with the same three upload steps, the kinds of file an attachment may be, and no way to delete or replace one.                                                                                                                                                                                                                                                                           | BUILD_PHASES 4.7 names the bucket. A dentist must not be able to reach it by any path.                                                             |
+| P159 | Only the owner sends a prototype for approval, from the stage that waits for the owner, with an optional message the clinic reads. A job has at most one approval waiting; approval rounds are numbered per job.                                                                                                                                                                                                                                         | SRS 9.1; BUILD_PHASES Phase 7 ("owner marks a prototype ready").                                                                                   |
+| P160 | Any dentist of the job's clinic can approve or ask for a correction, not only the dentist of the job. An approval cannot be withdrawn: the application asks once before recording it. The approval stage records nobody as having completed it; the approval says who approved.                                                                                                                                                                          | D4 (dentists of a clinic act for each other). Production continues at once, so taking an approval back would undo work. Question for the owner.    |
+| P161 | D15: what the owner enters for a dentist goes through actions of its own and must say how the dentist said it (telefonom, e-poštom, osobno). It is recorded as the decision of the job's dentist, entered by the owner. The dentist reads "upisao laboratorij" and no name.                                                                                                                                                                              | D15 and D5. A dentist's own action sends no source, so a dentist cannot claim one.                                                                 |
+| P162 | A correction can be asked for while the job is in production, in correction or done, until it is archived. The request carries a key made by the form, so the same request arriving twice is one. The first open request makes the job KOREKCIJA and pauses the active stage, which remembers what it was.                                                                                                                                               | D16, D18; BUILD_PHASES 4.3 (a request sent twice).                                                                                                 |
+| P163 | While any request is open the job stays KOREKCIJA and its stage paused. Returning one request changes the plan of stages at once, but work goes on only when the last request is answered. If any request was returned the job goes back to ZAPOČETO; if all were declined, to what it was.                                                                                                                                                              | BUILD_PHASES 4.4, point 3. Work that starts while another request waits may have to be done a third time.                                          |
+| P164 | "Vrati u proizvodnju" offers the job's plan: for each position its newest stage. The paused stage goes on where it stopped, with whoever had it or with the employee the owner chooses. Any other stage starts a new round: new stages from the chosen one to the end keep their positions and get "Krug 2", the unfinished old ones are marked "Zamijenjena", finished ones are left alone. A prototype stage in a new round waits for the owner again. | D17; BUILD_PHASES 4.4, point 2.                                                                                                                    |
+| P165 | The owner's instruction for the employees is in a table of its own, which dentists cannot read. It is required whenever a job is returned to production.                                                                                                                                                                                                                                                                                                 | D3. Dentists read the table of requests, and Row Level Security hides rows, not columns.                                                           |
+| P166 | Declining needs an explanation, which the clinic reads on the job. A finished job that is declined is GOTOVO again with the moment of completion it had.                                                                                                                                                                                                                                                                                                 | BUILD_PHASES 4.4 ("declines it with an explanation to the dentist; job returns to its previous state").                                            |
+| P167 | A correction asked for while a prototype waits closes that approval as "Zatražena korekcija". If the owner declines it, the stage waits for the owner again and the prototype is sent again, as a new approval round.                                                                                                                                                                                                                                    | BUILD_PHASES 4.4, point 5.                                                                                                                         |
+| P168 | A finished job returned to production loses its moment of completion and gets a new one when its last new stage is completed. The delivery record such a correction should start is left for Phase 8.                                                                                                                                                                                                                                                    | Rule 3: the table of deliveries is created in its own phase.                                                                                       |
+| P169 | The dentist adds photographs and files for a correction in the ordinary "Datoteke" section, which opens for the clinic while a request waits. A file is not tied to one request, and the request dialog has no upload of its own.                                                                                                                                                                                                                        | The three-step upload needs a job to belong to; a second upload path inside a dialog would be a second thing to keep safe. Question for the owner. |
+| P170 | An employee sees that a dentist asked for a correction, the paused stage ("Čeka odluku vlasnika") and the owner's instruction; never the dentist's words. In the history such an entry is signed "Ordinacija".                                                                                                                                                                                                                                           | D3, D16. An employee does not know the names of dentists' accounts.                                                                                |
+| P171 | For the dentist a job whose prototype waits is "Prototip čeka vaše odobrenje" and is listed first, under "Čeka vaš odgovor"; a job in correction is "Korekcija čeka odluku laboratorija".                                                                                                                                                                                                                                                                | BUILD_PHASES Phase 4: clear status and what is expected of them.                                                                                   |
+| P172 | "Poruke" is in the dentist's navigation. The bar of a phone holds four items, so "Ordinacija" is reached from "Profil" there.                                                                                                                                                                                                                                                                                                                            | SRS 3.3; the four-item rule of the bottom bar.                                                                                                     |
+| P173 | The owner has no list of conversations yet: each message from a clinic arrives as a notification that opens the job.                                                                                                                                                                                                                                                                                                                                     | The owner's overview is Phase 8.                                                                                                                   |
+| P174 | The generated types were extended by hand again, for this migration.                                                                                                                                                                                                                                                                                                                                                                                     | As P99, P123 and P151: the hosted project is changed only with the owner's yes.                                                                    |
+
+---
+
 ## Known issues and risks
 
+- **Text typed while a dialog's answer is arriving is lost.** A dialog form that is
+  refused is drawn again with what was sent; a person who goes on typing in the instant
+  between pressing the button and the answer loses those characters. The button shows
+  that it is working, and the fields could be made read-only meanwhile. Seen in Phase 7,
+  true since Phase 1.
 - **CI is unverified.** In particular `package-lock.json` was generated on Windows; the
   first `npm ci` on Linux is the check that platform-specific packages resolve.
 - **The build needs internet access** to download the Inter font files. Fine for CI and

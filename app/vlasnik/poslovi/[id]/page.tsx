@@ -5,6 +5,18 @@ import { BackLink } from "@/components/layout/back-link";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardDescription, CardTitle } from "@/components/ui/card";
 import { LoadingState } from "@/components/ui/spinner";
+import { InternalFiles } from "@/features/communication/components/internal-files";
+import { ExternalThread, InternalThread } from "@/features/communication/components/threads";
+import {
+  DeclineCorrectionButton,
+  MarkPrototypeReadyButton,
+  RecordApprovalButton,
+  RecordCorrectionButton,
+  ReturnCorrectionButton,
+} from "@/features/corrections/components/review-actions";
+import { ReviewHistory } from "@/features/corrections/components/review-history";
+import { planStagesOf } from "@/features/corrections/plan";
+import { listCorrections, listReviews } from "@/features/corrections/queries";
 import { JobFiles } from "@/features/files/components/job-files";
 import { InquiryDecision } from "@/features/inquiries/components/inquiry-decision";
 import { InquiryMessages } from "@/features/inquiries/components/inquiry-messages";
@@ -71,6 +83,12 @@ function Fact({ label, children, wide }: { label: string; children: ReactNode; w
 //
 // From Phase 6 the card also lists what each stage used (SRS 12.4), with "Storniraj" for a
 // wrong entry, and what the materials cost, in a section that is closed until it is opened.
+//
+// From Phase 7 the card holds the two conversations of a job, which must never be mistaken
+// for each other: "Poruke s ordinacijom" (blue, "Pošalji doktoru") and "Interne napomene"
+// (amber, "Pošalji zaposlenicima"). A prototype is sent for approval from its stage, and a
+// correction a dentist asked for waits at the top of the card until the owner returns the
+// job to production or declines it (BUILD_PHASES 4.4).
 export default async function JobPage({ params }: PageProps<"/vlasnik/poslovi/[id]">) {
   const owner = await requireRole("owner");
   const { id } = await params;
@@ -89,6 +107,8 @@ export default async function JobPage({ params }: PageProps<"/vlasnik/poslovi/[i
     assignments,
     usedMaterials,
     materialOptions,
+    reviews,
+    corrections,
   ] = await Promise.all([
     // An inquiry is the clinic's to correct until it is accepted; then the owner's.
     job.canEdit && !isInquiry ? getJobEditOptions(job) : null,
@@ -100,7 +120,15 @@ export default async function JobPage({ params }: PageProps<"/vlasnik/poslovi/[i
     isInquiry ? null : listStageAssignments(job.id),
     isInquiry ? null : listJobMaterials(job.id),
     isInquiry ? null : listMaterialOptions(owner.id),
+    isInquiry ? [] : listReviews(job.id, "owner"),
+    isInquiry ? [] : listCorrections(job.id, "owner"),
   ]);
+  const openCorrections = corrections.filter((correction) => correction.status === "open");
+  const pendingReview = reviews.find((review) => review.result === "pending");
+  const plan = planStagesOf(job.stages);
+  // A correction can be asked for while the job is in production, in correction or done,
+  // until it is archived (D18).
+  const canRecordCorrection = !isInquiry && job.canEdit;
   const upcoming = upcomingStagesOf(job.stages);
   const nextStage = nextStageOf(job.stages);
   const next = nextStage ? { name: nextStage.name, kind: nextStage.kind } : null;
@@ -137,6 +165,58 @@ export default async function JobPage({ params }: PageProps<"/vlasnik/poslovi/[i
               {job.needsInfo ? t("inquiries.decide.waitingHint") : t("inquiries.decide.hint")}
             </CardDescription>
             <InquiryDecision inquiry={job} templates={templates} />
+          </Card>
+        ) : null}
+
+        {/* What waits for the owner comes first: every request is answered on its own. */}
+        {openCorrections.length > 0 ? (
+          <Card className="border-amber-400 bg-amber-50">
+            <CardTitle>{t("corrections.open.title")}</CardTitle>
+            <CardDescription className="mt-1 text-slate-800">
+              {t("corrections.open.hint")}
+            </CardDescription>
+            <ul aria-label={t("corrections.open.title")} className="mt-4 flex flex-col gap-3">
+              {openCorrections.map((correction, index) => {
+                const subject = `${t("corrections.item.title")} ${index + 1}`;
+                return (
+                  <li
+                    key={correction.id}
+                    className="rounded-xl border border-amber-300 bg-white p-3"
+                  >
+                    <p className="text-sm text-slate-600">
+                      {correction.source === "portal"
+                        ? t("corrections.item.byDentist", {
+                            name: correction.dentistName ?? t("reviews.history.unknownDentist"),
+                            time: formatDateTime(correction.createdAt),
+                          })
+                        : t("corrections.item.onBehalfOwner", {
+                            name: correction.dentistName ?? t("reviews.history.unknownDentist"),
+                            time: formatDateTime(correction.createdAt),
+                            by: correction.enteredByName ?? t("jobs.history.unknownActor"),
+                            source: t(`reviews.source.${correction.source}`),
+                          })}
+                    </p>
+                    <p className="mt-1 break-words whitespace-pre-line text-slate-900">
+                      {correction.description}
+                    </p>
+                    <div className="mt-3 flex flex-wrap gap-2">
+                      <ReturnCorrectionButton
+                        jobId={job.id}
+                        correctionId={correction.id}
+                        subject={subject}
+                        stages={plan}
+                        employees={people(assignableStaff(staff ?? []))}
+                      />
+                      <DeclineCorrectionButton
+                        jobId={job.id}
+                        correctionId={correction.id}
+                        subject={subject}
+                      />
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
           </Card>
         ) : null}
 
@@ -209,6 +289,8 @@ export default async function JobPage({ params }: PageProps<"/vlasnik/poslovi/[i
           <JobFiles jobId={job.id} canAdd={!job.isArchived} />
         </Suspense>
 
+        {isInquiry ? null : <InternalFiles jobId={job.id} canAdd={job.canEdit} />}
+
         {/* An inquiry has no stages: they are copied from a template when it is accepted. */}
         {job.stages.length === 0 ? null : (
           <Card>
@@ -258,9 +340,14 @@ export default async function JobPage({ params }: PageProps<"/vlasnik/poslovi/[i
                         ) : null}
                         {stage.completedAt ? (
                           <span>
-                            {t("jobs.card.completedAt", {
-                              time: formatDateTime(stage.completedAt),
-                            })}
+                            {/* A prototype stage is not worked on: it ends with the approval. */}
+                            {stage.kind === "prototype_approval"
+                              ? t("jobs.card.approvedOn", {
+                                  time: formatDateTime(stage.completedAt),
+                                })
+                              : t("jobs.card.completedAt", {
+                                  time: formatDateTime(stage.completedAt),
+                                })}
                           </span>
                         ) : null}
                         {stage.completedByName ? (
@@ -296,13 +383,31 @@ export default async function JobPage({ params }: PageProps<"/vlasnik/poslovi/[i
                         />
                       </div>
                     ) : null}
-                    {/* Approving a prototype is built in Phase 7; until then the card says
-                        that the job waits here. */}
+                    {/* The prototype is made: the owner sends it to the dentist (SRS 9.1). */}
                     {job.canEditStages && stage.status === "awaiting_owner" ? (
-                      <p className="mt-3 flex flex-wrap items-center gap-2 text-slate-700">
-                        <Badge>{t("common.comingSoon")}</Badge>
-                        <span>{t("jobs.card.approvalSoonHint")}</span>
-                      </p>
+                      <div className="mt-3 flex flex-wrap gap-2">
+                        <MarkPrototypeReadyButton
+                          stageId={stage.id}
+                          stageName={stage.name}
+                          dentistName={job.dentistName}
+                        />
+                      </div>
+                    ) : null}
+                    {/* The dentist has not answered yet. An answer given by telephone, by
+                        e-mail or in person is entered by the owner (D15). */}
+                    {job.canEditStages && stage.status === "awaiting_dentist" && pendingReview ? (
+                      <>
+                        <p className="mt-3 text-slate-700">{t("reviews.owner.waiting")}</p>
+                        <div className="mt-2 flex flex-wrap gap-2">
+                          <RecordApprovalButton
+                            reviewId={pendingReview.id}
+                            dentistName={job.dentistName}
+                          />
+                        </div>
+                      </>
+                    ) : null}
+                    {stage.status === "paused" ? (
+                      <p className="mt-3 text-slate-700">{t("jobs.card.correctionWaiting")}</p>
                     ) : null}
                   </div>
                 </li>
@@ -324,6 +429,34 @@ export default async function JobPage({ params }: PageProps<"/vlasnik/poslovi/[i
         ) : null}
 
         {assignments ? <AssignmentHistory assignments={assignments} /> : null}
+
+        {isInquiry ? null : (
+          <ReviewHistory reviews={reviews} corrections={corrections}>
+            {canRecordCorrection ? (
+              <>
+                <p className="text-slate-700">{t("corrections.record.card")}</p>
+                <div>
+                  <RecordCorrectionButton jobId={job.id} dentistName={job.dentistName} />
+                </div>
+              </>
+            ) : null}
+          </ReviewHistory>
+        )}
+
+        {/* Two conversations, two cards, two buttons: what is written in one can never be
+            sent to the readers of the other. */}
+        {isInquiry ? null : (
+          <>
+            <ExternalThread
+              jobId={job.id}
+              viewer="owner"
+              userId={owner.id}
+              clinicName={job.clinicName}
+              canSend={job.canEdit}
+            />
+            <InternalThread jobId={job.id} viewer="owner" userId={owner.id} canSend={job.canEdit} />
+          </>
+        )}
 
         <Card>
           <CardTitle>{t("jobs.card.history")}</CardTitle>

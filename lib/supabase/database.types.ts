@@ -98,6 +98,163 @@ export type Database = {
           },
         ];
       };
+      comment_reads: {
+        Row: {
+          channel: Database["public"]["Enums"]["comment_channel"];
+          job_id: string;
+          last_seq: number;
+          profile_id: string;
+          read_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          channel: Database["public"]["Enums"]["comment_channel"];
+          job_id: string;
+          last_seq?: number;
+          profile_id: string;
+          read_at?: string;
+        };
+        Update: {
+          channel?: Database["public"]["Enums"]["comment_channel"];
+          job_id?: string;
+          last_seq?: number;
+          profile_id?: string;
+          read_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "comment_reads_job_id_fkey";
+            columns: ["job_id"];
+            isOneToOne: false;
+            referencedRelation: "jobs";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "comment_reads_profile_id_fkey";
+            columns: ["profile_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      correction_instructions: {
+        Row: {
+          correction_id: string;
+          created_at: string;
+          created_by: string | null;
+          id: string;
+          instruction: string;
+          job_id: string;
+          stage_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          correction_id: string;
+          created_at?: string;
+          created_by?: string | null;
+          id?: string;
+          instruction: string;
+          job_id: string;
+          stage_id: string;
+        };
+        Update: {
+          correction_id?: string;
+          created_at?: string;
+          created_by?: string | null;
+          id?: string;
+          instruction?: string;
+          job_id?: string;
+          stage_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "correction_instructions_correction_id_fkey";
+            columns: ["correction_id"];
+            isOneToOne: true;
+            referencedRelation: "correction_requests";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "correction_instructions_job_id_fkey";
+            columns: ["job_id"];
+            isOneToOne: false;
+            referencedRelation: "jobs";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "correction_instructions_stage_id_fkey";
+            columns: ["stage_id"];
+            isOneToOne: false;
+            referencedRelation: "job_stages";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      correction_requests: {
+        Row: {
+          clinic_id: string;
+          created_at: string;
+          decline_reason: string | null;
+          dentist_id: string;
+          description: string;
+          id: string;
+          job_id: string;
+          request_key: string;
+          requested_by: string;
+          resolved_at: string | null;
+          resolved_by: string | null;
+          source: Database["public"]["Enums"]["decision_source"];
+          status: Database["public"]["Enums"]["correction_status"];
+        };
+        ComputedFields: never;
+        Insert: {
+          clinic_id: string;
+          created_at?: string;
+          decline_reason?: string | null;
+          dentist_id: string;
+          description: string;
+          id?: string;
+          job_id: string;
+          request_key: string;
+          requested_by: string;
+          resolved_at?: string | null;
+          resolved_by?: string | null;
+          source: Database["public"]["Enums"]["decision_source"];
+          status?: Database["public"]["Enums"]["correction_status"];
+        };
+        Update: {
+          clinic_id?: string;
+          created_at?: string;
+          decline_reason?: string | null;
+          dentist_id?: string;
+          description?: string;
+          id?: string;
+          job_id?: string;
+          request_key?: string;
+          requested_by?: string;
+          resolved_at?: string | null;
+          resolved_by?: string | null;
+          source?: Database["public"]["Enums"]["decision_source"];
+          status?: Database["public"]["Enums"]["correction_status"];
+        };
+        Relationships: [
+          {
+            foreignKeyName: "correction_requests_clinic_id_fkey";
+            columns: ["clinic_id"];
+            isOneToOne: false;
+            referencedRelation: "clinics";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "correction_requests_dentist_id_fkey";
+            columns: ["dentist_id"];
+            isOneToOne: false;
+            referencedRelation: "dentists";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       counters: {
         Row: {
           created_at: string;
@@ -192,6 +349,138 @@ export type Database = {
             columns: ["profile_id"];
             isOneToOne: true;
             referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      external_comments: {
+        Row: {
+          author_id: string;
+          body: string;
+          clinic_id: string;
+          created_at: string;
+          from_laboratory: boolean;
+          id: string;
+          job_id: string;
+          seq: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          author_id: string;
+          body: string;
+          clinic_id: string;
+          created_at?: string;
+          from_laboratory: boolean;
+          id?: string;
+          job_id: string;
+          seq?: number;
+        };
+        Update: {
+          author_id?: string;
+          body?: string;
+          clinic_id?: string;
+          created_at?: string;
+          from_laboratory?: boolean;
+          id?: string;
+          job_id?: string;
+          seq?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "external_comments_clinic_id_fkey";
+            columns: ["clinic_id"];
+            isOneToOne: false;
+            referencedRelation: "clinics";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      internal_comments: {
+        Row: {
+          author_id: string;
+          body: string;
+          created_at: string;
+          id: string;
+          job_id: string;
+          seq: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          author_id: string;
+          body: string;
+          created_at?: string;
+          id?: string;
+          job_id: string;
+          seq?: number;
+        };
+        Update: {
+          author_id?: string;
+          body?: string;
+          created_at?: string;
+          id?: string;
+          job_id?: string;
+          seq?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "internal_comments_job_id_fkey";
+            columns: ["job_id"];
+            isOneToOne: false;
+            referencedRelation: "jobs";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      internal_files: {
+        Row: {
+          bucket: string;
+          completed_at: string | null;
+          created_at: string;
+          extension: string;
+          id: string;
+          job_id: string;
+          mime_type: string | null;
+          original_name: string;
+          size_bytes: number;
+          status: Database["public"]["Enums"]["file_upload_status"];
+          storage_path: string;
+          uploaded_by: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          bucket?: string;
+          completed_at?: string | null;
+          created_at?: string;
+          extension: string;
+          id?: string;
+          job_id: string;
+          mime_type?: string | null;
+          original_name: string;
+          size_bytes: number;
+          status?: Database["public"]["Enums"]["file_upload_status"];
+          storage_path: string;
+          uploaded_by: string;
+        };
+        Update: {
+          bucket?: string;
+          completed_at?: string | null;
+          created_at?: string;
+          extension?: string;
+          id?: string;
+          job_id?: string;
+          mime_type?: string | null;
+          original_name?: string;
+          size_bytes?: number;
+          status?: Database["public"]["Enums"]["file_upload_status"];
+          storage_path?: string;
+          uploaded_by?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "internal_files_job_id_fkey";
+            columns: ["job_id"];
+            isOneToOne: false;
+            referencedRelation: "jobs";
             referencedColumns: ["id"];
           },
         ];
@@ -703,6 +992,7 @@ export type Database = {
           kind: Database["public"]["Enums"]["stage_kind"];
           name: string;
           note: string | null;
+          paused_from: Database["public"]["Enums"]["stage_status"] | null;
           round: number;
           sequence: number;
           started_at: string | null;
@@ -723,6 +1013,7 @@ export type Database = {
           kind?: Database["public"]["Enums"]["stage_kind"];
           name: string;
           note?: string | null;
+          paused_from?: Database["public"]["Enums"]["stage_status"] | null;
           round?: number;
           sequence: number;
           started_at?: string | null;
@@ -742,6 +1033,7 @@ export type Database = {
           kind?: Database["public"]["Enums"]["stage_kind"];
           name?: string;
           note?: string | null;
+          paused_from?: Database["public"]["Enums"]["stage_status"] | null;
           round?: number;
           sequence?: number;
           started_at?: string | null;
@@ -786,6 +1078,7 @@ export type Database = {
           closed_at: string | null;
           closed_reason: Database["public"]["Enums"]["job_closed_reason"] | null;
           completed_at: string | null;
+          correction_from: Database["public"]["Enums"]["job_status"] | null;
           created_at: string;
           created_by: string | null;
           current_stage_name: string | null;
@@ -811,6 +1104,7 @@ export type Database = {
           closed_at?: string | null;
           closed_reason?: Database["public"]["Enums"]["job_closed_reason"] | null;
           completed_at?: string | null;
+          correction_from?: Database["public"]["Enums"]["job_status"] | null;
           created_at?: string;
           created_by?: string | null;
           current_stage_name?: string | null;
@@ -835,6 +1129,7 @@ export type Database = {
           closed_at?: string | null;
           closed_reason?: Database["public"]["Enums"]["job_closed_reason"] | null;
           completed_at?: string | null;
+          correction_from?: Database["public"]["Enums"]["job_status"] | null;
           created_at?: string;
           created_by?: string | null;
           current_stage_name?: string | null;
@@ -1280,6 +1575,80 @@ export type Database = {
           },
         ];
       };
+      prototype_reviews: {
+        Row: {
+          clinic_id: string;
+          correction_id: string | null;
+          decided_at: string | null;
+          decided_by: string | null;
+          dentist_id: string | null;
+          id: string;
+          job_id: string;
+          note: string | null;
+          requested_at: string;
+          requested_by: string | null;
+          result: Database["public"]["Enums"]["review_result"];
+          round: number;
+          source: Database["public"]["Enums"]["decision_source"] | null;
+          stage_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          clinic_id: string;
+          correction_id?: string | null;
+          decided_at?: string | null;
+          decided_by?: string | null;
+          dentist_id?: string | null;
+          id?: string;
+          job_id: string;
+          note?: string | null;
+          requested_at?: string;
+          requested_by?: string | null;
+          result?: Database["public"]["Enums"]["review_result"];
+          round: number;
+          source?: Database["public"]["Enums"]["decision_source"] | null;
+          stage_id: string;
+        };
+        Update: {
+          clinic_id?: string;
+          correction_id?: string | null;
+          decided_at?: string | null;
+          decided_by?: string | null;
+          dentist_id?: string | null;
+          id?: string;
+          job_id?: string;
+          note?: string | null;
+          requested_at?: string;
+          requested_by?: string | null;
+          result?: Database["public"]["Enums"]["review_result"];
+          round?: number;
+          source?: Database["public"]["Enums"]["decision_source"] | null;
+          stage_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "prototype_reviews_clinic_id_fkey";
+            columns: ["clinic_id"];
+            isOneToOne: false;
+            referencedRelation: "clinics";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "prototype_reviews_correction_fkey";
+            columns: ["correction_id"];
+            isOneToOne: false;
+            referencedRelation: "correction_requests";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "prototype_reviews_stage_id_fkey";
+            columns: ["stage_id"];
+            isOneToOne: false;
+            referencedRelation: "job_stages";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       purchase_documents: {
         Row: {
           bucket: string;
@@ -1578,6 +1947,19 @@ export type Database = {
       };
       bootstrap_owner: { Args: { p_user_id: string }; Returns: undefined };
       cancel_file_upload: { Args: { p_version_id: string }; Returns: boolean };
+      approve_prototype: {
+        Args: {
+          p_review_id: string;
+          p_source?: Database["public"]["Enums"]["decision_source"];
+        };
+        Returns: undefined;
+      };
+      cancel_internal_file: {
+        Args: {
+          p_file_id: string;
+        };
+        Returns: undefined;
+      };
       cancel_purchase_document: {
         Args: { p_document_id: string };
         Returns: undefined;
@@ -1637,6 +2019,23 @@ export type Database = {
         Returns: string;
       };
       finish_file_upload: { Args: { p_version_id: string }; Returns: undefined };
+      external_conversations: {
+        Args: never;
+        Returns: {
+          job_id: string;
+          job_number: string;
+          last_at: string;
+          last_body: string;
+          last_from_laboratory: boolean;
+          unread_count: number;
+        }[];
+      };
+      finish_internal_file: {
+        Args: {
+          p_file_id: string;
+        };
+        Returns: undefined;
+      };
       finish_purchase_document: {
         Args: { p_document_id: string };
         Returns: undefined;
@@ -1683,6 +2082,25 @@ export type Database = {
           dentist_name: string;
           job_id: string;
         }[];
+      };
+      mark_external_comments_read: {
+        Args: {
+          p_job_id: string;
+        };
+        Returns: undefined;
+      };
+      mark_internal_comments_read: {
+        Args: {
+          p_job_id: string;
+        };
+        Returns: undefined;
+      };
+      mark_prototype_ready: {
+        Args: {
+          p_note?: string;
+          p_stage_id: string;
+        };
+        Returns: string;
       };
       my_activity: {
         Args: { p_limit?: number };
@@ -1741,8 +2159,28 @@ export type Database = {
         Args: { p_invitation_id: string; p_token_hash: string };
         Returns: undefined;
       };
+      request_correction: {
+        Args: {
+          p_description: string;
+          p_job_id: string;
+          p_request_key: string;
+          p_source?: Database["public"]["Enums"]["decision_source"];
+        };
+        Returns: string;
+      };
       request_inquiry_info: {
         Args: { p_job_id: string; p_message: string };
+        Returns: undefined;
+      };
+      resolve_correction: {
+        Args: {
+          p_assignee_id?: string;
+          p_correction_id: string;
+          p_decision: string;
+          p_explanation?: string;
+          p_instruction?: string;
+          p_stage_id?: string;
+        };
         Returns: undefined;
       };
       reverse_inventory_transaction: {
@@ -1763,6 +2201,20 @@ export type Database = {
           p_name?: string;
           p_stages?: Json;
           p_template_id?: string;
+        };
+        Returns: string;
+      };
+      send_external_comment: {
+        Args: {
+          p_body: string;
+          p_job_id: string;
+        };
+        Returns: string;
+      };
+      send_internal_comment: {
+        Args: {
+          p_body: string;
+          p_job_id: string;
         };
         Returns: string;
       };
@@ -1797,6 +2249,19 @@ export type Database = {
           object_path: string;
           parent_file_id: string;
           version_id: string;
+        }[];
+      };
+      start_internal_file: {
+        Args: {
+          p_job_id: string;
+          p_mime_type?: string;
+          p_original_name: string;
+          p_size_bytes: number;
+        };
+        Returns: {
+          bucket_name: string;
+          file_id: string;
+          object_path: string;
         }[];
       };
       start_purchase_document: {
@@ -1881,6 +2346,9 @@ export type Database = {
     };
     Enums: {
       account_status: "pending" | "active" | "rejected" | "deactivated";
+      comment_channel: "external" | "internal";
+      correction_status: "open" | "returned" | "declined";
+      decision_source: "portal" | "phone" | "email" | "in_person";
       file_category: "stl" | "photo" | "attachment";
       file_upload_status: "pending" | "ready";
       file_visibility: "private" | "clinic";
@@ -1889,6 +2357,7 @@ export type Database = {
       job_closed_reason: "rejected" | "cancelled";
       job_priority: "normal" | "high" | "urgent";
       job_status: "inquiry" | "started" | "correction" | "done";
+      review_result: "pending" | "approved" | "correction_requested";
       stage_assignment_kind:
         "taken" | "assigned" | "handed_over" | "taken_over" | "reassigned" | "released";
       stage_kind: "production" | "prototype_approval";
@@ -2024,6 +2493,9 @@ export const Constants = {
   public: {
     Enums: {
       account_status: ["pending", "active", "rejected", "deactivated"],
+      comment_channel: ["external", "internal"],
+      correction_status: ["open", "returned", "declined"],
+      decision_source: ["portal", "phone", "email", "in_person"],
       file_category: ["stl", "photo", "attachment"],
       file_upload_status: ["pending", "ready"],
       file_visibility: ["private", "clinic"],
@@ -2032,6 +2504,7 @@ export const Constants = {
       job_closed_reason: ["rejected", "cancelled"],
       job_priority: ["normal", "high", "urgent"],
       job_status: ["inquiry", "started", "correction", "done"],
+      review_result: ["pending", "approved", "correction_requested"],
       stage_assignment_kind: [
         "taken",
         "assigned",

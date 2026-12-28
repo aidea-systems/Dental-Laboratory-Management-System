@@ -110,8 +110,9 @@ test.describe("the owner creates and manages jobs", () => {
       shown(page, new RegExp("^" + DEMO_ACCOUNTS.owner.fullName + " · " + stamp + "$")),
     ).toBeVisible();
 
-    // Sections that have nothing behind them yet are not shown at all.
-    for (const future of ["Poruke", "Dokumenti", "Financije", "Račun"]) {
+    // Sections that have nothing behind them yet are not shown at all. (The two
+    // conversations of a job arrived in Phase 7.)
+    for (const future of ["Dokumenti", "Financije", "Račun"]) {
       await expect(page.getByRole("main").getByRole("heading", { name: future })).toHaveCount(0);
     }
 

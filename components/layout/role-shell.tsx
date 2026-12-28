@@ -10,6 +10,7 @@ import {
   LayoutList,
   ListChecks,
   MessageSquareText,
+  MessagesSquare,
   Package,
   Shapes,
   Users,
@@ -149,9 +150,17 @@ const NAVIGATION: Record<UserRole, NavItem[]> = {
       icon: <FilePlus2 aria-hidden="true" className={icon} />,
     },
     {
+      // Every conversation with the laboratory, with what is not read yet (SRS 3.3).
+      href: "/doktor/poruke",
+      label: t("nav.messages"),
+      icon: <MessagesSquare aria-hidden="true" className={icon} />,
+    },
+    {
+      // On a phone it is reached from "Profil": the bar holds four items.
       href: "/doktor/ordinacija",
       label: t("nav.clinic"),
       icon: <Building2 aria-hidden="true" className={icon} />,
+      only: "side",
     },
     {
       href: "/doktor/profil",

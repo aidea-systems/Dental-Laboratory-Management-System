@@ -4,6 +4,7 @@ import messages from "@/messages/hr.json";
 import {
   CLINIC_STATE_TONE,
   clinicJobState,
+  isWaitingForClinic,
   describeJobEvent,
   isOpenInquiry,
   JOB_PRIORITIES,
@@ -186,10 +187,59 @@ describe("clinicJobState", () => {
     expect(clinicJobState({ ...open, status: "done" })).toBe("done");
   });
 
+  it("a job whose prototype waits for the dentist says so, while it is in production", () => {
+    expect(clinicJobState({ ...open, status: "started", awaitingApproval: true })).toBe(
+      "awaitingApproval",
+    );
+    // A correction that waits for the laboratory comes before anything else.
+    expect(clinicJobState({ ...open, status: "correction", awaitingApproval: true })).toBe(
+      "correction",
+    );
+    expect(isWaitingForClinic("awaitingApproval")).toBe(true);
+    expect(isWaitingForClinic("needsInfo")).toBe(true);
+    expect(isWaitingForClinic("correction")).toBe(false);
+    expect(isWaitingForClinic("inProduction")).toBe(false);
+  });
+
   it("every state has a name, an explanation and a colour", () => {
     const states = Object.keys(CLINIC_STATE_TONE).sort();
     expect(Object.keys(messages.dentist.jobs.state).sort()).toEqual(states);
     expect(Object.keys(messages.dentist.jobs.stateHint).sort()).toEqual(states);
+  });
+});
+
+describe("describeJobEvent for approvals and corrections", () => {
+  it("says who decided: the dentist, or the laboratory for the dentist", () => {
+    expect(describeJobEvent("prototype.ready", { stage: "Proba" })).toBe(
+      "Prototip je poslan doktoru na odobrenje.",
+    );
+    expect(describeJobEvent("prototype.approved", { source: "portal" })).toBe(
+      "Doktor je odobrio prototip.",
+    );
+    expect(describeJobEvent("prototype.approved", { source: "phone" })).toBe(
+      "Prototip je odobren. Odobrenje doktora upisao je laboratorij.",
+    );
+    expect(describeJobEvent("correction.requested", { source: "portal" })).toBe(
+      "Doktor je zatražio korekciju.",
+    );
+    expect(describeJobEvent("correction.requested", { source: "in_person" })).toBe(
+      "Zatražena je korekcija. Zahtjev doktora upisao je laboratorij.",
+    );
+  });
+
+  it("names the stage a job returns to, and never what was written", () => {
+    expect(describeJobEvent("correction.returned", { stage: "Glazura" })).toBe(
+      "Korekcija je prihvaćena. Posao se nastavlja od faze „Glazura“.",
+    );
+    expect(describeJobEvent("correction.returned", {})).toBe(
+      t("jobs.history.correctionReturnedPlain"),
+    );
+    expect(describeJobEvent("correction.declined", { reason: "tajno" })).toBe(
+      "Laboratorij nije prihvatio korekciju.",
+    );
+    expect(describeJobEvent("internal_file.added", { name: "pacijent.jpg" })).toBe(
+      "Dodana je interna datoteka.",
+    );
   });
 });
 

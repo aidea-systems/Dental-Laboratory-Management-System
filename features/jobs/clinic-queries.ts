@@ -26,6 +26,8 @@ export interface ClinicJobListItem {
   requestedDate: string | null;
   expectedDate: string | null;
   currentStageName: string | null;
+  /** The laboratory sent a prototype and waits for the dentist's answer. */
+  awaitingApproval: boolean;
 }
 
 export interface ClinicHistoryItem {
@@ -49,9 +51,20 @@ export interface ClinicJobDetail extends ClinicJobListItem {
 
 export const CLINIC_JOB_LIST_LIMIT = 200;
 
+/** The jobs of the clinic whose prototype waits for a dentist's answer. */
+async function jobsAwaitingApproval(jobId?: string): Promise<Set<string>> {
+  const supabase = await createClient();
+  let query = supabase.from("prototype_reviews").select("job_id").eq("result", "pending");
+  if (jobId) query = query.eq("job_id", jobId);
+  const { data, error } = await query;
+  if (error) throw new Error(`Could not load the approvals: ${error.message}`);
+  return new Set(data.map((review) => review.job_id));
+}
+
 /** The jobs of the clinic that are not archived, the newest first. */
 export async function listClinicJobs(userId: string): Promise<ClinicJobListItem[]> {
   const supabase = await createClient();
+  const awaiting = await jobsAwaitingApproval();
   const { data, error } = await supabase
     .from("jobs")
     .select(
@@ -78,6 +91,7 @@ export async function listClinicJobs(userId: string): Promise<ClinicJobListItem[
     requestedDate: job.requested_date,
     expectedDate: job.expected_date,
     currentStageName: job.current_stage_name,
+    awaitingApproval: awaiting.has(job.id),
   }));
 }
 
@@ -86,7 +100,7 @@ export async function getClinicJob(id: string, userId: string): Promise<ClinicJo
   if (!isUuid(id)) return null;
   const supabase = await createClient();
 
-  const [job, patient, history] = await Promise.all([
+  const [job, patient, history, awaiting] = await Promise.all([
     supabase
       .from("jobs")
       .select(
@@ -105,6 +119,7 @@ export async function getClinicJob(id: string, userId: string): Promise<ClinicJo
     // Not the history table itself, which a dentist cannot read: a function that returns
     // the entries meant for the clinic, without the names of laboratory staff.
     supabase.rpc("job_history_for_dentist", { p_job_id: id }),
+    jobsAwaitingApproval(id),
   ]);
   if (job.error) throw new Error(`Could not load the job: ${job.error.message}`);
   if (patient.error) throw new Error(`Could not load patient data: ${patient.error.message}`);
@@ -126,6 +141,7 @@ export async function getClinicJob(id: string, userId: string): Promise<ClinicJo
     requestedDate: data.requested_date,
     expectedDate: data.expected_date,
     currentStageName: data.current_stage_name,
+    awaitingApproval: awaiting.has(data.id),
     description: data.description,
     isArchived: data.archived_at !== null,
     patientName: patient.data?.patient_name ?? null,

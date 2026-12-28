@@ -42,27 +42,44 @@ export const STAGE_STATUS_TONE: Record<StageStatus, BadgeTone> = {
  * (BUILD_PHASES Phase 4: "clear status and what is expected of them").
  */
 export type ClinicJobState =
-  "needsInfo" | "waiting" | "rejected" | "cancelled" | "inProduction" | "correction" | "done";
+  | "needsInfo"
+  | "waiting"
+  | "rejected"
+  | "cancelled"
+  | "inProduction"
+  | "awaitingApproval"
+  | "correction"
+  | "done";
 
 export function clinicJobState(job: {
   status: JobStatus;
   closedReason: JobClosedReason | null;
   needsInfo: boolean;
+  /** The laboratory sent a prototype and waits for the dentist's answer (SRS 9.1). */
+  awaitingApproval?: boolean;
 }): ClinicJobState {
   if (job.closedReason === "rejected") return "rejected";
   if (job.closedReason === "cancelled") return "cancelled";
   if (job.status === "inquiry") return job.needsInfo ? "needsInfo" : "waiting";
+  // A job is in correction exactly while a request waits for the laboratory's decision.
   if (job.status === "correction") return "correction";
-  return job.status === "done" ? "done" : "inProduction";
+  if (job.status === "done") return "done";
+  return job.awaitingApproval ? "awaitingApproval" : "inProduction";
 }
 
-/** Only "the laboratory is waiting for you" stands out; the rest is information. */
+/** The states that ask something of the dentist: they come first in the list. */
+export function isWaitingForClinic(state: ClinicJobState): boolean {
+  return state === "needsInfo" || state === "awaitingApproval";
+}
+
+/** What waits for the dentist stands out; the rest is information. */
 export const CLINIC_STATE_TONE: Record<ClinicJobState, BadgeTone> = {
   needsInfo: "warning",
   waiting: "info",
   rejected: "danger",
   cancelled: "neutral",
   inProduction: "brand",
+  awaitingApproval: "warning",
   correction: "warning",
   done: "success",
 };
@@ -119,6 +136,12 @@ function fileKind(details: Json): FileKind {
 function textDetail(details: Json, name: string): string {
   const value = detail(details, name);
   return typeof value === "string" ? value : "";
+}
+
+/** True when the laboratory entered a dentist's decision: by telephone, e-mail, in person. */
+function isOnBehalf(details: Json): boolean {
+  const source = textDetail(details, "source");
+  return source !== "" && source !== "portal";
 }
 
 function versionNumber(details: Json): string {
@@ -207,6 +230,29 @@ export function describeJobEvent(type: string, details: Json): string {
         ? t("jobs.history.materialAdded", { stage })
         : t("jobs.history.materialReversed", { stage });
     }
+    // Approvals and corrections (Phase 7). An entry says that it happened and, when the
+    // laboratory entered the dentist's decision, that it did; what the dentist wrote is in
+    // the request itself, which employees cannot read.
+    case "prototype.ready":
+      return t("jobs.history.prototypeReady");
+    case "prototype.approved":
+      return isOnBehalf(details)
+        ? t("jobs.history.prototypeApprovedOnBehalf")
+        : t("jobs.history.prototypeApproved");
+    case "correction.requested":
+      return isOnBehalf(details)
+        ? t("jobs.history.correctionRequestedOnBehalf")
+        : t("jobs.history.correctionRequested");
+    case "correction.returned": {
+      const stage = textDetail(details, "stage");
+      return stage === ""
+        ? t("jobs.history.correctionReturnedPlain")
+        : t("jobs.history.correctionReturned", { stage });
+    }
+    case "correction.declined":
+      return t("jobs.history.correctionDeclined");
+    case "internal_file.added":
+      return t("jobs.history.internalFileAdded");
     // A file entry says what kind of file it was, never its name: a file name can hold
     // the name of a patient.
     case "file.added":
