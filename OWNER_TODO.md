@@ -86,6 +86,10 @@ no account needed.
 
 - [ ] Import the GitHub repository into Vercel.
 - [ ] Add the three variables from `.env.example` under Settings, Environment Variables.
+- [ ] **For the demo only:** also add `DEMO_SWITCHER` with the value `on`, then redeploy. It
+      shows the "Uloga" menu at the top right that switches between the demo accounts
+      without logging out. Never set it for the laboratory's real project; the menu is
+      removed from the code before real use.
 - [ ] Choose a European region for the functions, close to the database.
 - [ ] Deploy. Put the address Vercel gives you into Supabase as the Site URL (step 3).
 - [ ] **Worked if:** you can sign in on the Vercel address, and "Zaboravili ste lozinku?"

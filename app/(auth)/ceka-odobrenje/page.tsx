@@ -7,6 +7,7 @@ import { buttonClasses } from "@/components/ui/button";
 import { LoadingState } from "@/components/ui/spinner";
 import { AuthCard } from "@/features/auth/components/auth-card";
 import { LogoutButton } from "@/features/auth/components/logout-button";
+import { DemoSwitch } from "@/features/demo-switch/components/demo-switch";
 import { homePathFor } from "@/lib/auth/routes";
 import { requireUser } from "@/lib/auth/session";
 import { t } from "@/lib/i18n";
@@ -46,6 +47,7 @@ async function PendingApproval() {
         {t("auth.pending.check")}
       </Link>
       <LogoutButton fullWidth />
+      <DemoSwitch email={user.email} placement="card" />
     </div>
   );
 }

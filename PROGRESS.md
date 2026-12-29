@@ -110,6 +110,16 @@ SRS and over BUILD_PHASES where the two differ.
   (`npm run db:types:remote`); `npm run check` and `npm run build` pass with them. **This
   project is now the demo project**: every login ends in `@lab.test`; the laboratory's
   real data belong in a separate project (OWNER_TODO, Phase 10 section).
+- **2026-12-29, a TEMPORARY "Uloga" menu** (the owner asked for a profile dropdown to switch
+  between the demo accounts without logging out, "that will be deleted when we finish
+  everything in few weeks"): `features/demo-switch`, at the top right of every role's
+  header and on the pages "Čeka odobrenje" and "Dva koraka". It is shown only when the
+  server's variable `DEMO_SWITCHER` is `on` and the signed-in account is a demo account;
+  it signs in only to three fixed `@lab.test` accounts (owner, employee, dentist, as the
+  owner asked) with their public password,
+  then loads the application from scratch. The owner still passes the second step (P328).
+  **To be removed before real use**: the folder, its three uses, the `demoSwitch` texts, its
+  lines in `lib/auth/guards.test.ts` and `.env.example`.
 - **Pushed** to GitHub on 2026-12-29, with the owner's yes: every commit up to and
   including the demo's fix.
 - **Not done yet:** Vercel (whether it is connected and has its variables is not known
@@ -2706,7 +2716,8 @@ instruction. P301 and P302 are the two to answer first: both are guesses.
 | P324 | The browser tests of this phase work in years long past (2000 to 2025), because the months of the laboratory are shared by every test and nothing entered there can be deleted.                                                                                                                                                                                                  |
 | P325 | The demo has two months of invented salaries for its five employees.                                                                                                                                                                                                                                                                                                             |
 | P326 | The generated types were extended by hand again, for this phase's migration.                                                                                                                                                                                                                                                                                                     |
-| P327 | Every UPDATE and DELETE in a function has a WHERE clause, also on a table of one row (`where s.singleton`). A unit test (`lib/supabase/safe-update.test.ts`) reads every migration and fails on one without.                                                                                                                                                                     | Supabase runs API requests with pg-safeupdate and refuses such a statement; the local stack has no such extension, so the database tests cannot see it. Found when the demo was first made on the hosted project (2026-12-29). |
+| P327 | Every UPDATE and DELETE in a function has a WHERE clause, also on a table of one row (`where s.singleton`). A unit test (`lib/supabase/safe-update.test.ts`) reads every migration and fails on one without.                                                                                                                                                                     | Supabase runs API requests with pg-safeupdate and refuses such a statement; the local stack has no such extension, so the database tests cannot see it. Found when the demo was first made on the hosted project (2026-12-29).                                      |
+| P328 | The temporary "Uloga" menu signs in with the demo password, without the secret key, and keeps the owner's second step. It is off unless `DEMO_SWITCHER=on`, needs a demo session, and offers only the fixed demo accounts. Its action is in the guard test's list of actions without a role check, with that reason. No sign-out before the sign-in.                             | It is no more than typing a public password on the login page, so it gives nobody a right they did not have. A sign-out first changed the cookies even when the sign-in then failed, and Next.js drew the page again without an account (seen in the browser test). |
 
 ## Known issues and risks
 

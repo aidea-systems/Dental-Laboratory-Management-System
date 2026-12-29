@@ -60,6 +60,10 @@ describe("server actions", () => {
     confirmEmailLinkAction: "needs the one-time code from the e-mail",
     setNewPasswordAction: "needs a verified session; changes only that user's own password",
     acceptInvitationAction: "needs the secret from the invitation link",
+    // TEMPORARY, the demo's account menu: off unless DEMO_SWITCHER is "on"; needs a signed-in
+    // demo account (also one waiting, or the owner before the second step); signs in only to
+    // the fixed demo accounts with their public password.
+    switchDemoAccountAction: "demo only: DEMO_SWITCHER, a demo session, demo accounts",
   };
   // What the owner does before the second step is passed (Phase 10): setting a device
   // up and typing a code. Nothing else may open with the weaker check, which lets in a
@@ -121,6 +125,7 @@ describe("server actions", () => {
       "features/communication/actions.ts",
       "features/corrections/actions.ts",
       "features/delivery/actions.ts",
+      "features/demo-switch/actions.ts",
       "features/export/actions.ts",
       "features/files/actions.ts",
       "features/finance/actions.ts",

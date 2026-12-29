@@ -186,6 +186,10 @@ directly: the helpers give identical text on server and client.
   holds beginnings of addresses, and an `exact` item still counts them (the dentist's
   "Poslovi" is `/doktor` and covers `/doktor/poslovi`).
 
+- TEMPORARY until the build is finished: `features/demo-switch` (the "Uloga" menu that
+  switches between the `@lab.test` accounts) works only with `DEMO_SWITCHER=on`. Remove it
+  as PROGRESS.md says; never build on it.
+
 **Security headers and error reports (Phase 10).**
 
 - Every answer carries the headers of `lib/security/headers.ts`. The Content Security

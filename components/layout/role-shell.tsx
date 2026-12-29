@@ -22,6 +22,7 @@ import {
 import { Suspense, type ReactNode } from "react";
 import { LoadingState } from "@/components/ui/spinner";
 import { LogoutButton } from "@/features/auth/components/logout-button";
+import { DemoSwitch } from "@/features/demo-switch/components/demo-switch";
 import { NotificationBell } from "@/features/notifications/components/notification-bell";
 import { unreadNotificationCount } from "@/features/notifications/queries";
 import type { UserRole } from "@/lib/auth/routes";
@@ -269,9 +270,13 @@ async function Shell({ role, children }: { role: UserRole; children: ReactNode }
           <p className="hidden truncate text-slate-600 md:block">
             {t("common.welcome", { name: user.fullName })}
           </p>
-          {notificationsPath ? (
-            <NotificationBell href={notificationsPath} initialCount={unread} />
-          ) : null}
+          <div className="flex shrink-0 items-center gap-2">
+            {/* TEMPORARY: the demo's account menu (features/demo-switch). */}
+            <DemoSwitch email={user.email} placement="header" />
+            {notificationsPath ? (
+              <NotificationBell href={notificationsPath} initialCount={unread} />
+            ) : null}
+          </div>
         </header>
 
         <main className="flex-1 px-4 pt-5 pb-24 md:px-8 md:pt-8 md:pb-10">
