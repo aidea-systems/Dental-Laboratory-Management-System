@@ -22,9 +22,9 @@ Do the steps in this order. Each one says how you know it worked.
 > run `npm run setup:owner` on it, and do not put real data in it: the laboratory's real
 > data go in a separate project (Phase 10 section below).
 >
-> **R1 and cash (2026-12-29).** The code is ready on this computer. Until its migration
-> (`20270111100000_invoice_kind.sql`) is applied to the Supabase project and the code is
-> pushed, the live address does not have it.
+> **R1 and cash, and the regrouped menu (2026-12-29)** are on GitHub, and the migration
+> is applied to the Supabase project. The demo there has no internal record yet: make
+> one with "Izradi račun", "Gotovina (interno)".
 >
 > **The owner's second step (two-step sign-in) is switched off for the MVP**, as you
 > decided on 2026-12-29: the owner signs in with the password alone. The code stays; when

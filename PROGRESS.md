@@ -142,8 +142,9 @@ SRS and over BUILD_PHASES where the two differ.
   accountant, not the clinic, on screen, over the API or as a PDF. Its PDF says "Ovo nije
   račun". Both kinds have "Upiši uplatu" on the owner's list, which opens the form of a
   payment filled in from the document (P330 to P333). Migration
-  `20270111100000_invoice_kind.sql`, **not applied to the hosted project yet**; the
-  generated types carry the new column by hand until it is. Tests on this machine:
+  `20270111100000_invoice_kind.sql`, **applied to the hosted project on 2026-12-29** with
+  the owner's yes; the types generated from it are the same as the ones in the code. The
+  demo there was not remade, so it holds no internal record until the owner makes one. Tests on this machine:
   `npm run check` pass (643 unit tests), `npm run test:db:lite` 2,692 passed in 33 files
   (18 new checks in `270_job_invoice_permissions`), browser tests 306 passed, 37 skipped (the second step, which is off), none failed, in 2.8 minutes: the first clean full run since `844cc31`,
   `npm run backup:rehearse` 17 checks passed (it also makes the demo, which now holds
