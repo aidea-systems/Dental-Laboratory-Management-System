@@ -263,6 +263,9 @@ directly: the helpers give identical text on server and client.
 
 **Database.**
 
+- Every UPDATE and DELETE has a WHERE clause, also on a table of one row
+  (`where s.singleton`): the hosted project runs pg-safeupdate and refuses one without,
+  the local stack does not. `lib/supabase/safe-update.test.ts` checks the migrations.
 - Helper functions live in the `private` schema (not reachable through the API). Functions
   in `public` that only the server may call are granted to `service_role` alone.
 - Every table: `revoke all` from `public`, `anon`, `authenticated`, then grant exactly what

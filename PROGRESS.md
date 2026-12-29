@@ -96,9 +96,25 @@ SRS and over BUILD_PHASES where the two differ.
 - **After Phase 14:** the migration `20270108100000_salaries_and_results.sql` is **not
   applied there either**: fourteen migrations are waiting, to be applied in order. The
   types file was extended by hand again.
-- **Not pushed:** the commits of Phases 4 to 12 and of Phase 14 (ten commits) are on this
-  computer only; the push to GitHub needs the owner's yes.
-- **Not done yet:** Vercel, Site URL and e-mail templates, the owner account.
+- **2026-12-29, the demo on the hosted project (the owner asked: "make me demo account
+  for all roles … push and commit everything so i can see it live on vercel").** The
+  fourteen waiting migrations were applied (`supabase db push --remote`). Making the demo
+  then failed: Supabase runs API requests with **pg-safeupdate**, which refuses an UPDATE
+  or DELETE without WHERE, also inside a function, and `set_invoice_settings` had one. The
+  local stack has no such extension. Fixed in `20270109100000_invoice_settings_safe_update.sql`
+  (`where s.singleton`); `lib/supabase/safe-update.test.ts` now fails on any such
+  statement in a migration (P327). With the owner's yes for that run, the half-made demo
+  was removed (its files, then `supabase db reset --remote`, which applied all eighteen
+  migrations) and the demo was made again with `seedDemo`: 25 jobs, 7 invoices, every
+  role, self-check passed. The types were generated from the project
+  (`npm run db:types:remote`); `npm run check` and `npm run build` pass with them. **This
+  project is now the demo project**: every login ends in `@lab.test`; the laboratory's
+  real data belong in a separate project (OWNER_TODO, Phase 10 section).
+- **Pushed** to GitHub on 2026-12-29, with the owner's yes: every commit up to and
+  including the demo's fix.
+- **Not done yet:** Vercel (whether it is connected and has its variables is not known
+  here), Site URL and e-mail templates, the real owner account (in the real project, not
+  the demo one).
 
 ---
 
@@ -2690,6 +2706,7 @@ instruction. P301 and P302 are the two to answer first: both are guesses.
 | P324 | The browser tests of this phase work in years long past (2000 to 2025), because the months of the laboratory are shared by every test and nothing entered there can be deleted.                                                                                                                                                                                                  |
 | P325 | The demo has two months of invented salaries for its five employees.                                                                                                                                                                                                                                                                                                             |
 | P326 | The generated types were extended by hand again, for this phase's migration.                                                                                                                                                                                                                                                                                                     |
+| P327 | Every UPDATE and DELETE in a function has a WHERE clause, also on a table of one row (`where s.singleton`). A unit test (`lib/supabase/safe-update.test.ts`) reads every migration and fails on one without.                                                                                                                                                                     | Supabase runs API requests with pg-safeupdate and refuses such a statement; the local stack has no such extension, so the database tests cannot see it. Found when the demo was first made on the hosted project (2026-12-29). |
 
 ## Known issues and risks
 

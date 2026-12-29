@@ -16,21 +16,11 @@ Do the steps in this order. Each one says how you know it worked.
 > once on your Supabase project, with invented accounts and files that were removed again;
 > `PROGRESS.md` (Phase 3, "What the real Supabase Storage showed") has the results.
 >
-> **Phases 4 to 12 and Phase 14 are not on your Supabase project yet, and not on GitHub.**
-> Their database changes are fourteen files, to be applied in this order:
-> `20261228100000_dentist_inquiries.sql`, `20261228200000_production.sql`,
-> `20261228300000_materials_and_lots.sql`,
-> `20261229100000_communication_prototypes_corrections.sql`,
-> `20261230100000_delivery_archive_overview.sql`, `20261231100000_invoices.sql`, and the
-> five of Phase 10: `20270101100000_owner_second_step.sql`,
-> `20270102100000_backup_log.sql`, `20270103100000_export_log.sql`,
-> `20270104100000_retention.sql`, `20270105100000_login_limits.sql`, the one of
-> Phase 11: `20270106100000_prices_and_payments.sql`, the one of Phase 12:
-> `20270107100000_job_invoices.sql`, and the one of Phase 14:
-> `20270108100000_salaries_and_results.sql`. They are tested on
-> this computer only, and the ten commits are on this computer only. Until the changes
-> are applied, the app built from the current code does not work against your project:
-> say "yes" when Claude asks to push and to apply them.
+> **Your Supabase project `gkbahrrcbdfhziwlznpr` is now the demo project (2026-12-29).**
+> All eighteen migrations are applied, it holds the demo laboratory (25 invented jobs,
+> every role, every login ending in `@lab.test`), and every commit is on GitHub. Do not
+> run `npm run setup:owner` on it, and do not put real data in it: the laboratory's real
+> data go in a separate project (Phase 10 section below).
 >
 > **Phase 10 changes how you sign in.** From the moment its changes are applied, the
 > owner's account needs a second step: a code from an authenticator application on your
@@ -86,20 +76,9 @@ no account needed.
       more.
 - [ ] After every phase that changes the database, the new migration has to be applied to
       this project (`npx supabase db push`). Claude does it, and asks you first each time.
-      **Waiting now:** the Phase 4 migration (dentist inquiries), the Phase 5 migration
-      (production by employees), the Phase 6 migration (materials and LOTs), the
-      Phase 7 migration (messages, prototypes, corrections), the Phase 8 migration
-      (delivery, archive, overview), the Phase 9 migration (invoices for the
-      accountant) and the five migrations of Phase 10 (the owner's second step, the
-      log of backups, the trace of exports, retention, the limit on sign-in attempts)
-      and the Phase 11 migration (prices and payments), the Phase 12 migration
-      (invoices made from jobs) and the Phase 14 migration (salaries and the monthly
-      result),
-      in that order: fourteen files. Phase 6 also
-      creates a second private place for files, `documents`, for invoices and delivery
-      notes, and Phase 7 a third, `internal-files`, for the laboratory's own files of a
-      job.
-- [ ] Create the owner account: `npm run setup:owner`.
+      **Waiting now:** nothing; all eighteen are applied (2026-12-29).
+- [ ] Create the owner account: `npm run setup:owner`. **Only in the real project**, never
+      in `gkbahrrcbdfhziwlznpr`, which is the demo project and has its own demo owner.
 - [ ] Run `npm run dev`, open http://localhost:3000 and sign in. **Worked if:** you land on
       the owner's home page.
 
@@ -607,7 +586,7 @@ section is ticked, no real patient's name, photograph or scan goes into the syst
       paid plan**, not the one that holds the demo. A paid plan gives Supabase's own daily
       database backups (a second copy, without files), a larger file limit and no pausing
       of an unused project. Check the current plans on Supabase's pricing page.
-- [ ] The fourteen waiting migrations are applied to it (Claude does it, and asks first).
+- [ ] All migrations are applied to it (Claude does it, and asks first).
 - [ ] The demo accounts and all invented data are not in that project.
       `npm run demo:reset` is for a demo project only: it refuses a project that has a
       real account, and it must never be pointed at the laboratory's real database.
@@ -687,11 +666,11 @@ open until you have done them.
   `.env.local` (keep a copy of the real ones), run `npm run dev` in a second window and
   open http://localhost:3000. Stopping `npm run demo` throws everything away; starting it
   again is a clean demo.
-- On a phone you need the public address: sections 2 to 4 first (GitHub, the migrations,
-  Vercel). Then, while your Supabase project is still empty, `npm run demo:reset` puts
-  the demo into it. **It has never been run**: do it together with Claude the first time.
-  Do not run `npm run setup:owner` on a project you want to use for the demo: the demo
-  has its own owner account.
+- On a phone you need the public address. **The demo is in `gkbahrrcbdfhziwlznpr` since
+  2026-12-29** (made by Claude with your yes); once Vercel serves the app with that
+  project's three variables, sign in with the demo accounts. To make it clean again later,
+  `npm run demo:reset` (it asks you to type the project's id). Do not run
+  `npm run setup:owner` on the demo project: the demo has its own owner account.
 
 **The checks.**
 
