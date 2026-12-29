@@ -3,6 +3,7 @@
 
 import { createClient } from "@supabase/supabase-js";
 import { createHash, randomBytes } from "node:crypto";
+import { OWNER_SECOND_STEP } from "../../lib/auth/second-step-switch.ts";
 import { setUpSecondStep } from "./second-step.mjs";
 
 const noSession = { auth: { persistSession: false, autoRefreshToken: false } };
@@ -146,7 +147,10 @@ export async function seedDemoAccounts({
 
   const signedIn = await owner.auth.signInWithPassword({ email: accounts.owner.email, password });
   if (signedIn.error) throw fail("The new owner could not sign in", signedIn.error);
-  const secondStep = await setUpSecondStep(owner, { deviceName: "Demo", issuer: clinicName });
+  // The second step is switched off for the MVP (lib/auth/second-step-switch.ts): no device.
+  const secondStep = OWNER_SECOND_STEP
+    ? await setUpSecondStep(owner, { deviceName: "Demo", issuer: clinicName })
+    : null;
 
   const clinic = await owner.from("clinics").insert({ name: clinicName }).select("id").single();
   if (clinic.error) throw fail("Could not create the demo clinic", clinic.error);
@@ -200,5 +204,10 @@ export async function seedDemoAccounts({
     if (saved.error) throw fail(`Could not add the template ${template.name}`, saved.error);
   }
 
-  return { created: true, owner, ownerSecret: secondStep.secret, ownerSecretUri: secondStep.uri };
+  return {
+    created: true,
+    owner,
+    ownerSecret: secondStep?.secret ?? null,
+    ownerSecretUri: secondStep?.uri ?? null,
+  };
 }

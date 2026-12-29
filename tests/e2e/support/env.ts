@@ -1,3 +1,4 @@
+import { OWNER_SECOND_STEP } from "../../../lib/auth/second-step-switch";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { expect, type Page, type TestInfo } from "@playwright/test";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -12,6 +13,8 @@ import {
 } from "../../../scripts/lite/config.mjs";
 
 export { DEMO_ACCOUNTS, DEMO_CATALOGUE, DEMO_CLINIC, DEMO_PASSWORD };
+// Off for the MVP: the owner signs in with the password alone (lib/auth/second-step-switch.ts).
+export { OWNER_SECOND_STEP };
 
 export type DemoRole = keyof typeof DEMO_ACCOUNTS;
 
@@ -82,12 +85,16 @@ export async function apiSignIn(email: string, password: string): Promise<Supaba
   const client = apiClient();
   const { error } = await client.auth.signInWithPassword({ email, password });
   expect(error, `API sign-in for ${email}`).toBeNull();
-  if (email === DEMO_ACCOUNTS.owner.email) await passSecondStep(client, ownerSecret());
+  if (OWNER_SECOND_STEP && email === DEMO_ACCOUNTS.owner.email) {
+    await passSecondStep(client, ownerSecret());
+  }
   return client;
 }
 
 /** The owner's second step on screen, after the password: the code and "Potvrdi". */
 export async function typeOwnerCode(page: Page) {
+  // Nothing to type while the second step is switched off.
+  if (!OWNER_SECOND_STEP) return;
   await expect(page).toHaveURL(/\/dva-koraka/);
   await page.getByLabel("Kod iz aplikacije").fill(ownerCode());
   await page.getByRole("button", { name: "Potvrdi", exact: true }).click();

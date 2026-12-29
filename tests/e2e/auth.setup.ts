@@ -9,6 +9,7 @@ import {
   DEMO_CLINIC,
   DEMO_PASSWORD,
   HOME,
+  OWNER_SECOND_STEP,
   publishableKey,
   rememberOwnerSecret,
   secretKey,
@@ -42,7 +43,7 @@ setup("create the demo accounts and sign each one in", async ({ browser, baseURL
     const context = await browser.newContext({ baseURL });
     const page = await context.newPage();
     await signIn(page, DEMO_ACCOUNTS[role].email, DEMO_PASSWORD);
-    if (role === "owner") {
+    if (role === "owner" && OWNER_SECOND_STEP) {
       // The password alone leads to the set-up, and to nothing else.
       await expect(page).toHaveURL(/\/dva-koraka$/);
       await expect(page.getByRole("heading", { level: 1 })).toHaveText("Prijava u dva koraka");

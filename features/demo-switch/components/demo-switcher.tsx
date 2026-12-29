@@ -90,7 +90,6 @@ export function DemoSwitcher({
           <p className="px-3 pt-2 pb-1 text-sm font-semibold text-slate-900">
             {t("demoSwitch.title")}
           </p>
-          <p className="px-3 pb-2 text-xs text-slate-600">{t("demoSwitch.ownerNote")}</p>
           {error ? (
             <p role="alert" className="mx-3 mb-2 text-sm text-red-700">
               {error}

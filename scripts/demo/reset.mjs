@@ -171,13 +171,16 @@ async function main() {
   for (const account of demo.accounts) {
     lines.push(`    ${account.role.padEnd(15)} ${account.email.padEnd(24)} ${account.name}`);
   }
-  lines.push(
-    "",
-    "  The owner signs in in two steps. Add this key to an authenticator app (as a new",
-    "  account, typed by hand) on the phone of whoever presents the demo:",
-    `    ${demo.ownerSecondStep.secret}`,
-    "  It belongs to a demo project with invented data only, and it is shown this once.",
-  );
+  // Only while the second step is switched on (lib/auth/second-step-switch.ts).
+  if (demo.ownerSecondStep.secret) {
+    lines.push(
+      "",
+      "  The owner signs in in two steps. Add this key to an authenticator app (as a new",
+      "  account, typed by hand) on the phone of whoever presents the demo:",
+      `    ${demo.ownerSecondStep.secret}`,
+      "  It belongs to a demo project with invented data only, and it is shown this once.",
+    );
+  }
   console.log(lines.join("\n"), "\n");
 }
 

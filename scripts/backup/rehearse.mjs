@@ -103,7 +103,10 @@ try {
   check("it holds every stored file", backup.files === sourceCounts.files);
 
   const owner = await signIn(source, DEMO_ACCOUNTS.owner.email);
-  await passSecondStep(owner, source.demo.ownerSecondStep.secret);
+  // Only while the second step is switched on (lib/auth/second-step-switch.ts).
+  if (source.demo.ownerSecondStep.secret) {
+    await passSecondStep(owner, source.demo.ownerSecondStep.secret);
+  }
   const stateOf = async () => (await owner.rpc("backup_status")).data?.[0]?.state;
   check("the owner sees that the last backup worked", (await stateOf()) === "ok");
 

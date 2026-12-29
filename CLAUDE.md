@@ -165,7 +165,13 @@ directly: the helpers give identical text on server and client.
   invitation up, the action that accepts it creates the login, and
   `lib/auth/login-limit.ts` counts sign-in attempts (the owner agreed on 2026-12-28). A
   test lists the files allowed to import it. Ask before adding another.
-- The owner signs in in two steps (Phase 10). `private.active_role()` gives an owner no
+- **The second step is switched OFF for the MVP** (the owner's decision of 2026-12-29):
+  `OWNER_SECOND_STEP = false` in `lib/auth/second-step-switch.ts` and
+  `private.second_step_required()` returning false (`20270110100000_second_step_off.sql`).
+  The two are switched together (a unit test compares them); all the code below stays.
+  While it is off the owner's password is enough, `/dva-koraka` and the owner's devices
+  page lead home, and no device can be set up.
+- When switched on, the owner signs in in two steps (Phase 10). `private.active_role()` gives an owner no
   role until the session's `aal` claim is `aal2`, so every policy and every function
   refuses a password-only owner without knowing about it. In the app `requireRole`,
   `requireAnyRole` and `requireActiveUser` send such an owner to `/dva-koraka`.
@@ -595,9 +601,13 @@ directly: the helpers give identical text on server and client.
   `tests.matrix`, a new function a row in `tests.doors` (who may call it), and a fixture
   row so that "reads nothing" is not true only because the table is empty. Until then the
   audit fails, which is its purpose. Run it after every migration.
+- The pgTAP files that test the second step (200, 210, 220, 230, 290, 900) switch it on
+  inside their own transaction; `310_second_step_off` tests it switched off.
 - A pgTAP session is signed in with the claim `aal: 'aal2'` (`tests.login_as`): without
   it the owner has no role. The audit's ninth identity, `owner_step1`, is the owner
   before the second step and must read nothing.
+- While the second step is off, the browser tests sign the owner in with the password
+  alone, `typeOwnerCode` does nothing and `second-step.spec.ts` is skipped. When it is on:
 - In the browser tests the demo owner's device is set up once (`auth.setup.ts`);
   `apiSignIn` passes the second step for the owner, `typeOwnerCode(page)` types the code
   on screen, and `npm run lite` prints the address that shows the code

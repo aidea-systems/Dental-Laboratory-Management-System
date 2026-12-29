@@ -2209,7 +2209,8 @@
       "description": "Uključena je. Ovdje dodajete i uklanjate uređaje s kojih dobivate kod.",
       "manage": "Uređaji za prijavu"
     },
-    "disabled": "Prijava u dva koraka nije uključena u postavkama sustava. Javite se osobi koja održava sustav."
+    "disabled": "Prijava u dva koraka nije uključena u postavkama sustava. Javite se osobi koja održava sustav.",
+    "off": "Prijava u dva koraka trenutačno nije uključena."
   },
   "backups": {
     "title": "Sigurnosne kopije",
@@ -2806,7 +2807,6 @@
     "button": "Uloga",
     "buttonHint": ": prijavi se kao drugi demo korisnik",
     "title": "Prijavi se kao (demo)",
-    "ownerNote": "Vlasnik nakon prijelaza upisuje kod iz aplikacije za autentifikaciju.",
     "current": "Sada",
     "switching": "Prijava…",
     "failed": "Prijelaz nije uspio. Pokušajte ponovno ili se odjavite i prijavite ručno.",

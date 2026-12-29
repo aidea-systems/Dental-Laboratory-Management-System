@@ -7,6 +7,7 @@ import {
   DEMO_ACCOUNTS,
   DEMO_PASSWORD,
   latestRecoveryLink,
+  OWNER_SECOND_STEP,
   ownerCode,
   signIn,
   typeOwnerCode,
@@ -27,6 +28,9 @@ import { alertWith, statusWith } from "./support/screen";
 // desktop project only so that the list of devices is what it expects.
 
 const owner = DEMO_ACCOUNTS.owner;
+
+// Switched off for the MVP (lib/auth/second-step-switch.ts): these tests wait for it to be on.
+test.skip(!OWNER_SECOND_STEP, "the owner's second step is switched off for the MVP");
 
 test.describe("with the password alone", () => {
   test("no page of the owner opens, and a wrong code is refused", async ({ page }) => {

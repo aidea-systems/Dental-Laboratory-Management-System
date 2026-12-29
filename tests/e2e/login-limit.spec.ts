@@ -5,6 +5,7 @@ import {
   DEMO_ACCOUNTS,
   DEMO_PASSWORD,
   ownerCode,
+  OWNER_SECOND_STEP,
   signIn,
   wrongOwnerCode,
 } from "./support/env";
@@ -69,6 +70,7 @@ test("five wrong codes of the second step, and the owner's code waits from that 
   browser,
   baseURL,
 }) => {
+  test.skip(!OWNER_SECOND_STEP, "the owner's second step is switched off for the MVP");
   const { context, page } = await visitor(browser, baseURL);
   await signIn(page, DEMO_ACCOUNTS.owner.email, DEMO_PASSWORD);
   await expect(page).toHaveURL(/\/dva-koraka$/);

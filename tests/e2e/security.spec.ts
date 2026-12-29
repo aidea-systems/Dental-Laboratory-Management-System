@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { authFile, supabaseUrl } from "./support/env";
+import { authFile, OWNER_SECOND_STEP, supabaseUrl } from "./support/env";
 
 // Phase 10: security headers, and error monitoring without patient data.
 
@@ -69,8 +69,8 @@ test.describe("signed in", () => {
       "/vlasnik/poslovi",
       "/vlasnik/materijali",
       "/vlasnik/postavke/izvoz",
-      // The QR picture of the second step is a `data:` address.
-      "/vlasnik/profil/dva-koraka",
+      // The QR picture of the second step is a `data:` address (while it is switched on).
+      ...(OWNER_SECOND_STEP ? ["/vlasnik/profil/dva-koraka"] : []),
     ]) {
       await page.goto(path);
       await expect(page.getByRole("heading", { level: 1 })).toBeVisible();

@@ -10,6 +10,7 @@ import {
   latestRecoveryLink,
   signIn,
   typeOwnerCode,
+  OWNER_SECOND_STEP,
   uniqueEmail,
   type DemoRole,
 } from "./support/env";
@@ -27,6 +28,18 @@ const mainNav = (page: Page) => page.getByRole("navigation", { name: "Glavni izb
 const alertWith = (page: Page, text: string) => page.getByRole("alert").filter({ hasText: text });
 
 test.describe("signed-out visitors", () => {
+  test("while the second step is off, the owner's password is enough", async ({ page }) => {
+    test.skip(OWNER_SECOND_STEP, "the owner's second step is switched on");
+    await signIn(page, DEMO_ACCOUNTS.owner.email, DEMO_PASSWORD);
+    await expect(page).toHaveURL(/\/vlasnik$/);
+    // The pages of the second step lead home.
+    await page.goto("/dva-koraka");
+    await expect(page).toHaveURL(/\/vlasnik$/);
+    await page.goto("/vlasnik/profil/dva-koraka");
+    await expect(page).toHaveURL(/\/vlasnik\/profil$/);
+    await expect(page.getByRole("heading", { name: "Prijava u dva koraka" })).toHaveCount(0);
+  });
+
   test("a protected address leads to the login page and back after signing in", async ({
     page,
   }) => {

@@ -1,4 +1,5 @@
 import type { Route } from "next";
+import { OWNER_SECOND_STEP } from "./second-step-switch";
 
 export type UserRole = "owner" | "employee" | "dentist" | "accountant";
 export type AccountStatus = "pending" | "active" | "rejected" | "deactivated";
@@ -47,13 +48,21 @@ export function isSignedOutOnlyPath(pathname: string): boolean {
 /**
  * The owner signs in in two steps (BUILD_PHASES Phase 10). Until the second one is passed
  * the session opens nothing: the database gives such a session no role at all.
+ *
+ * Switched off for the MVP (OWNER_SECOND_STEP, the owner's decision of 2026-12-29): then
+ * the password is enough, here and in the database.
  */
 export function needsSecondStep(account: {
   role: UserRole;
   status: AccountStatus;
   secondStep: boolean;
 }): boolean {
-  return account.status === "active" && account.role === "owner" && !account.secondStep;
+  return (
+    OWNER_SECOND_STEP &&
+    account.status === "active" &&
+    account.role === "owner" &&
+    !account.secondStep
+  );
 }
 
 /** Where an account belongs, given its status, its role and how far it has signed in. */

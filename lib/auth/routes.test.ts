@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { OWNER_SECOND_STEP } from "./second-step-switch";
 import {
   BLOCKED_PATH,
   homePathFor,
@@ -39,7 +40,17 @@ describe("homePathFor", () => {
     }
   });
 
+  it("while the second step is off, sends the owner with the password home", () => {
+    if (OWNER_SECOND_STEP) return;
+    expect(needsSecondStep({ role: "owner", status: "active", secondStep: false })).toBe(false);
+    expect(homePathFor({ role: "owner", status: "active", secondStep: false })).toBe(
+      ROLE_HOME.owner,
+    );
+  });
+
   it("sends an owner who has only typed the password to the second step, and nobody else", () => {
+    // Switched off for the MVP (lib/auth/second-step-switch.ts); this is the rule when on.
+    if (!OWNER_SECOND_STEP) return;
     expect(homePathFor({ role: "owner", status: "active", secondStep: false })).toBe(
       SECOND_STEP_PATH,
     );

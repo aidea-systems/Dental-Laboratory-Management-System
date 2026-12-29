@@ -120,6 +120,18 @@ SRS and over BUILD_PHASES where the two differ.
   then loads the application from scratch. The owner still passes the second step (P328).
   **To be removed before real use**: the folder, its three uses, the `demoSwitch` texts, its
   lines in `lib/auth/guards.test.ts` and `.env.example`.
+- **2026-12-29, the owner's second step SWITCHED OFF for the MVP** (the owner: "remove 2FA,
+  its not needed for MVP. Keep the code just remove functionality for now"). One switch,
+  kept in step on both sides: `OWNER_SECOND_STEP = false` (`lib/auth/second-step-switch.ts`)
+  and `private.second_step_required()` returning false
+  (`20270110100000_second_step_off.sql`), compared by a unit test. The owner's password is
+  enough; `/dva-koraka` and the devices page lead home; no device can be set up (Supabase
+  Auth would then ask for its code before a change of password); the demo makes no device.
+  Every part of the second step stays: the database tests that cover it switch it on in
+  their own transaction, `310_second_step_off` tests it off, and the browser tests of the
+  second step are skipped while it is off (P329). This weakens Phase 10's "Done when"
+  ("the owner cannot reach any data without the second factor"): the owner's choice for
+  the MVP, to be revisited before real patient data go in.
 - **Pushed** to GitHub on 2026-12-29, with the owner's yes: every commit up to and
   including the demo's fix.
 - **Not done yet:** Vercel (whether it is connected and has its variables is not known
@@ -2716,8 +2728,9 @@ instruction. P301 and P302 are the two to answer first: both are guesses.
 | P324 | The browser tests of this phase work in years long past (2000 to 2025), because the months of the laboratory are shared by every test and nothing entered there can be deleted.                                                                                                                                                                                                  |
 | P325 | The demo has two months of invented salaries for its five employees.                                                                                                                                                                                                                                                                                                             |
 | P326 | The generated types were extended by hand again, for this phase's migration.                                                                                                                                                                                                                                                                                                     |
-| P327 | Every UPDATE and DELETE in a function has a WHERE clause, also on a table of one row (`where s.singleton`). A unit test (`lib/supabase/safe-update.test.ts`) reads every migration and fails on one without.                                                                                                                                                                     | Supabase runs API requests with pg-safeupdate and refuses such a statement; the local stack has no such extension, so the database tests cannot see it. Found when the demo was first made on the hosted project (2026-12-29).                                      |
-| P328 | The temporary "Uloga" menu signs in with the demo password, without the secret key, and keeps the owner's second step. It is off unless `DEMO_SWITCHER=on`, needs a demo session, and offers only the fixed demo accounts. Its action is in the guard test's list of actions without a role check, with that reason. No sign-out before the sign-in.                             | It is no more than typing a public password on the login page, so it gives nobody a right they did not have. A sign-out first changed the cookies even when the sign-in then failed, and Next.js drew the page again without an account (seen in the browser test). |
+| P327 | Every UPDATE and DELETE in a function has a WHERE clause, also on a table of one row (`where s.singleton`). A unit test (`lib/supabase/safe-update.test.ts`) reads every migration and fails on one without.                                                                                                                                                                     | Supabase runs API requests with pg-safeupdate and refuses such a statement; the local stack has no such extension, so the database tests cannot see it. Found when the demo was first made on the hosted project (2026-12-29).                                                                   |
+| P328 | The temporary "Uloga" menu signs in with the demo password, without the secret key, and keeps the owner's second step. It is off unless `DEMO_SWITCHER=on`, needs a demo session, and offers only the fixed demo accounts. Its action is in the guard test's list of actions without a role check, with that reason. No sign-out before the sign-in.                             | It is no more than typing a public password on the login page, so it gives nobody a right they did not have. A sign-out first changed the cookies even when the sign-in then failed, and Next.js drew the page again without an account (seen in the browser test).                              |
+| P329 | The second step is switched off by one value in the app and one database function, not by deleting it. Setting up a device is refused while it is off. The demo owner's device on the hosted project is removed.                                                                                                                                                                 | The owner asked to keep the code. A device left in place would make Supabase Auth ask for its code before a change of password, and the app no longer asks for codes. Both switches must agree: an app that does not ask while the database still demands it would leave the owner with nothing. |
 
 ## Known issues and risks
 

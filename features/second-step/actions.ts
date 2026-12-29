@@ -5,6 +5,7 @@ import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
 import { ROLE_HOME, safeNextPath } from "@/lib/auth/routes";
 import { loginGate, tooManyAttemptsMessage } from "@/lib/auth/login-limit";
+import { OWNER_SECOND_STEP } from "@/lib/auth/second-step-switch";
 import { requireOwnerBeforeSecondStep, requireRole } from "@/lib/auth/session";
 import { t } from "@/lib/i18n";
 import { authErrorMessage } from "@/lib/supabase/errors";
@@ -54,6 +55,9 @@ export async function startSetupAction(
   formData: FormData,
 ): Promise<FormState<SetupStarted>> {
   await requireOwnerBeforeSecondStep();
+  // Switched off for the MVP (OWNER_SECOND_STEP). Supabase Auth would ask an owner with a
+  // device for its code before a change of password, so none is set up.
+  if (!OWNER_SECOND_STEP) return errorState(t("secondStep.off"));
   const values = formValues(formData);
   const parsed = startSetupSchema.safeParse({ deviceName: text(formData, "deviceName") });
   if (!parsed.success) return invalidState(parsed.error, values);
@@ -89,6 +93,7 @@ export async function confirmSetupAction(
   formData: FormData,
 ): Promise<FormState> {
   const user = await requireOwnerBeforeSecondStep();
+  if (!OWNER_SECOND_STEP) return errorState(t("secondStep.off"));
   const parsed = confirmSetupSchema.safeParse({
     factorId: text(formData, "factorId"),
     code: text(formData, "code"),

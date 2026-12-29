@@ -22,10 +22,12 @@ Do the steps in this order. Each one says how you know it worked.
 > run `npm run setup:owner` on it, and do not put real data in it: the laboratory's real
 > data go in a separate project (Phase 10 section below).
 >
-> **Phase 10 changes how you sign in.** From the moment its changes are applied, the
-> owner's account needs a second step: a code from an authenticator application on your
-> phone (Google Authenticator, Microsoft Authenticator, Aegis, 1Password and similar all
-> work). Have the phone ready the first time you sign in. Section 8 has the steps.
+> **The owner's second step (two-step sign-in) is switched off for the MVP**, as you
+> decided on 2026-12-29: the owner signs in with the password alone. The code stays; when
+> you want it back, ask Claude to switch it on (one value in the app and one migration).
+> Until then the boxes about the second step in section 8 do not apply. Note: Phase 10 asked
+> for it before real patient data go in; with it off, the owner's password is all that
+> protects the owner's account, so choose a long one that is used nowhere else.
 
 ---
 
@@ -597,7 +599,8 @@ section is ticked, no real patient's name, photograph or scan goes into the syst
 - [ ] On Vercel, `SUPABASE_SECRET_KEY` is set (step 4). Invitations need it, and so does
       the limit on sign-in attempts.
 
-**Your second step (two-step sign-in).**
+**Your second step (two-step sign-in).** _Switched off for the MVP (2026-12-29): skip this part until
+it is switched on again._
 
 - [ ] In the Supabase dashboard, Authentication, "Multi-factor": check that "TOTP
       (authenticator app)" is enabled. It is by default.

@@ -9,6 +9,13 @@ begin;
 
 select plan(64);
 
+-- The owner's second step is switched off for the MVP (20270110100000_second_step_off.sql).
+-- This file tests the rule as it works when switched on: it is switched on here, inside
+-- this file's transaction, which is rolled back at the end. 310_second_step_off tests "off".
+create or replace function private.second_step_required() returns boolean
+language sql stable set search_path = ''
+as $$ select true $$;
+
 create schema tests;
 grant usage on schema tests to anon, authenticated, service_role;
 
