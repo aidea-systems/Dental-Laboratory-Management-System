@@ -3,6 +3,7 @@
 import { refresh } from "next/cache";
 import { isUuid } from "@/features/clinics/queries";
 import { baseName } from "@/features/files/rules";
+import { getClinicFinance } from "@/features/finance/queries";
 import { getSessionUser, requireAnyRole, requireRole } from "@/lib/auth/session";
 import { todayInZagreb } from "@/lib/format";
 import { t } from "@/lib/i18n";
@@ -34,6 +35,7 @@ import {
   type InvoiceDocument,
   type InvoiceFileList,
   type InvoiceLink,
+  type InvoicePayment,
   type InvoiceableJobs,
   type InvoicePaymentState,
   type StartedInvoice,
@@ -320,6 +322,7 @@ async function readDocument(
 export async function createInvoiceAction(formData: FormData): Promise<FormState<InvoiceDocument>> {
   await requireRole("owner");
   const parsed = madeInvoiceSchema.safeParse({
+    kind: text(formData, "kind"),
     clinicId: text(formData, "clinicId"),
     requestKey: text(formData, "requestKey"),
     dueDate: text(formData, "dueDate"),
@@ -339,6 +342,7 @@ export async function createInvoiceAction(formData: FormData): Promise<FormState
     p_due_date: parsed.data.dueDate ?? undefined,
     p_delivery_date: parsed.data.deliveryDate ?? undefined,
     p_note: parsed.data.note ?? undefined,
+    p_kind: parsed.data.kind,
   });
   if (error) return errorState(databaseErrorMessage(error));
 
@@ -475,4 +479,48 @@ export async function getClinicInvoiceUrlAction(
     return errorState(t("files.errors.downloadFailed"));
   }
   return successState(undefined, { url: link.data.signedUrl });
+}
+
+/**
+ * "Upiši uplatu" on a made invoice or an internal record: the jobs on it that are still
+ * owed, for the form of a payment. The payment itself is recorded as every other one
+ * (`recordPaymentAction`): for the clinic, shared out over these jobs.
+ */
+export async function openInvoicePaymentAction(
+  invoiceId: string,
+): Promise<FormState<InvoicePayment>> {
+  await requireRole("owner");
+  if (!isUuid(invoiceId)) return errorState(t("invoices.errors.notFound"));
+
+  const supabase = await createClient();
+  const [invoice, items] = await Promise.all([
+    supabase
+      .from("invoices")
+      .select("clinic_id, number, kind, source, status, voided_at")
+      .eq("id", invoiceId)
+      .maybeSingle(),
+    supabase.from("invoice_items").select("job_id").eq("invoice_id", invoiceId),
+  ]);
+  if (invoice.error) return errorState(databaseErrorMessage(invoice.error));
+  if (items.error) return errorState(databaseErrorMessage(items.error));
+  const found = invoice.data;
+  if (!found || found.source !== "created" || found.status !== "ready" || found.voided_at) {
+    return errorState(t("invoices.errors.notFound"));
+  }
+
+  try {
+    const finance = await getClinicFinance(found.clinic_id);
+    if (!finance) return errorState(t("invoices.errors.notFound"));
+    const onInvoice = new Set(items.data.map((item) => item.job_id));
+    return successState(undefined, {
+      clinicId: found.clinic_id,
+      number: found.number,
+      kind: found.kind === "cash" ? "cash" : "r1",
+      today: finance.today,
+      jobs: finance.openJobs.filter((job) => onInvoice.has(job.jobId)),
+    });
+  } catch (error) {
+    console.error(error);
+    return errorState(t("finance.loadFailed"));
+  }
 }

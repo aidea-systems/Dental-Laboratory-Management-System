@@ -7,7 +7,7 @@
 
 begin;
 
-select plan(72);
+select plan(90);
 
 create schema tests;
 grant usage on schema tests to anon, authenticated, service_role;
@@ -301,6 +301,112 @@ select is(tests.objects(), 0::bigint, 'and no PDF of clinic A');
 select is(
   tests.code(format('select * from public.clinic_invoice_file(%L)', tests.id('listed'))),
   'invoice_not_found', 'and gets no place of a PDF'
+);
+
+-- ---------------------------------------------------------------------------------------
+-- An internal record of a cash sale (kind 'cash'): the owner's alone, in its own series
+-- ---------------------------------------------------------------------------------------
+
+select tests.login_as('00000000-0000-0000-0000-0000000000a1');
+select tests.job('j5');
+select tests.job('j6');
+select tests.job('j7');
+select is(
+  tests.code(format(
+    $c$select public.create_invoice('00000000-0000-0000-0000-0000000000c1', %L::uuid[], %L, p_kind => 'gotovina')$c$,
+    array[tests.id('j5')], gen_random_uuid()
+  )),
+  'invoice_kind_invalid', 'a kind that does not exist is refused'
+);
+insert into tests.ids
+select 'cash', public.create_invoice(
+  '00000000-0000-0000-0000-0000000000c1', array[tests.id('j5')], gen_random_uuid(), p_kind => 'cash'
+);
+select tests.arrive('cash');
+select public.finish_invoice(tests.id('cash'));
+select is(
+  (select row(i.kind, i.number, i.status, i.amount, i.original_name)::text
+   from public.invoices i where i.id = tests.id('cash')),
+  row('cash', 'G-1/' || to_char((now() at time zone 'Europe/Zagreb')::date, 'YYYY'), 'ready', 100.00,
+      'Interni-obracun-G-1-' || to_char((now() at time zone 'Europe/Zagreb')::date, 'YYYY') || '.pdf')::text,
+  'the owner makes an internal record: its own number, listed, with the job''s price'
+);
+select is(
+  public.invoice_document(tests.id('cash')) ->> 'kind', 'cash',
+  'what its PDF is drawn from says that it is an internal record'
+);
+select is(
+  public.invoice_document(tests.id('listed')) ->> 'kind', 'r1',
+  'and an invoice says that it is an invoice'
+);
+select is(
+  (select count(*) from public.invoiceable_jobs('00000000-0000-0000-0000-0000000000c1') j
+   where j.job_id = tests.id('j5')),
+  0::bigint, 'its job is not offered for another invoice'
+);
+select is(
+  tests.code(format(
+    $c$select public.create_invoice('00000000-0000-0000-0000-0000000000c1', %L::uuid[], %L)$c$,
+    array[tests.id('j5')], gen_random_uuid()
+  )),
+  'job_already_invoiced', 'and cannot be put on an invoice while the record stands'
+);
+-- The invoices' own series goes on as if the record were not there: listed, cancelled and
+-- waiting took 1, 2 and 3.
+insert into tests.ids
+select 'after', public.create_invoice(
+  '00000000-0000-0000-0000-0000000000c1', array[tests.id('j6')], gen_random_uuid()
+);
+select is(
+  (select i.kind || ' ' || i.number from public.invoices i where i.id = tests.id('after')),
+  'r1 4/' || to_char((now() at time zone 'Europe/Zagreb')::date, 'YYYY'),
+  'the next invoice gets the next number of the invoices: the record took none'
+);
+insert into tests.ids
+select 'cash2', public.create_invoice(
+  '00000000-0000-0000-0000-0000000000c1', array[tests.id('j7')], gen_random_uuid(), p_kind => 'cash'
+);
+select is(
+  (select i.number from public.invoices i where i.id = tests.id('cash2')),
+  'G-2/' || to_char((now() at time zone 'Europe/Zagreb')::date, 'YYYY'),
+  'the second record gets the second number of the records'
+);
+select is(
+  tests.code(format($c$update public.invoices set kind = 'r1' where id = %L$c$, tests.id('cash'))),
+  'permission denied for table invoices', 'nobody turns a record into an invoice'
+);
+select is(
+  (select count(*) from public.invoices i where i.kind = 'cash'), 2::bigint,
+  'the owner reads the records'
+);
+select is(tests.objects(), 3::bigint, 'and the PDF of the listed one, beside the two invoices');
+
+-- The accountant: as if they did not exist.
+select tests.login_as('00000000-0000-0000-0000-0000000000a8');
+select is(
+  (select count(*) from public.invoices i where i.kind = 'cash'), 0::bigint,
+  'the accountant reads no internal record'
+);
+select is(
+  (select count(*) from public.invoices i where i.number like 'G-%'), 0::bigint,
+  'not by its number either'
+);
+select is(tests.objects(), 2::bigint, 'and no PDF of one: the two invoices, as before');
+select is(
+  (select count(*) from public.invoice_clinics()), 1::bigint,
+  'the list of clinics is still the clinic of the invoices'
+);
+
+-- The clinic, with its invoices shared: the two invoices, never the record.
+select tests.login_as('00000000-0000-0000-0000-0000000000a4');
+select is(
+  (select count(*) from public.clinic_invoices()), 2::bigint,
+  'the dentist still sees the clinic''s two invoices, and no record'
+);
+select is(tests.objects(), 2::bigint, 'and no PDF of a record');
+select is(
+  tests.code(format('select * from public.clinic_invoice_file(%L)', tests.id('cash'))),
+  'invoice_not_found', 'and gets no place of its PDF'
 );
 
 -- A dentist whose account was switched off.

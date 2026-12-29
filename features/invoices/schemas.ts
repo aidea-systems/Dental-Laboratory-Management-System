@@ -1,3 +1,4 @@
+import type { OpenJob } from "@/features/finance/schemas";
 import { z } from "@/lib/validation/zod";
 import { todayInZagreb } from "@/lib/format";
 import { t } from "@/lib/i18n";
@@ -181,7 +182,21 @@ export function readJobIds(raw: string): string[] | null {
 }
 
 /** "Izradi račun": the clinic, the two dates and the note. The day of issue is today. */
+/**
+ * The two kinds of invoice made from jobs. `r1`: an invoice, read by the accountant (and
+ * by the clinic, if the owner shares). `cash`: an internal record of a cash sale, which
+ * only the owner ever reads.
+ */
+export const INVOICE_KINDS = ["r1", "cash"] as const;
+export type InvoiceKind = (typeof INVOICE_KINDS)[number];
+
 export const madeInvoiceSchema = z.object({
+  kind: z
+    .string()
+    .refine(
+      (value): value is InvoiceKind => value === "r1" || value === "cash",
+      t("invoices.errors.kindRequired"),
+    ),
   clinicId: z.string().refine((value) => UUID.test(value), t("invoices.errors.clinicRequired")),
   requestKey: z.string().refine((value) => UUID.test(value), t("errors.formInvalid")),
   dueDate: optionalDateField.refine(
@@ -230,6 +245,8 @@ export interface InvoiceDocument {
   path: string;
   fileName: string;
   number: string;
+  /** An invoice, or an internal record of a cash sale. */
+  kind: InvoiceKind;
   issueDate: string;
   deliveryDate: string;
   dueDate: string | null;
@@ -307,6 +324,7 @@ export function readInvoiceDocument(value: unknown): InvoiceDocument | null {
     path: data.storage_path,
     fileName: data.file_name,
     number: data.number,
+    kind: data.kind === "cash" ? "cash" : "r1",
     issueDate: data.issue_date,
     deliveryDate: data.delivery_date,
     dueDate: textOrNull(data.due_date),
@@ -359,4 +377,18 @@ export interface ClinicInvoice {
   dueDate: string | null;
   amount: string;
   voided: boolean;
+}
+
+/**
+ * What the form of a payment needs when it is opened from a made invoice or an internal
+ * record: the jobs on it that are still owed. Figures of money, so they are read when the
+ * owner presses the button and dropped when the form closes.
+ */
+export interface InvoicePayment {
+  clinicId: string;
+  number: string;
+  kind: InvoiceKind;
+  /** The day the figures were read, for the form. */
+  today: string;
+  jobs: OpenJob[];
 }

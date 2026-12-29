@@ -159,6 +159,7 @@ const DATABASE_MESSAGES: Record<string, MessageKey> = {
   // Phase 12: invoices made from jobs
   invoice_settings_missing: "invoices.errors.settingsMissing",
   invoice_jobs_invalid: "invoices.errors.jobsInvalid",
+  invoice_kind_invalid: "invoices.errors.kindRequired",
   job_not_done: "invoices.errors.jobNotDone",
   job_already_invoiced: "invoices.errors.jobAlreadyInvoiced",
   invoice_delivery_in_future: "invoices.errors.deliveryInFuture",

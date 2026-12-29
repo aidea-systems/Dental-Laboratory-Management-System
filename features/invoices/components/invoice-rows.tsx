@@ -1,17 +1,19 @@
 "use client";
 
-import { Ban, Download, Eye, EyeOff, FileCheck2, Pencil } from "lucide-react";
+import { Ban, Download, Eye, EyeOff, FileCheck2, Pencil, Wallet } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
 import { useLayoutEffect, useState, useTransition } from "react";
 import { ActionButton } from "@/components/ui/action-button";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { Button, buttonClasses } from "@/components/ui/button";
 import { DateInput } from "@/components/ui/date-input";
 import { FormDialog } from "@/components/ui/form-dialog";
 import { Input, Textarea } from "@/components/ui/input";
 import { useToast } from "@/components/ui/toast";
 import { PaymentStatusBadge } from "@/features/finance/components/parts";
+import { PaymentDialog } from "@/features/finance/components/payment-dialogs";
+import { fromCents, toCents } from "@/features/finance/money";
 import { formatDate, formatFileSize, formatMoney } from "@/lib/format";
 import { t, tPlural } from "@/lib/i18n";
 import {
@@ -19,13 +21,14 @@ import {
   getInvoiceDetailsAction,
   getInvoiceDocumentAction,
   getInvoiceUrlAction,
+  openInvoicePaymentAction,
   updateInvoiceAction,
   voidInvoiceAction,
 } from "../actions";
 import { invoiceListPath, type InvoiceFilters } from "../filters";
 import type { InvoiceRow } from "../queries";
 import { INVOICE_NOTE_MAX, INVOICE_NUMBER_MAX, INVOICES_PER_PAGE } from "../rules";
-import type { InvoiceAmounts, InvoiceDetails, InvoiceLink } from "../schemas";
+import type { InvoiceAmounts, InvoiceDetails, InvoiceLink, InvoicePayment } from "../schemas";
 import { storeInvoicePdf } from "../store-pdf";
 import { startDownload } from "./download";
 
@@ -192,6 +195,73 @@ function VoidInvoiceButton({ invoice, onDone }: { invoice: InvoiceRow; onDone: (
             />
           )}
         </FormDialog>
+      ) : null}
+    </>
+  );
+}
+
+/**
+ * "Upiši uplatu" on an invoice or an internal record made from jobs: the form of a
+ * payment, opened with what the document says (its jobs, what they still owe, its number;
+ * "Gotovina" for an internal record). What is owed is read when the button is pressed.
+ */
+function RecordPaymentButton({ invoice, onDone }: { invoice: InvoiceRow; onDone: () => void }) {
+  const toast = useToast();
+  const [payment, setPayment] = useState<InvoicePayment | null>(null);
+  const [pending, startTransition] = useTransition();
+
+  // The page is hidden, not removed, when the owner goes elsewhere: no open form, and no
+  // figures, on return.
+  useLayoutEffect(() => () => setPayment(null), []);
+
+  function open() {
+    startTransition(async () => {
+      const result = await openInvoicePaymentAction(invoice.id);
+      if (result.status !== "success" || !result.data) {
+        toast.error(result.message ?? t("invoices.errors.notFound"));
+      } else if (result.data.jobs.length === 0) {
+        toast.info(t("invoices.list.paidInFull"));
+      } else {
+        setPayment(result.data);
+      }
+    });
+  }
+
+  const owed = payment
+    ? fromCents(payment.jobs.reduce((sum, job) => sum + toCents(job.outstanding), 0))
+    : "";
+
+  return (
+    <>
+      <Button
+        variant="secondary"
+        loading={pending}
+        icon={<Wallet aria-hidden="true" className="size-5" />}
+        onClick={open}
+      >
+        {t("invoices.list.pay")}
+        <span className="sr-only">{` ${t("invoices.list.ofInvoice", { number: invoice.number })}`}</span>
+      </Button>
+      {payment ? (
+        <PaymentDialog
+          clinicId={payment.clinicId}
+          jobs={payment.jobs}
+          today={payment.today}
+          title={t("invoices.pay.title", { number: payment.number })}
+          description={t("invoices.pay.hint")}
+          start={{
+            amount: amountAsTyped(owed),
+            method: payment.kind === "cash" ? "cash" : "",
+            invoiceNumber: payment.number,
+            jobIds: payment.jobs.map((job) => job.jobId),
+          }}
+          onClose={() => setPayment(null)}
+          onDone={(state) => {
+            setPayment(null);
+            onDone();
+            if (state.message) toast.success(state.message);
+          }}
+        />
       ) : null}
     </>
   );
@@ -377,8 +447,23 @@ export function InvoiceRows({
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-2">
                     <h3 className="text-lg font-semibold break-words text-slate-900">
-                      {t("invoices.list.heading", { number: invoice.number })}
+                      {t(
+                        invoice.kind === "cash"
+                          ? "invoices.list.headingCash"
+                          : "invoices.list.heading",
+                        { number: invoice.number },
+                      )}
                     </h3>
+                    {/* Only the owner has both kinds on the list, so only the owner is told. */}
+                    {reader === "owner" && invoice.source === "created" ? (
+                      <Badge tone={invoice.kind === "cash" ? "info" : "neutral"}>
+                        {t(
+                          invoice.kind === "cash"
+                            ? "invoices.kind.badgeCash"
+                            : "invoices.kind.badgeR1",
+                        )}
+                      </Badge>
+                    ) : null}
                     {voided ? <Badge tone="danger">{t("invoices.void.badge")}</Badge> : null}
                     {invoice.pending ? (
                       <Badge tone="warning">{t("invoices.pending.badge")}</Badge>
@@ -402,6 +487,18 @@ export function InvoiceRows({
                         />
                       ) : null}
                       <VoidInvoiceButton invoice={invoice} onDone={() => setAmounts(null)} />
+                      {invoice.source === "created" ? (
+                        <RecordPaymentButton invoice={invoice} onDone={() => setAmounts(null)} />
+                      ) : null}
+                      {/* Every payment of the clinic, and where one is taken back. */}
+                      <Link
+                        href={`/vlasnik/ordinacije/${invoice.clinicId}/financije` as Route}
+                        className={buttonClasses({ variant: "secondary" })}
+                      >
+                        <Wallet aria-hidden="true" className="size-5" />
+                        {t("invoices.list.payments")}
+                        <span className="sr-only">{` ${invoice.clinicName}`}</span>
+                      </Link>
                     </>
                   ) : null}
                 </div>

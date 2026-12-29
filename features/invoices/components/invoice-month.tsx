@@ -102,7 +102,10 @@ export function InvoiceMonth({ base, filters }: { base: string; filters: Invoice
           {t("invoices.month.download")}
         </Button>
       </div>
-      <p className="mt-2 text-sm text-slate-600">{t("invoices.month.hint")}</p>
+      <p className="mt-2 text-sm text-slate-600">
+        {t("invoices.month.hint")}
+        {base.startsWith("/vlasnik") ? ` ${t("invoices.month.r1Only")}` : null}
+      </p>
       {progress ? (
         <p role="status" className="mt-2 font-medium text-slate-800">
           {t("invoices.month.working", { done: progress.done, total: progress.total })}

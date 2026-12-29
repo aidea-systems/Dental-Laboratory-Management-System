@@ -179,14 +179,21 @@ try {
     `${inProduction.data?.length ?? 0} jobs`,
   );
   const restoredOwner = await signIn(target, DEMO_ACCOUNTS.owner.email);
-  const before = await restoredOwner.from("jobs").select("id");
-  check("the owner's password alone still opens nothing", (before.data?.length ?? 0) === 0);
-  // On Supabase the owner's devices are rows of the database and come back with it. The
-  // stand-in on this computer keeps them in memory, so here the owner sets one up again.
-  await setUpSecondStep(restoredOwner, { deviceName: "Nakon vraćanja" });
+  // The second step is restored as it was: switched on, the password alone opens nothing;
+  // switched off (lib/auth/second-step-switch.ts), the password is enough.
+  const secondStepOn = Boolean(source.demo.ownerSecondStep.secret);
+  if (secondStepOn) {
+    const before = await restoredOwner.from("jobs").select("id");
+    check("the owner's password alone still opens nothing", (before.data?.length ?? 0) === 0);
+    // On Supabase the owner's devices are rows of the database and come back with it. The
+    // stand-in on this computer keeps them in memory, so here the owner sets one up again.
+    await setUpSecondStep(restoredOwner, { deviceName: "Nakon vraćanja" });
+  }
   const all = await restoredOwner.from("jobs").select("id");
   check(
-    "after the second step the owner reads every job",
+    secondStepOn
+      ? "after the second step the owner reads every job"
+      : "the owner signs in with the old password and reads every job",
     all.data?.length === sourceCounts.jobs,
     `${all.data?.length} jobs`,
   );

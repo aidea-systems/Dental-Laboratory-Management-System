@@ -5,6 +5,7 @@ import {
   DEFAULT_NUMBER_FORMAT,
   type ClinicInvoice,
   type InvoiceFileList,
+  type InvoiceKind,
   type InvoiceSettings,
 } from "./schemas";
 
@@ -15,6 +16,9 @@ import {
 export interface InvoiceRow {
   id: string;
   number: string;
+  /** An invoice, or an internal record of a cash sale (the owner's list only). */
+  kind: InvoiceKind;
+  clinicId: string;
   clinicName: string;
   issueDate: string;
   dueDate: string | null;
@@ -42,7 +46,7 @@ export interface InvoiceClinic {
 }
 
 const COLUMNS =
-  "id, number, clinic_name, issue_date, due_date, note, original_name, size_bytes, source, status, voided_at, void_reason" as const;
+  "id, clinic_id, number, kind, clinic_name, issue_date, due_date, note, original_name, size_bytes, source, status, voided_at, void_reason" as const;
 
 type Client = Awaited<ReturnType<typeof createClient>>;
 
@@ -118,6 +122,8 @@ export async function listInvoices(
     invoices: (data ?? []).map((row) => ({
       id: row.id,
       number: row.number,
+      kind: row.kind === "cash" ? "cash" : "r1",
+      clinicId: row.clinic_id,
       clinicName: row.clinic_name,
       issueDate: row.issue_date,
       dueDate: row.due_date,
@@ -151,6 +157,8 @@ export async function listInvoiceFiles(
       ),
   )
     .eq("status", "ready")
+    // The download is the accountant's month: invoices, never an internal record.
+    .eq("kind", "r1")
     .order("issue_date")
     .order("created_at")
     .order("id")

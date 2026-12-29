@@ -204,6 +204,7 @@ export async function demoInvoicePdf(document) {
   const page = buildInvoicePage(
     {
       number: document.number,
+      kind: document.kind === "cash" ? "cash" : "r1",
       issueDate: document.issue_date,
       deliveryDate: document.delivery_date,
       dueDate: text(document.due_date),
@@ -984,13 +985,14 @@ export async function seedDemo({ url, publishableKey, secretKey, log = () => {} 
     p_payment_days: 15,
     p_number_format: "{n}/{y}",
   });
-  const invoiceFor = async (clinicId, items, dueIn, note) => {
+  const invoiceFor = async (clinicId, items, dueIn, note, kind = "r1") => {
     const id = await call(owner, "create_invoice", {
       p_clinic_id: clinicId,
       p_job_ids: items.map((item) => item.id),
       p_request_key: randomUUID(),
-      p_due_date: day(dueIn),
+      p_due_date: dueIn === null ? undefined : day(dueIn),
       p_note: note,
+      p_kind: kind,
     });
     const document = await call(owner, "invoice_document", { p_invoice_id: id });
     const stored = await owner.storage
@@ -1014,6 +1016,15 @@ export async function seedDemo({ url, publishableKey, secretKey, log = () => {} 
     p_reason: "Pogrešan rok plaćanja (demo).",
   });
   await invoiceFor(clinicOf.uzorak, [archived.tin], 30);
+  // An internal record of a job that will be paid in cash and needs no invoice: only the
+  // owner sees it, in a number series of its own. No payment yet, for the owner to record.
+  await invoiceFor(
+    clinicOf.demo,
+    [collect],
+    null,
+    "Plaća se gotovinom pri preuzimanju (demo).",
+    "cash",
+  );
   await call(owner, "set_clinic_invoice_sharing", { p_clinic_id: clinicOf.demo, p_shared: true });
 
   // 9c. Salaries (Phase 14): what the owner typed for last month and for this one. Last

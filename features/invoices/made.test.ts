@@ -102,10 +102,30 @@ describe("the laboratory's details for an invoice", () => {
 });
 
 describe("the form of a new invoice", () => {
-  const typed = { clinicId: CLINIC, requestKey: KEY, dueDate: "", deliveryDate: "", note: "" };
+  const typed = {
+    kind: "r1",
+    clinicId: CLINIC,
+    requestKey: KEY,
+    dueDate: "",
+    deliveryDate: "",
+    note: "",
+  };
+
+  it("is an invoice or an internal record of cash, and nothing else", () => {
+    expect(madeInvoiceSchema.parse({ ...typed, kind: "cash" }).kind).toBe("cash");
+    for (const kind of ["", "R1", "gotovina"]) {
+      const parsed = madeInvoiceSchema.safeParse({ ...typed, kind });
+      expect(parsed.success, kind).toBe(false);
+      if (parsed.success) continue;
+      expect(fieldErrors(parsed.error)).toEqual({
+        kind: "Odaberite vrstu: R1 račun ili gotovina.",
+      });
+    }
+  });
 
   it("needs no date and no note", () => {
     expect(madeInvoiceSchema.parse(typed)).toEqual({
+      kind: "r1",
       clinicId: CLINIC,
       requestKey: KEY,
       dueDate: null,
@@ -191,8 +211,11 @@ describe("what the database says about a made invoice", () => {
 
   it("is read into what the PDF is drawn from", () => {
     const invoice = readInvoiceDocument(answer);
+    // What the database says nothing about is an invoice; only "cash" is a record.
+    expect(readInvoiceDocument({ ...answer, kind: "cash" })?.kind).toBe("cash");
     expect(invoice).toMatchObject({
       invoiceId: KEY,
+      kind: "r1",
       ready: false,
       path: `invoices/${KEY}`,
       number: "1/2027",

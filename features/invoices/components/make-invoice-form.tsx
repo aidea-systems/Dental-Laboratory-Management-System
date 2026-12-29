@@ -16,10 +16,17 @@ import { useFigures } from "@/features/finance/components/use-figures";
 import { fromCents, toCents } from "@/features/finance/money";
 import { formatMoney } from "@/lib/format";
 import { t } from "@/lib/i18n";
+import { cn } from "@/lib/utils/cn";
 import { idleState, type FormState } from "@/lib/validation/form-state";
 import { createInvoiceAction, getInvoiceUrlAction, openInvoiceableJobsAction } from "../actions";
 import { INVOICE_NOTE_MAX } from "../rules";
-import type { InvoiceableJobs, InvoiceDocument, InvoiceLink } from "../schemas";
+import {
+  INVOICE_KINDS,
+  type InvoiceableJobs,
+  type InvoiceDocument,
+  type InvoiceKind,
+  type InvoiceLink,
+} from "../schemas";
 import { storeInvoicePdf, type StoreOutcome } from "../store-pdf";
 import { startDownload } from "./download";
 
@@ -53,6 +60,8 @@ function InvoiceFields({
   const [state, setState] = useState<FormState<InvoiceDocument>>(idleState);
   const [pending, startTransition] = useTransition();
   const [drawing, setDrawing] = useState(false);
+  // An invoice (R1), or an internal record of a job paid in cash. It opens on the invoice.
+  const [kind, setKind] = useState<InvoiceKind>("r1");
   // One key for this form: sent twice, it makes one invoice.
   const [requestKey] = useState(() => crypto.randomUUID());
   const [chosen, setChosen] = useState<ReadonlySet<string>>(
@@ -110,6 +119,36 @@ function InvoiceFields({
       <input type="hidden" name="clinicId" value={clinicId} />
       <input type="hidden" name="requestKey" value={requestKey} />
       <input type="hidden" name="jobs" value={JSON.stringify(ticked.map((job) => job.id))} />
+
+      <fieldset>
+        <legend className="mb-2 font-semibold text-slate-900">{t("invoices.kind.legend")}</legend>
+        <div className="flex flex-wrap gap-3">
+          {INVOICE_KINDS.map((value) => (
+            <label
+              key={value}
+              className={cn(
+                "flex min-h-12 cursor-pointer items-center gap-3 rounded-xl border px-4",
+                kind === value
+                  ? "border-brand-700 bg-brand-50 font-semibold text-brand-900"
+                  : "border-slate-300 bg-white text-slate-900",
+              )}
+            >
+              <input
+                type="radio"
+                name="kind"
+                value={value}
+                checked={kind === value}
+                onChange={() => setKind(value)}
+                className="size-5 shrink-0 accent-brand-700"
+              />
+              {t(`invoices.kind.${value}`)}
+            </label>
+          ))}
+        </div>
+        <p className="mt-2 text-sm text-slate-600">
+          {t(kind === "r1" ? "invoices.kind.r1Hint" : "invoices.kind.cashHint")}
+        </p>
+      </fieldset>
 
       <fieldset>
         <legend className="font-semibold text-slate-900">{t("invoices.make.jobsTitle")}</legend>
@@ -184,7 +223,7 @@ function InvoiceFields({
           loading={pending}
           icon={<FilePlus2 aria-hidden="true" className="size-5" />}
         >
-          {t("invoices.make.submit")}
+          {t(kind === "r1" ? "invoices.make.submit" : "invoices.make.submitCash")}
         </Button>
       </div>
     </form>
@@ -198,12 +237,17 @@ function MadeInvoice({ made, onAgain }: { made: Made; onAgain: () => void }) {
     <Card>
       {outcome === "stored" ? (
         <p role="status" className="text-lg font-semibold text-slate-900">
-          {t("invoices.make.done", { number: invoice.number })}
+          {t(invoice.kind === "cash" ? "invoices.make.doneCash" : "invoices.make.done", {
+            number: invoice.number,
+          })}
         </p>
       ) : (
         <div role="alert" className="flex flex-col gap-2 text-red-900">
           <p className="font-semibold">
-            {t("invoices.make.pdfFailed", { number: invoice.number })}
+            {t(
+              invoice.kind === "cash" ? "invoices.make.pdfFailedCash" : "invoices.make.pdfFailed",
+              { number: invoice.number },
+            )}
           </p>
           {outcome === "noFont" ? <p>{t("invoices.errors.fontFailed")}</p> : null}
         </div>

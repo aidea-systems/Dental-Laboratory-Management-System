@@ -13,6 +13,9 @@ import type { InvoicePage } from "./layout";
 export type PdfWord =
   | "documentTitle"
   | "title"
+  | "internalDocumentTitle"
+  | "internalTitle"
+  | "internalNotice"
   | "customer"
   | "oib"
   | "iban"
@@ -38,6 +41,8 @@ export interface PageWords {
 
 export function buildInvoicePage(invoice: InvoiceDocument, words: PageWords): InvoicePage {
   const { t, formatDate, formatMoney } = words;
+  // An internal record of a cash sale says what it is, and that it is not an invoice.
+  const internal = invoice.kind === "cash";
 
   const issuer = [invoice.issuer.name, invoice.issuer.address];
   issuer.push(t("oib", { oib: invoice.issuer.oib }));
@@ -55,9 +60,11 @@ export function buildInvoicePage(invoice: InvoiceDocument, words: PageWords): In
   if (invoice.dueDate) facts.push([t("dueDate"), formatDate(invoice.dueDate)]);
 
   return {
-    documentTitle: t("documentTitle", { number: invoice.number }),
+    documentTitle: t(internal ? "internalDocumentTitle" : "documentTitle", {
+      number: invoice.number,
+    }),
     issuer,
-    title: t("title", { number: invoice.number }),
+    title: t(internal ? "internalTitle" : "title", { number: invoice.number }),
     customerHeading: t("customer"),
     customer,
     facts,
@@ -72,7 +79,8 @@ export function buildInvoicePage(invoice: InvoiceDocument, words: PageWords): In
     totalLabel: t("total"),
     total: formatMoney(invoice.amount),
     notes: invoice.note ? [invoice.note] : [],
-    footer: invoice.footerNote ? [invoice.footerNote] : [],
+    // The laboratory's sentence about VAT belongs on an invoice only.
+    footer: internal ? [t("internalNotice")] : invoice.footerNote ? [invoice.footerNote] : [],
     pageWord: t("page"),
   };
 }

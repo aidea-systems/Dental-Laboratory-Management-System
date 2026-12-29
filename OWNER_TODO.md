@@ -22,6 +22,10 @@ Do the steps in this order. Each one says how you know it worked.
 > run `npm run setup:owner` on it, and do not put real data in it: the laboratory's real
 > data go in a separate project (Phase 10 section below).
 >
+> **R1 and cash (2026-12-29).** The code is ready on this computer. Until its migration
+> (`20270111100000_invoice_kind.sql`) is applied to the Supabase project and the code is
+> pushed, the live address does not have it.
+>
 > **The owner's second step (two-step sign-in) is switched off for the MVP**, as you
 > decided on 2026-12-29: the owner signs in with the password alone. The code stays; when
 > you want it back, ask Claude to switch it on (one value in the app and one migration).
@@ -385,6 +389,14 @@ first three are the expensive ones (BUILD_PHASES section 7).
       a PDF is "very likely not a valid invoice by itself". Claude cannot judge that, and
       nothing in the application makes it one. Until the accountant has said in writing
       how invoices are to be issued, use "Izradi račun" on the demo only.
+- [ ] **New on 2026-12-29: a job paid in cash without an invoice ("Gotovina (interno)").**
+      As you asked, "Izradi račun" now has a switch: "R1 račun" or "Gotovina (interno)".
+      The second makes an internal record ("Interni obračun G-1/2027") that only you see;
+      the accountant and the clinic never do. It says on its face "Ovo nije račun", and
+      it is counted in "Fakturirano" of the monthly result. **Ask the accountant whether
+      a job paid in cash may go without an invoice at all**, and how such cash is to be
+      shown in the books. The application only keeps your own record; it does not make
+      the sale right for the tax office, and Claude cannot judge that.
 - [ ] **New in Phase 12: show the accountant two or three invoices from the demo.** Run
       `npm run demo`, sign in as the owner, open "Računi" and download them. Ask: is
       anything missing on the page that an invoice must have (the place of issue, the

@@ -1133,6 +1133,7 @@ export type Database = {
           issuer_iban: string | null;
           issuer_name: string | null;
           issuer_oib: string | null;
+          kind: string;
           mime_type: string | null;
           note: string | null;
           number: string;
@@ -1168,6 +1169,7 @@ export type Database = {
           issuer_iban?: string | null;
           issuer_name?: string | null;
           issuer_oib?: string | null;
+          kind?: string;
           mime_type?: string | null;
           note?: string | null;
           number: string;
@@ -1202,6 +1204,7 @@ export type Database = {
           issuer_iban?: string | null;
           issuer_name?: string | null;
           issuer_oib?: string | null;
+          kind?: string;
           mime_type?: string | null;
           note?: string | null;
           number?: string;
@@ -3023,6 +3026,7 @@ export type Database = {
           p_delivery_date?: string;
           p_due_date?: string;
           p_job_ids: string[];
+          p_kind?: string;
           p_note?: string;
           p_request_key: string;
         };

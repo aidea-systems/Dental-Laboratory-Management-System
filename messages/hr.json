@@ -1941,7 +1941,11 @@
       "pages": "Stranice popisa računa",
       "page": "Stranica {page} od {pages}",
       "previous": "Prethodna",
-      "next": "Sljedeća"
+      "next": "Sljedeća",
+      "headingCash": "Interni obračun {number}",
+      "payments": "Uplate ordinacije",
+      "pay": "Upiši uplatu",
+      "paidInFull": "Sve s ovog dokumenta je već plaćeno."
     },
     "errors": {
       "notFound": "Račun nije pronađen. Osvježite stranicu pa pokušajte ponovno.",
@@ -1973,7 +1977,8 @@
       "nameRequired": "Upišite naziv laboratorija.",
       "addressRequired": "Upišite adresu laboratorija.",
       "reasonRequired": "Upišite razlog storniranja.",
-      "fontFailed": "PDF nije moguće izraditi jer se pismo nije učitalo. Provjerite vezu s internetom pa pokušajte ponovno."
+      "fontFailed": "PDF nije moguće izraditi jer se pismo nije učitalo. Provjerite vezu s internetom pa pokušajte ponovno.",
+      "kindRequired": "Odaberite vrstu: R1 račun ili gotovina."
     },
     "source": {
       "created": "Izrađen u aplikaciji",
@@ -2004,7 +2009,10 @@
       "another": "Izradi još jedan račun",
       "toList": "Otvori popis računa",
       "tickAll": "Označi sve",
-      "tickNone": "Poništi odabir"
+      "tickNone": "Poništi odabir",
+      "submitCash": "Izradi interni obračun",
+      "doneCash": "Interni obračun {number} je izrađen. Vidite ga samo vi.",
+      "pdfFailedCash": "Interni obračun {number} je izrađen, ali njegov PDF nije spremljen. Na popisu računa pritisnite „Dovrši” uz njega."
     },
     "pending": {
       "badge": "PDF nije spremljen",
@@ -2069,7 +2077,8 @@
         "file": "Datoteka"
       },
       "valid": "Važeći",
-      "voided": "Storniran"
+      "voided": "Storniran",
+      "r1Only": "Interni obračuni (gotovina) ne ulaze u ovu datoteku."
     },
     "settings": {
       "title": "Podaci za račun",
@@ -2134,7 +2143,23 @@
       "rowNoDentist": "{work}, posao {job}",
       "total": "Ukupno:",
       "page": "Stranica",
-      "fileName": "Racun-{number}.pdf"
+      "fileName": "Racun-{number}.pdf",
+      "internalDocumentTitle": "Interni obračun {number}",
+      "internalTitle": "Interni obračun br. {number}",
+      "internalNotice": "Ovo nije račun. Interni dokument laboratorija za evidenciju naplate u gotovini."
+    },
+    "kind": {
+      "legend": "Vrsta",
+      "r1": "R1 račun",
+      "cash": "Gotovina (interno)",
+      "r1Hint": "Račun za ordinaciju. Vidi ga računovodstvo, a ordinacija ako ste joj uključili prikaz računa.",
+      "cashHint": "Interni obračun za posao plaćen u gotovini. Vidite ga samo vi: računovodstvo i ordinacija ga ne vide. Nije račun i ima svoje brojeve (G-1, G-2…).",
+      "badgeR1": "R1",
+      "badgeCash": "Gotovina, interno"
+    },
+    "pay": {
+      "title": "Uplata za {number}",
+      "hint": "Iznos i poslovi su upisani prema dokumentu. Promijenite ih ako je plaćen samo dio."
     }
   },
   "pwa": {
@@ -2764,7 +2789,7 @@
       },
       "how": {
         "title": "Što se ubraja u koji mjesec",
-        "invoiced": "Fakturirano: računi po datumu izdavanja. Stornirani računi se ne ubrajaju.",
+        "invoiced": "Fakturirano: R1 računi i interni obračuni (gotovina) po datumu izdavanja. Stornirani se ne ubrajaju.",
         "collected": "Naplaćeno: uplate po datumu uplate. Stornirane uplate se ne ubrajaju.",
         "materials": "Materijal: ono što je utrošeno na poslovima, po danu kad je utrošak upisan, po nabavnoj cijeni LOT-a.",
         "salaries": "Plaće: iznosi upisani za taj mjesec na stranici „Zaposlenici”.",

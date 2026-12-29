@@ -23,6 +23,7 @@ function invoice(lines: number): InvoiceDocument {
     path: "invoices/bbbbbbbb-0000-4000-8000-000000000001",
     fileName: "Racun-7-2027.pdf",
     number: "7/2027",
+    kind: "r1",
     issueDate: "2027-01-08",
     deliveryDate: "2027-01-07",
     dueDate: "2027-01-23",
@@ -86,6 +87,22 @@ describe("the PDF of an invoice", () => {
     }
     // The file is small enough to be sent in one piece.
     expect(bytes.length).toBeLessThan(200_000);
+  });
+
+  it("says of an internal record of cash that it is not an invoice", async () => {
+    const record: InvoiceDocument = { ...invoice(1), kind: "cash", number: "G-3/2027" };
+    const page = invoicePage(record);
+    expect(page.title).toBe("Interni obračun br. G-3/2027");
+    expect(page.documentTitle).toBe("Interni obračun G-3/2027");
+    // The laboratory's sentence about VAT is for invoices; the record says what it is.
+    expect(page.footer).toEqual([
+      "Ovo nije račun. Interni dokument laboratorija za evidenciju naplate u gotovini.",
+    ]);
+    const { text } = await textOf(await drawInvoicePdf(page, fonts));
+    expect(text).toContain("Interni obračun br. G-3/2027");
+    expect(text).toContain("Ovo nije račun.");
+    expect(text).not.toContain("Račun br.");
+    expect(text).not.toContain("Izmišljena napomena o PDV-u");
   });
 
   it("continues on further pages and numbers them", async () => {

@@ -84,21 +84,33 @@ function owedOf(jobs: OpenJob[], ticked: string[]) {
     .map((job) => ({ jobId: job.jobId, owed: toCents(job.outstanding) }));
 }
 
+/** What the form of a payment opens with, when it is opened for one invoice. */
+export interface PaymentStart {
+  /** As it is typed: `120,00`. */
+  amount: string;
+  method: PaymentMethod | "";
+  invoiceNumber: string;
+  /** The jobs that are ticked. */
+  jobIds: string[];
+}
+
 function PaymentFields({
   state,
   jobs,
   today,
+  start,
 }: {
   state: FormState;
   jobs: OpenJob[];
   today: string;
+  start?: PaymentStart;
 }) {
   // One key for the whole life of the dialog: a second press sends the same payment.
   const [requestKey] = useState(() => crypto.randomUUID());
-  const [amount, setAmount] = useState("");
-  const [method, setMethod] = useState<PaymentMethod | "">("");
+  const [amount, setAmount] = useState(start?.amount ?? "");
+  const [method, setMethod] = useState<PaymentMethod | "">(start?.method ?? "");
   const [invoicePending, setInvoicePending] = useState(false);
-  const [ticked, setTicked] = useState<string[]>([]);
+  const [ticked, setTicked] = useState<string[]>(start?.jobIds ?? []);
 
   const typed = parseMoney(amount);
   const cents = typed.ok ? toCents(typed.normalized) : 0;
@@ -156,7 +168,7 @@ function PaymentFields({
           optional={method !== "cash"}
           autoComplete="off"
           maxLength={INVOICE_NUMBER_MAX}
-          defaultValue={state.values?.invoiceNumber ?? ""}
+          defaultValue={state.values?.invoiceNumber ?? start?.invoiceNumber ?? ""}
           error={state.fieldErrors?.invoiceNumber}
         />
       )}
@@ -196,24 +208,32 @@ export function PaymentDialog({
   clinicId,
   jobs,
   today,
+  title,
+  description,
+  start,
   onClose,
   onDone,
 }: {
   clinicId: string;
   jobs: OpenJob[];
   today: string;
+  /** Another title and a sentence under it, when the form is opened for one invoice. */
+  title?: string;
+  description?: string;
+  start?: PaymentStart;
   onClose: () => void;
   onDone: (state: FormState) => void;
 }) {
   return (
     <FormDialog
-      title={t("finance.pay.title")}
+      title={title ?? t("finance.pay.title")}
+      description={description}
       submitLabel={t("finance.pay.submit")}
       action={recordPaymentAction.bind(null, clinicId)}
       onClose={onClose}
       onSuccess={onDone}
     >
-      {(state) => <PaymentFields state={state} jobs={jobs} today={today} />}
+      {(state) => <PaymentFields state={state} jobs={jobs} today={today} start={start} />}
     </FormDialog>
   );
 }

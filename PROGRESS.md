@@ -132,6 +132,25 @@ SRS and over BUILD_PHASES where the two differ.
   second step are skipped while it is off (P329). This weakens Phase 10's "Done when"
   ("the owner cannot reach any data without the second factor"): the owner's choice for
   the MVP, to be revisited before real patient data go in.
+- **2026-12-29, two kinds of a made invoice: R1 and cash** (the owner: "For Posao1 dentist
+  asked for receipt so he generates it and then dentist pays it with his card and
+  accountant can see that invoice. For Posao2 dentist told him he will pay in cash and
+  doesn't need invoice, for purpose of analysis owner still needs to make (fake) invoice
+  on which he can record payment … add Toggle button "R1" and "Cash""). "Izradi račun"
+  has a switch "R1 račun" / "Gotovina (interno)". The second makes an **internal record**
+  ("Interni obračun", numbers `G-1/2027`…) that only the owner reads: not the
+  accountant, not the clinic, on screen, over the API or as a PDF. Its PDF says "Ovo nije
+  račun". Both kinds have "Upiši uplatu" on the owner's list, which opens the form of a
+  payment filled in from the document (P330 to P333). Migration
+  `20270111100000_invoice_kind.sql`, **not applied to the hosted project yet**; the
+  generated types carry the new column by hand until it is. Tests on this machine:
+  `npm run check` pass (643 unit tests), `npm run test:db:lite` 2,692 passed in 33 files
+  (18 new checks in `270_job_invoice_permissions`), browser tests 306 passed, 37 skipped (the second step, which is off), none failed, in 2.8 minutes: the first clean full run since `844cc31`,
+  `npm run backup:rehearse` 17 checks passed (it also makes the demo, which now holds
+  one internal record). The rehearsal's check of the restored owner still expected the
+  second step and failed since `63a453a`; it now follows the switch. **Whether a job
+  paid in cash may go without an invoice is a question for the accountant** (OWNER_TODO,
+  section 6): the application only keeps the owner's own record of it.
 - **Pushed** to GitHub on 2026-12-29, with the owner's yes: every commit up to and
   including the demo's fix.
 - **Not done yet:** Vercel (whether it is connected and has its variables is not known
@@ -2731,6 +2750,10 @@ instruction. P301 and P302 are the two to answer first: both are guesses.
 | P327 | Every UPDATE and DELETE in a function has a WHERE clause, also on a table of one row (`where s.singleton`). A unit test (`lib/supabase/safe-update.test.ts`) reads every migration and fails on one without.                                                                                                                                                                     | Supabase runs API requests with pg-safeupdate and refuses such a statement; the local stack has no such extension, so the database tests cannot see it. Found when the demo was first made on the hosted project (2026-12-29).                                                                   |
 | P328 | The temporary "Uloga" menu signs in with the demo password, without the secret key, and keeps the owner's second step. It is off unless `DEMO_SWITCHER=on`, needs a demo session, and offers only the fixed demo accounts. Its action is in the guard test's list of actions without a role check, with that reason. No sign-out before the sign-in.                             | It is no more than typing a public password on the login page, so it gives nobody a right they did not have. A sign-out first changed the cookies even when the sign-in then failed, and Next.js drew the page again without an account (seen in the browser test).                              |
 | P329 | The second step is switched off by one value in the app and one database function, not by deleting it. Setting up a device is refused while it is off. The demo owner's device on the hosted project is removed.                                                                                                                                                                 | The owner asked to keep the code. A device left in place would make Supabase Auth ask for its code before a change of password, and the app no longer asks for codes. Both switches must agree: an app that does not ask while the database still demands it would leave the owner with nothing. |
+| P330 | Every made invoice has a kind: R1 (an invoice) or cash (an internal record, "Interni obračun"). The switch on "Izradi račun" opens on R1. The jobs offered are the same for both: finished, priced, on no document that stands; a job is on one of them at a time.                                                                                                               | The owner's words of 2026-12-29. "All Poslovi need to have invoice" was read as: every finished job can be put on one kind or the other, so that the analysis counts it; nothing forces the owner to do so.                                                                                      |
+| P331 | An internal record is read by the owner alone: the accountant's policy, the clinic's two functions, the rule for stored documents and the month's ZIP all leave it out. It is never called "račun" on screen, and its PDF says "Ovo nije račun. Interni dokument laboratorija za evidenciju naplate u gotovini." in place of the laboratory's sentence about VAT.                | The owner: "only for himself". A document that looks like an invoice and is not one must say so on its face, wherever it ends up.                                                                                                                                                                |
+| P332 | Internal records have a number series of their own (`G-1/2027`, starting again each January); the invoices keep theirs.                                                                                                                                                                                                                                                          | With one series the accountant would see invoice numbers with gaps and nothing to explain them.                                                                                                                                                                                                  |
+| P333 | A payment is still recorded for the clinic and shared out over jobs. "Upiši uplatu" on an invoice or a record opens that same form with the document's unpaid jobs ticked, their sum, the document's number and, for a record, "Gotovina". An internal record counts as "Fakturirano" in the monthly result.                                                                     | One way of recording money (Phase 11): a second one, tied to invoices, would have to agree with the first for ever. The owner wants the cash jobs in the analysis, so a record counts as what was charged.                                                                                       |
 
 ## Known issues and risks
 

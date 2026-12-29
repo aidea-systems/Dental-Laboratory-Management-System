@@ -376,6 +376,21 @@ directly: the helpers give identical text on server and client.
   number, dentist: never a patient). **Nothing is fiscalised or sent anywhere** (the
   owner's decision of 2026-12-28), and no VAT is calculated. It takes a request key: the
   same key twice makes one invoice.
+- A made invoice has a kind (`invoices.kind`, the owner's decision of 2026-12-29): `r1`,
+  an invoice, or `cash`, an internal record ("Interni obračun") of a job paid in cash for
+  which the clinic wants no invoice. A record is the owner's alone: the accountant's
+  policy, `clinic_invoices()`, `clinic_invoice_file()`, `private.can_read_document` and
+  the month's ZIP (`listInvoiceFiles`) each say `kind = 'r1'`, and whatever lets anybody
+  but the owner read invoices must say it too. Records have a number series of their own
+  (`G-1/2027`, `private.next_cash_record_number`), so the invoices' numbers have no
+  gaps; the PDF says "Ovo nije račun" in place of the sentence about VAT; a record counts
+  as "Fakturirano" in the monthly result. An uploaded invoice is always `r1`
+  (`invoices_cash_is_made`). Never call a record an invoice ("račun") on screen.
+- "Upiši uplatu" on a made invoice or record (`openInvoicePaymentAction`) opens the
+  ordinary form of a payment (`PaymentDialog` with `start`) filled in from the document:
+  its jobs that are still owed, their sum, its number, and "Gotovina" for a record. The
+  payment is an ordinary `record_payment` of the clinic; nothing ties a payment to an
+  invoice but the jobs on it.
 - A made invoice is never edited or deleted (`invoices_keep_facts`,
   `invoice_items_keep_facts`; `update_invoice` and `cancel_invoice` raise
   `invoice_issued`). It is only cancelled: `void_invoice(id, reason)` marks it and its
@@ -585,7 +600,7 @@ directly: the helpers give identical text on server and client.
   (`020_account_functions`, `040_job_functions`, `060_file_functions`,
   `080_inquiry_functions`, `100_production_functions`, `120_material_functions`,
   `140_correction_functions`, `160_delivery_functions`; invoices: `180_invoice_permissions`
-  and `190_invoice_functions`; Phase 10: `200_second_step`, `210_backup_log`,
+  and `190_invoice_functions` (the two kinds of a made invoice are at the end of `270`); Phase 10: `200_second_step`, `210_backup_log`,
   `220_export_log`, `230_retention`, `240_login_limits`; Phase 12:
   `270_job_invoice_permissions`, `280_job_invoice_functions`; Phase 14:
   `290_salary_permissions`, `300_salary_functions` (two months calculated by hand in
