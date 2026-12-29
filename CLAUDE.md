@@ -423,8 +423,24 @@ directly: the helpers give identical text on server and client.
   the price list, of costs or of another clinic; a dentist's job page shows no money.
 - `invoice_items` and `invoice_settings` are the owner's alone. A dentist reaches the
   clinic's invoices only through `clinic_invoices()` and `clinic_invoice_file()`, and
-  only while `clinics.shares_invoices` is on (`set_clinic_invoice_sharing`); never give
-  dentists a policy on `invoices`.
+  only while `clinics.shares_invoices` is on (`set_clinic_invoice_sharing`); it is on
+  from the start (the owner's words of 2026-12-29) and the owner can switch it off for a
+  clinic. Never give dentists a policy on `invoices`.
+- One made document is one patient's (the owner's words of 2026-12-29): `create_invoice`
+  refuses jobs of two patients (`invoice_one_patient`), and a job with no patient
+  entered goes on a document alone. Whose a job is comes from
+  `private.job_patient_key` (the name, folded; without a name the clinic's reference).
+  The patient is shown to the owner on "Izradi račun" and under "Poslovi na računu"
+  (`getInvoiceLinesAction`, read when the section is opened); it is still never stored
+  on an invoice, its lines or its PDF, and nobody else is told. A test or the demo that
+  puts several jobs on one document gives them one invented patient.
+- A clinic's purchase order ("narudžbenica", `purchase_orders`) is made by a dentist of
+  the clinic with `create_clinic_order(invoice)`: once per invoice, only for an R1 made
+  from jobs that stands and is shown to the clinic, numbered in the clinic's own series
+  (`N-1/2027`). It is never changed or deleted. Its PDF is drawn in the dentist's
+  browser from `clinic_order_document()` every time (`features/invoices/order-pdf.ts`,
+  `pdf/order-page.ts`) and is stored nowhere. The owner reads the table; dentists have
+  no policy on it; the accountant and employees read nothing of it.
 - Money (Phase 11) is the owner's alone: `clinic_prices`, `job_financials`,
   `external_costs`, `payments` and `payment_allocations` have a select policy for the
   owner and no direct write for anybody. They change only through `save_clinic_prices`,

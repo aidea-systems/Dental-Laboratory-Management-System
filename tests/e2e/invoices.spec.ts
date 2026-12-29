@@ -259,10 +259,11 @@ test.describe("invoices for the accountant (D27)", () => {
     await page.context().close();
   });
 
-  test("the accountant reads invoices and cannot change one; an employee and a dentist get none, not even the clinic's own", async ({}, testInfo) => {
+  test("the accountant reads invoices and cannot change one; an employee and another clinic's dentist get none; the clinic's own dentist gets the PDF and not the table", async ({}, testInfo) => {
     test.skip(testInfo.project.name !== "desktop", NO_SCREEN);
     const owner = await ownerApi();
     const clinic = await newClinicWithDentist(owner, testInfo);
+    const elsewhere = await newClinicWithDentist(owner, testInfo);
     const invoice = await newInvoice(owner, testInfo, clinic.clinicId);
     const employee = await newEmployee(owner, testInfo, "Ana");
     const accountant = await accountantApi();
@@ -329,10 +330,26 @@ test.describe("invoices for the accountant (D27)", () => {
       expect(rows.data ?? [], `accountant reads ${table}`).toEqual([]);
     }
 
-    // An employee and the clinic's own dentist: no invoice, no PDF, no link to it.
+    // The clinic's own dentist: the PDF (a clinic is shown its invoices unless the owner
+    // switches that off, 2026-12-29), and still nothing of the table, which holds the
+    // laboratory's notes.
+    expect(
+      (await clinic.api.from("invoices").select("id").eq("id", invoice.id)).data ?? [],
+    ).toEqual([]);
+    expect((await clinic.api.storage.from("documents").download(path)).error).toBeNull();
+    await owner.rpc("set_clinic_invoice_sharing", {
+      p_clinic_id: clinic.clinicId,
+      p_shared: false,
+    });
+    expect(
+      (await clinic.api.storage.from("documents").createSignedUrl(path, 60)).error,
+      "switched off, the clinic gets no link",
+    ).not.toBeNull();
+
+    // An employee and another clinic's dentist: no invoice, no PDF, no link to it.
     for (const [who, api] of [
       ["employee", employee.api],
-      ["dentist", clinic.api],
+      ["dentist", elsewhere.api],
     ] as const) {
       const rows = await api.from("invoices").select("id").eq("id", invoice.id);
       expect(rows.data ?? [], `${who} reads the invoice`).toEqual([]);

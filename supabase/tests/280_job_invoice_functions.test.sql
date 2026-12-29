@@ -5,7 +5,7 @@
 
 begin;
 
-select plan(112);
+select plan(118);
 
 -- ---------------------------------------------------------------------------------------
 -- Helpers and fixtures (rolled back at the end)
@@ -178,6 +178,10 @@ update public.profiles set status = 'active'
 insert into public.clinics (id, name, address, oib, is_active) values
   ('00000000-0000-0000-0000-0000000000c1', 'Ordinacija A', 'Izmišljena 1, Zagreb', '12345678901', true),
   ('00000000-0000-0000-0000-0000000000c2', 'Ordinacija B', null, null, true);
+
+-- A clinic is shown its invoices from the start (20270115100000). This file tells the
+-- story from "not shown", so the owner's switch is off for the clinics to begin with.
+update public.clinics c set shares_invoices = false where c.shares_invoices;
 insert into public.dentists (id, clinic_id, full_name, profile_id) values
   ('00000000-0000-0000-0000-0000000000d1', '00000000-0000-0000-0000-0000000000c1', 'Doktor A',
    '00000000-0000-0000-0000-0000000000a4'),
@@ -208,7 +212,10 @@ begin
     ('00000000-0000-0000-0000-0000000000' || p_clinic)::uuid,
     ('00000000-0000-0000-0000-0000000000d' || right(p_clinic, 1))::uuid,
     ('00000000-0000-0000-0000-0000000000' || p_work_type)::uuid,
-    '00000000-0000-0000-0000-0000000000f1'
+    '00000000-0000-0000-0000-0000000000f1',
+    -- Every job of a clinic is the same invented patient's, so that several can go on one
+    -- invoice; the tests of "one invoice, one patient" change that for a job of their own.
+    p_patient_name => 'Ana Probna ' || p_clinic
   );
   insert into tests.ids (label, id) values (p_label, v_id);
   if p_done then
@@ -329,6 +336,57 @@ select is(
   tests.code(tests.invoice_sql('other clinic', array['j1', 'jb'])), 'job_not_in_clinic',
   'every job must belong to the clinic of the invoice'
 );
+-- One invoice is one patient's (the owner, 2026-12-29). The name is compared without
+-- regard to capitals, diacritics and spaces around it; without a name, the reference.
+reset role;
+update public.job_patient_data set patient_name = '  ANA PROBNA C1 ' where job_id = tests.id('j8');
+update public.job_patient_data set patient_name = 'Đuro Drugi' where job_id = tests.id('j9');
+select tests.login_as('00000000-0000-0000-0000-0000000000a1');
+select is(
+  (select count(distinct j.patient_key)
+   from public.invoiceable_jobs('00000000-0000-0000-0000-0000000000c1') j
+   where j.job_id in (tests.id('j1'), tests.id('j8'))),
+  1::bigint, 'the same name in other letters is the same patient'
+);
+select is(
+  (select j.patient_name from public.invoiceable_jobs('00000000-0000-0000-0000-0000000000c1') j
+   where j.job_id = tests.id('j9')),
+  'Đuro Drugi', 'the owner is told whose a job is'
+);
+select is(
+  tests.code(tests.invoice_sql('two patients', array['j1', 'j9'])), 'invoice_one_patient',
+  'jobs of two patients are refused on one invoice'
+);
+reset role;
+update public.job_patient_data set patient_name = null, patient_reference = 'K-77'
+  where job_id = tests.id('j9');
+update public.job_patient_data set patient_name = null, patient_reference = ' k-77 '
+  where job_id = tests.id('j8');
+select tests.login_as('00000000-0000-0000-0000-0000000000a1');
+select is(
+  (select count(distinct j.patient_key)
+   from public.invoiceable_jobs('00000000-0000-0000-0000-0000000000c1') j
+   where j.job_id in (tests.id('j8'), tests.id('j9'))),
+  1::bigint, 'without a name the clinic''s reference says whose a job is'
+);
+reset role;
+update public.job_patient_data set patient_name = null, patient_reference = null
+  where job_id in (tests.id('j8'), tests.id('j9'));
+select tests.login_as('00000000-0000-0000-0000-0000000000a1');
+select is(
+  tests.code(tests.invoice_sql('nobody twice', array['j8', 'j9'])), 'invoice_one_patient',
+  'two jobs without a patient are not taken to be one patient''s'
+);
+select is(
+  tests.code(tests.invoice_sql('nobody and somebody', array['j1', 'j9'])), 'invoice_one_patient',
+  'a job without a patient goes on an invoice alone'
+);
+-- As they were, for what follows.
+reset role;
+update public.job_patient_data set patient_name = 'Ana Probna c1'
+  where job_id in (tests.id('j8'), tests.id('j9'));
+select tests.login_as('00000000-0000-0000-0000-0000000000a1');
+
 select is(
   tests.code(tests.invoice_sql('unfinished', array['j1', 'j3'])), 'job_not_done',
   'a job that is not finished is refused'

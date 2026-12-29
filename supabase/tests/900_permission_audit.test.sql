@@ -592,7 +592,7 @@ select public.record_payment(
   gen_random_uuid()
 );
 -- Phase 12: the laboratory's details and an invoice made from a finished job of clinic A,
--- so that the lines of invoices are not empty. Sharing with the clinic stays off.
+-- so that the lines of invoices are not empty.
 select public.set_invoice_settings('Laboratorij Proba', 'Nepostojeća 5, Zagreb', '98765432109');
 select public.set_job_price(tests.id('a_done'), 80);
 select public.create_invoice(
@@ -606,6 +606,10 @@ select public.save_salary_month(
 );
 
 reset role;
+-- The purchase order of clinic A for that invoice, so that the table is not empty.
+insert into public.purchase_orders (invoice_id, clinic_id, number, order_date)
+select i.id, i.clinic_id, 'N-1/2027', i.issue_date
+from public.invoices i where i.source = 'created';
 -- Phase 10: a backup that reported back, so the log is not empty.
 select public.record_backup_run(now(), 'ok', 40, 100, 6, 4096, 'audit');
 -- Phase 10: an attempt to sign in, so the counter is not empty.
@@ -822,6 +826,9 @@ insert into tests.matrix values
   -- invoices through two functions, never the tables, and only when the owner allows it.
   ('invoice_items', 'Invoices', 'all', 'none', 'none', 'none'),
   ('invoice_settings', 'Users, audit log, settings', 'all', 'none', 'none', 'none'),
+  -- A clinic's purchase order for an invoice: the owner sees that it was made; the
+  -- dentists make and read it through two functions, never the table.
+  ('purchase_orders', 'Invoices', 'all', 'none', 'none', 'none'),
   -- "Users, audit log, settings": owner all; everybody else no. Of the accounts, everybody
   -- reads one row, their own ("nothing except its own status").
   ('profiles', 'Users, audit log, settings', 'all', 'some', 'some', 'some'),
@@ -1058,6 +1065,9 @@ insert into tests.doors values
   -- and what the own clinic owes, job by job (the owner's words of 2026-12-29).
   ('clinic_debt', 'dentist', 'role'),
   ('clinic_invoice_file', 'dentist', 'role'),
+  -- and makes the clinic's purchase order for an invoice, and reads it back.
+  ('create_clinic_order', 'dentist', 'role'),
+  ('clinic_order_document', 'dentist', 'role'),
   -- The server's own key only (invitations and the first owner).
   ('bootstrap_owner', '', 'role'),
   ('get_invitation', '', 'role'),
@@ -1215,8 +1225,10 @@ select set_eq(
     ('owner', 'documents', 'all'),
     ('employee', 'internal-files', 'some'),
     ('dentist', 'clinic-files', 'some'),
+    -- A clinic is shown its own invoices unless the owner switches that off (2026-12-29).
+    ('dentist', 'documents', 'some'),
     ('accountant', 'documents', 'some')$$,
-  'stored files: the owner all; an employee the laboratory''s own files of jobs in production; a dentist the shared files of the clinic; the accountant the invoices; nobody else anything'
+  'stored files: the owner all; an employee the laboratory''s own files of jobs in production; a dentist the shared files and the invoices of the clinic; the accountant the invoices; nobody else anything'
 );
 select is(
   (select count(*) from tests.buckets_seen where wrote <> ''), 0::bigint,

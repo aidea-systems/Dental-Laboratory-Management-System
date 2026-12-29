@@ -107,8 +107,8 @@ test.describe("each role has its own home screen and navigation", () => {
   // The employee's bar on a phone holds the three lists of jobs and the profile; "Moja
   // aktivnost" is reached from "Moji poslovi" there.
   const EMPLOYEE_NAV = {
-    desktop: ["Moji poslovi", "Dostupni", "Svi poslovi", "Moja aktivnost", "Profil"],
-    mobile: ["Moji poslovi", "Dostupni", "Svi poslovi", "Profil"],
+    desktop: ["Svi poslovi", "Moji poslovi", "Dostupni", "Moja aktivnost", "Profil"],
+    mobile: ["Svi poslovi", "Moji poslovi", "Dostupni", "Profil"],
   };
   // The dentist's bar on a phone holds the jobs, a new inquiry, the messages and the
   // profile; "Ordinacija" is reached from "Profil" there.

@@ -1,6 +1,16 @@
 "use client";
 
-import { Ban, Download, Eye, EyeOff, FileCheck2, Pencil, Wallet } from "lucide-react";
+import {
+  Ban,
+  ChevronDown,
+  ChevronUp,
+  Download,
+  Eye,
+  EyeOff,
+  FileCheck2,
+  Pencil,
+  Wallet,
+} from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
 import { useLayoutEffect, useState, useTransition } from "react";
@@ -20,6 +30,7 @@ import {
   getInvoiceAmountsAction,
   getInvoiceDetailsAction,
   getInvoiceDocumentAction,
+  getInvoiceLinesAction,
   getInvoiceUrlAction,
   openInvoicePaymentAction,
   updateInvoiceAction,
@@ -28,7 +39,13 @@ import {
 import { invoiceListPath, type InvoiceFilters } from "../filters";
 import type { InvoiceRow } from "../queries";
 import { INVOICE_NOTE_MAX, INVOICE_NUMBER_MAX, INVOICES_PER_PAGE } from "../rules";
-import type { InvoiceAmounts, InvoiceDetails, InvoiceLink, InvoicePayment } from "../schemas";
+import type {
+  InvoiceAmounts,
+  InvoiceDetails,
+  InvoiceLines,
+  InvoiceLink,
+  InvoicePayment,
+} from "../schemas";
 import { storeInvoicePdf } from "../store-pdf";
 import { startDownload } from "./download";
 
@@ -303,6 +320,103 @@ function FinishInvoiceButton({ invoice }: { invoice: InvoiceRow }) {
   );
 }
 
+/**
+ * "Poslovi na računu": the jobs of a made document, the price of each and the total, and
+ * whose they are. Closed on every row as the page loads; the figures are read when the
+ * owner opens it and dropped when it is closed or the page is left.
+ */
+function InvoiceJobs({ invoice }: { invoice: InvoiceRow }) {
+  const [lines, setLines] = useState<InvoiceLines | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [pending, startTransition] = useTransition();
+
+  useLayoutEffect(
+    () => () => {
+      setLines(null);
+      setError(null);
+    },
+    [],
+  );
+
+  function toggle() {
+    if (lines) {
+      setLines(null);
+      return;
+    }
+    startTransition(async () => {
+      const result = await getInvoiceLinesAction(invoice.id);
+      if (result.status === "success" && result.data) {
+        setLines(result.data);
+        setError(null);
+      } else {
+        setError(result.message ?? t("invoices.lines.failed"));
+      }
+    });
+  }
+
+  return (
+    <div className="mt-3">
+      <Button
+        variant="secondary"
+        loading={pending}
+        aria-expanded={lines !== null}
+        icon={
+          lines ? (
+            <ChevronUp aria-hidden="true" className="size-5" />
+          ) : (
+            <ChevronDown aria-hidden="true" className="size-5" />
+          )
+        }
+        onClick={toggle}
+      >
+        {t(lines ? "invoices.lines.hide" : "invoices.lines.show")}
+        <span className="sr-only">{` ${t("invoices.list.ofInvoice", { number: invoice.number })}`}</span>
+      </Button>
+      {error ? (
+        <p role="alert" className="mt-2 font-medium text-red-800">
+          {error}
+        </p>
+      ) : null}
+      {lines ? (
+        <section
+          aria-label={`${t("invoices.lines.title")} ${invoice.number}`}
+          className="mt-3 rounded-xl border border-slate-200 bg-slate-50 p-3"
+        >
+          <p className="font-medium break-words text-slate-900">
+            {lines.patient
+              ? t("invoices.lines.patient", { name: lines.patient })
+              : t("invoices.lines.noPatient")}
+          </p>
+          <ul className="mt-2 flex flex-col divide-y divide-slate-200">
+            {lines.lines.map((line) => (
+              <li
+                key={line.jobId}
+                className="flex flex-wrap items-center justify-between gap-x-6 gap-y-1 py-1"
+              >
+                <Link
+                  href={`/vlasnik/poslovi/${line.jobId}` as Route}
+                  className="inline-flex min-h-12 items-center font-medium break-words text-brand-800 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700"
+                >
+                  {t("invoices.lines.job", {
+                    number: line.jobNumber,
+                    description: line.dentistName
+                      ? `${line.description}, ${line.dentistName}`
+                      : line.description,
+                  })}
+                </Link>
+                <span className="font-semibold text-slate-900">{formatMoney(line.amount)}</span>
+              </li>
+            ))}
+          </ul>
+          <p className="mt-2 border-t border-slate-300 pt-2 text-right text-lg font-semibold text-slate-900">
+            {t("invoices.lines.total", { total: formatMoney(lines.total) })}
+          </p>
+        </section>
+      ) : null}
+    </div>
+  );
+}
+
 function Detail({ label, children }: { label: string; children: string }) {
   return (
     <div className="flex gap-1.5 xl:flex-col xl:gap-0">
@@ -505,6 +619,9 @@ export function InvoiceRows({
               </div>
               {invoice.pending ? (
                 <p className="mt-2 text-slate-700">{t("invoices.pending.hint")}</p>
+              ) : null}
+              {reader === "owner" && invoice.source === "created" ? (
+                <InvoiceJobs invoice={invoice} />
               ) : null}
               <dl className="mt-3 flex flex-col gap-1 xl:flex-row xl:gap-10">
                 <Detail label={t("invoices.fields.issueDate")}>

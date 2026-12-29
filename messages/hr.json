@@ -1977,7 +1977,8 @@
       "addressRequired": "Upišite adresu laboratorija.",
       "reasonRequired": "Upišite razlog storniranja.",
       "fontFailed": "PDF nije moguće izraditi jer se pismo nije učitalo. Provjerite vezu s internetom pa pokušajte ponovno.",
-      "kindRequired": "Odaberite vrstu: R1 račun ili gotovina."
+      "kindRequired": "Odaberite vrstu: R1 račun ili gotovina.",
+      "onePatient": "Jedan račun može sadržavati poslove samo jednog pacijenta. Posao bez upisanog pacijenta ide na račun sam."
     },
     "source": {
       "created": "Izrađen u aplikaciji",
@@ -1989,7 +1990,7 @@
       "description": "Odaberite ordinaciju i gotove poslove koje naplaćujete. Račun dobiva sljedeći broj i današnji datum. Nakon izrade više se ne može mijenjati, samo stornirati.",
       "showJobs": "Prikaži poslove za račun",
       "jobsTitle": "Poslovi na računu",
-      "jobsHint": "Gotovi poslovi s cijenom koji još nisu ni na jednom računu.",
+      "jobsHint": "Gotovi poslovi s cijenom koji još nisu ni na jednom računu, po pacijentima. Jedan račun je za jednog pacijenta.",
       "noJobs": "Ova ordinacija nema gotovih poslova s cijenom koji nisu na računu.",
       "jobOption": "{number} · {workType}, {dentist}",
       "total": "Ukupno: {total}",
@@ -2007,11 +2008,14 @@
       "pdfFailed": "Račun {number} je izrađen, ali njegov PDF nije spremljen. Na popisu računa pritisnite „Dovrši” uz taj račun.",
       "another": "Izradi još jedan račun",
       "toList": "Otvori popis računa",
-      "tickAll": "Označi sve",
       "tickNone": "Poništi odabir",
       "submitCash": "Izradi obračun",
       "doneCash": "Obračun {number} je izrađen. Vidi ga i ordinacija, a računovodstvo ne.",
-      "pdfFailedCash": "Obračun {number} je izrađen, ali njegov PDF nije spremljen. Na popisu računa pritisnite „Dovrši” uz njega."
+      "pdfFailedCash": "Obračun {number} je izrađen, ali njegov PDF nije spremljen. Na popisu računa pritisnite „Dovrši” uz njega.",
+      "patient": "Pacijent: {name}",
+      "noPatient": "Pacijent nije upisan (posao {number})",
+      "tickPatient": "Označi sve",
+      "otherPatient": "Odabrali ste poslove drugog pacijenta. Poništite odabir da biste odabrali ovog."
     },
     "pending": {
       "badge": "PDF nije spremljen",
@@ -2113,7 +2117,7 @@
     },
     "clinic": {
       "title": "Računi",
-      "description": "Računi i obračuni (gotovina) koje je laboratorij izdao vašoj ordinaciji, s iznosom i onim što je plaćeno.",
+      "description": "Računi i obračuni (gotovina) koje je laboratorij izdao vašoj ordinaciji, s iznosom i onim što je plaćeno. Za svaki račun možete izraditi narudžbenicu.",
       "empty": "Laboratorij vašoj ordinaciji još nije izdao nijedan račun.",
       "dates": "Izdan {issued} · rok plaćanja {due}",
       "issued": "Izdan {issued}",
@@ -2170,6 +2174,41 @@
     "pay": {
       "title": "Uplata za {number}",
       "hint": "Iznos i poslovi su upisani prema dokumentu. Promijenite ih ako je plaćen samo dio."
+    },
+    "lines": {
+      "show": "Poslovi na računu",
+      "hide": "Sakrij poslove",
+      "title": "Poslovi na dokumentu",
+      "patient": "Pacijent: {name}",
+      "noPatient": "Pacijent nije upisan.",
+      "job": "{number} · {description}",
+      "total": "Ukupno: {total}",
+      "failed": "Poslovi računa nisu učitani. Pokušajte ponovno."
+    },
+    "order": {
+      "create": "Kreiraj narudžbenicu",
+      "download": "Preuzmi narudžbenicu",
+      "forInvoice": "za račun {number}",
+      "made": "Narudžbenica {number}",
+      "notDrawn": "Narudžbenicu nije bilo moguće izraditi. Provjerite vezu i pokušajte ponovno.",
+      "notFound": "Narudžbenica za ovaj račun ne postoji. Osvježite stranicu.",
+      "pdf": {
+        "documentTitle": "Narudžbenica {number}",
+        "title": "Narudžbenica br. {number}",
+        "supplier": "DOBAVLJAČ",
+        "oib": "OIB: {oib}",
+        "orderDate": "Datum narudžbe",
+        "invoice": "Račun dobavljača",
+        "columnNumber": "R. br.",
+        "columnDescription": "Opis",
+        "columnAmount": "Iznos",
+        "row": "{work}, posao {job}, {dentist}",
+        "rowNoDentist": "{work}, posao {job}",
+        "total": "Ukupno:",
+        "note": "Naručujemo izradu navedenih zubotehničkih radova.",
+        "page": "Stranica",
+        "fileName": "Narudzbenica-{number}.pdf"
+      }
     }
   },
   "pwa": {

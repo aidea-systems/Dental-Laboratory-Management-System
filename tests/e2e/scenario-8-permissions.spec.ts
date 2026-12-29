@@ -383,12 +383,18 @@ test.describe("Scenario 8: permissions", () => {
     ] as const) {
       expect(await reads(dentist, table, column, value), `dentist A: ${table}`).toBe(0);
     }
-    expect((await documents(dentist).download(invoicePath)).data).toBeNull();
+    // The clinic's own invoice as a PDF is the clinic's to read (2026-12-29); the table,
+    // above, is not.
+    expect((await documents(dentist).download(invoicePath)).data).not.toBeNull();
     expect((await dentist.rpc("job_material_costs", { p_job_id: jobA.id })).data ?? []).toEqual([]);
     // Dentist B gets nothing of clinic A, files included.
     expect(await reads(clinicB.api, "jobs", "id", jobA.id), "dentist B: job A").toBe(0);
     expect(await reads(clinicB.api, "job_files", "job_id", jobA.id)).toBe(0);
     expect((await files(clinicB.api).download(stl.path)).data, "dentist B: STL of A").toBeNull();
+    expect(
+      (await documents(clinicB.api).download(invoicePath)).data,
+      "dentist B: invoice of A",
+    ).toBeNull();
 
     // The accountant: invoices, read only.
     const listed = await accountant

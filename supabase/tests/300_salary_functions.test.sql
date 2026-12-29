@@ -161,7 +161,9 @@ begin
   v_id := public.create_job(
     '00000000-0000-0000-0000-0000000000c1', '00000000-0000-0000-0000-0000000000d1',
     ('00000000-0000-0000-0000-0000000000' || p_work_type)::uuid,
-    '00000000-0000-0000-0000-0000000000f1'
+    '00000000-0000-0000-0000-0000000000f1',
+    -- One invented patient for every job: an invoice is one patient's.
+    p_patient_name => 'Ana Probna'
   );
   insert into tests.ids (label, id) values (p_label, v_id);
   perform public.complete_stage(

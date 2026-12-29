@@ -96,6 +96,32 @@ SRS and over BUILD_PHASES where the two differ.
 - **After Phase 14:** the migration `20270108100000_salaries_and_results.sql` is **not
   applied there either**: fourteen migrations are waiting, to be applied in order. The
   types file was extended by hand again.
+- **2026-12-29, one patient per document, the jobs of each document, purchase orders,
+  the employees' menu** (four requests of the owner, NOT yet applied to the hosted
+  project: migrations `20270114100000_invoice_one_patient.sql` and
+  `20270115100000_purchase_orders.sql`; the types hold both by hand until then).
+  - "1 patient should have 1 invoice and on that job there can be 1..* jobs": a made
+    document holds the jobs of one patient (P336). "Izradi račun" groups the clinic's
+    jobs by patient and, once a job is ticked, the other patients' jobs wait; the
+    database refuses a mixture whatever the screen does.
+  - "add dropdown on each invoice with all jobs included … pricing per job and invoice
+    total": every document made here has "Poslovi na računu" on the owner's list: the
+    patient, each job (a link to it) with its amount, and the total; read when opened,
+    dropped when closed (P337).
+  - "add narudzbenice to stomatolog … button Kreiraj Narudzbenicu": on the dentist's
+    page "Ordinacija" each R1 invoice made here has "Kreiraj narudžbenicu", which makes
+    the clinic's purchase order and saves its PDF; afterwards "Preuzmi narudžbenicu"
+    (P338, P339). The owner wrote that an invoice "needs to be (and it currently is)
+    downloadable from Dentist profile"; it was so only for clinics switched on by
+    hand, so showing a clinic its invoices is now on from the start (P340).
+  - The employees' menu is "Svi poslovi", "Moji poslovi", "Dostupni" (the first page
+    after signing in is still "Moji poslovi").
+    Tests: `npm run check` pass (645), `npm run test:db:lite` 2,743 passed in 33 files;
+    browser tests 306 passed, 37 skipped (two older tests were changed to the new default
+    of P340); `npm run backup:rehearse` 17 checks (the demo makes one order). Looked at on a
+    screenshot: the owner's list with "Poslovi na računu" open and the employees' menu on
+    a phone; not looked at: the form grouped by patient and the dentist's button (the
+    browser tests press both).
 - **2026-12-29, the demo on the hosted project (the owner asked: "make me demo account
   for all roles … push and commit everything so i can see it live on vercel").** The
   fourteen waiting migrations were applied (`supabase db push --remote`). Making the demo
@@ -2794,6 +2820,11 @@ instruction. P301 and P302 are the two to answer first: both are guesses.
 | P333 | A payment is still recorded for the clinic and shared out over jobs. "Upiši uplatu" on an invoice or a record opens that same form with the document's unpaid jobs ticked, their sum, the document's number and, for a record, "Gotovina". An internal record counts as "Fakturirano" in the monthly result.                                                                                                                                                               | One way of recording money (Phase 11): a second one, tied to invoices, would have to agree with the first for ever. The owner wants the cash jobs in the analysis, so a record counts as what was charged.                                                                                       |
 | P334 | A record of cash is read by the owner and by the dentists of its clinic, always; `shares_invoices` decides about invoices only. The accountant never reads one. It lost the word "interni" everywhere a person reads it. The dentist's page shows the number, the dates and the PDF, no amount on the page and nothing of payments, as for invoices.                                                                                                                       | The owner's words of 2026-12-29, which replace P331's "the owner alone". A document the clinic receives cannot call itself internal to the laboratory.                                                                                                                                           |
 | P335 | The dentists of a clinic see what the clinic owes: per document (amount, paid, left, day of payment) and per job that is not paid in full, with the total. It counts every priced job of the clinic that is not paid, also one still in production, as the owner's page of the same clinic does. The figures are on the dentist's page as it loads. A dentist still sees nothing of the payments themselves, and the clinic's credit (money paid in advance) is not shown. | The owner's words of 2026-12-29. Both sides must see the same total, so it is counted the same way. The rule of closed sections (BUILD_PHASES 3.4) protects the laboratory's finances on the owner's screen; a clinic's own debt is what the clinic is meant to read.                            |
+| P336 | A document made from jobs is one patient's. Jobs are the same patient's when the patient's name is the same without regard to capitals, diacritics and outer spaces; without a name, when the clinic's reference is the same. A job with neither goes on a document alone. The patient is still not stored on the document.                                                                                                                                                | The owner: "invoice and patient is 1:1". Two spellings of one name are two patients to the application; the owner corrects the name on the job.                                                                                                                                                  |
+| P337 | The jobs of a document are shown to the owner only, in a section that loads closed, with the patient's name: the owner reads patients and money anyway. The accountant's list is unchanged.                                                                                                                                                                                                                                                                                | The patient is the reason the jobs are together; a closed section follows BUILD_PHASES 3.4.                                                                                                                                                                                                      |
+| P338 | A purchase order exists only for an R1 invoice made here that stands and is shown to the clinic: an uploaded invoice has no lines, a record of cash is not an invoice. One per invoice, made by any dentist of the clinic, never changed or deleted; it stays downloadable if the invoice is cancelled later.                                                                                                                                                              | The owner asked for it for invoices; the rest follows from what an order needs to say.                                                                                                                                                                                                           |
+| P339 | The order's number is a series of the clinic's own per year (`N-1/2027`), its date is the day the first of the invoice's jobs was received (never after the invoice's date), and it lists the invoice's lines and total with a reference to the invoice. Its PDF is drawn from kept facts each time and stored nowhere.                                                                                                                                                    | An order comes before an invoice. **Claude's choice: have the dentist's accountant confirm that this is what they need** (OWNER_TODO).                                                                                                                                                           |
+| P340 | A clinic is shown its R1 invoices from the start; the owner can switch it off per clinic. Every clinic that was off was switched on by the migration.                                                                                                                                                                                                                                                                                                                      | The owner: the invoice "needs to be … downloadable from Dentist profile". This reverses "off until the owner allows it" of Phase 12.                                                                                                                                                             |
 
 ## Known issues and risks
 

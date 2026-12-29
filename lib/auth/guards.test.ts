@@ -108,6 +108,8 @@ describe("server actions", () => {
     listInvoiceFilesAction: 'requireAnyRole("owner", "accountant")',
     // A dentist downloads an invoice of the clinic, when the laboratory shows them.
     getClinicInvoiceUrlAction: 'requireRole("dentist")',
+    createClinicOrderAction: 'requireRole("dentist")',
+    getClinicOrderAction: 'requireRole("dentist")',
   };
 
   const actionFiles = [

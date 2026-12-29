@@ -27,13 +27,16 @@ import {
   invoiceSettingsSchema,
   madeInvoiceSchema,
   newInvoiceSchema,
+  readClinicOrder,
   readInvoiceDocument,
   readJobIds,
   voidInvoiceSchema,
   type InvoiceAmounts,
   type InvoiceDetails,
+  type ClinicOrder,
   type InvoiceDocument,
   type InvoiceFileList,
+  type InvoiceLines,
   type InvoiceLink,
   type InvoicePayment,
   type InvoiceableJobs,
@@ -298,6 +301,8 @@ export async function openInvoiceableJobsAction(
       workType: row.work_type,
       dentistName: row.dentist_name,
       price: String(row.price),
+      patient: row.patient_name || row.patient_reference || null,
+      patientKey: row.patient_key ?? null,
     })),
     suggestedDueDate: settings.paymentDays === null ? null : daysAfter(today, settings.paymentDays),
     today,
@@ -481,6 +486,38 @@ export async function getClinicInvoiceUrlAction(
   return successState(undefined, { url: link.data.signedUrl });
 }
 
+async function readOrder(invoiceId: string): Promise<FormState<ClinicOrder>> {
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("clinic_order_document", { p_invoice_id: invoiceId });
+  if (error) return errorState(databaseErrorMessage(error));
+  const order = readClinicOrder(data);
+  if (!order) return errorState(t("invoices.order.notFound"));
+  return successState(undefined, order);
+}
+
+/**
+ * "Kreiraj narudžbenicu": the clinic's purchase order for an invoice of its own, made
+ * once (a second press gives the one that exists). Answers with what its PDF is drawn
+ * from; the dentist's browser draws it.
+ */
+export async function createClinicOrderAction(invoiceId: string): Promise<FormState<ClinicOrder>> {
+  await requireRole("dentist");
+  if (!isUuid(invoiceId)) return errorState(t("invoices.errors.notFound"));
+
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("create_clinic_order", { p_invoice_id: invoiceId });
+  if (error) return errorState(databaseErrorMessage(error));
+  refresh();
+  return readOrder(invoiceId);
+}
+
+/** "Preuzmi narudžbenicu": the order that was made, to be drawn again. */
+export async function getClinicOrderAction(invoiceId: string): Promise<FormState<ClinicOrder>> {
+  await requireRole("dentist");
+  if (!isUuid(invoiceId)) return errorState(t("invoices.errors.notFound"));
+  return readOrder(invoiceId);
+}
+
 /**
  * "Upiši uplatu" on a made invoice or a record of cash: the jobs on it that are still
  * owed, for the form of a payment. The payment itself is recorded as every other one
@@ -523,4 +560,50 @@ export async function openInvoicePaymentAction(
     console.error(error);
     return errorState(t("finance.loadFailed"));
   }
+}
+
+/**
+ * "Poslovi na računu" on the owner's list: the jobs of one made document, the price of
+ * each, the total, and whose they are. Figures of money, so they are read when the owner
+ * opens the row and dropped when it is closed (BUILD_PHASES 3.4). The patient is read from
+ * the first job, as it stands today: a document itself names no patient.
+ */
+export async function getInvoiceLinesAction(invoiceId: string): Promise<FormState<InvoiceLines>> {
+  await requireRole("owner");
+  if (!isUuid(invoiceId)) return errorState(t("invoices.errors.notFound"));
+
+  const supabase = await createClient();
+  const [invoice, items] = await Promise.all([
+    supabase.from("invoices").select("amount").eq("id", invoiceId).maybeSingle(),
+    supabase
+      .from("invoice_items")
+      .select("job_id, job_number, description, dentist_name, amount, position")
+      .eq("invoice_id", invoiceId)
+      .order("position"),
+  ]);
+  if (invoice.error) return errorState(databaseErrorMessage(invoice.error));
+  if (items.error) return errorState(databaseErrorMessage(items.error));
+  if (!invoice.data) return errorState(t("invoices.errors.notFound"));
+
+  const first = items.data[0];
+  const patient = first
+    ? await supabase
+        .from("job_patient_data")
+        .select("patient_name, patient_reference")
+        .eq("job_id", first.job_id)
+        .maybeSingle()
+    : null;
+  if (patient?.error) return errorState(databaseErrorMessage(patient.error));
+
+  return successState(undefined, {
+    patient: patient?.data?.patient_name || patient?.data?.patient_reference || null,
+    lines: items.data.map((item) => ({
+      jobId: item.job_id,
+      jobNumber: item.job_number,
+      description: item.description,
+      dentistName: item.dentist_name,
+      amount: String(item.amount),
+    })),
+    total: String(invoice.data.amount),
+  });
 }

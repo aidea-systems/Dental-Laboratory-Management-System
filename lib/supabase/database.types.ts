@@ -2975,6 +2975,8 @@ export type Database = {
           issue_date: string;
           kind: string;
           number: string;
+          order_number: string;
+          can_order: boolean;
           outstanding: number;
           overdue: boolean;
           paid: number;
@@ -2982,6 +2984,8 @@ export type Database = {
           voided: boolean;
         }[];
       };
+      clinic_order_document: { Args: { p_invoice_id: string }; Returns: Json };
+      create_clinic_order: { Args: { p_invoice_id: string }; Returns: string };
       clinic_open_jobs: {
         Args: { p_clinic_id: string };
         Returns: {
@@ -3169,6 +3173,9 @@ export type Database = {
           dentist_name: string;
           job_id: string;
           job_number: string;
+          patient_key: string;
+          patient_name: string;
+          patient_reference: string;
           price: number;
           work_type: string;
         }[];

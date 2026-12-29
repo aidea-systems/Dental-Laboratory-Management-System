@@ -7,7 +7,7 @@
 
 begin;
 
-select plan(114);
+select plan(135);
 
 create schema tests;
 grant usage on schema tests to anon, authenticated, service_role;
@@ -96,6 +96,14 @@ update public.profiles set role = 'accountant', status = 'active'
 insert into public.clinics (id, name, is_active) values
   ('00000000-0000-0000-0000-0000000000c1', 'Ordinacija A', true),
   ('00000000-0000-0000-0000-0000000000c2', 'Ordinacija B', true);
+select is(
+  (select bool_and(c.shares_invoices) from public.clinics c), true,
+  'a clinic is shown its invoices from the start'
+);
+
+-- A clinic is shown its invoices from the start (20270115100000). This file tells the
+-- story from "not shown", so the owner's switch is off for the clinics to begin with.
+update public.clinics c set shares_invoices = false where c.shares_invoices;
 insert into public.dentists (id, clinic_id, full_name, profile_id) values
   ('00000000-0000-0000-0000-0000000000d1', '00000000-0000-0000-0000-0000000000c1', 'Doktor A',
    '00000000-0000-0000-0000-0000000000a4'),
@@ -185,6 +193,9 @@ create table tests.dentist_calls (fn text primary key, sql text not null);
 insert into tests.dentist_calls values
   ('clinic_invoices', 'select * from public.clinic_invoices()'),
   ('clinic_debt', 'select * from public.clinic_debt()'),
+  ('create_clinic_order', format('select public.create_clinic_order(%L)', tests.id('listed'))),
+  ('clinic_order_document',
+   format('select public.clinic_order_document(%L)', tests.id('listed'))),
   ('clinic_invoice_file',
    format('select * from public.clinic_invoice_file(%L)', tests.id('listed')));
 grant select on tests.calls, tests.dentist_calls to authenticated;
@@ -295,6 +306,65 @@ select is(tests.objects(), 2::bigint, 'and can download their PDFs');
 select is(tests.numbers(), '', 'the table itself stays closed: the laboratory''s notes are in it');
 select is(tests.reads('invoice_items'), 0::bigint, 'and so do the lines');
 
+-- The clinic's purchase order for an invoice: one press, one order, for good.
+select is(
+  tests.code(format('select public.clinic_order_document(%L)', tests.id('listed'))),
+  'order_not_found', 'there is no order until the dentist makes one'
+);
+select is(
+  (select bool_and(i.can_order) filter (where not i.voided)::text || '/'
+          || bool_or(i.can_order) filter (where i.voided)::text
+          || '/' || count(i.order_number)
+   from public.clinic_invoices() i),
+  'true/false/0', 'an order can be made for the invoice that stands, not for the cancelled one'
+);
+insert into tests.ids select 'order', public.create_clinic_order(tests.id('listed'));
+select is(
+  public.create_clinic_order(tests.id('listed')), tests.id('order'),
+  'a second press gives the order that exists'
+);
+select is(
+  (select i.order_number from public.clinic_invoices() i where i.invoice_id = tests.id('listed')),
+  'N-1/' || to_char(current_date, 'YYYY'),
+  'the order has the first number of the clinic''s own series, and the list shows it'
+);
+select is(
+  (select row(d ->> 'number', d ->> 'invoice_number', d #>> '{buyer,name}',
+              d #>> '{supplier,name}', jsonb_array_length(d -> 'items') > 0,
+              (d ->> 'order_date')::date <= (d ->> 'invoice_date')::date)::text
+   from public.clinic_order_document(tests.id('listed')) d),
+  format('(N-1/%s,1/%s,"Ordinacija A","%s",t,t)', to_char(current_date, 'YYYY'),
+         to_char(current_date, 'YYYY'),
+         'Laboratorij Proba'),
+  'it says what the invoice says: the clinic orders from the laboratory, not after the invoice'
+);
+select is(tests.reads('purchase_orders'), 0::bigint, 'the table of orders is closed to the dentist');
+
+select tests.login_as('00000000-0000-0000-0000-0000000000a5');
+select is(
+  tests.code(format('select public.create_clinic_order(%L)', tests.id('listed'))),
+  'invoice_not_found', 'the dentist of clinic B makes no order for clinic A''s invoice'
+);
+select is(
+  tests.code(format('select public.clinic_order_document(%L)', tests.id('listed'))),
+  'order_not_found', 'and reads none'
+);
+select tests.login_as('00000000-0000-0000-0000-0000000000a8');
+select is(tests.reads('purchase_orders'), 0::bigint, 'the accountant reads no order');
+select tests.login_as('00000000-0000-0000-0000-0000000000a2');
+select is(tests.reads('purchase_orders'), 0::bigint, 'nor does an employee');
+select tests.login_as('00000000-0000-0000-0000-0000000000a1');
+select is(tests.reads('purchase_orders'), 1::bigint, 'the owner sees that it was made');
+select is(
+  tests.code('delete from public.purchase_orders where true'),
+  'permission denied for table purchase_orders', 'and cannot remove it'
+);
+select is(
+  (select count(*) from public.audit_log a where a.action = 'order.created'), 1::bigint,
+  'the audit log says once that an order was made'
+);
+select tests.login_as('00000000-0000-0000-0000-0000000000a4');
+
 -- The dentist of another clinic gains nothing from it.
 select tests.login_as('00000000-0000-0000-0000-0000000000a5');
 select is((select count(*) from public.clinic_invoices()), 0::bigint, 'the dentist of clinic B sees none');
@@ -325,6 +395,12 @@ select 'cash', public.create_invoice(
 );
 select tests.arrive('cash');
 select public.finish_invoice(tests.id('cash'));
+select tests.login_as('00000000-0000-0000-0000-0000000000a4');
+select is(
+  tests.code(format('select public.create_clinic_order(%L)', tests.id('cash'))),
+  'invoice_not_found', 'a record of cash is not an invoice: no order is made for it'
+);
+select tests.login_as('00000000-0000-0000-0000-0000000000a1');
 select is(
   (select row(i.kind, i.number, i.status, i.amount, i.original_name)::text
    from public.invoices i where i.id = tests.id('cash')),

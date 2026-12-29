@@ -135,6 +135,13 @@ const NAVIGATION: Record<UserRole, NavItem[]> = {
     },
   ],
   employee: [
+    // The owner's order of 2026-12-29: every job first, then the person's own, then the
+    // free ones. The home page stays "Moji poslovi".
+    {
+      href: "/zaposlenik/svi",
+      label: t("nav.allJobs"),
+      icon: <LayoutList aria-hidden="true" className={icon} />,
+    },
     {
       // The home is "Moji poslovi" (SRS 3.2), and stays the current item on the page of a
       // job and on its "Završi fazu".
@@ -148,11 +155,6 @@ const NAVIGATION: Record<UserRole, NavItem[]> = {
       href: "/zaposlenik/dostupni",
       label: t("nav.availableJobs"),
       icon: <Inbox aria-hidden="true" className={icon} />,
-    },
-    {
-      href: "/zaposlenik/svi",
-      label: t("nav.allJobs"),
-      icon: <LayoutList aria-hidden="true" className={icon} />,
     },
     {
       // On a phone it is reached from "Moji poslovi": the bar holds four items.

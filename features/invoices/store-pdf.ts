@@ -27,16 +27,21 @@ async function loadFont(address: string): Promise<Uint8Array> {
   return new Uint8Array(await response.arrayBuffer());
 }
 
+/** The letters of every PDF made here. */
+export async function loadPdfFonts(): Promise<{ regular: Uint8Array; bold: Uint8Array }> {
+  const [regular, bold] = await Promise.all([loadFont(FONTS[0]), loadFont(FONTS[1])]);
+  return { regular, bold };
+}
+
 /** The bytes of the invoice's PDF, or null when the letters could not be loaded. */
 export async function drawInvoice(invoice: InvoiceDocument): Promise<Uint8Array | null> {
   try {
-    const [regular, bold, { drawInvoicePdf }] = await Promise.all([
-      loadFont(FONTS[0]),
-      loadFont(FONTS[1]),
+    const [fonts, { drawInvoicePdf }] = await Promise.all([
+      loadPdfFonts(),
       // The drawing library is large and only this needs it: loaded when an invoice is made.
       import("./pdf/layout"),
     ]);
-    return await drawInvoicePdf(invoicePage(invoice), { regular, bold });
+    return await drawInvoicePdf(invoicePage(invoice), fonts);
   } catch {
     return null;
   }

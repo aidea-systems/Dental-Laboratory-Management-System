@@ -1004,12 +1004,17 @@ export async function seedDemo({ url, publishableKey, secretKey, log = () => {} 
     await call(owner, "finish_invoice", { p_invoice_id: id });
     return id;
   };
-  await invoiceFor(
+  // One invoice is one patient's, so two patients of one clinic are two invoices.
+  const ordered = await invoiceFor(
     clinicOf.demo,
-    [delivered.doktor, archived.maja],
+    [delivered.doktor],
     15,
-    "Radovi isporučeni ovaj mjesec (demo).",
+    "Rad isporučen ovaj mjesec (demo).",
   );
+  await invoiceFor(clinicOf.demo, [archived.maja], 15);
+  // The clinic's purchase order for the first invoice, made by its dentist; the second
+  // invoice is left for "Kreiraj narudžbenicu" to be tried.
+  await call(dentists.doktor.api, "create_clinic_order", { p_invoice_id: ordered });
   const withWrongDate = await invoiceFor(clinicOf.uzorak, [archived.tin], 15);
   await call(owner, "void_invoice", {
     p_invoice_id: withWrongDate,
@@ -1025,7 +1030,6 @@ export async function seedDemo({ url, publishableKey, secretKey, log = () => {} 
     "Plaća se gotovinom pri preuzimanju (demo).",
     "cash",
   );
-  await call(owner, "set_clinic_invoice_sharing", { p_clinic_id: clinicOf.demo, p_shared: true });
 
   // 9c. Salaries (Phase 14): what the owner typed for last month and for this one. Last
   //     month is paid out in full; this month two employees have had an advance. Every

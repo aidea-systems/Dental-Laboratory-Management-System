@@ -1,14 +1,52 @@
 "use client";
 
-import { Download } from "lucide-react";
+import { Download, FilePlus2 } from "lucide-react";
 import { ActionButton } from "@/components/ui/action-button";
 import { Badge } from "@/components/ui/badge";
 import { PaymentStatusBadge } from "@/features/finance/components/parts";
 import { formatDate, formatMoney } from "@/lib/format";
 import { t } from "@/lib/i18n";
-import { getClinicInvoiceUrlAction } from "../actions";
-import type { ClinicInvoice, InvoiceLink } from "../schemas";
+import { useToast } from "@/components/ui/toast";
+import {
+  createClinicOrderAction,
+  getClinicInvoiceUrlAction,
+  getClinicOrderAction,
+} from "../actions";
+import { saveOrderPdf } from "../order-pdf";
+import type { ClinicInvoice, ClinicOrder, InvoiceLink } from "../schemas";
 import { startDownload } from "./download";
+
+/**
+ * The clinic's purchase order for an invoice (the owner's words of 2026-12-29): made with
+ * one press, then downloadable for good. Its PDF is drawn here, in the browser.
+ */
+function OrderButton({ invoice }: { invoice: ClinicInvoice }) {
+  const toast = useToast();
+  const made = invoice.orderNumber !== null;
+  if (!made && !invoice.canOrder) return null;
+
+  async function save(order: ClinicOrder | undefined) {
+    if (!order || !(await saveOrderPdf(order))) toast.error(t("invoices.order.notDrawn"));
+  }
+  return (
+    <ActionButton<ClinicOrder>
+      key={made ? "download" : "create"}
+      action={(made ? getClinicOrderAction : createClinicOrderAction).bind(null, invoice.id)}
+      onSuccess={(state) => void save(state.data)}
+      variant={made ? "secondary" : "primary"}
+      icon={
+        made ? (
+          <Download aria-hidden="true" className="size-5" />
+        ) : (
+          <FilePlus2 aria-hidden="true" className="size-5" />
+        )
+      }
+    >
+      {t(made ? "invoices.order.download" : "invoices.order.create")}
+      <span className="sr-only">{` ${t("invoices.order.forInvoice", { number: invoice.number })}`}</span>
+    </ActionButton>
+  );
+}
 
 /**
  * The invoices of the dentist's own clinic, shown only when the laboratory switched that
@@ -65,18 +103,26 @@ export function ClinicInvoices({ invoices }: { invoices: ClinicInvoice[] }) {
                 />
               </p>
             ) : null}
+            {invoice.orderNumber ? (
+              <p className="text-slate-700">
+                {t("invoices.order.made", { number: invoice.orderNumber })}
+              </p>
+            ) : null}
           </div>
-          <ActionButton<InvoiceLink>
-            action={getClinicInvoiceUrlAction.bind(null, invoice.id)}
-            onSuccess={(state) => {
-              if (state.data) startDownload(state.data.url);
-            }}
-            variant="secondary"
-            icon={<Download aria-hidden="true" className="size-5" />}
-          >
-            {t("invoices.list.download")}
-            <span className="sr-only">{` ${t("invoices.list.ofInvoice", { number: invoice.number })}`}</span>
-          </ActionButton>
+          <div className="flex flex-wrap gap-2">
+            <ActionButton<InvoiceLink>
+              action={getClinicInvoiceUrlAction.bind(null, invoice.id)}
+              onSuccess={(state) => {
+                if (state.data) startDownload(state.data.url);
+              }}
+              variant="secondary"
+              icon={<Download aria-hidden="true" className="size-5" />}
+            >
+              {t("invoices.list.download")}
+              <span className="sr-only">{` ${t("invoices.list.ofInvoice", { number: invoice.number })}`}</span>
+            </ActionButton>
+            <OrderButton invoice={invoice} />
+          </div>
         </li>
       ))}
     </ul>

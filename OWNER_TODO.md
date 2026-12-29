@@ -473,6 +473,20 @@ first three are the expensive ones (BUILD_PHASES section 7).
 - [ ] **Q14** Are corrections after delivery normal? Are they charged?
 - [ ] **Q15** Is a Croatian interface right for everyone, dentists included?
 
+- [ ] **New (2026-12-29): is the purchase order ("narudžbenica") what the dentists'
+      accountants need?** It is made from the invoice: the clinic at the top, your
+      laboratory as "Dobavljač", the invoice's lines and total, "Račun dobavljača" with
+      the invoice's number, a number of the clinic's own (`N-1/2027`) and as its date the
+      day you received the first of those jobs. Show one to a dentist's accountant and
+      say what should be different (the date, the number, a signature line, VAT).
+- [ ] **New (2026-12-29): one invoice is one patient's.** Two jobs count as one patient's
+      when the patient's name is written the same (capitals and č/c do not matter). A
+      job with no patient entered goes on an invoice by itself. If one patient is
+      written in two ways, correct the name on the job first.
+- [ ] **New (2026-12-29): every clinic now sees its invoices** on the dentist's page,
+      from the start. Switch it off for a clinic on that clinic's page ("Računi za
+      ordinaciju") if you do not want that.
+
 ## 7. Decisions Claude made for you
 
 Each phase lists the choices made where the documents were silent, in `PROGRESS.md` under

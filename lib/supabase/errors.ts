@@ -160,6 +160,8 @@ const DATABASE_MESSAGES: Record<string, MessageKey> = {
   invoice_settings_missing: "invoices.errors.settingsMissing",
   invoice_jobs_invalid: "invoices.errors.jobsInvalid",
   invoice_kind_invalid: "invoices.errors.kindRequired",
+  invoice_one_patient: "invoices.errors.onePatient",
+  order_not_found: "invoices.order.notFound",
   job_not_done: "invoices.errors.jobNotDone",
   job_already_invoiced: "invoices.errors.jobAlreadyInvoiced",
   invoice_delivery_in_future: "invoices.errors.deliveryInFuture",

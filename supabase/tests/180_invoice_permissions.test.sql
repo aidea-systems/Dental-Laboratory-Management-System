@@ -189,6 +189,10 @@ insert into public.clinics (id, name, is_active) values
   ('00000000-0000-0000-0000-0000000000c1', 'Ordinacija A', true),
   ('00000000-0000-0000-0000-0000000000c2', 'Ordinacija B', true),
   ('00000000-0000-0000-0000-0000000000c3', 'Ordinacija bez računa', true);
+
+-- A clinic is shown its invoices from the start (20270115100000). This file tells the
+-- story from "not shown", so the owner's switch is off for the clinics to begin with.
+update public.clinics c set shares_invoices = false where c.shares_invoices;
 insert into public.dentists (id, clinic_id, full_name, profile_id) values
   ('00000000-0000-0000-0000-0000000000d1', '00000000-0000-0000-0000-0000000000c1', 'Doktor A',
    '00000000-0000-0000-0000-0000000000a4'),

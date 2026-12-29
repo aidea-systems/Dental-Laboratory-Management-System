@@ -22,6 +22,7 @@ import { createInvoiceAction, getInvoiceUrlAction, openInvoiceableJobsAction } f
 import { INVOICE_NOTE_MAX } from "../rules";
 import {
   INVOICE_KINDS,
+  type InvoiceableJob,
   type InvoiceableJobs,
   type InvoiceDocument,
   type InvoiceKind,
@@ -43,6 +44,20 @@ export interface ClinicOption {
 interface Made {
   invoice: InvoiceDocument;
   outcome: StoreOutcome;
+}
+
+/** What groups jobs: the patient, or the job itself where no patient is entered. */
+function groupKey(job: InvoiceableJob): string {
+  return job.patientKey ?? `job:${job.id}`;
+}
+
+function groupByPatient(jobs: InvoiceableJob[]): { key: string; jobs: InvoiceableJob[] }[] {
+  const groups = new Map<string, InvoiceableJob[]>();
+  for (const job of jobs) {
+    const key = groupKey(job);
+    groups.set(key, [...(groups.get(key) ?? []), job]);
+  }
+  return [...groups].map(([key, list]) => ({ key, jobs: list }));
 }
 
 /** The ticked jobs, the two dates and the note. Shown once the clinic's jobs have come. */
@@ -74,6 +89,10 @@ function InvoiceFields({
   );
 
   const ticked = data.jobs.filter((job) => chosen.has(job.id));
+  // One document is one patient's: the jobs are grouped by patient, and once a job is
+  // ticked the other patients' jobs wait. A job without a patient is a group of its own.
+  const groups = groupByPatient(data.jobs);
+  const chosenGroup = ticked[0] ? groupKey(ticked[0]) : null;
   const total = fromCents(ticked.reduce((sum, job) => sum + toCents(job.price), 0));
 
   function toggle(jobId: string, on: boolean) {
@@ -153,34 +172,59 @@ function InvoiceFields({
       <fieldset>
         <legend className="font-semibold text-slate-900">{t("invoices.make.jobsTitle")}</legend>
         <p className="mt-1 text-sm text-slate-600">{t("invoices.make.jobsHint")}</p>
-        <div className="mt-3 flex flex-wrap gap-3">
-          <Button
-            variant="secondary"
-            size="sm"
-            onClick={() => setChosen(new Set(data.jobs.map((job) => job.id)))}
-          >
-            {t("invoices.make.tickAll")}
-          </Button>
+        <div className="mt-3">
           <Button variant="secondary" size="sm" onClick={() => setChosen(new Set())}>
             {t("invoices.make.tickNone")}
           </Button>
         </div>
-        <ul className="mt-3 flex flex-col gap-2">
-          {data.jobs.map((job) => (
-            <li key={job.id}>
-              <Checkbox
-                label={t("invoices.make.jobOption", {
-                  number: job.number,
-                  workType: job.workType,
-                  dentist: job.dentistName,
-                })}
-                hint={formatMoney(job.price)}
-                checked={chosen.has(job.id)}
-                onChange={(event) => toggle(job.id, event.target.checked)}
-              />
-            </li>
-          ))}
-        </ul>
+        <div className="mt-3 flex flex-col gap-4">
+          {groups.map((group) => {
+            const first = group.jobs[0];
+            if (!first) return null;
+            const waits = chosenGroup !== null && chosenGroup !== group.key;
+            const name = first.patient
+              ? t("invoices.make.patient", { name: first.patient })
+              : t("invoices.make.noPatient", { number: first.number });
+            return (
+              <section key={group.key} aria-label={name}>
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <h4 className="font-semibold break-words text-slate-900">{name}</h4>
+                  {group.jobs.length > 1 ? (
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      disabled={waits}
+                      onClick={() => setChosen(new Set(group.jobs.map((job) => job.id)))}
+                    >
+                      {t("invoices.make.tickPatient")}
+                      <span className="sr-only">{` ${name}`}</span>
+                    </Button>
+                  ) : null}
+                </div>
+                {waits ? (
+                  <p className="mt-1 text-sm text-slate-600">{t("invoices.make.otherPatient")}</p>
+                ) : null}
+                <ul className="mt-2 flex flex-col gap-2">
+                  {group.jobs.map((job) => (
+                    <li key={job.id}>
+                      <Checkbox
+                        label={t("invoices.make.jobOption", {
+                          number: job.number,
+                          workType: job.workType,
+                          dentist: job.dentistName,
+                        })}
+                        hint={formatMoney(job.price)}
+                        checked={chosen.has(job.id)}
+                        disabled={waits}
+                        onChange={(event) => toggle(job.id, event.target.checked)}
+                      />
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            );
+          })}
+        </div>
         <p className="mt-3 text-lg font-semibold text-slate-900" aria-live="polite">
           {t("invoices.make.total", { total: formatMoney(total) })}
         </p>

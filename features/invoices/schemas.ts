@@ -226,6 +226,26 @@ export interface InvoiceableJob {
   dentistName: string;
   /** Text as the database keeps it: "180.00". */
   price: string;
+  /** Whose the job is, as the owner reads it; null when no patient is entered. */
+  patient: string | null;
+  /** The same for every job of one patient; null when the patient cannot be recognised. */
+  patientKey: string | null;
+}
+
+/** A line of a made document, as the owner's list shows it on request. */
+export interface InvoiceLine {
+  jobId: string;
+  jobNumber: string;
+  description: string;
+  dentistName: string | null;
+  amount: string;
+}
+
+/** The jobs of one document with their prices, and whose they are (the owner only). */
+export interface InvoiceLines {
+  patient: string | null;
+  lines: InvoiceLine[];
+  total: string;
 }
 
 /** What the form of a new invoice shows once the owner asks for the clinic's jobs. */
@@ -392,6 +412,77 @@ export interface ClinicInvoice {
   dueDate: string | null;
   amount: string;
   voided: boolean;
+  /** The number of the clinic's purchase order for it, once it was made. */
+  orderNumber: string | null;
+  /** Whether an order can be made: an invoice made from jobs that stands. */
+  canOrder: boolean;
+}
+
+/**
+ * A clinic's purchase order ("narudžbenica") for an invoice: what its PDF is drawn from.
+ * It says what the invoice says, so nothing of a patient is on it.
+ */
+export interface ClinicOrder {
+  number: string;
+  orderDate: string;
+  invoiceNumber: string;
+  invoiceDate: string;
+  amount: string;
+  buyer: { name: string; address: string | null; oib: string | null };
+  supplier: { name: string; address: string; oib: string };
+  items: InvoiceDocument["items"];
+}
+
+/** Reads what `clinic_order_document` returns. Null when it is not what was expected. */
+export function readClinicOrder(value: unknown): ClinicOrder | null {
+  if (typeof value !== "object" || value === null) return null;
+  const data = value as Record<string, unknown>;
+  const buyer = data.buyer as Record<string, unknown> | undefined;
+  const supplier = data.supplier as Record<string, unknown> | undefined;
+  if (
+    typeof data.number !== "string" ||
+    typeof data.order_date !== "string" ||
+    typeof data.invoice_number !== "string" ||
+    typeof data.invoice_date !== "string" ||
+    !buyer ||
+    !supplier ||
+    typeof buyer.name !== "string" ||
+    typeof supplier.name !== "string" ||
+    typeof supplier.address !== "string" ||
+    typeof supplier.oib !== "string" ||
+    !Array.isArray(data.items)
+  ) {
+    return null;
+  }
+  const items: ClinicOrder["items"] = [];
+  for (const raw of data.items) {
+    if (typeof raw !== "object" || raw === null) return null;
+    const item = raw as Record<string, unknown>;
+    if (
+      typeof item.position !== "number" ||
+      typeof item.job_number !== "string" ||
+      typeof item.description !== "string"
+    ) {
+      return null;
+    }
+    items.push({
+      position: item.position,
+      jobNumber: item.job_number,
+      description: item.description,
+      dentistName: textOrNull(item.dentist_name),
+      amount: moneyText(item.amount),
+    });
+  }
+  return {
+    number: data.number,
+    orderDate: data.order_date,
+    invoiceNumber: data.invoice_number,
+    invoiceDate: data.invoice_date,
+    amount: moneyText(data.amount),
+    buyer: { name: buyer.name, address: textOrNull(buyer.address), oib: textOrNull(buyer.oib) },
+    supplier: { name: supplier.name, address: supplier.address, oib: supplier.oib },
+    items,
+  };
 }
 
 /**

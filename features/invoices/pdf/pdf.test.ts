@@ -2,7 +2,10 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import type { InvoiceDocument } from "../schemas";
+import { formatDate, formatMoney } from "@/lib/format";
+import { t } from "@/lib/i18n";
+import type { ClinicOrder, InvoiceDocument } from "../schemas";
+import { buildOrderPage } from "./order-page";
 import { invoicePage } from "./document";
 import { drawInvoicePdf, wrapText } from "./layout";
 
@@ -125,5 +128,50 @@ describe("the PDF of an invoice", () => {
     const lines = wrapText("jedan dva tri četiri pet", 10, (text) => text.length);
     expect(lines).toEqual(["jedan dva", "tri četiri", "pet"]);
     expect(wrapText("", 10, (text) => text.length)).toEqual([]);
+  });
+});
+
+describe("the PDF of a clinic's purchase order", () => {
+  const source = invoice(2);
+  const order: ClinicOrder = {
+    number: "N-4/2027",
+    orderDate: "2027-01-02",
+    invoiceNumber: source.number,
+    invoiceDate: source.issueDate,
+    amount: source.amount,
+    buyer: source.customer,
+    supplier: source.issuer,
+    items: source.items,
+  };
+  const page = buildOrderPage(order, {
+    t: (word, values) => t(`invoices.order.pdf.${word}`, values),
+    formatDate,
+    formatMoney,
+  });
+
+  it("is the invoice the other way round: the clinic orders from the laboratory", async () => {
+    expect(page.issuer[0]).toBe("Ordinacija Čižmek");
+    expect(page.customerHeading).toBe("DOBAVLJAČ");
+    expect(page.customer[0]).toBe("Zubotehnički laboratorij Šćepić");
+    const { text } = await textOf(await drawInvoicePdf(page, fonts));
+    for (const expected of [
+      "Narudžbenica br. N-4/2027",
+      "Datum narudžbe",
+      "02.01.2027.",
+      "Račun dobavljača",
+      "7/2027 (08.01.2027.)",
+      "Cirkonska krunica, posao 2027-0001, dr. Željka Đurić",
+      "360,00 €",
+      "Naručujemo izradu navedenih zubotehničkih radova.",
+    ]) {
+      expect(text, expected).toContain(expected);
+    }
+    // Nothing of the invoice's own words: no IBAN, no sentence about VAT.
+    expect(text).not.toContain("IBAN");
+    expect(text).not.toContain("PDV");
+  });
+
+  it("has no place for a patient", () => {
+    expect(JSON.stringify(Object.keys(order))).not.toMatch(/patient/i);
   });
 });
