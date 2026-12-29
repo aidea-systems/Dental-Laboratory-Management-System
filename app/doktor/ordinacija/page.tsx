@@ -5,8 +5,9 @@ import { Card, CardTitle } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { ClinicFacts } from "@/features/clinics/components/clinic-facts";
 import { getOwnClinic } from "@/features/clinics/queries";
+import { ClinicDebt } from "@/features/invoices/components/clinic-debt";
 import { ClinicInvoices } from "@/features/invoices/components/clinic-invoices";
-import { listClinicInvoices } from "@/features/invoices/queries";
+import { listClinicDebt, listClinicInvoices } from "@/features/invoices/queries";
 import { requireRole } from "@/lib/auth/session";
 import { t } from "@/lib/i18n";
 
@@ -32,7 +33,7 @@ export default async function OwnClinicPage() {
 
   const colleagues = clinic.dentists.filter((dentist) => dentist.isActive);
   // Records of cash are always shown; invoices while the laboratory shows them.
-  const invoices = await listClinicInvoices();
+  const [invoices, debt] = await Promise.all([listClinicInvoices(), listClinicDebt()]);
 
   return (
     <>
@@ -58,6 +59,11 @@ export default async function OwnClinicPage() {
               </li>
             ))}
           </ul>
+        </section>
+
+        <section aria-label={t("invoices.clinic.debt.title")}>
+          <SectionTitle>{t("invoices.clinic.debt.title")}</SectionTitle>
+          <ClinicDebt jobs={debt} />
         </section>
 
         {invoices ? (

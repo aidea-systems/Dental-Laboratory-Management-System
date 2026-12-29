@@ -2952,6 +2952,19 @@ export type Database = {
           object_path: string;
         }[];
       };
+      clinic_debt: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          due_date: string;
+          job_id: string;
+          job_number: string;
+          outstanding: number;
+          overdue: boolean;
+          paid: number;
+          price: number;
+          work_type_name: string;
+        }[];
+      };
       clinic_invoices: {
         Args: Record<PropertyKey, never>;
         Returns: {
@@ -2962,6 +2975,10 @@ export type Database = {
           issue_date: string;
           kind: string;
           number: string;
+          outstanding: number;
+          overdue: boolean;
+          paid: number;
+          payment_status: string;
           voided: boolean;
         }[];
       };

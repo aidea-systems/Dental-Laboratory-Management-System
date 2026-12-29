@@ -7,7 +7,7 @@
 
 begin;
 
-select plan(101);
+select plan(114);
 
 create schema tests;
 grant usage on schema tests to anon, authenticated, service_role;
@@ -184,6 +184,7 @@ insert into tests.calls values
 create table tests.dentist_calls (fn text primary key, sql text not null);
 insert into tests.dentist_calls values
   ('clinic_invoices', 'select * from public.clinic_invoices()'),
+  ('clinic_debt', 'select * from public.clinic_debt()'),
   ('clinic_invoice_file',
    format('select * from public.clinic_invoice_file(%L)', tests.id('listed')));
 grant select on tests.calls, tests.dentist_calls to authenticated;
@@ -411,6 +412,55 @@ select is(
 );
 select is(tests.numbers(), '', 'still without reading the table of invoices');
 
+-- What the clinic owes (the owner, 2026-12-29: dentists see amounts, days of payment,
+-- and what they owe in total and per job). Seven finished jobs of 100 each, none paid.
+select is(
+  (select count(*) || ' jobs, ' || sum(d.outstanding) || ' owed, ' || sum(d.paid) || ' paid'
+   from public.clinic_debt() d),
+  '7 jobs, 700.00 owed, 0.00 paid', 'the dentist sees every unpaid job of the clinic and what it owes'
+);
+select is(
+  (select c.amount || ' / ' || c.paid || ' / ' || c.outstanding || ' / ' || c.payment_status
+   from public.clinic_invoices() c where c.kind = 'cash'),
+  '100.00 / 0.00 / 100.00 / unpaid', 'and the amount of the record, with nothing paid yet'
+);
+
+-- The owner collects the cash for the record's job.
+select tests.login_as('00000000-0000-0000-0000-0000000000a1');
+select lives_ok(
+  format(
+    $c$select public.record_payment(
+         '00000000-0000-0000-0000-0000000000c1', 60, 'cash', current_date,
+         jsonb_build_array(jsonb_build_object('job_id', %L, 'amount', 60)), gen_random_uuid(),
+         p_invoice_number => 'G-1')$c$,
+    tests.id('j5')
+  ),
+  'the owner records 60 in cash for the job of the record'
+);
+select tests.login_as('00000000-0000-0000-0000-0000000000a4');
+select is(
+  (select c.paid || ' / ' || c.outstanding || ' / ' || c.payment_status
+   from public.clinic_invoices() c where c.kind = 'cash'),
+  '60.00 / 40.00 / partial', 'the dentist sees the record partly paid'
+);
+select is(
+  (select d.price || ' / ' || d.paid || ' / ' || d.outstanding
+   from public.clinic_debt() d where d.job_id = tests.id('j5')),
+  '100.00 / 60.00 / 40.00', 'and the job with what is left'
+);
+select is(
+  (select sum(d.outstanding) from public.clinic_debt() d), 640.00,
+  'and the total is 60 less'
+);
+-- Still nothing of the payments themselves, of prices or of costs.
+select is(tests.reads(t.name), 0::bigint, format('the dentist still reads nothing of %s', t.name))
+from tests.tables t order by t.name;
+select is(
+  (select count(*) from public.payments) + (select count(*) from public.payment_allocations)
+    + (select count(*) from public.job_financials),
+  0::bigint, 'nor a payment, an allocation or a price in the tables'
+);
+
 -- With the clinic's invoices switched off, the record stays.
 select tests.login_as('00000000-0000-0000-0000-0000000000a1');
 select lives_ok(
@@ -431,6 +481,7 @@ select is(
 -- The dentist of another clinic: nothing of it.
 select tests.login_as('00000000-0000-0000-0000-0000000000a5');
 select is((select count(*) from public.clinic_invoices()), 0::bigint, 'another clinic sees no record');
+select is((select count(*) from public.clinic_debt()), 0::bigint, 'and nothing of what clinic A owes');
 select is(tests.objects(), 0::bigint, 'and no PDF');
 select is(
   tests.code(format('select * from public.clinic_invoice_file(%L)', tests.id('cash'))),

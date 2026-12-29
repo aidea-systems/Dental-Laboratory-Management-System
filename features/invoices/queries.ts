@@ -2,6 +2,7 @@ import { createClient } from "@/lib/supabase/server";
 import { numberPattern, type InvoiceFilters } from "./filters";
 import { INVOICES_PER_PAGE, MAX_INVOICES_PER_DOWNLOAD } from "./rules";
 import {
+  type ClinicDebtJob,
   DEFAULT_NUMBER_FORMAT,
   type ClinicInvoice,
   type InvoiceFileList,
@@ -238,6 +239,38 @@ export async function listClinicInvoices(): Promise<ClinicInvoice[] | null> {
     dueDate: row.due_date,
     amount: String(row.amount),
     voided: row.voided,
+    payment:
+      row.paid === null || row.outstanding === null
+        ? null
+        : {
+            paid: String(row.paid),
+            outstanding: String(row.outstanding),
+            status:
+              row.payment_status === "paid" || row.payment_status === "partial"
+                ? row.payment_status
+                : "unpaid",
+            overdue: row.overdue === true,
+          },
+  }));
+}
+
+/**
+ * What the signed-in dentist's clinic owes, job by job (the owner's words of 2026-12-29:
+ * the clinic sees what it owes in total and per job). Nothing of how or when was paid.
+ */
+export async function listClinicDebt(): Promise<ClinicDebtJob[]> {
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("clinic_debt");
+  if (error) throw new Error("Could not read what the clinic owes");
+  return data.map((row) => ({
+    jobId: row.job_id,
+    number: row.job_number,
+    workTypeName: row.work_type_name,
+    price: String(row.price),
+    paid: String(row.paid),
+    outstanding: String(row.outstanding),
+    dueDate: row.due_date,
+    overdue: row.overdue,
   }));
 }
 

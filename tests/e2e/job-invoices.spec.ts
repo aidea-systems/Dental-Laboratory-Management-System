@@ -429,9 +429,36 @@ test.describe("invoices made from jobs (Phase 12)", () => {
     await expect(documents).toContainText(`Obračun ${number}`);
     await expect(documents).toContainText("Gotovina");
     await expect(documents).not.toContainText(`Račun ${invoice.number}`);
-    // No amount and nothing of payments on the dentist's page.
-    await expect(documents).not.toContainText("€");
-    await expect(documents).not.toContainText("Plaćeno");
+    // The clinic sees the amount and what has been paid of it (the owner's words of
+    // 2026-12-29): the cash was collected, so the record is paid.
+    await expect(documents).toContainText("Iznos 120,00 €");
+    await expect(documents).toContainText("Plaćeno 120,00 € · preostalo 0,00 €");
+    // And what it still owes, in total and job by job: the job of the invoice, which
+    // nobody has paid. The paid job is not on that list.
+    const debt = dentistPage.getByRole("region", { name: "Dugovanje prema laboratoriju" });
+    await expect(debt).toContainText("Ukupno za platiti: 180,00 €");
+    await expect(
+      debt.getByRole("link", { name: new RegExp(`^${withInvoice.number} `) }),
+    ).toBeVisible();
+    await expect(debt).toContainText("Za platiti 180,00 €");
+    await expect(debt).not.toContainText(inCash.number);
+    const owed = await clinic.api.rpc("clinic_debt");
+    expect(owed.error).toBeNull();
+    expect(
+      (owed.data as { job_id: string; outstanding: number }[]).map((row) => [
+        row.job_id,
+        row.outstanding,
+      ]),
+    ).toEqual([[withInvoice.id, 180]]);
+    // Nothing of the payments themselves is the clinic's to read.
+    expect((await clinic.api.from("payments").select("id")).data ?? []).toEqual([]);
+    expect((await clinic.api.from("job_financials").select("job_id")).data ?? []).toEqual([]);
+    // On a phone nothing is wider than the screen.
+    const dentistWidth = await dentistPage.evaluate(() => ({
+      page: document.documentElement.scrollWidth,
+      screen: window.innerWidth,
+    }));
+    expect(dentistWidth.page).toBeLessThanOrEqual(dentistWidth.screen);
     const theirs = await download(
       dentistPage,
       documents.getByRole("button", { name: `Preuzmi PDF račun ${number}` }),
@@ -608,11 +635,12 @@ test.describe("invoices made from jobs (Phase 12)", () => {
     await expect(statusWith(page, "Ordinacija sada vidi svoje račune.")).toBeVisible();
     await expect(sharing).toContainText("Ordinacija vidi svoje račune.");
 
-    // The dentist: the invoice with its dates and its PDF, no amount on the page.
+    // The dentist: the invoice with its dates, its amount, what is paid of it, its PDF.
     await dentistPage.reload();
     const list = dentistPage.getByRole("region", { name: "Računi" });
     await expect(list).toContainText(`Račun ${invoice.number}`);
-    await expect(list).not.toContainText("€");
+    await expect(list).toContainText("Iznos 150,00 €");
+    await expect(list).toContainText("Plaćeno 0,00 € · preostalo 150,00 €");
     const saved = await download(
       dentistPage,
       list.getByRole("button", { name: `Preuzmi PDF račun ${invoice.number}` }),

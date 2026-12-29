@@ -370,10 +370,24 @@ export interface InvoiceFileList {
 }
 
 /** An invoice of the clinic, as its dentists see it. */
+/** A job of the dentist's own clinic that is not paid in full. */
+export interface ClinicDebtJob {
+  jobId: string;
+  number: string;
+  workTypeName: string;
+  price: string;
+  paid: string;
+  outstanding: string;
+  dueDate: string | null;
+  overdue: boolean;
+}
+
 export interface ClinicInvoice {
   id: string;
   number: string;
   kind: InvoiceKind;
+  /** What it has been paid; null where nothing says (uploaded, or cancelled). */
+  payment: InvoicePaymentState | null;
   issueDate: string;
   dueDate: string | null;
   amount: string;

@@ -2113,10 +2113,21 @@
     },
     "clinic": {
       "title": "Računi",
-      "description": "Računi i obračuni (gotovina) koje je laboratorij izdao vašoj ordinaciji.",
+      "description": "Računi i obračuni (gotovina) koje je laboratorij izdao vašoj ordinaciji, s iznosom i onim što je plaćeno.",
       "empty": "Laboratorij vašoj ordinaciji još nije izdao nijedan račun.",
       "dates": "Izdan {issued} · rok plaćanja {due}",
-      "issued": "Izdan {issued}"
+      "issued": "Izdan {issued}",
+      "amount": "Iznos {amount}",
+      "debt": {
+        "title": "Dugovanje prema laboratoriju",
+        "total": "Ukupno za platiti: {amount}",
+        "none": "Nemate otvorenih dugovanja prema laboratoriju.",
+        "hint": "Poslovi koji još nisu plaćeni u cijelosti.",
+        "job": "{number} · {workType}",
+        "owed": "Za platiti {outstanding}",
+        "owedOf": "Za platiti {outstanding} od {price}",
+        "due": "rok plaćanja {date}"
+      }
     },
     "job": {
       "title": "Računi",

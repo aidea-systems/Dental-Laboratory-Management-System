@@ -1055,6 +1055,8 @@ insert into tests.doors values
   ('answer_inquiry_info', 'dentist', 'role'),
   -- Only a dentist reads the invoices of the clinic (and nothing while sharing is off).
   ('clinic_invoices', 'dentist', 'role'),
+  -- and what the own clinic owes, job by job (the owner's words of 2026-12-29).
+  ('clinic_debt', 'dentist', 'role'),
   ('clinic_invoice_file', 'dentist', 'role'),
   -- The server's own key only (invitations and the first owner).
   ('bootstrap_owner', '', 'role'),

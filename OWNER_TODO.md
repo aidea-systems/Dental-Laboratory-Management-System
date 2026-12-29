@@ -397,6 +397,12 @@ first three are the expensive ones (BUILD_PHASES section 7).
       cash may go without an invoice at all**, and how such cash is to be shown in the
       books. The application only keeps the record; it does not make the sale right for
       the tax office, and Claude cannot judge that.
+- [ ] **New on 2026-12-29: a clinic sees what it owes.** As you asked, a dentist's page
+      "Ordinacija" shows "Dugovanje prema laboratoriju": the total, each unpaid job with
+      its day of payment, and every invoice and cash record with its amount and what is
+      paid. Two things to decide when you look at it: a job counts as owed as soon as it
+      has a price, also while it is still being made (the same as on your own page of
+      the clinic); and money a clinic paid in advance is not shown to it.
 - [ ] **New in Phase 12: show the accountant two or three invoices from the demo.** Run
       `npm run demo`, sign in as the owner, open "Računi" and download them. Ask: is
       anything missing on the page that an invoice must have (the place of issue, the

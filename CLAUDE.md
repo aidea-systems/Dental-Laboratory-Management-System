@@ -412,7 +412,15 @@ directly: the helpers give identical text on server and client.
   (`job_invoiced`).
 - What an invoice has been paid is never stored: `invoice_payment_states` adds up the
   payments of its jobs, `overdue_invoices` lists those past their day with something
-  owed. Both are the owner's alone; the accountant and dentists see nothing of payments.
+  owed. Both are the owner's alone; the accountant sees nothing of payments.
+- A clinic sees what it owes (the owner's words of 2026-12-29): `clinic_invoices()` gives
+  each document's amount, what is paid of it and what is left, and `clinic_debt()` the
+  clinic's jobs that are not paid in full (price, paid, left, day of payment). Both take
+  no clinic: it is the caller's own. The dentist's page "Ordinacija" shows them as it
+  loads (`ClinicDebt`, `ClinicInvoices`): the clinic's own debt is not the laboratory's
+  finances, so the rule of closed sections does not apply to it. Dentists still read no
+  table of money and nothing of the payments themselves (when, how, which document), of
+  the price list, of costs or of another clinic; a dentist's job page shows no money.
 - `invoice_items` and `invoice_settings` are the owner's alone. A dentist reaches the
   clinic's invoices only through `clinic_invoices()` and `clinic_invoice_file()`, and
   only while `clinics.shares_invoices` is on (`set_clinic_invoice_sharing`); never give
