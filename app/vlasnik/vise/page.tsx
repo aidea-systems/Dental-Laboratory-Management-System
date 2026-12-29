@@ -1,4 +1,5 @@
 import {
+  Briefcase,
   ChevronRight,
   CircleUser,
   FileText,
@@ -48,6 +49,12 @@ const PAGES: { href: Route; title: string; description: string; icon: ReactNode 
     title: t("nav.finance"),
     description: t("more.finance"),
     icon: <Wallet aria-hidden="true" className={icon} />,
+  },
+  {
+    href: "/vlasnik/zaposlenici",
+    title: t("nav.employees"),
+    description: t("more.employees"),
+    icon: <Briefcase aria-hidden="true" className={icon} />,
   },
   {
     href: "/vlasnik/predlosci",

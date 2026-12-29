@@ -209,7 +209,8 @@
     "messages": "Poruke",
     "settings": "Postavke",
     "invoices": "Računi",
-    "finance": "Financije"
+    "finance": "Financije",
+    "employees": "Zaposlenici"
   },
   "owner": {
     "home": {
@@ -421,7 +422,8 @@
     "messages": "Razgovori s ordinacijama, po poslovima.",
     "settings": "Koliko dana prije roka stiže upozorenje.",
     "invoices": "Računi koje ste učitali za računovodstvo.",
-    "finance": "Dugovanja ordinacija, uplate i cjenici."
+    "finance": "Dugovanja ordinacija, uplate i cjenici.",
+    "employees": "Plaće, radno vrijeme i isplate po mjesecima."
   },
   "workTypes": {
     "title": "Vrste radova",
@@ -2672,6 +2674,132 @@
       "pricesInvalid": "Cjenik nije ispravan. Provjerite upisane cijene.",
       "invoiceNumberTooLong": "Broj računa može imati najviše 40 znakova.",
       "amountTooLarge": "Iznos je prevelik."
+    }
+  },
+  "salaries": {
+    "title": "Zaposlenici",
+    "intro": "Za svaki mjesec upišite plaću, radno vrijeme i isplaćeni iznos svakog zaposlenika. Ništa se ne računa samo: vrijedi ono što upišete. Zaposlenici ove podatke ne vide.",
+    "resultLink": "Mjesečni rezultat",
+    "month": {
+      "nav": "Odabir mjeseca",
+      "name": "{month} {year}.",
+      "previous": "Prethodni mjesec",
+      "next": "Sljedeći mjesec",
+      "current": "Ovaj mjesec"
+    },
+    "section": {
+      "title": "Plaće i radno vrijeme",
+      "show": "Prikaži plaće",
+      "closedHint": "Iznosi se prikazuju tek kad ih otvorite.",
+      "loadFailed": "Plaće trenutačno nije moguće prikazati. Pokušajte ponovno."
+    },
+    "empty": "Nema nijednog zaposlenika s aktivnim računom. Zaposlenika dodajete pozivnicom na stranici „Korisnici”.",
+    "inactive": "Račun nije aktivan",
+    "fields": {
+      "amount": "Plaća (€)",
+      "hours": "Radno vrijeme (sati)",
+      "paidOut": "Isplaćeno (€)",
+      "note": "Napomena"
+    },
+    "copy": "Prepiši iz prošlog mjeseca",
+    "copyHint": "Upisuje plaću i radno vrijeme iz prošlog mjeseca u prazna polja. Ništa se ne sprema dok ne pritisnete „Spremi”.",
+    "copied": "Prepisano iz prošlog mjeseca. Provjerite pa pritisnite „Spremi”.",
+    "copyNothing": "Nema se što prepisati: za prošli mjesec nije upisano ništa ili su polja već popunjena.",
+    "copyFailed": "Podatke prošlog mjeseca nije moguće pročitati. Pokušajte ponovno.",
+    "submit": "Spremi",
+    "saved": "Spremljeno.",
+    "unchanged": "Nema promjena.",
+    "totals": {
+      "title": "Ukupno za mjesec",
+      "amount": "Plaće",
+      "hours": "Radno vrijeme",
+      "paidOut": "Isplaćeno",
+      "hoursUnit": "h"
+    },
+    "errors": {
+      "monthInvalid": "Taj mjesec nije moguće koristiti. Odaberite mjesec koji je već počeo.",
+      "rowsInvalid": "Podatke nije moguće spremiti. Osvježite stranicu pa pokušajte ponovno.",
+      "employeeInvalid": "Plaću je moguće upisati samo zaposleniku laboratorija. Osvježite stranicu pa pokušajte ponovno.",
+      "hoursInvalid": "Radno vrijeme upišite u satima, od 0 do 744, s najviše jednom decimalom.",
+      "amountTooLarge": "Iznos je prevelik. Provjerite upisani broj.",
+      "yearInvalid": "Tu godinu nije moguće prikazati."
+    },
+    "result": {
+      "title": "Mjesečni rezultat",
+      "notice": "Ovo je interna procjena poslovanja, a ne računovodstveni izvještaj. Ne zamjenjuje knjigovodstvo.",
+      "section": "Rezultat po mjesecima",
+      "show": "Prikaži rezultat",
+      "closedHint": "Prihodi, troškovi i rezultat po mjesecima. Prikazuju se tek kad ih otvorite.",
+      "loadFailed": "Rezultat trenutačno nije moguće prikazati. Pokušajte ponovno.",
+      "employeesLink": "Plaće zaposlenika",
+      "year": {
+        "nav": "Odabir godine",
+        "name": "Godina {year}.",
+        "previous": "Prethodna godina",
+        "next": "Sljedeća godina"
+      },
+      "basis": {
+        "legend": "Što se računa kao prihod",
+        "invoiced": "Fakturirano",
+        "collected": "Naplaćeno",
+        "invoicedHint": "Prihod su računi izdani u mjesecu, bez obzira na to jesu li plaćeni.",
+        "collectedHint": "Prihod su uplate primljene u mjesecu, bez obzira na to kad je račun izdan."
+      },
+      "columns": {
+        "month": "Mjesec",
+        "materials": "Materijal",
+        "salaries": "Plaće",
+        "external": "Vanjski troškovi",
+        "result": "Rezultat",
+        "margin": "Marža"
+      },
+      "total": "Ukupno {year}.",
+      "percent": "{value} %",
+      "incomplete": {
+        "badge": "Nepotpuno",
+        "materials": "Dio utrošenog materijala nema cijenu, pa je stvarni trošak materijala veći.",
+        "salaries": "Plaće nisu upisane.",
+        "year": "Neki mjeseci nisu potpuni, pa nije ni zbroj godine."
+      },
+      "how": {
+        "title": "Što se ubraja u koji mjesec",
+        "invoiced": "Fakturirano: računi po datumu izdavanja. Stornirani računi se ne ubrajaju.",
+        "collected": "Naplaćeno: uplate po datumu uplate. Stornirane uplate se ne ubrajaju.",
+        "materials": "Materijal: ono što je utrošeno na poslovima, po danu kad je utrošak upisan, po nabavnoj cijeni LOT-a.",
+        "salaries": "Plaće: iznosi upisani za taj mjesec na stranici „Zaposlenici”.",
+        "external": "Vanjski troškovi: troškovi upisani na poslove, po datumu troška.",
+        "result": "Rezultat je prihod umanjen za materijal, plaće i vanjske troškove. Marža je rezultat podijeljen s prihodom; za mjesec bez prihoda se ne računa.",
+        "overhead": "Režije (najam, struja i slično) nisu uključene."
+      },
+      "export": {
+        "download": "Preuzmi Excel",
+        "failed": "Izvoz nije uspio. Pokušajte ponovno.",
+        "done": "Datoteka je preuzeta: {file}",
+        "file": "mjesecni-rezultat",
+        "resultSheet": "Rezultat",
+        "salarySheet": "Plaće",
+        "yes": "Da",
+        "no": "Ne",
+        "columns": {
+          "month": "Mjesec",
+          "invoiced": "Fakturirano",
+          "collected": "Naplaćeno",
+          "materials": "Materijal",
+          "materialsComplete": "Trošak materijala potpun",
+          "salaries": "Plaće",
+          "paidOut": "Isplaćeno zaposlenicima",
+          "external": "Vanjski troškovi",
+          "resultInvoiced": "Rezultat (fakturirano)",
+          "marginInvoiced": "Marža % (fakturirano)",
+          "resultCollected": "Rezultat (naplaćeno)",
+          "marginCollected": "Marža % (naplaćeno)",
+          "employee": "Zaposlenik",
+          "amount": "Plaća",
+          "hours": "Radno vrijeme (sati)",
+          "paidOutOne": "Isplaćeno",
+          "note": "Napomena"
+        }
+      }
     }
   }
 }

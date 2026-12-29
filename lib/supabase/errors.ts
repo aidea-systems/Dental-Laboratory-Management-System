@@ -167,6 +167,11 @@ const DATABASE_MESSAGES: Record<string, MessageKey> = {
   job_invoiced: "invoices.errors.jobInvoiced",
   iban_invalid: "invoices.errors.ibanInvalid",
   invoice_format_invalid: "invoices.errors.formatInvalid",
+  salary_month_invalid: "salaries.errors.monthInvalid",
+  salary_rows_invalid: "salaries.errors.rowsInvalid",
+  salary_employee_invalid: "salaries.errors.employeeInvalid",
+  salary_hours_invalid: "salaries.errors.hoursInvalid",
+  year_invalid: "salaries.errors.yearInvalid",
   payment_days_invalid: "invoices.errors.paymentDaysInvalid",
   oib_invalid: "invoices.errors.oibInvalid",
 };

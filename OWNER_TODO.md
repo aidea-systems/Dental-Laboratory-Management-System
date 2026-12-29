@@ -16,8 +16,8 @@ Do the steps in this order. Each one says how you know it worked.
 > once on your Supabase project, with invented accounts and files that were removed again;
 > `PROGRESS.md` (Phase 3, "What the real Supabase Storage showed") has the results.
 >
-> **Phases 4 to 12 are not on your Supabase project yet, and not on GitHub.** Their
-> database changes are thirteen files, to be applied in this order:
+> **Phases 4 to 12 and Phase 14 are not on your Supabase project yet, and not on GitHub.**
+> Their database changes are fourteen files, to be applied in this order:
 > `20261228100000_dentist_inquiries.sql`, `20261228200000_production.sql`,
 > `20261228300000_materials_and_lots.sql`,
 > `20261229100000_communication_prototypes_corrections.sql`,
@@ -25,9 +25,10 @@ Do the steps in this order. Each one says how you know it worked.
 > five of Phase 10: `20270101100000_owner_second_step.sql`,
 > `20270102100000_backup_log.sql`, `20270103100000_export_log.sql`,
 > `20270104100000_retention.sql`, `20270105100000_login_limits.sql`, the one of
-> Phase 11: `20270106100000_prices_and_payments.sql`, and the one of Phase 12:
-> `20270107100000_job_invoices.sql`. They are tested on
-> this computer only, and the nine commits are on this computer only. Until the changes
+> Phase 11: `20270106100000_prices_and_payments.sql`, the one of Phase 12:
+> `20270107100000_job_invoices.sql`, and the one of Phase 14:
+> `20270108100000_salaries_and_results.sql`. They are tested on
+> this computer only, and the ten commits are on this computer only. Until the changes
 > are applied, the app built from the current code does not work against your project:
 > say "yes" when Claude asks to push and to apply them.
 >
@@ -91,9 +92,10 @@ no account needed.
       (delivery, archive, overview), the Phase 9 migration (invoices for the
       accountant) and the five migrations of Phase 10 (the owner's second step, the
       log of backups, the trace of exports, retention, the limit on sign-in attempts)
-      and the Phase 11 migration (prices and payments) and the Phase 12 migration
-      (invoices made from jobs),
-      in that order: thirteen files. Phase 6 also
+      and the Phase 11 migration (prices and payments), the Phase 12 migration
+      (invoices made from jobs) and the Phase 14 migration (salaries and the monthly
+      result),
+      in that order: fourteen files. Phase 6 also
       creates a second private place for files, `documents`, for invoices and delivery
       notes, and Phase 7 a third, `internal-files`, for the laboratory's own files of a
       job.
@@ -438,6 +440,26 @@ first three are the expensive ones (BUILD_PHASES section 7).
 - [ ] **New in Phase 12: do you want overdue invoices announced?** Your first page says
       how many invoices are past their day of payment, without an amount. Nobody gets a
       notification and no clinic gets a reminder.
+- [ ] **New in Phase 14: what do you type into "Plaća" (Q12)?** The application does
+      not know whether it is the net pay, the gross pay or everything an employee costs
+      the laboratory. "Mjesečni rezultat" subtracts exactly that figure, so for the
+      result to be worth reading it should be the whole cost. Say which you want, and
+      whether the field should be named accordingly (or split into two).
+- [ ] **New in Phase 14: is "radno vrijeme" a number of hours in the month?** That is
+      how it is built (for example 168). If you meant something else (days, a
+      timetable, full time or half time), say so.
+- [ ] **New in Phase 14: your own pay, and people without an account.** Only employees
+      with an account can be given a salary. Your own pay and, for example, a cleaner
+      or a student are not in the result. Should they be?
+- [ ] **New in Phase 14: overheads are not in the result.** Rent, electricity, the
+      accountant: SRS 20 and BUILD_PHASES leave them out, and the page says so. The
+      result is therefore better than the truth. Is that what you want to look at?
+- [ ] **New in Phase 14: check one month by hand.** Open "Mjesečni rezultat" for a
+      month you know well and compare each column with your own figures. The page
+      lists what is counted in which month; say where your accountant counts
+      differently (for example materials when bought, not when used).
+- [ ] **New in Phase 14: the template of the declaration (Phase 13).** You said you
+      would send it. Phase 13 waits for it; Phase 14 was built first.
 - [ ] **Q6** A current declaration as a sample, and who confirms its text. (Phase 13)
 - [ ] **Q7** How long is each kind of record kept? Which products count as implantable?
 - [ ] **Q8** Is the laboratory in the VAT system? What issues e-invoices today? (Phase 12)
@@ -565,6 +587,14 @@ Each phase lists the choices made where the documents were silent, in `PROGRESS.
   - **P286** An invoice is never changed: it is cancelled with a reason and made again.
   - **P293** A clinic sees its invoices only if you switch that on for it.
 
+- [ ] Phase 14: P300 to P326. Six to read first:
+  - **P301** "Working time" is hours in a month. A guess.
+  - **P302** The application does not say what "Plaća" is; the result subtracts it.
+  - **P304** Only employees with an account are listed; you are not.
+  - **P309, P310** What counts as invoiced and what as collected, and in which month.
+  - **P311, P312** Materials count when used, at the LOT's price as it is today.
+  - **P316** A month with revenue or costs and no salaries is marked "Nepotpuno".
+
 ## 8. Before any real patient data
 
 Phase 10 is built. What it needs from you is below, in order. **Until every box of this
@@ -577,7 +607,7 @@ section is ticked, no real patient's name, photograph or scan goes into the syst
       paid plan**, not the one that holds the demo. A paid plan gives Supabase's own daily
       database backups (a second copy, without files), a larger file limit and no pausing
       of an unused project. Check the current plans on Supabase's pricing page.
-- [ ] The thirteen waiting migrations are applied to it (Claude does it, and asks first).
+- [ ] The fourteen waiting migrations are applied to it (Claude does it, and asks first).
 - [ ] The demo accounts and all invented data are not in that project.
       `npm run demo:reset` is for a demo project only: it refuses a project that has a
       real account, and it must never be pointed at the laboratory's real database.

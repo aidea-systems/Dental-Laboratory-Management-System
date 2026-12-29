@@ -2296,6 +2296,49 @@ export type Database = {
         };
         Relationships: [];
       };
+      salary_records: {
+        Row: {
+          amount: number | null;
+          created_at: string;
+          created_by: string | null;
+          employee_id: string;
+          id: string;
+          month: string;
+          note: string | null;
+          paid_out: number | null;
+          updated_at: string;
+          updated_by: string | null;
+          working_hours: number | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          amount?: number | null;
+          created_at?: string;
+          created_by?: string | null;
+          employee_id: string;
+          id?: string;
+          month: string;
+          note?: string | null;
+          paid_out?: number | null;
+          updated_at?: string;
+          updated_by?: string | null;
+          working_hours?: number | null;
+        };
+        Update: {
+          amount?: number | null;
+          created_at?: string;
+          created_by?: string | null;
+          employee_id?: string;
+          id?: string;
+          month?: string;
+          note?: string | null;
+          paid_out?: number | null;
+          updated_at?: string;
+          updated_by?: string | null;
+          working_hours?: number | null;
+        };
+        Relationships: [];
+      };
       retention_settings: {
         Row: {
           category: Database["public"]["Enums"]["retention_category"];
@@ -3216,6 +3259,35 @@ export type Database = {
       save_job_stages: {
         Args: { p_job_id: string; p_stages: Json };
         Returns: undefined;
+      };
+      salary_month: {
+        Args: { p_month: string };
+        Returns: {
+          amount: number | null;
+          employee_id: string;
+          full_name: string;
+          is_active: boolean;
+          note: string | null;
+          paid_out: number | null;
+          working_hours: number | null;
+        }[];
+      };
+      save_salary_month: {
+        Args: { p_month: string; p_rows: Json };
+        Returns: number;
+      };
+      monthly_results: {
+        Args: { p_year: number };
+        Returns: {
+          collected: number;
+          external_costs: number;
+          invoiced: number;
+          materials: number;
+          materials_incomplete: boolean;
+          month: string;
+          paid_out: number | null;
+          salaries: number | null;
+        }[];
       };
       save_template: {
         Args: {

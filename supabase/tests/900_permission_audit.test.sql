@@ -591,6 +591,12 @@ select public.set_job_price(tests.id('a_done'), 80);
 select public.create_invoice(
   '00000000-0000-0000-0000-0000000000c1', array[tests.id('a_done')], gen_random_uuid()
 );
+-- Phase 14: the salary of the employee who is asked below, so that "reads nothing" is
+-- said about a table that holds that very person's record.
+select public.save_salary_month(
+  tests.today(),
+  '[{"employee_id": "00000000-0000-0000-0000-0000000000a2", "amount": "1200", "working_hours": "168", "paid_out": "1200"}]'
+);
 
 reset role;
 -- Phase 10: a backup that reported back, so the log is not empty.
@@ -799,6 +805,8 @@ insert into tests.matrix values
   ('external_costs', 'Prices, payments, costs', 'all', 'none', 'none', 'none'),
   ('payments', 'Prices, payments, costs', 'all', 'none', 'none', 'none'),
   ('payment_allocations', 'Prices, payments, costs', 'all', 'none', 'none', 'none'),
+  -- Phase 14: salaries, working time and what was paid out.
+  ('salary_records', 'Prices, payments, costs', 'all', 'none', 'none', 'none'),
   -- "Invoices": owner all; employee NO; dentist own clinic, if enabled (Phase 12: not
   -- enabled, so no); accountant read only, and only an invoice whose PDF has arrived.
   ('invoices', 'Invoices', 'all', 'none', 'none', 'some'),
@@ -1014,7 +1022,9 @@ from unnest(array[
   -- Phase 12: making, cancelling and reading invoices and their money.
   'set_invoice_settings', 'invoiceable_jobs', 'create_invoice', 'invoice_document',
   'void_invoice', 'job_invoices', 'invoice_payment_states', 'overdue_invoices',
-  'set_clinic_invoice_sharing'
+  'set_clinic_invoice_sharing',
+  -- Phase 14: salaries and the monthly result.
+  'salary_month', 'save_salary_month', 'monthly_results'
 ]) as fn;
 insert into tests.doors values
   -- An employee completes a stage, writes to the laboratory, adds its own files, and adds a

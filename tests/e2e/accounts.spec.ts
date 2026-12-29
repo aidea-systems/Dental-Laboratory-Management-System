@@ -83,6 +83,7 @@ test.describe("each role has its own home screen and navigation", () => {
       "Materijali",
       "Računi",
       "Financije",
+      "Zaposlenici",
       "Predlošci",
       "Vrste radova",
       "Brze napomene",

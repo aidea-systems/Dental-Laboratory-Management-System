@@ -17,7 +17,9 @@ Current state of the build. Updated at the end of every phase (BUILD_PHASES 1.1 
 | 10    | 2FA, backups, export, retention      | **Built and tested on this machine** (2026-12-28). **Not finished:** the production project, the backup storage and its schedule, the restore on the real Supabase, a monitoring service and the paperwork are the owner's. **No real patient data until they are done.** Its five migrations are not applied either. |
 | 11    | Prices, payments, balances           | **Built and tested on this machine** (2026-12-29). Uses the defaults for Q9, Q10, Q11 and Q14; the way cash is documented is still to be confirmed with the accountant. Its migration is not applied either.                                                                                                          |
 | 12    | Invoices from jobs, accountant month | **Built and tested on this machine** (2026-12-29), **without fiscalisation, as the owner said.** **Both "Done when" items are open** and need the accountant: the procedure confirmed in writing, and a month downloaded without help. Its migration is not applied either.                                           |
-| 13-15 |                                      | Not started. Phase 14 is approved; Phase 13 waits for the owner's template.                                                                                                                                                                                                                                           |
+| 13    | Declarations                         | **Not started: waits for the owner's template** ("for phase 13 i will send you template for declaration later on"). Phase 14 was built before it, as the owner ordered.                                                                                                                                               |
+| 14    | Salaries, monthly result             | **Built and tested on this machine** (2026-12-29), as the owner described it: "Zaposlenici" with salary, working time and amount paid out typed by hand each month. **Q12 is not answered**: the application does not say what "Plaća" is. Its migration is not applied either.                                       |
+| 15    |                                      | Not started, not approved.                                                                                                                                                                                                                                                                                            |
 
 ## Instructions from the owner for the next phases (2026-12-28)
 
@@ -91,9 +93,180 @@ SRS and over BUILD_PHASES where the two differ.
 - **After Phase 12:** the migration `20270107100000_job_invoices.sql` is **not applied
   there either**: thirteen migrations are waiting, to be applied in order. The types file
   was extended by hand again.
-- **Not pushed:** the commits of Phases 4 to 12 are on this computer only; the push to
-  GitHub needs the owner's yes.
+- **After Phase 14:** the migration `20270108100000_salaries_and_results.sql` is **not
+  applied there either**: fourteen migrations are waiting, to be applied in order. The
+  types file was extended by hand again.
+- **Not pushed:** the commits of Phases 4 to 12 and of Phase 14 (ten commits) are on this
+  computer only; the push to GitHub needs the owner's yes.
 - **Not done yet:** Vercel, Site URL and e-mail templates, the owner account.
+
+---
+
+## Phase 14: Salaries and the monthly result
+
+Built on 2026-12-29. The owner approved the phase in advance and said what it is: **"For
+phase 14 owner needs to have Employees window and there he can configure salary, their
+working time and amount paid out, he will enter values manually each month."** A short
+plan was stated and building went on without a separate approval (rule 2), so every
+choice is listed under "Decisions made in Phase 14".
+
+Phase 13 (declarations) was **not** built before it: the owner said "for phase 13 i will
+send you template for declaration later on", and nothing of Phase 14 depends on it. The
+order of the two is the owner's own.
+
+BUILD_PHASES says the phase needs an answer to Q12 ("Are salaries entered as gross or
+total employer cost?"). **None has come.** The field is called "Plaća" and the result
+subtracts whatever the owner types into it (P302); the question is in `OWNER_TODO.md`.
+
+### Done when
+
+- [x] **A month calculated by hand gives the same result.** Three times over. In the
+      database (`300_salary_functions`): two months are built step by step (invoices
+      made and uploaded, one cancelled and one whose PDF never arrived; payments, one
+      taken back; material used on jobs at three prices, one use taken back, one moved
+      across the end of a month by the clock, one LOT without a price; external costs,
+      one cancelled; salaries of three people) and after each step the function's row
+      is compared with a sum written out by hand in the comment beside it. Next to the
+      code (`schemas.test.ts`, `book.test.ts`): the same month's figures give the same
+      result and margin by invoices and by payments, in cents. On screen
+      (`salaries.spec.ts`): the owner opens a year in which the test made a May and a
+      June, and reads the figures calculated by hand in the test's comment, with
+      "Fakturirano" and with "Naplaćeno", on a desktop and on a phone of 375 px, and
+      again in the Excel file.
+- [x] **No other role can reach any of this data through the API.**
+      `290_salary_permissions` (37 checks): the employee whose salary it is, another
+      employee, a dentist, the accountant, the owner before the second step and a
+      visitor read no row, write no row and are refused by each of the three functions;
+      the audit entry about a salary is not theirs to read either.
+      `900_permission_audit` has the new table and the three functions, with a record
+      of the very employee who is asked. `salaries.spec.ts` tries it from outside: a
+      script signed in as the employee whose salary it is, as a dentist and as the
+      accountant, knowing every id, reads nothing and calls nothing, and the two pages
+      send each of them home.
+
+### What was built
+
+**"Zaposlenici" (the owner's instruction, SRS 20.1).** A new item of the owner's menu
+(on a phone under "Više"). The page shows a month, with "Prethodni mjesec", "Sljedeći
+mjesec" and "Ovaj mjesec"; the month is in the address. The section "Plaće i radno
+vrijeme" is closed: no name and no amount is on the page until the owner presses
+"Prikaži plaće", and it closes again when the page is left or nobody touches it for
+five minutes. Open, it lists every employee with an active account, each with four
+fields: "Plaća (€)", "Radno vrijeme (sati)", "Isplaćeno (€)" and "Napomena". Every one
+is optional; an empty field is "not entered", never zero. "Spremi" saves what was
+changed. "Prepiši iz prošlog mjeseca" fills the empty salary and hours fields from the
+month before (never the amount paid out) and saves nothing by itself. Under the form:
+the month's totals of the three figures. An employee who has left stays on the list for
+the months they have a record in and for the month after the last one.
+
+**Nothing is calculated.** No figure on this page comes from stages, history or
+anything an employee did: the owner types all of them (SRS 7.3, SRS 20, BUILD_PHASES
+"no work-time calculations").
+
+**"Mjesečni rezultat" (SRS 20.4).** Reached from "Financije" and from "Zaposlenici".
+The page says in a box at its top: "Ovo je interna procjena poslovanja, a ne
+računovodstveni izvještaj. Ne zamjenjuje knjigovodstvo." It shows a year (in the
+address), and its section is closed until "Prikaži rezultat". Open: a row per month
+that has begun (a card per month on a phone) with revenue, materials, salaries,
+external costs, the result and the margin, and the year as the last row. A clear
+switch above the table, "Fakturirano" / "Naplaćeno", chooses what counts as revenue;
+the two are never added. A month without revenue shows "–" for its margin. A month in
+which a used LOT has no price, or which has revenue or costs and no salaries entered,
+is marked "Nepotpuno" with the reason in words; its result is shown from what is
+known. Under the section the page says which month each figure belongs to and that
+overheads are not included.
+
+**What belongs to which month.** Invoiced: invoices by their date of issue, cancelled
+ones left out. Collected: payments by their date, a payment that was taken back left
+out. Materials: what was used on jobs, by the day the use was entered, at the LOT's
+purchase cost. Salaries: what is entered for that month, whenever it was paid out.
+External costs: by the date of the cost, cancelled ones left out.
+
+**Excel.** "Preuzmi Excel" in the open section saves one file for the year: a sheet
+with the months and both kinds of revenue, result and margin side by side, and a sheet
+with what was entered for each employee. The export leaves a trace in the audit log
+(the year and a count of rows, no figure), like every other export.
+
+**In the database.** One table, `salary_records` (one row per employee and month),
+which only the owner reads and nobody writes directly; three functions, each of which
+refuses whoever is not the owner: `save_salary_month`, `salary_month`,
+`monthly_results`. Every change of a record is in the audit log, named
+(`salary.saved`, `salary.removed`). No notification and no entry of a job's history
+mentions a salary.
+
+**Demo.** The demo laboratory has two months of invented salaries for its five
+employees: last month paid out in full, this month with two advances.
+
+### Found by the tests and fixed
+
+- **The first version of the form sent every employee's fields.** Two windows (or two
+  tests) open on the same month would have written over each other with what each read
+  when it opened. The form now sends only the employees whose fields were touched, and
+  the database leaves everybody else alone.
+- **What was typed just after "Spremi" could be lost.** The first full run of the
+  browser tests failed once on the phone: the form was built again when the saved data
+  came back, and fields emptied in that moment were filled again. The form is no
+  longer rebuilt while it is open; it remembers what was sent as saved and keeps
+  whatever is typed.
+- **Every empty month was marked "Nepotpuno".** Seen on the first screenshot: a year
+  with two busy months showed ten warnings. A month in which nothing happened is no
+  longer marked.
+- **A cancelled invoice in the database test** could not be cancelled, because an
+  invoice made from jobs must have its PDF before it can be. The test now stores one.
+  It also showed that an invoice whose PDF is not stored yet already counts as
+  invoiced, which is intended: it has its number.
+- **An employee who has left** was listed only in months that already had a record, so
+  the month they left in could not be entered after the account was closed. They now
+  stay listed for one month after their last record.
+- **A locator in the browser test** matched "Isplaćeno" when it looked for "Plaće".
+  The screen was right.
+
+### Test results (local, Windows, Node 24.19)
+
+| Suite                        | Result                                                                                                   |
+| ---------------------------- | -------------------------------------------------------------------------------------------------------- |
+| `npm run lint`               | pass                                                                                                     |
+| `npm run typecheck`          | pass                                                                                                     |
+| `npm run format:check`       | pass                                                                                                     |
+| `npm run test` (Vitest)      | 634 passed (61 files)                                                                                    |
+| `npm run test:db:lite`       | 2660 passed (32 files; 37 and 63 in the two new ones)                                                    |
+| `npm run test:e2e`           | 311 passed, 28 skipped (see below)                                                                       |
+| `npm run build`              | pass (74 routes)                                                                                         |
+| `npm run backup:rehearse`    | 18 of 18 checks passed (49 tables, 1,671 rows, 9 files)                                                  |
+| `npm run demo`               | pass, started from a script with the same code: 25 jobs, 7 invoices, 10 salary records; it checks itself |
+| `npm run test:db` (Supabase) | **not run** (no Docker)                                                                                  |
+| Real Supabase project        | **not run**: none of the fourteen waiting migrations is applied there                                    |
+| A real phone                 | **not run**                                                                                              |
+
+The 28 skipped browser tests are 25 API-only tests skipped in the phone project and 3
+phone-only tests skipped on desktop. The full suite was run twice. The first run had one
+failure, in the new file on the phone, which was a defect of the new form (see above);
+after the fix the new file passed alone twice and the full suite passed with nothing
+failing. Running the new file with `--repeat-each` fails by design: the copies of one
+test share a month.
+
+Both new screens were photographed open, on a wide screen and at 375 px, and looked at.
+
+### Not verified yet
+
+Everything listed under Phases 1 to 12 still applies, and Phase 14 adds to it:
+
+1. **Whether "Plaća" means what the owner needs** (Q12), and whether "radno vrijeme"
+   is hours in a month. Both are guesses from one sentence; see "Known issues".
+2. **A real year.** The result was compared with hand calculations of two months. A
+   year of real invoices, payments and purchases has not been through it.
+3. **The Excel file in Excel.** It was read back by the test as XML. It was not opened
+   in Excel or in LibreOffice in this phase (the same writer makes the other exports,
+   which were).
+4. **Many employees.** The form is one long page; tried with five to ten.
+
+### Needed from the project owner
+
+Answer the questions of `OWNER_TODO.md` section 6 under "New in Phase 14", above all
+what you type into "Plaća" (Q12) and whether hours are the "working time" you meant.
+Send the template of the declaration, so that Phase 13 can be built. And still the two
+earlier questions: may the commits be pushed to GitHub, and may the waiting migrations
+be applied to the Supabase project.
 
 ---
 
@@ -2482,8 +2655,62 @@ instruction. P282, P284 and P286 are the ones to put before the accountant.
 
 ---
 
+## Decisions made in Phase 14
+
+The plan was stated and building went on without a separate approval, so each of these is
+the owner's to change. None was asked about, except P300, which is the owner's own
+instruction. P301 and P302 are the two to answer first: both are guesses.
+
+| #    | Decision                                                                                                                                                                                                                                                                                                                                                                         |
+| ---- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| P300 | **"Zaposlenici" is one screen of the owner's: for each employee and month, the salary, the working time and the amount paid out, typed by hand** (the owner's instruction of 2026-12-28), with an optional note (SRS 20.1). Nothing on it is calculated from what an employee did.                                                                                               |
+| P301 | **"Working time" is a number of hours in the month** (0 to 744, one decimal). Not a timetable, not a percentage of full time. A guess from the owner's sentence.                                                                                                                                                                                                                 |
+| P302 | **Q12 is not answered, so the application does not say whether "Plaća" is gross, net or the employer's whole cost.** The monthly result subtracts whatever is typed there. For the result to mean anything it should be what the employee costs the laboratory. "Isplaćeno" is shown and exported, and never subtracted.                                                         |
+| P303 | Every one of the values is optional, and an empty one is "not entered", never zero (D24). One record per employee and month; emptying all four fields removes it.                                                                                                                                                                                                                |
+| P304 | Only accounts with the role "Zaposlenik" are listed: the active ones, and somebody whose account is closed for the months they have a record in and one month after the last. **The owner's own pay, and anybody without an account, cannot be entered**, so the result does not hold them.                                                                                      |
+| P305 | A month that has not begun cannot be entered, and nothing before the year 2000.                                                                                                                                                                                                                                                                                                  |
+| P306 | "Spremi" sends only the employees whose fields were touched, so two windows open on one month do not write over each other.                                                                                                                                                                                                                                                      |
+| P307 | "Prepiši iz prošlog mjeseca" fills the empty salary and hours fields from the month before. It never copies the amount paid out and saves nothing by itself.                                                                                                                                                                                                                     |
+| P308 | A salary record is corrected in place (it is the owner's note, not a payment); every change and removal is in the audit log with the old and the new values, which only the owner reads.                                                                                                                                                                                         |
+| P309 | **"Fakturirano" is the invoices issued in the month that stand**: made from jobs (also one whose PDF is not stored yet: it has its number) and uploaded ones whose PDF arrived; cancelled ones are left out. By the date of issue.                                                                                                                                               |
+| P310 | **"Naplaćeno" is the payments received in the month, by the date of payment.** A payment that was taken back counts in no month.                                                                                                                                                                                                                                                 |
+| P311 | **The cost of materials of a month is what was used on jobs, by the day the use was entered, at the LOT's cost.** A use that was taken back is taken out of the month of the use. Corrections of stock (waste, a count) are not a cost of any month. It is rounded per month, job and LOT, so it can differ by a cent from a job's card when one job used one LOT in two months. |
+| P312 | The cost of materials uses the LOT's cost as it is today (one figure per LOT, the average of its purchases, D26). A later purchase of the same LOT at another price changes the months already past.                                                                                                                                                                             |
+| P313 | External costs count by the date of the cost; cancelled ones are left out. Salaries count in the month they are entered for, whenever they were paid.                                                                                                                                                                                                                            |
+| P314 | The switch "Fakturirano" / "Naplaćeno" is inside the open section and opens on "Fakturirano". The two are never added. The Excel file holds both side by side.                                                                                                                                                                                                                   |
+| P315 | The margin is the result divided by the revenue, with one decimal; a month (or a year) without revenue shows "–" (BUILD_PHASES Phase 14).                                                                                                                                                                                                                                        |
+| P316 | A month is marked "Nepotpuno" when a LOT used in it has no price, or when it has revenue or costs and no salary entered; the reason is written beside the mark, and the result is shown from what is known. A month in which nothing happened is not marked. The year is marked when one of its months is.                                                                       |
+| P317 | Months that have not begun are not shown. The year is in the address, from 2000 to this year.                                                                                                                                                                                                                                                                                    |
+| P318 | Neither page holds a figure until its section is opened; an open section closes after five minutes without a touch or when the page is left, and another month or year is another closed section (BUILD_PHASES 3.4).                                                                                                                                                             |
+| P319 | The Excel file of a year is made on the page of the result, not on "Izvoz podataka": two sheets (the months; what was entered for each employee). It is written to the export log as `monthly_result`, with the year and a count of rows.                                                                                                                                        |
+| P320 | No overhead categories (rent, electricity), no calculation of working time, nothing per employee beyond what the owner typed (SRS 20, BUILD_PHASES Phase 14). The page says that overheads are not included.                                                                                                                                                                     |
+| P321 | "Zaposlenici" is an item of the owner's menu (the column on a wide screen, "Više" on a phone). "Mjesečni rezultat" has no item of its own: it is reached from "Financije" and from "Zaposlenici".                                                                                                                                                                                |
+| P322 | Salaries are on no dashboard, in no notification and in no history entry, and are not part of the "Financije" export of "Izvoz podataka".                                                                                                                                                                                                                                        |
+| P323 | The monthly result reads the same tables as the rest of the application through one new function, `monthly_results`, which adds up and does not subtract; the screen and the Excel file subtract, in cents.                                                                                                                                                                      |
+| P324 | The browser tests of this phase work in years long past (2000 to 2025), because the months of the laboratory are shared by every test and nothing entered there can be deleted.                                                                                                                                                                                                  |
+| P325 | The demo has two months of invented salaries for its five employees.                                                                                                                                                                                                                                                                                                             |
+| P326 | The generated types were extended by hand again, for this phase's migration.                                                                                                                                                                                                                                                                                                     |
+
 ## Known issues and risks
 
+- **Nobody has said what "Plaća" is (Q12), nor what "working time" means.** The monthly
+  result subtracts whatever the owner types into "Plaća" (P302), and "Radno vrijeme" is
+  taken to be hours in a month (P301). Both come from one sentence of the owner's and
+  are in `OWNER_TODO.md` as questions.
+- **The monthly result is better than the truth.** Overheads are left out on purpose
+  (SRS 20), and so is everybody who has no employee account, the owner included (P304).
+  The page says the first; only these notes say the second.
+- **A past month's cost of materials can change.** A LOT has one cost, the average of
+  its purchases (D26); buying more of the same LOT at another price, or entering the
+  price of a LOT later, changes every month that used it (P312). No month is ever
+  "closed".
+- **The months are counted as the application sees them, not as the accountant books
+  them**: materials when used rather than when bought, salaries in the month they are
+  entered for, revenue by the date of the invoice or of the payment. The page lists
+  this; it is an estimate and says so.
+- **Phase 13 is not built.** Phase 14 was built before it because the owner said the
+  declaration's template would come later. BUILD_PHASES asks for the phases in order;
+  this order is the owner's.
 - **An invoice made here is very likely not a valid invoice by itself.** BUILD_PHASES
   (Phase 12) says so about any PDF made by this application, because of the Croatian
   rules on fiscalisation and e-invoices; the owner decided that nothing is fiscalised

@@ -1016,6 +1016,51 @@ export async function seedDemo({ url, publishableKey, secretKey, log = () => {} 
   await invoiceFor(clinicOf.uzorak, [archived.tin], 30);
   await call(owner, "set_clinic_invoice_sharing", { p_clinic_id: clinicOf.demo, p_shared: true });
 
+  // 9c. Salaries (Phase 14): what the owner typed for last month and for this one. Last
+  //     month is paid out in full; this month two employees have had an advance. Every
+  //     figure is invented.
+  log("Salaries: two months, typed by the owner");
+  const thisMonth = `${day(0).slice(0, 7)}-01`;
+  const lastMonth = (() => {
+    const date = new Date(`${thisMonth}T00:00:00Z`);
+    date.setUTCMonth(date.getUTCMonth() - 1);
+    return date.toISOString().slice(0, 10);
+  })();
+  const salaried = Object.values(employeeIds);
+  const SALARIES = [
+    { amount: "1450.00", hours: "168" },
+    { amount: "1320.00", hours: "168" },
+    { amount: "1280.00", hours: "160" },
+    { amount: "1250.00", hours: "168" },
+    // Half time.
+    { amount: "640.00", hours: "84", note: "Pola radnog vremena (demo)." },
+  ];
+  const salaryRows = (paid) =>
+    salaried.map((employeeId, index) => {
+      const salary = SALARIES[index % SALARIES.length];
+      return {
+        employee_id: employeeId,
+        amount: salary.amount,
+        working_hours: salary.hours,
+        paid_out: paid(salary, index),
+        note: salary.note ?? null,
+      };
+    });
+  const savedSalaries =
+    (await call(owner, "save_salary_month", {
+      p_month: lastMonth,
+      p_rows: salaryRows((salary) => salary.amount),
+    })) +
+    (await call(owner, "save_salary_month", {
+      p_month: thisMonth,
+      p_rows: salaryRows((_salary, index) => (index < 2 ? "500.00" : null)),
+    }));
+  if (savedSalaries !== salaried.length * 2) {
+    throw new Error(
+      `The demo should hold ${salaried.length * 2} salary records, and holds ${savedSalaries}.`,
+    );
+  }
+
   const accounts = [
     { role: "vlasnik", ...DEMO_ACCOUNTS.owner },
     { role: "zaposlenik", ...DEMO_ACCOUNTS.employee },

@@ -1,4 +1,5 @@
 import {
+  Briefcase,
   Building2,
   CircleUser,
   ClipboardList,
@@ -79,6 +80,13 @@ const NAVIGATION: Record<UserRole, NavItem[]> = {
       only: "side",
     },
     {
+      // Salaries, working time and what was paid out, typed by the owner (Phase 14).
+      href: "/vlasnik/zaposlenici",
+      label: t("nav.employees"),
+      icon: <Briefcase aria-hidden="true" className={icon} />,
+      only: "side",
+    },
+    {
       href: "/vlasnik/predlosci",
       label: t("nav.templates"),
       icon: <ListChecks aria-hidden="true" className={icon} />,
@@ -126,6 +134,7 @@ const NAVIGATION: Record<UserRole, NavItem[]> = {
         "/vlasnik/materijali",
         "/vlasnik/racuni",
         "/vlasnik/financije",
+        "/vlasnik/zaposlenici",
         "/vlasnik/predlosci",
         "/vlasnik/vrste-radova",
         "/vlasnik/brze-napomene",

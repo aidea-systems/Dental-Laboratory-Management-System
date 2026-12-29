@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { PageHeader } from "@/components/layout/page-header";
+import { buttonClasses } from "@/components/ui/button";
 import { FinanceOverview } from "@/features/finance/components/finance-overview";
 import { requireRole } from "@/lib/auth/session";
 import { t } from "@/lib/i18n";
@@ -16,7 +18,17 @@ export default async function FinancePage() {
 
   return (
     <>
-      <PageHeader title={t("finance.title")} />
+      <PageHeader
+        title={t("finance.title")}
+        action={
+          <Link
+            href="/vlasnik/financije/rezultat"
+            className={buttonClasses({ variant: "secondary" })}
+          >
+            {t("salaries.result.title")}
+          </Link>
+        }
+      />
       <FinanceOverview variant="page" />
     </>
   );

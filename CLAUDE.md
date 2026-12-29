@@ -254,7 +254,12 @@ directly: the helpers give identical text on server and client.
   its allocations as JSON in hidden fields.
 - A list with filters keeps them in the address, in Croatian, and its controls push a new
   address: `features/overview/filters.ts` for jobs, `features/invoices/filters.ts`
-  (`invoiceListPath`) for invoices.
+  (`invoiceListPath`) for invoices. The month of "Zaposlenici" and the year of
+  "Mjesečni rezultat" are in the address as well (`features/salaries/months.ts`:
+  `salaryPath`, `resultPath`); a new month or year is a new, closed section.
+- A form that shows many people's rows and saves them together sends only the rows
+  that were touched (`salary-month.tsx`: an untouched field has no `name`), so a second
+  window is not written over with what the first one read when it opened.
 
 **Database.**
 
@@ -391,6 +396,20 @@ directly: the helpers give identical text on server and client.
   `record_payment` takes a request key: the same key twice records once.
 - A cash payment names its invoice (`invoice_number`) or waits for one
   (`invoice_pending`), exactly one of the two; a bank transfer has neither.
+- Salaries (Phase 14) are the owner's alone, and typed by the owner: `salary_records`
+  (one row per employee and month: salary, working hours, amount paid out, note) has a
+  select policy for the owner and no direct write. It changes only through
+  `save_salary_month` (the employees whose values changed; a row with nothing in it
+  removes the record) and is read through `salary_month`. Never calculate a salary, a
+  working time or anything else about an employee from stages or history (SRS 7.3, 20).
+- The monthly result comes from `monthly_results(year)` alone. It adds up and never
+  subtracts: the screen and the Excel file subtract, in cents
+  (`features/salaries/schemas.ts`: `monthResult`, `yearResult`). "Fakturirano" and
+  "Naplaćeno" are two views of revenue and are never added together. What is missing
+  (a LOT without a price, a month with revenue or costs and no salaries) is said beside
+  the result, never counted as zero in silence. No overhead categories (BUILD_PHASES
+  Phase 14). A new kind of figure is a column of that function and a line of "Što se
+  ubraja u koji mjesec" on the page.
 - History entries about money (`finance.*`, written by `private.finance_event`) are for
   the owner only, hold no amount, and are left out of the dashboard's recent activity.
   No notification ever mentions money.
@@ -555,7 +574,9 @@ directly: the helpers give identical text on server and client.
   `140_correction_functions`, `160_delivery_functions`; invoices: `180_invoice_permissions`
   and `190_invoice_functions`; Phase 10: `200_second_step`, `210_backup_log`,
   `220_export_log`, `230_retention`, `240_login_limits`; Phase 12:
-  `270_job_invoice_permissions`, `280_job_invoice_functions`; Phase 11:
+  `270_job_invoice_permissions`, `280_job_invoice_functions`; Phase 14:
+  `290_salary_permissions`, `300_salary_functions` (two months calculated by hand in
+  its comments: change the comment and the expectation together); Phase 11:
   `250_finance_permissions`, `260_finance_functions`, whose `tests.books_agree()`
   compares the owner's figures with sums written out over the tables and is called
   after every step: call it after every step a new test adds). `170_scale` generates 5,000
@@ -594,6 +615,12 @@ directly: the helpers give identical text on server and client.
   number in advance. `ageInvoice` moves an invoice's dates into the past
   (`/__lite/age-invoice`, local stack only), for "overdue". `scenario-8-permissions.spec.ts` is the matrix seen on
   screen and with a script that knows every id.
+- The months of the laboratory (salaries, the monthly result) are shared by every test
+  and nothing entered there can be deleted, so `salaries.spec.ts` works in years long
+  past: the screen of salaries in a year of its own per project, the result in the
+  first year of its range that is still empty (`emptyYear`). A new test that needs a
+  clean month does the same and never asserts on the current year.
+  `tests/e2e/support/workbook.ts` reads an exported workbook back (`sheets`, `unzip`).
 - The owner's list of jobs comes in pages of 50 and is shared by every test: find a job
   with `searchJobs(page, number)`, or narrow the list to the test's own clinic
   (`/vlasnik/poslovi?ordinacija=${clinicId}`). `jobsTab` is a tab above the lists,
