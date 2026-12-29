@@ -56,12 +56,12 @@ const invoiceCard = (page: Page, number: string) =>
     .getByRole("listitem")
     .filter({ has: page.getByRole("heading", { name: `Račun ${number}`, exact: true }) });
 
-/** An internal record of cash on the owner's list (the owner's decision of 2026-12-29). */
+/** A record of cash on the owner's list (the owner's decision of 2026-12-29). */
 const recordCard = (page: Page, number: string) =>
   page
     .getByRole("main")
     .getByRole("listitem")
-    .filter({ has: page.getByRole("heading", { name: `Interni obračun ${number}`, exact: true }) });
+    .filter({ has: page.getByRole("heading", { name: `Obračun ${number}`, exact: true }) });
 
 const PATIENT = "Izmišljena Pacijentica";
 
@@ -267,7 +267,7 @@ test.describe("invoices made from jobs (Phase 12)", () => {
   // The owner's words of 2026-12-29: for one job the dentist wants an invoice (R1), which
   // the accountant sees; another is paid in cash without one, and the owner still makes a
   // document for it, for the owner alone, on which the cash is recorded.
-  test("R1 or cash: the owner makes an internal record of a job paid in cash; the accountant and the clinic never see it", async ({
+  test("R1 or cash: the owner makes a record of a job paid in cash; the clinic always sees it, the accountant never", async ({
     browser,
   }, testInfo) => {
     test.setTimeout(300_000);
@@ -276,11 +276,7 @@ test.describe("invoices made from jobs (Phase 12)", () => {
     const clinic = await newClinicWithDentist(owner, testInfo);
     const withInvoice = await doneJob(owner, testInfo, clinic, 180);
     const inCash = await doneJob(owner, testInfo, clinic, 120);
-    const shared = await owner.rpc("set_clinic_invoice_sharing", {
-      p_clinic_id: clinic.clinicId,
-      p_shared: true,
-    });
-    expect(shared.error, "set_clinic_invoice_sharing").toBeNull();
+    // The clinic's invoices are not shown to it (as every clinic starts).
     // Job 1: an invoice, as before.
     const invoice = await newMadeInvoice(owner, clinic.clinicId, [withInvoice.id]);
 
@@ -298,14 +294,14 @@ test.describe("invoices made from jobs (Phase 12)", () => {
     ).toHaveCount(0);
     // It opens on the invoice; the other kind says who will see it.
     await expect(page.getByRole("radio", { name: "R1 račun" })).toBeChecked();
-    await page.getByRole("radio", { name: "Gotovina (interno)" }).check();
+    await page.getByRole("radio", { name: "Gotovina" }).check();
     await expect(
-      shown(page, /Vidite ga samo vi: računovodstvo i ordinacija ga ne vide\./),
+      shown(page, /Vidite ga vi i ordinacija, a računovodstvo ga nikad ne vidi\./),
     ).toBeVisible();
     await page.getByRole("checkbox", { name: new RegExp(`^${inCash.number} `) }).check();
-    await button(page, "Izradi interni obračun").click();
+    await button(page, "Izradi obračun").click();
     await expect(
-      page.getByRole("status").filter({ hasText: /Interni obračun G-\d+\/\d{4} je izrađen\./ }),
+      page.getByRole("status").filter({ hasText: /Obračun G-\d+\/\d{4} je izrađen\./ }),
     ).toBeVisible({ timeout: 60_000 });
 
     const rows = await owner
@@ -324,10 +320,10 @@ test.describe("invoices made from jobs (Phase 12)", () => {
 
     // Its PDF says that it is not an invoice, and carries no sentence about VAT.
     const saved = await download(page, button(page, "Preuzmi PDF"));
-    expect(saved.name).toBe(`Interni-obracun-${number.replace("/", "-")}.pdf`);
+    expect(saved.name).toBe(`Obracun-${number.replace("/", "-")}.pdf`);
     const text = await pdfText(saved.bytes);
     for (const expected of [
-      `Interni obračun br. ${number}`,
+      `Obračun br. ${number}`,
       "Ovo nije račun.",
       clinic.clinicName,
       inCash.number,
@@ -343,7 +339,7 @@ test.describe("invoices made from jobs (Phase 12)", () => {
     await page.goto(`/vlasnik/racuni?ordinacija=${clinic.clinicId}`);
     const recordRow = recordCard(page, number);
     await expect(recordRow).toBeVisible();
-    await expect(recordRow).toContainText("Gotovina, interno");
+    await expect(recordRow).toContainText("Gotovina");
     await expect(invoiceCard(page, invoice.number)).toContainText("R1");
     await expect(invoiceCard(page, invoice.number)).not.toContainText("Gotovina");
     // On a phone nothing is wider than the screen.
@@ -413,7 +409,7 @@ test.describe("invoices made from jobs (Phase 12)", () => {
     await choice(accountant, "Ordinacija").selectOption({ label: clinic.clinicName });
     await button(accountant, "Traži").click();
     await expect(invoiceCard(accountant, invoice.number)).toBeVisible();
-    await expect(accountant.getByRole("main")).not.toContainText("Interni obračun");
+    await expect(accountant.getByRole("main")).not.toContainText("Obračun G-");
     await expect(accountant.getByRole("main")).not.toContainText(number);
     const books = await accountantApi();
     const seen = await books.from("invoices").select("number").eq("clinic_id", clinic.clinicId);
@@ -424,12 +420,32 @@ test.describe("invoices made from jobs (Phase 12)", () => {
     expect(bytes.data, "the accountant downloads the record's PDF").toBeNull();
     expect(bytes.error).not.toBeNull();
 
-    // The clinic, with its invoices switched on: the invoice only.
+    // The clinic always sees its record of cash, also while its invoices are not shown
+    // to it: on the dentist's page, with its PDF, and nothing of the invoice.
+    const dentistPage = await freshWindow(browser);
+    await signInDentist(dentistPage, clinic);
+    await dentistPage.goto("/doktor/ordinacija");
+    const documents = dentistPage.getByRole("region", { name: "Računi" });
+    await expect(documents).toContainText(`Obračun ${number}`);
+    await expect(documents).toContainText("Gotovina");
+    await expect(documents).not.toContainText(`Račun ${invoice.number}`);
+    // No amount and nothing of payments on the dentist's page.
+    await expect(documents).not.toContainText("€");
+    await expect(documents).not.toContainText("Plaćeno");
+    const theirs = await download(
+      dentistPage,
+      documents.getByRole("button", { name: `Preuzmi PDF račun ${number}` }),
+    );
+    expect(theirs.bytes.equals(saved.bytes)).toBe(true);
     const own = await clinic.api.rpc("clinic_invoices");
     expect(own.error).toBeNull();
-    expect((own.data as { number: string }[]).map((row) => row.number)).toEqual([invoice.number]);
-    const refused = await clinic.api.rpc("clinic_invoice_file", { p_invoice_id: record?.id });
+    expect(
+      (own.data as { number: string; kind: string }[]).map((row) => [row.number, row.kind]),
+    ).toEqual([[number, "cash"]]);
+    const refused = await clinic.api.rpc("clinic_invoice_file", { p_invoice_id: invoice.id });
     expect(refused.error?.message).toBe("invoice_not_found");
+    expect((await clinic.api.from("invoices").select("id")).data ?? []).toEqual([]);
+    await dentistPage.context().close();
 
     await page.context().close();
     await accountant.context().close();

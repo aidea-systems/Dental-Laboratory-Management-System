@@ -482,7 +482,7 @@ export async function getClinicInvoiceUrlAction(
 }
 
 /**
- * "Upiši uplatu" on a made invoice or an internal record: the jobs on it that are still
+ * "Upiši uplatu" on a made invoice or a record of cash: the jobs on it that are still
  * owed, for the form of a payment. The payment itself is recorded as every other one
  * (`recordPaymentAction`): for the clinic, shared out over these jobs.
  */

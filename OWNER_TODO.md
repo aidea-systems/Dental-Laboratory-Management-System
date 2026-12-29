@@ -389,14 +389,14 @@ first three are the expensive ones (BUILD_PHASES section 7).
       a PDF is "very likely not a valid invoice by itself". Claude cannot judge that, and
       nothing in the application makes it one. Until the accountant has said in writing
       how invoices are to be issued, use "Izradi račun" on the demo only.
-- [ ] **New on 2026-12-29: a job paid in cash without an invoice ("Gotovina (interno)").**
-      As you asked, "Izradi račun" now has a switch: "R1 račun" or "Gotovina (interno)".
-      The second makes an internal record ("Interni obračun G-1/2027") that only you see;
-      the accountant and the clinic never do. It says on its face "Ovo nije račun", and
-      it is counted in "Fakturirano" of the monthly result. **Ask the accountant whether
-      a job paid in cash may go without an invoice at all**, and how such cash is to be
-      shown in the books. The application only keeps your own record; it does not make
-      the sale right for the tax office, and Claude cannot judge that.
+- [ ] **New on 2026-12-29: a job paid in cash without an invoice ("Gotovina").** As you
+      asked, "Izradi račun" has a switch: "R1 račun" or "Gotovina". The second makes a
+      record ("Obračun G-1/2027") that you and the clinic's dentists see, always; the
+      accountant never does. It says on its face "Ovo nije račun", and it is counted in
+      "Fakturirano" of the monthly result. **Ask the accountant whether a job paid in
+      cash may go without an invoice at all**, and how such cash is to be shown in the
+      books. The application only keeps the record; it does not make the sale right for
+      the tax office, and Claude cannot judge that.
 - [ ] **New in Phase 12: show the accountant two or three invoices from the demo.** Run
       `npm run demo`, sign in as the owner, open "Računi" and download them. Ask: is
       anything missing on the page that an invoice must have (the place of issue, the

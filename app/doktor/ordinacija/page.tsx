@@ -31,7 +31,8 @@ export default async function OwnClinicPage() {
   }
 
   const colleagues = clinic.dentists.filter((dentist) => dentist.isActive);
-  const invoices = clinic.sharesInvoices ? await listClinicInvoices() : null;
+  // Records of cash are always shown; invoices while the laboratory shows them.
+  const invoices = await listClinicInvoices();
 
   return (
     <>

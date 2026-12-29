@@ -89,17 +89,15 @@ describe("the PDF of an invoice", () => {
     expect(bytes.length).toBeLessThan(200_000);
   });
 
-  it("says of an internal record of cash that it is not an invoice", async () => {
+  it("says of a record of cash that it is not an invoice", async () => {
     const record: InvoiceDocument = { ...invoice(1), kind: "cash", number: "G-3/2027" };
     const page = invoicePage(record);
-    expect(page.title).toBe("Interni obračun br. G-3/2027");
-    expect(page.documentTitle).toBe("Interni obračun G-3/2027");
+    expect(page.title).toBe("Obračun br. G-3/2027");
+    expect(page.documentTitle).toBe("Obračun G-3/2027");
     // The laboratory's sentence about VAT is for invoices; the record says what it is.
-    expect(page.footer).toEqual([
-      "Ovo nije račun. Interni dokument laboratorija za evidenciju naplate u gotovini.",
-    ]);
+    expect(page.footer).toEqual(["Ovo nije račun. Obračun radova plaćenih u gotovini."]);
     const { text } = await textOf(await drawInvoicePdf(page, fonts));
-    expect(text).toContain("Interni obračun br. G-3/2027");
+    expect(text).toContain("Obračun br. G-3/2027");
     expect(text).toContain("Ovo nije račun.");
     expect(text).not.toContain("Račun br.");
     expect(text).not.toContain("Izmišljena napomena o PDV-u");

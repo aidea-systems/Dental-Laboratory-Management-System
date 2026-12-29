@@ -184,8 +184,8 @@ export function readJobIds(raw: string): string[] | null {
 /** "Izradi račun": the clinic, the two dates and the note. The day of issue is today. */
 /**
  * The two kinds of invoice made from jobs. `r1`: an invoice, read by the accountant (and
- * by the clinic, if the owner shares). `cash`: an internal record of a cash sale, which
- * only the owner ever reads.
+ * by the clinic, if the owner shares). `cash`: a record of a cash sale, which
+ * the owner and the dentists of its clinic read, and the accountant never.
  */
 export const INVOICE_KINDS = ["r1", "cash"] as const;
 export type InvoiceKind = (typeof INVOICE_KINDS)[number];
@@ -245,7 +245,7 @@ export interface InvoiceDocument {
   path: string;
   fileName: string;
   number: string;
-  /** An invoice, or an internal record of a cash sale. */
+  /** An invoice, or a record of a cash sale. */
   kind: InvoiceKind;
   issueDate: string;
   deliveryDate: string;
@@ -373,6 +373,7 @@ export interface InvoiceFileList {
 export interface ClinicInvoice {
   id: string;
   number: string;
+  kind: InvoiceKind;
   issueDate: string;
   dueDate: string | null;
   amount: string;

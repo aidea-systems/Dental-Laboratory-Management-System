@@ -1016,8 +1016,8 @@ export async function seedDemo({ url, publishableKey, secretKey, log = () => {} 
     p_reason: "Pogrešan rok plaćanja (demo).",
   });
   await invoiceFor(clinicOf.uzorak, [archived.tin], 30);
-  // An internal record of a job that will be paid in cash and needs no invoice: only the
-  // owner sees it, in a number series of its own. No payment yet, for the owner to record.
+  // A record of a job that will be paid in cash and needs no invoice: the owner and the
+  // clinic see it, the accountant never, in a number series of its own. No payment yet, for the owner to record.
   await invoiceFor(
     clinicOf.demo,
     [collect],

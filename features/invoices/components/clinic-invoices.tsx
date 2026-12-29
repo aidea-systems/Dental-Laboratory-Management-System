@@ -11,7 +11,7 @@ import { startDownload } from "./download";
 
 /**
  * The invoices of the dentist's own clinic, shown only when the laboratory switched that
- * on. The number, the dates and the PDF: nothing of payments, and no amount on the page.
+ * on, and its records of cash, which are always shown. The number, the dates and the PDF: nothing of payments, and no amount on the page.
  */
 export function ClinicInvoices({ invoices }: { invoices: ClinicInvoice[] }) {
   if (invoices.length === 0) {
@@ -27,8 +27,14 @@ export function ClinicInvoices({ invoices }: { invoices: ClinicInvoice[] }) {
           <div className="min-w-0">
             <p className="flex flex-wrap items-center gap-2">
               <span className="font-semibold break-words text-slate-900">
-                {t("invoices.list.heading", { number: invoice.number })}
+                {t(
+                  invoice.kind === "cash" ? "invoices.list.headingCash" : "invoices.list.heading",
+                  { number: invoice.number },
+                )}
               </span>
+              {invoice.kind === "cash" ? (
+                <Badge tone="info">{t("invoices.kind.badgeCash")}</Badge>
+              ) : null}
               {invoice.voided ? <Badge tone="danger">{t("invoices.void.badge")}</Badge> : null}
             </p>
             <p className="text-slate-700">

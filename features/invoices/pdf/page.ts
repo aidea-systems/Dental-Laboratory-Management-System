@@ -41,7 +41,7 @@ export interface PageWords {
 
 export function buildInvoicePage(invoice: InvoiceDocument, words: PageWords): InvoicePage {
   const { t, formatDate, formatMoney } = words;
-  // An internal record of a cash sale says what it is, and that it is not an invoice.
+  // a record of a cash sale says what it is, and that it is not an invoice.
   const internal = invoice.kind === "cash";
 
   const issuer = [invoice.issuer.name, invoice.issuer.address];

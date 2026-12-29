@@ -201,9 +201,9 @@ function VoidInvoiceButton({ invoice, onDone }: { invoice: InvoiceRow; onDone: (
 }
 
 /**
- * "Upiši uplatu" on an invoice or an internal record made from jobs: the form of a
+ * "Upiši uplatu" on an invoice or a record of cash made from jobs: the form of a
  * payment, opened with what the document says (its jobs, what they still owe, its number;
- * "Gotovina" for an internal record). What is owed is read when the button is pressed.
+ * "Gotovina" for a record of cash). What is owed is read when the button is pressed.
  */
 function RecordPaymentButton({ invoice, onDone }: { invoice: InvoiceRow; onDone: () => void }) {
   const toast = useToast();
@@ -454,7 +454,7 @@ export function InvoiceRows({
                         { number: invoice.number },
                       )}
                     </h3>
-                    {/* Only the owner has both kinds on the list, so only the owner is told. */}
+                    {/* The accountant's list holds invoices only, so there is nothing to tell apart. */}
                     {reader === "owner" && invoice.source === "created" ? (
                       <Badge tone={invoice.kind === "cash" ? "info" : "neutral"}>
                         {t(

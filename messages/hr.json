@@ -1941,7 +1941,7 @@
       "page": "Stranica {page} od {pages}",
       "previous": "Prethodna",
       "next": "Sljedeća",
-      "headingCash": "Interni obračun {number}",
+      "headingCash": "Obračun {number}",
       "payments": "Uplate ordinacije",
       "pay": "Upiši uplatu",
       "paidInFull": "Sve s ovog dokumenta je već plaćeno."
@@ -2009,9 +2009,9 @@
       "toList": "Otvori popis računa",
       "tickAll": "Označi sve",
       "tickNone": "Poništi odabir",
-      "submitCash": "Izradi interni obračun",
-      "doneCash": "Interni obračun {number} je izrađen. Vidite ga samo vi.",
-      "pdfFailedCash": "Interni obračun {number} je izrađen, ali njegov PDF nije spremljen. Na popisu računa pritisnite „Dovrši” uz njega."
+      "submitCash": "Izradi obračun",
+      "doneCash": "Obračun {number} je izrađen. Vidi ga i ordinacija, a računovodstvo ne.",
+      "pdfFailedCash": "Obračun {number} je izrađen, ali njegov PDF nije spremljen. Na popisu računa pritisnite „Dovrši” uz njega."
     },
     "pending": {
       "badge": "PDF nije spremljen",
@@ -2077,7 +2077,7 @@
       },
       "valid": "Važeći",
       "voided": "Storniran",
-      "r1Only": "Interni obračuni (gotovina) ne ulaze u ovu datoteku."
+      "r1Only": "Obračuni (gotovina) ne ulaze u ovu datoteku."
     },
     "settings": {
       "title": "Podaci za račun",
@@ -2113,7 +2113,7 @@
     },
     "clinic": {
       "title": "Računi",
-      "description": "Računi koje je laboratorij izdao vašoj ordinaciji.",
+      "description": "Računi i obračuni (gotovina) koje je laboratorij izdao vašoj ordinaciji.",
       "empty": "Laboratorij vašoj ordinaciji još nije izdao nijedan račun.",
       "dates": "Izdan {issued} · rok plaćanja {due}",
       "issued": "Izdan {issued}"
@@ -2143,18 +2143,18 @@
       "total": "Ukupno:",
       "page": "Stranica",
       "fileName": "Racun-{number}.pdf",
-      "internalDocumentTitle": "Interni obračun {number}",
-      "internalTitle": "Interni obračun br. {number}",
-      "internalNotice": "Ovo nije račun. Interni dokument laboratorija za evidenciju naplate u gotovini."
+      "internalDocumentTitle": "Obračun {number}",
+      "internalTitle": "Obračun br. {number}",
+      "internalNotice": "Ovo nije račun. Obračun radova plaćenih u gotovini."
     },
     "kind": {
       "legend": "Vrsta",
       "r1": "R1 račun",
-      "cash": "Gotovina (interno)",
+      "cash": "Gotovina",
       "r1Hint": "Račun za ordinaciju. Vidi ga računovodstvo, a ordinacija ako ste joj uključili prikaz računa.",
-      "cashHint": "Interni obračun za posao plaćen u gotovini. Vidite ga samo vi: računovodstvo i ordinacija ga ne vide. Nije račun i ima svoje brojeve (G-1, G-2…).",
+      "cashHint": "Obračun za posao plaćen u gotovini. Vidite ga vi i ordinacija, a računovodstvo ga nikad ne vidi. Nije račun i ima svoje brojeve (G-1, G-2…).",
       "badgeR1": "R1",
-      "badgeCash": "Gotovina, interno"
+      "badgeCash": "Gotovina"
     },
     "pay": {
       "title": "Uplata za {number}",
@@ -2792,7 +2792,7 @@
       },
       "how": {
         "title": "Što se ubraja u koji mjesec",
-        "invoiced": "Fakturirano: R1 računi i interni obračuni (gotovina) po datumu izdavanja. Stornirani se ne ubrajaju.",
+        "invoiced": "Fakturirano: R1 računi i obračuni (gotovina) po datumu izdavanja. Stornirani se ne ubrajaju.",
         "collected": "Naplaćeno: uplate po datumu uplate. Stornirane uplate se ne ubrajaju.",
         "materials": "Materijal: ono što je utrošeno na poslovima, po danu kad je utrošak upisan, po nabavnoj cijeni LOT-a.",
         "salaries": "Plaće: iznosi upisani za taj mjesec na stranici „Zaposlenici”.",

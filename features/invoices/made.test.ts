@@ -111,7 +111,7 @@ describe("the form of a new invoice", () => {
     note: "",
   };
 
-  it("is an invoice or an internal record of cash, and nothing else", () => {
+  it("is an invoice or a record of cash, and nothing else", () => {
     expect(madeInvoiceSchema.parse({ ...typed, kind: "cash" }).kind).toBe("cash");
     for (const kind of ["", "R1", "gotovina"]) {
       const parsed = madeInvoiceSchema.safeParse({ ...typed, kind });

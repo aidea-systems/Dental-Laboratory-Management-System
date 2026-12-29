@@ -60,7 +60,7 @@ function InvoiceFields({
   const [state, setState] = useState<FormState<InvoiceDocument>>(idleState);
   const [pending, startTransition] = useTransition();
   const [drawing, setDrawing] = useState(false);
-  // An invoice (R1), or an internal record of a job paid in cash. It opens on the invoice.
+  // An invoice (R1), or a record of cash of a job paid in cash. It opens on the invoice.
   const [kind, setKind] = useState<InvoiceKind>("r1");
   // One key for this form: sent twice, it makes one invoice.
   const [requestKey] = useState(() => crypto.randomUUID());

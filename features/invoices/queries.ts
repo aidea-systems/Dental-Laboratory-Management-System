@@ -16,7 +16,7 @@ import {
 export interface InvoiceRow {
   id: string;
   number: string;
-  /** An invoice, or an internal record of a cash sale (the owner's list only). */
+  /** An invoice, or a record of a cash sale (never on the accountant's list). */
   kind: InvoiceKind;
   clinicId: string;
   clinicName: string;
@@ -157,7 +157,7 @@ export async function listInvoiceFiles(
       ),
   )
     .eq("status", "ready")
-    // The download is the accountant's month: invoices, never an internal record.
+    // The download is the accountant's month: invoices, never a record of cash.
     .eq("kind", "r1")
     .order("issue_date")
     .order("created_at")
@@ -216,20 +216,24 @@ export async function countOverdueInvoices(): Promise<number> {
 }
 
 /**
- * The invoices of the signed-in dentist's clinic, or null when the laboratory does not
- * show invoices to that clinic.
+ * What the signed-in dentist's clinic may see: its records of cash always, its invoices
+ * while the laboratory shows them to it (the database decides). Null when there is
+ * nothing to show and invoices are not shown: the page then has no such section.
  */
 export async function listClinicInvoices(): Promise<ClinicInvoice[] | null> {
   const supabase = await createClient();
-  const clinic = await supabase.from("clinics").select("shares_invoices").maybeSingle();
+  const [clinic, invoices] = await Promise.all([
+    supabase.from("clinics").select("shares_invoices").maybeSingle(),
+    supabase.rpc("clinic_invoices"),
+  ]);
   if (clinic.error) throw new Error("Could not read the clinic");
-  if (!clinic.data?.shares_invoices) return null;
+  if (invoices.error) throw new Error("Could not read the invoices of the clinic");
+  if (!clinic.data?.shares_invoices && invoices.data.length === 0) return null;
 
-  const { data, error } = await supabase.rpc("clinic_invoices");
-  if (error) throw new Error("Could not read the invoices of the clinic");
-  return data.map((row) => ({
+  return invoices.data.map((row) => ({
     id: row.invoice_id,
     number: row.number,
+    kind: row.kind === "cash" ? "cash" : "r1",
     issueDate: row.issue_date,
     dueDate: row.due_date,
     amount: String(row.amount),

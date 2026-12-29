@@ -152,6 +152,21 @@ SRS and over BUILD_PHASES where the two differ.
   second step and failed since `63a453a`; it now follows the switch. **Whether a job
   paid in cash may go without an invoice is a question for the accountant** (OWNER_TODO,
   section 6): the application only keeps the owner's own record of it.
+- **2026-12-29, a record of cash is shown to its clinic** (the owner: "if its selected as
+  Cash (gotovina) dentist always needs to be able to see it, accounting never sees Cash
+  invoices"). Migration `20270112100000_cash_record_for_clinic.sql`: the clinic's
+  dentists always reach the clinic's records (list and PDF), also while its invoices are
+  not shown to it; the accountant still reads none. The record is therefore no longer
+  called "interni": "Obračun G-1/2027", the switch says "Gotovina", the file is
+  `Obracun-G-1-2027.pdf`, and the PDF says "Ovo nije račun. Obračun radova plaćenih u
+  gotovini." (P334). This replaces "only the owner reads it" in the entry below and in
+  P331. The owner also asked that a finished, invoiced job be gone from the employees'
+  screens and that they see nothing of finances: that was already so (employees read a
+  job only while it is in production, since Phase 2), and `270` now tests it beside the
+  invoices. Tests: `npm run check` pass (643), `npm run test:db:lite` 2,703 passed in 33
+  files, browser tests 305 of 306 in the full run; the one that failed had a wrong check
+  of its own ("1/2026" is part of "G-1/2026") and passes once corrected.
+  **Not applied to the hosted project yet.**
 - **2026-12-29, the owner's menu regrouped** (the owner: "combine predlošci and vrste
   radova as they correlate, put Računi page in Financije as they correlate"). The menu
   has one item "Vrste radova i predlošci" and no item "Računi": the invoices are a tab of
@@ -2763,6 +2778,7 @@ instruction. P301 and P302 are the two to answer first: both are guesses.
 | P331 | An internal record is read by the owner alone: the accountant's policy, the clinic's two functions, the rule for stored documents and the month's ZIP all leave it out. It is never called "račun" on screen, and its PDF says "Ovo nije račun. Interni dokument laboratorija za evidenciju naplate u gotovini." in place of the laboratory's sentence about VAT.                | The owner: "only for himself". A document that looks like an invoice and is not one must say so on its face, wherever it ends up.                                                                                                                                                                |
 | P332 | Internal records have a number series of their own (`G-1/2027`, starting again each January); the invoices keep theirs.                                                                                                                                                                                                                                                          | With one series the accountant would see invoice numbers with gaps and nothing to explain them.                                                                                                                                                                                                  |
 | P333 | A payment is still recorded for the clinic and shared out over jobs. "Upiši uplatu" on an invoice or a record opens that same form with the document's unpaid jobs ticked, their sum, the document's number and, for a record, "Gotovina". An internal record counts as "Fakturirano" in the monthly result.                                                                     | One way of recording money (Phase 11): a second one, tied to invoices, would have to agree with the first for ever. The owner wants the cash jobs in the analysis, so a record counts as what was charged.                                                                                       |
+| P334 | A record of cash is read by the owner and by the dentists of its clinic, always; `shares_invoices` decides about invoices only. The accountant never reads one. It lost the word "interni" everywhere a person reads it. The dentist's page shows the number, the dates and the PDF, no amount on the page and nothing of payments, as for invoices.                             | The owner's words of 2026-12-29, which replace P331's "the owner alone". A document the clinic receives cannot call itself internal to the laboratory.                                                                                                                                           |
 
 ## Known issues and risks
 

@@ -383,16 +383,22 @@ directly: the helpers give identical text on server and client.
   number, dentist: never a patient). **Nothing is fiscalised or sent anywhere** (the
   owner's decision of 2026-12-28), and no VAT is calculated. It takes a request key: the
   same key twice makes one invoice.
-- A made invoice has a kind (`invoices.kind`, the owner's decision of 2026-12-29): `r1`,
-  an invoice, or `cash`, an internal record ("Interni obračun") of a job paid in cash for
-  which the clinic wants no invoice. A record is the owner's alone: the accountant's
-  policy, `clinic_invoices()`, `clinic_invoice_file()`, `private.can_read_document` and
-  the month's ZIP (`listInvoiceFiles`) each say `kind = 'r1'`, and whatever lets anybody
-  but the owner read invoices must say it too. Records have a number series of their own
+- A made invoice has a kind (`invoices.kind`, the owner's decisions of 2026-12-29): `r1`,
+  an invoice, or `cash`, a record ("Obračun") of a job paid in cash for which the clinic
+  wants no invoice. **The accountant never reads a record** (the policy,
+  `private.can_read_document` and the month's ZIP, `listInvoiceFiles`, each say
+  `kind = 'r1'`); **the dentists of its clinic always do**, through `clinic_invoices()`
+  and `clinic_invoice_file()`, whether or not the clinic's invoices are shown to it
+  (`shares_invoices` decides about invoices only). Whatever lets the accountant read
+  invoices must say `kind = 'r1'`. Records have a number series of their own
   (`G-1/2027`, `private.next_cash_record_number`), so the invoices' numbers have no
   gaps; the PDF says "Ovo nije račun" in place of the sentence about VAT; a record counts
   as "Fakturirano" in the monthly result. An uploaded invoice is always `r1`
   (`invoices_cash_is_made`). Never call a record an invoice ("račun") on screen.
+- Employees read a job only while it is in production (`jobs_select_employee`: status
+  `started` or `correction`): a finished job is gone from every list of theirs before it
+  is invoiced, and nothing of an invoice, a record, a price or a payment is theirs to
+  read. Keep it so: never give employees a list of finished jobs.
 - "Upiši uplatu" on a made invoice or record (`openInvoicePaymentAction`) opens the
   ordinary form of a payment (`PaymentDialog` with `start`) filled in from the document:
   its jobs that are still owed, their sum, its number, and "Gotovina" for a record. The

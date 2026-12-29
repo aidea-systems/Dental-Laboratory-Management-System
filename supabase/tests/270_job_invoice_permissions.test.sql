@@ -7,7 +7,7 @@
 
 begin;
 
-select plan(90);
+select plan(101);
 
 create schema tests;
 grant usage on schema tests to anon, authenticated, service_role;
@@ -328,7 +328,7 @@ select is(
   (select row(i.kind, i.number, i.status, i.amount, i.original_name)::text
    from public.invoices i where i.id = tests.id('cash')),
   row('cash', 'G-1/' || to_char((now() at time zone 'Europe/Zagreb')::date, 'YYYY'), 'ready', 100.00,
-      'Interni-obracun-G-1-' || to_char((now() at time zone 'Europe/Zagreb')::date, 'YYYY') || '.pdf')::text,
+      'Obracun-G-1-' || to_char((now() at time zone 'Europe/Zagreb')::date, 'YYYY') || '.pdf')::text,
   'the owner makes an internal record: its own number, listed, with the job''s price'
 );
 select is(
@@ -397,17 +397,52 @@ select is(
   'the list of clinics is still the clinic of the invoices'
 );
 
--- The clinic, with its invoices shared: the two invoices, never the record.
+-- The clinic always sees its records of cash (the owner, 2026-12-29), beside the two
+-- invoices that are shown to it. A record whose PDF has not arrived is not listed.
 select tests.login_as('00000000-0000-0000-0000-0000000000a4');
 select is(
-  (select count(*) from public.clinic_invoices()), 2::bigint,
-  'the dentist still sees the clinic''s two invoices, and no record'
+  (select string_agg(c.kind, ',' order by c.kind) from public.clinic_invoices() c),
+  'cash,r1,r1', 'the dentist sees the clinic''s two invoices and its finished record'
 );
-select is(tests.objects(), 2::bigint, 'and no PDF of a record');
+select is(tests.objects(), 3::bigint, 'and their three PDFs');
+select is(
+  (select count(*) from public.clinic_invoice_file(tests.id('cash'))), 1::bigint,
+  'and is told where the record''s PDF is'
+);
+select is(tests.numbers(), '', 'still without reading the table of invoices');
+
+-- With the clinic's invoices switched off, the record stays.
+select tests.login_as('00000000-0000-0000-0000-0000000000a1');
+select lives_ok(
+  $$select public.set_clinic_invoice_sharing('00000000-0000-0000-0000-0000000000c1', false)$$,
+  'the owner stops showing invoices to the clinic'
+);
+select tests.login_as('00000000-0000-0000-0000-0000000000a4');
+select is(
+  (select string_agg(c.kind, ',') from public.clinic_invoices() c), 'cash',
+  'the dentist sees the record alone'
+);
+select is(tests.objects(), 1::bigint, 'and its PDF alone');
+select is(
+  tests.code(format('select * from public.clinic_invoice_file(%L)', tests.id('listed'))),
+  'invoice_not_found', 'and no place of an invoice''s PDF'
+);
+
+-- The dentist of another clinic: nothing of it.
+select tests.login_as('00000000-0000-0000-0000-0000000000a5');
+select is((select count(*) from public.clinic_invoices()), 0::bigint, 'another clinic sees no record');
+select is(tests.objects(), 0::bigint, 'and no PDF');
 select is(
   tests.code(format('select * from public.clinic_invoice_file(%L)', tests.id('cash'))),
-  'invoice_not_found', 'and gets no place of its PDF'
+  'invoice_not_found', 'and no place of the record''s PDF'
 );
+
+-- An employee: a finished job is gone from every list of theirs, invoiced or not, and
+-- nothing of an invoice or a record is theirs to read.
+select tests.login_as('00000000-0000-0000-0000-0000000000a2');
+select is((select count(*) from public.jobs), 0::bigint, 'an employee reads no finished job');
+select is(tests.numbers(), '', 'and no invoice or record');
+select is(tests.objects(), 0::bigint, 'and no PDF of either');
 
 -- A dentist whose account was switched off.
 reset role;

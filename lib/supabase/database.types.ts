@@ -2960,6 +2960,7 @@ export type Database = {
           file_name: string;
           invoice_id: string;
           issue_date: string;
+          kind: string;
           number: string;
           voided: boolean;
         }[];
