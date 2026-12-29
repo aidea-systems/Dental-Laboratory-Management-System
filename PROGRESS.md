@@ -165,7 +165,7 @@ SRS and over BUILD_PHASES where the two differ.
   payments" of Phases 11 and 12. Tests: `npm run check` pass (643),
   `npm run test:db:lite` 2,716 passed in 33 files, browser tests 306 passed, 37 skipped,
   none failed. The dentist's new section was not looked at on a screenshot.
-  **Not applied to the hosted project yet.**
+  **Applied to the hosted project on 2026-12-29**, with the owner's yes; the types are generated from it.
 - **2026-12-29, a record of cash is shown to its clinic** (the owner: "if its selected as
   Cash (gotovina) dentist always needs to be able to see it, accounting never sees Cash
   invoices"). Migration `20270112100000_cash_record_for_clinic.sql`: the clinic's
@@ -180,7 +180,7 @@ SRS and over BUILD_PHASES where the two differ.
   invoices. Tests: `npm run check` pass (643), `npm run test:db:lite` 2,703 passed in 33
   files, browser tests 305 of 306 in the full run; the one that failed had a wrong check
   of its own ("1/2026" is part of "G-1/2026") and passes once corrected.
-  **Not applied to the hosted project yet.**
+  **Applied to the hosted project on 2026-12-29**, with the owner's yes; the types are generated from it.
 - **2026-12-29, the owner's menu regrouped** (the owner: "combine predlošci and vrste
   radova as they correlate, put Računi page in Financije as they correlate"). The menu
   has one item "Vrste radova i predlošci" and no item "Računi": the invoices are a tab of

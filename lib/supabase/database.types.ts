@@ -2931,6 +2931,19 @@ export type Database = {
           payment_id: string;
         }[];
       };
+      clinic_debt: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          due_date: string;
+          job_id: string;
+          job_number: string;
+          outstanding: number;
+          overdue: boolean;
+          paid: number;
+          price: number;
+          work_type_name: string;
+        }[];
+      };
       clinic_finance: {
         Args: { p_clinic_id: string };
         Returns: {
@@ -2950,19 +2963,6 @@ export type Database = {
           bucket_name: string;
           file_name: string;
           object_path: string;
-        }[];
-      };
-      clinic_debt: {
-        Args: Record<PropertyKey, never>;
-        Returns: {
-          due_date: string;
-          job_id: string;
-          job_number: string;
-          outstanding: number;
-          overdue: boolean;
-          paid: number;
-          price: number;
-          work_type_name: string;
         }[];
       };
       clinic_invoices: {
