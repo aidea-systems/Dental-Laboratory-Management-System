@@ -151,6 +151,14 @@ SRS and over BUILD_PHASES where the two differ.
   second step and failed since `63a453a`; it now follows the switch. **Whether a job
   paid in cash may go without an invoice is a question for the accountant** (OWNER_TODO,
   section 6): the application only keeps the owner's own record of it.
+- **2026-12-29, the owner's menu regrouped** (the owner: "combine predlošci and vrste
+  radova as they correlate, put Računi page in Financije as they correlate"). The menu
+  has one item "Vrste radova i predlošci" and no item "Računi": the invoices are a tab of
+  "Financije" ("Pregled" / "Računi"), work types and templates are two tabs of the new
+  item. No address changed, so every link and bookmark still works; "Više" on a phone
+  lists the same groups. Tests: `npm run check` pass (643), browser tests 305 of 306
+  passed in the full run, and the one that failed (it still looked for "Računi" in the
+  menu) passes after its list was updated; the full suite was not run again after that.
 - **Pushed** to GitHub on 2026-12-29, with the owner's yes: every commit up to and
   including the demo's fix.
 - **Not done yet:** Vercel (whether it is connected and has its variables is not known

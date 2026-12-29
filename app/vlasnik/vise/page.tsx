@@ -2,8 +2,6 @@ import {
   Briefcase,
   ChevronRight,
   CircleUser,
-  FileText,
-  ListChecks,
   MessageSquareText,
   MessagesSquare,
   Package,
@@ -39,12 +37,6 @@ const PAGES: { href: Route; title: string; description: string; icon: ReactNode 
     icon: <Package aria-hidden="true" className={icon} />,
   },
   {
-    href: "/vlasnik/racuni",
-    title: t("nav.invoices"),
-    description: t("more.invoices"),
-    icon: <FileText aria-hidden="true" className={icon} />,
-  },
-  {
     href: "/vlasnik/financije",
     title: t("nav.finance"),
     description: t("more.finance"),
@@ -57,15 +49,9 @@ const PAGES: { href: Route; title: string; description: string; icon: ReactNode 
     icon: <Briefcase aria-hidden="true" className={icon} />,
   },
   {
-    href: "/vlasnik/predlosci",
-    title: t("nav.templates"),
-    description: t("more.templates"),
-    icon: <ListChecks aria-hidden="true" className={icon} />,
-  },
-  {
     href: "/vlasnik/vrste-radova",
-    title: t("nav.workTypes"),
-    description: t("more.workTypes"),
+    title: t("nav.catalogue"),
+    description: t("more.catalogue"),
     icon: <Shapes aria-hidden="true" className={icon} />,
   },
   {

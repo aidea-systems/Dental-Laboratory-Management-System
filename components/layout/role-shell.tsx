@@ -10,7 +10,6 @@ import {
   House,
   Inbox,
   LayoutList,
-  ListChecks,
   MessageSquareText,
   MessagesSquare,
   Package,
@@ -67,18 +66,13 @@ const NAVIGATION: Record<UserRole, NavItem[]> = {
       only: "side",
     },
     {
-      // What the owner uploads for the accountant (D27).
-      href: "/vlasnik/racuni",
-      label: t("nav.invoices"),
-      icon: <FileText aria-hidden="true" className={icon} />,
-      only: "side",
-    },
-    {
-      // Prices, payments and balances (Phase 11). The page holds no figure until opened.
+      // Prices, payments and balances (Phase 11), and the invoices, which are a tab of it
+      // (the owner's words of 2026-12-29). The page holds no figure until opened.
       href: "/vlasnik/financije",
       label: t("nav.finance"),
       icon: <Wallet aria-hidden="true" className={icon} />,
       only: "side",
+      covers: ["/vlasnik/racuni"],
     },
     {
       // Salaries, working time and what was paid out, typed by the owner (Phase 14).
@@ -88,16 +82,12 @@ const NAVIGATION: Record<UserRole, NavItem[]> = {
       only: "side",
     },
     {
-      href: "/vlasnik/predlosci",
-      label: t("nav.templates"),
-      icon: <ListChecks aria-hidden="true" className={icon} />,
-      only: "side",
-    },
-    {
+      // Work types and the templates of their stages are two tabs of one item.
       href: "/vlasnik/vrste-radova",
-      label: t("nav.workTypes"),
+      label: t("nav.catalogue"),
       icon: <Shapes aria-hidden="true" className={icon} />,
       only: "side",
+      covers: ["/vlasnik/predlosci"],
     },
     {
       href: "/vlasnik/brze-napomene",

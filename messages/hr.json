@@ -210,7 +210,8 @@
     "settings": "Postavke",
     "invoices": "Računi",
     "finance": "Financije",
-    "employees": "Zaposlenici"
+    "employees": "Zaposlenici",
+    "catalogue": "Vrste radova i predlošci"
   },
   "owner": {
     "home": {
@@ -413,17 +414,15 @@
   },
   "more": {
     "title": "Više",
-    "templates": "Popisi faza izrade za nove poslove.",
-    "workTypes": "Što laboratorij izrađuje: krunica, most i drugo.",
     "users": "Računi i pozivnice.",
     "profile": "Vaši podaci, lozinka i odjava.",
     "phrases": "Gotove rečenice za napomenu uz završenu fazu.",
     "materials": "Zalihe, LOT-ovi, nabava i utrošak po poslovima.",
     "messages": "Razgovori s ordinacijama, po poslovima.",
     "settings": "Koliko dana prije roka stiže upozorenje.",
-    "invoices": "Računi koje ste učitali za računovodstvo.",
-    "finance": "Dugovanja ordinacija, uplate i cjenici.",
-    "employees": "Plaće, radno vrijeme i isplate po mjesecima."
+    "finance": "Dugovanja ordinacija, uplate, cjenici i računi.",
+    "employees": "Plaće, radno vrijeme i isplate po mjesecima.",
+    "catalogue": "Što laboratorij izrađuje i popisi faza izrade."
   },
   "workTypes": {
     "title": "Vrste radova",
@@ -2700,6 +2699,10 @@
       "pricesInvalid": "Cjenik nije ispravan. Provjerite upisane cijene.",
       "invoiceNumberTooLong": "Broj računa može imati najviše 40 znakova.",
       "amountTooLarge": "Iznos je prevelik."
+    },
+    "tabs": {
+      "label": "Financije i računi",
+      "overview": "Pregled"
     }
   },
   "salaries": {

@@ -1,6 +1,7 @@
 import { ChevronRight, ListChecks, Plus } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
+import { CatalogueTabs } from "@/components/layout/owner-sections";
 import { PageHeader } from "@/components/layout/page-header";
 import { Badge } from "@/components/ui/badge";
 import { buttonClasses } from "@/components/ui/button";
@@ -27,6 +28,7 @@ export default async function TemplatesPage() {
 
   return (
     <>
+      <CatalogueTabs current="/vlasnik/predlosci" />
       <PageHeader title={t("templates.title")} action={<NewTemplateLink />} />
       {templates.length === 0 ? (
         <Card>

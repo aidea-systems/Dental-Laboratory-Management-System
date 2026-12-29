@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { FinanceTabs } from "@/components/layout/owner-sections";
 import { PageHeader } from "@/components/layout/page-header";
 import { buttonClasses } from "@/components/ui/button";
 import { FinanceOverview } from "@/features/finance/components/finance-overview";
@@ -18,6 +19,7 @@ export default async function FinancePage() {
 
   return (
     <>
+      <FinanceTabs current="/vlasnik/financije" />
       <PageHeader
         title={t("finance.title")}
         action={

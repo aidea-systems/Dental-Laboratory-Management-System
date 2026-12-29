@@ -192,6 +192,13 @@ directly: the helpers give identical text on server and client.
   holds beginnings of addresses, and an `exact` item still counts them (the dentist's
   "Poslovi" is `/doktor` and covers `/doktor/poslovi`).
 
+- Pages that belong together share one item of the owner's navigation and a row of tabs
+  above each of them (`components/layout/owner-sections.tsx`: `FinanceTabs` for
+  "Financije" and "Računi", `CatalogueTabs` for "Vrste radova" and "Predlošci"; the
+  owner's words of 2026-12-29). Each tab keeps its own address; the item lists the other
+  tab's address in `covers`. A new group is a new function there, built on
+  `SectionTabs`.
+
 - TEMPORARY until the build is finished: `features/demo-switch` (the "Uloga" menu that
   switches between the `@lab.test` accounts) works only with `DEMO_SWITCHER=on`. Remove it
   as PROGRESS.md says; never build on it.

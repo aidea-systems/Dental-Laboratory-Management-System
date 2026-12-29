@@ -94,11 +94,9 @@ test.describe("each role has its own home screen and navigation", () => {
       "Ordinacije",
       "Poruke",
       "Materijali",
-      "Računi",
       "Financije",
       "Zaposlenici",
-      "Predlošci",
-      "Vrste radova",
+      "Vrste radova i predlošci",
       "Brze napomene",
       "Korisnici",
       "Postavke",
@@ -170,7 +168,7 @@ test.describe("each role has its own home screen and navigation", () => {
       const title = (name: string) => page.getByRole("heading", { level: 1, name, exact: true });
 
       /** Opens a page from the main navigation; on a phone some pages are behind "Više". */
-      const open = async (name: string, behindMore = false) => {
+      const open = async (name: string, behindMore = false, heading = name) => {
         if (onPhone && behindMore) {
           await mainNav(page).getByRole("link", { name: "Više", exact: true }).click();
           await expect(title("Više")).toBeVisible();
@@ -182,7 +180,7 @@ test.describe("each role has its own home screen and navigation", () => {
         } else {
           await mainNav(page).getByRole("link", { name, exact: true }).click();
         }
-        await expect(title(name)).toBeVisible();
+        await expect(title(heading)).toBeVisible();
         if (onPhone && behindMore) {
           await expect(mainNav(page).getByRole("link", { name: "Više" })).toHaveAttribute(
             "aria-current",
@@ -212,14 +210,32 @@ test.describe("each role has its own home screen and navigation", () => {
       await open("Materijali", true);
       await expect(page.getByRole("button", { name: "Novi materijal" })).toBeVisible();
 
-      await open("Računi", true);
+      /** A tab of a group of pages; the item of the navigation stays the current one. */
+      const tab = async (group: string, name: string, item: string, heading = name) => {
+        await page
+          .getByRole("navigation", { name: group })
+          .getByRole("link", { name, exact: true })
+          .click();
+        await expect(title(heading)).toBeVisible();
+        await expect(
+          page.getByRole("navigation", { name: group }).getByRole("link", { name, exact: true }),
+        ).toHaveAttribute("aria-current", "page");
+        await expect(
+          mainNav(page).getByRole("link", { name: onPhone ? "Više" : item, exact: true }),
+        ).toHaveAttribute("aria-current", "page");
+      };
+
+      // The invoices are a tab of "Financije" (the owner's words of 2026-12-29).
+      await open("Financije", true);
+      await tab("Financije i računi", "Računi", "Financije");
       await expect(page.getByRole("link", { name: "Učitaj račun" }).first()).toBeVisible();
+      await tab("Financije i računi", "Pregled", "Financije", "Financije");
 
-      await open("Predlošci", true);
-      await expect(page.getByRole("link", { name: "Novi predložak" })).toBeVisible();
-
-      await open("Vrste radova", true);
+      // Work types and templates are one item with two tabs.
+      await open("Vrste radova i predlošci", true, "Vrste radova");
       await expect(page.getByRole("button", { name: "Nova vrsta rada" })).toBeVisible();
+      await tab("Vrste radova i predlošci", "Predlošci", "Vrste radova i predlošci");
+      await expect(page.getByRole("link", { name: "Novi predložak" })).toBeVisible();
 
       await open("Brze napomene", true);
       await expect(page.getByRole("button", { name: "Nova napomena" })).toBeVisible();

@@ -1,6 +1,7 @@
 import { FilePlus2, Upload } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
+import { FinanceTabs } from "@/components/layout/owner-sections";
 import { PageHeader } from "@/components/layout/page-header";
 import { Wide } from "@/components/layout/wide";
 import { buttonClasses } from "@/components/ui/button";
@@ -36,6 +37,7 @@ export default async function OwnerInvoicesPage({ searchParams }: PageProps<"/vl
 
   return (
     <Wide>
+      <FinanceTabs current="/vlasnik/racuni" />
       <PageHeader title={t("invoices.title")} action={<InvoiceLinks />} />
       <p className="-mt-2 mb-6 text-slate-700">{t("invoices.ownerDescription")}</p>
       <InvoiceList base="/vlasnik/racuni" filters={filters} reader="owner" />

@@ -302,12 +302,15 @@ test.describe("Scenario 8: permissions", () => {
         "Poslovi",
         "Ordinacije",
         "Materijali",
-        "Računi",
+        // The invoices are a tab of "Financije" (the owner's words of 2026-12-29).
+        "Financije",
         "Korisnici",
         "Postavke",
       ]) {
         await expect(navLink(ownerPage, name)).toBeVisible();
       }
+      // On the page of the invoices "Financije" is the current item.
+      await expect(navLink(ownerPage, "Financije")).toHaveAttribute("aria-current", "page");
     }
     await ownerPage.context().close();
   });
