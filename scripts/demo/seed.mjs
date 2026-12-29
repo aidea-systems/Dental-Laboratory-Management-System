@@ -5,8 +5,8 @@
 // EVERYTHING HERE IS INVENTED. No person, clinic, patient, supplier, file or invoice in
 // this file exists. The surnames say so (Demo, Probni, Primjer, Uzorak), every address
 // ends in @lab.test (a domain that cannot exist), the "scan" is a pyramid of four
-// triangles, the "photograph" is a grey picture with the word DEMO, and the invoices are
-// one-line PDFs.
+// triangles, the "photograph" is a grey picture with the word DEMO, the uploaded invoices
+// are one-line PDFs, and the invoices made from jobs name an invented laboratory.
 //
 // Nothing is written into a table by hand: the data are made through the same doors the
 // application uses (the Auth admin API for logins, the database functions for everything
@@ -19,6 +19,7 @@
 
 import { createClient } from "@supabase/supabase-js";
 import { randomUUID } from "node:crypto";
+import { readFile } from "node:fs/promises";
 import sharp from "sharp";
 import { adminClient, inviteAndAccept, seedDemoAccounts } from "../lib/accounts.mjs";
 import { DEMO_ACCOUNTS, DEMO_CATALOGUE, DEMO_CLINIC, DEMO_PASSWORD } from "../lite/config.mjs";
@@ -169,6 +170,74 @@ export async function demoPhoto() {
     <text x="400" y="360" font-family="Arial, sans-serif" font-size="30" fill="#475569" text-anchor="middle">izmisljena slika, nije fotografija pacijenta</text>
   </svg>`;
   return sharp(Buffer.from(svg)).png().toBuffer();
+}
+
+/** The laboratory as the demo's invoices name it. Invented: the OIB only passes the check. */
+export const DEMO_ISSUER = {
+  name: "Zubotehnički laboratorij Demo",
+  address: "Ulica lipa 5, 10000 Zagreb",
+  oib: "12345678903",
+  iban: "HR1210010051863000160",
+  contact: "demo@lab.test",
+  footer: "DEMO: ovo nije stvaran račun. Napomenu o PDV-u upisuje vlasnik u postavkama.",
+};
+
+/**
+ * The PDF of an invoice made from jobs (Phase 12), drawn with the application's own code
+ * from what `invoice_document` says, with the application's own words and letters.
+ */
+export async function demoInvoicePdf(document) {
+  const root = new URL("../../", import.meta.url);
+  const [{ drawInvoicePdf }, { buildInvoicePage }, messages, regular, bold] = await Promise.all([
+    import("../../features/invoices/pdf/layout.ts"),
+    import("../../features/invoices/pdf/page.ts"),
+    readFile(new URL("messages/hr.json", root), "utf8"),
+    readFile(new URL("public/fonts/DejaVuSans.ttf", root)),
+    readFile(new URL("public/fonts/DejaVuSans-Bold.ttf", root)),
+  ]);
+  const words = JSON.parse(messages).invoices.pdf;
+  const text = (value) => (typeof value === "string" && value !== "" ? value : null);
+  const money = (value) => {
+    const [whole, cents] = Number(value).toFixed(2).split(".");
+    return `${whole.replace(/\B(?=(\d{3})+(?!\d))/g, ".")},${cents}\u00a0€`;
+  };
+  const page = buildInvoicePage(
+    {
+      number: document.number,
+      issueDate: document.issue_date,
+      deliveryDate: document.delivery_date,
+      dueDate: text(document.due_date),
+      amount: String(document.amount),
+      note: text(document.note),
+      footerNote: text(document.footer_note),
+      issuer: {
+        name: document.issuer.name,
+        address: document.issuer.address,
+        oib: document.issuer.oib,
+        iban: text(document.issuer.iban),
+        contact: text(document.issuer.contact),
+      },
+      customer: {
+        name: document.customer.name,
+        address: text(document.customer.address),
+        oib: text(document.customer.oib),
+      },
+      items: document.items.map((item) => ({
+        position: item.position,
+        jobNumber: item.job_number,
+        description: item.description,
+        dentistName: text(item.dentist_name),
+        amount: String(item.amount),
+      })),
+    },
+    {
+      t: (word, values = {}) =>
+        words[word].replace(/\{(\w+)\}/g, (whole, name) => values[name] ?? whole),
+      formatDate: (value) => `${value.slice(8, 10)}.${value.slice(5, 7)}.${value.slice(0, 4)}.`,
+      formatMoney: money,
+    },
+  );
+  return Buffer.from(await drawInvoicePdf(page, { regular, bold }));
 }
 
 /** What Phase 9 asks the demo to hold. `demoSummary` is compared with it. */
@@ -901,6 +970,51 @@ export async function seedDemo({ url, publishableKey, secretKey, log = () => {} 
     if (stored.error) throw fail(`Could not store the invoice ${number}`, stored.error);
     await call(owner, "finish_invoice", { p_invoice_id: started[0].invoice_id });
   }
+
+  // 9b. Invoices made here from finished jobs (Phase 12): the laboratory's details, an
+  //     invoice for two jobs, one that was cancelled and made again, and one clinic that
+  //     may see its own invoices. Nothing is fiscalised or sent anywhere.
+  await call(owner, "set_invoice_settings", {
+    p_issuer_name: DEMO_ISSUER.name,
+    p_issuer_address: DEMO_ISSUER.address,
+    p_issuer_oib: DEMO_ISSUER.oib,
+    p_issuer_iban: DEMO_ISSUER.iban,
+    p_issuer_contact: DEMO_ISSUER.contact,
+    p_footer_note: DEMO_ISSUER.footer,
+    p_payment_days: 15,
+    p_number_format: "{n}/{y}",
+  });
+  const invoiceFor = async (clinicId, items, dueIn, note) => {
+    const id = await call(owner, "create_invoice", {
+      p_clinic_id: clinicId,
+      p_job_ids: items.map((item) => item.id),
+      p_request_key: randomUUID(),
+      p_due_date: day(dueIn),
+      p_note: note,
+    });
+    const document = await call(owner, "invoice_document", { p_invoice_id: id });
+    const stored = await owner.storage
+      .from(document.bucket)
+      .upload(document.storage_path, await demoInvoicePdf(document), {
+        contentType: "application/pdf",
+      });
+    if (stored.error) throw fail(`Could not store the invoice ${document.number}`, stored.error);
+    await call(owner, "finish_invoice", { p_invoice_id: id });
+    return id;
+  };
+  await invoiceFor(
+    clinicOf.demo,
+    [delivered.doktor, archived.maja],
+    15,
+    "Radovi isporučeni ovaj mjesec (demo).",
+  );
+  const withWrongDate = await invoiceFor(clinicOf.uzorak, [archived.tin], 15);
+  await call(owner, "void_invoice", {
+    p_invoice_id: withWrongDate,
+    p_reason: "Pogrešan rok plaćanja (demo).",
+  });
+  await invoiceFor(clinicOf.uzorak, [archived.tin], 30);
+  await call(owner, "set_clinic_invoice_sharing", { p_clinic_id: clinicOf.demo, p_shared: true });
 
   const accounts = [
     { role: "vlasnik", ...DEMO_ACCOUNTS.owner },

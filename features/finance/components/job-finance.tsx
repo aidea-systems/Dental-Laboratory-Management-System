@@ -5,12 +5,13 @@ import type { Route } from "next";
 import Link from "next/link";
 import { useState } from "react";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { Button, buttonClasses } from "@/components/ui/button";
 import { Card, CardDescription, CardTitle } from "@/components/ui/card";
 import { DateInput } from "@/components/ui/date-input";
 import { FormDialog } from "@/components/ui/form-dialog";
 import { Input, Textarea } from "@/components/ui/input";
 import { useToast } from "@/components/ui/toast";
+import { invoiceListPath } from "@/features/invoices/filters";
 import { formatDate, formatMoney, todayInZagreb } from "@/lib/format";
 import { t } from "@/lib/i18n";
 import type { FormState } from "@/lib/validation/form-state";
@@ -83,11 +84,13 @@ function CancelCostButton({ cost, onDone }: { cost: ExternalCost; onDone: () => 
 function Opened({
   jobId,
   jobNumber,
+  jobIsDone,
   finance,
   onChanged,
 }: {
   jobId: string;
   jobNumber: string;
+  jobIsDone: boolean;
   finance: JobFinanceData;
   onChanged: () => void;
 }) {
@@ -102,6 +105,9 @@ function Opened({
   const liveCosts = finance.costs.filter((cost) => cost.cancelReason === null);
   const costTotal = liveCosts.reduce((sum, cost) => sum + toCents(cost.amount), 0);
   const showListPrice = finance.listPrice !== null && finance.listPrice !== finance.price;
+  // A finished job with a price that is on no invoice that stands can go on one.
+  const canInvoice =
+    jobIsDone && finance.price !== null && finance.invoices.every((invoice) => invoice.voided);
 
   return (
     <>
@@ -186,6 +192,52 @@ function Opened({
             ))}
           </ul>
         )}
+      </section>
+
+      <section aria-label={t("invoices.job.title")} className="mt-5 border-t border-slate-200 pt-4">
+        <h3 className="font-semibold text-slate-900">{t("invoices.job.title")}</h3>
+        {finance.invoices.length === 0 ? (
+          <p className="mt-2 text-slate-700">{t("invoices.job.none")}</p>
+        ) : (
+          <ul className="mt-2 flex flex-col gap-2">
+            {finance.invoices.map((invoice) => (
+              <li
+                key={invoice.id}
+                className="flex flex-wrap items-center gap-2 rounded-xl bg-slate-50 px-3 py-2 text-slate-900"
+              >
+                <span className={invoice.voided ? "text-slate-600 line-through" : undefined}>
+                  {t("invoices.job.entry", {
+                    number: invoice.number,
+                    date: formatDate(invoice.issueDate),
+                  })}
+                </span>
+                {invoice.voided ? (
+                  <Badge tone="danger">{t("invoices.void.badge")}</Badge>
+                ) : invoice.ready ? null : (
+                  <Badge tone="warning">{t("invoices.pending.badge")}</Badge>
+                )}
+              </li>
+            ))}
+          </ul>
+        )}
+        <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1">
+          {canInvoice ? (
+            <Link
+              href={`/vlasnik/racuni/izradi?ordinacija=${finance.clinicId}&posao=${jobId}` as Route}
+              className={buttonClasses({ variant: "secondary" })}
+            >
+              {t("invoices.job.make")}
+            </Link>
+          ) : null}
+          {finance.invoices.length > 0 ? (
+            <Link
+              href={invoiceListPath("/vlasnik/racuni", { clinicId: finance.clinicId }) as Route}
+              className="inline-flex min-h-12 items-center rounded-xl px-2 font-medium text-brand-800 hover:underline"
+            >
+              {t("invoices.job.toList")}
+            </Link>
+          ) : null}
+        </div>
       </section>
 
       <section
@@ -330,7 +382,16 @@ function Opened({
  * only when the owner opens the section, and it closes by itself after a while
  * (BUILD_PHASES 3.4 and Phase 11).
  */
-export function JobFinance({ jobId, jobNumber }: { jobId: string; jobNumber: string }) {
+export function JobFinance({
+  jobId,
+  jobNumber,
+  jobIsDone,
+}: {
+  jobId: string;
+  jobNumber: string;
+  /** A finished job can go on an invoice. */
+  jobIsDone: boolean;
+}) {
   const figures = useFigures(() => openJobFinanceAction(jobId), t("finance.loadFailed"));
 
   return (
@@ -350,6 +411,7 @@ export function JobFinance({ jobId, jobNumber }: { jobId: string; jobNumber: str
         <Opened
           jobId={jobId}
           jobNumber={jobNumber}
+          jobIsDone={jobIsDone}
           finance={figures.data}
           onChanged={figures.reload}
         />

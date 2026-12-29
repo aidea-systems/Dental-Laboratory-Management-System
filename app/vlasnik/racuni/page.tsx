@@ -1,4 +1,4 @@
-import { Upload } from "lucide-react";
+import { FilePlus2, Upload } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { PageHeader } from "@/components/layout/page-header";
@@ -11,24 +11,32 @@ import { t } from "@/lib/i18n";
 
 export const metadata: Metadata = { title: t("invoices.title") };
 
-function UploadLink() {
+/** "Izradi račun" from finished jobs (Phase 12), or "Učitaj račun" made elsewhere (D27). */
+function InvoiceLinks() {
   return (
-    <Link href="/vlasnik/racuni/novi" className={buttonClasses()}>
-      <Upload aria-hidden="true" className="size-5" />
-      {t("invoices.upload.button")}
-    </Link>
+    <div className="flex flex-wrap gap-3">
+      <Link href="/vlasnik/racuni/izradi" className={buttonClasses()}>
+        <FilePlus2 aria-hidden="true" className="size-5" />
+        {t("invoices.make.button")}
+      </Link>
+      <Link href="/vlasnik/racuni/novi" className={buttonClasses({ variant: "secondary" })}>
+        <Upload aria-hidden="true" className="size-5" />
+        {t("invoices.upload.button")}
+      </Link>
+    </div>
   );
 }
 
-// The invoices the owner has uploaded for the accountant (D27). The amounts are not part of
-// the page: the owner asks for them with a button (BUILD_PHASES 3.4).
+// The laboratory's invoices: made here from finished jobs, or uploaded as a PDF. The
+// accountant sees the same list. The amounts are not part of the page: the owner asks for
+// them with a button (BUILD_PHASES 3.4).
 export default async function OwnerInvoicesPage({ searchParams }: PageProps<"/vlasnik/racuni">) {
   await requireRole("owner");
   const filters = parseInvoiceFilters(await searchParams);
 
   return (
     <Wide>
-      <PageHeader title={t("invoices.title")} action={<UploadLink />} />
+      <PageHeader title={t("invoices.title")} action={<InvoiceLinks />} />
       <p className="-mt-2 mb-6 text-slate-700">{t("invoices.ownerDescription")}</p>
       <InvoiceList base="/vlasnik/racuni" filters={filters} reader="owner" />
     </Wide>

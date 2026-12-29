@@ -1,17 +1,21 @@
 import { FileText, SearchX } from "lucide-react";
+import type { Route } from "next";
+import Link from "next/link";
 import type { ReactNode } from "react";
 import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { t } from "@/lib/i18n";
-import { hasInvoiceFilters, type InvoiceFilters as Filters } from "../filters";
+import { hasInvoiceFilters, invoiceListPath, type InvoiceFilters as Filters } from "../filters";
 import { listInvoiceClinics, listInvoices } from "../queries";
 import { InvoiceFilters } from "./invoice-filters";
+import { InvoiceMonth } from "./invoice-month";
 import { InvoiceRows } from "./invoice-rows";
 
 /**
- * The list of uploaded invoices with its filters (SRS 2.4), for the owner and for the
- * accountant. What each of them sees is decided by the database; the only difference made
- * here is that the owner's list is read without the amounts.
+ * The list of invoices with its filters (SRS 2.4), for the owner and for the accountant.
+ * What each of them sees is decided by the database; the differences made here are that
+ * the owner's list is read without the amounts, and that it also holds an invoice that
+ * was made and still waits for its PDF.
  */
 export async function InvoiceList({
   base,
@@ -23,24 +27,45 @@ export async function InvoiceList({
   base: string;
   filters: Filters;
   reader: "owner" | "accountant";
-  /** What to do when there is no invoice at all (the owner's "Učitaj račun"). */
+  /** What to do when there is no invoice at all (the owner's "Izradi račun"). */
   emptyAction?: ReactNode;
 }) {
   const [{ invoices, total }, clinics] = await Promise.all([
-    listInvoices(filters, { withAmounts: reader === "accountant" }),
+    listInvoices(filters, { reader }),
     listInvoiceClinics(),
   ]);
-  const filtered = hasInvoiceFilters(filters);
+  // "Overdue" is the owner's filter; on the accountant's list the word in the address
+  // changes nothing.
+  const shown: Filters = reader === "owner" ? filters : { ...filters, overdue: false };
+  const filtered = hasInvoiceFilters(shown);
 
   return (
     <>
       {total > 0 || filtered || filters.page > 1 ? (
-        <InvoiceFilters
-          key={`${filters.number}|${filters.clinicId}|${filters.from}|${filters.to}`}
-          base={base}
-          filters={filters}
-          clinics={clinics}
-        />
+        <>
+          <InvoiceFilters
+            key={`${filters.number}|${filters.clinicId}|${filters.from}|${filters.to}`}
+            base={base}
+            filters={shown}
+            clinics={clinics}
+          />
+          <InvoiceMonth
+            key={`${shown.from}|${shown.to}|${shown.overdue}`}
+            base={base}
+            filters={shown}
+          />
+        </>
+      ) : null}
+      {shown.overdue ? (
+        <p className="mb-4 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-amber-950">
+          <span>{t("invoices.overdue.only")}</span>
+          <Link
+            href={invoiceListPath(base, { ...shown, overdue: false, page: 1 }) as Route}
+            className="inline-flex min-h-12 items-center font-medium text-brand-800 hover:underline"
+          >
+            {t("invoices.overdue.showAll")}
+          </Link>
+        </p>
       ) : null}
       {invoices.length === 0 ? (
         <Card>
@@ -66,7 +91,7 @@ export async function InvoiceList({
           invoices={invoices}
           total={total}
           base={base}
-          filters={filters}
+          filters={shown}
           reader={reader}
         />
       )}

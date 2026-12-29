@@ -4,7 +4,8 @@ import { afterEach, vi } from "vitest";
 
 afterEach(() => {
   cleanup();
-  delete document.documentElement.dataset.modalOpen;
+  // A test that asks for the "node" environment has no document.
+  if (typeof document !== "undefined") delete document.documentElement.dataset.modalOpen;
 });
 
 // jsdom does not implement the native <dialog> methods. This is the smallest stand-in that

@@ -17,7 +17,7 @@ import {
 /** The financial section of a job: its price, what was paid, and its external costs. */
 export async function getJobFinance(jobId: string): Promise<JobFinanceData | null> {
   const supabase = await createClient();
-  const [finance, payments, costs] = await Promise.all([
+  const [finance, payments, costs, invoices] = await Promise.all([
     supabase.rpc("job_finance", { p_job_id: jobId }),
     supabase.rpc("job_payments", { p_job_id: jobId }),
     supabase
@@ -26,8 +26,9 @@ export async function getJobFinance(jobId: string): Promise<JobFinanceData | nul
       .eq("job_id", jobId)
       .order("cost_date")
       .order("created_at"),
+    supabase.rpc("job_invoices", { p_job_id: jobId }),
   ]);
-  if (finance.error || payments.error || costs.error) {
+  if (finance.error || payments.error || costs.error || invoices.error) {
     throw new Error("Could not read the finances of the job");
   }
   const row = finance.data[0];
@@ -56,6 +57,13 @@ export async function getJobFinance(jobId: string): Promise<JobFinanceData | nul
       amount: cost.amount,
       costDate: cost.cost_date,
       cancelReason: cost.cancel_reason,
+    })),
+    invoices: invoices.data.map((invoice) => ({
+      id: invoice.invoice_id,
+      number: invoice.number,
+      issueDate: invoice.issue_date,
+      ready: invoice.ready,
+      voided: invoice.voided,
     })),
   };
 }

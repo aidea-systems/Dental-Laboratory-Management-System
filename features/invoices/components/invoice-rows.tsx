@@ -1,40 +1,38 @@
 "use client";
 
-import { Download, Eye, EyeOff, Pencil } from "lucide-react";
+import { Ban, Download, Eye, EyeOff, FileCheck2, Pencil } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
 import { useLayoutEffect, useState, useTransition } from "react";
 import { ActionButton } from "@/components/ui/action-button";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { DateInput } from "@/components/ui/date-input";
 import { FormDialog } from "@/components/ui/form-dialog";
 import { Input, Textarea } from "@/components/ui/input";
 import { useToast } from "@/components/ui/toast";
+import { PaymentStatusBadge } from "@/features/finance/components/parts";
 import { formatDate, formatFileSize, formatMoney } from "@/lib/format";
 import { t, tPlural } from "@/lib/i18n";
 import {
   getInvoiceAmountsAction,
   getInvoiceDetailsAction,
+  getInvoiceDocumentAction,
   getInvoiceUrlAction,
   updateInvoiceAction,
+  voidInvoiceAction,
 } from "../actions";
 import { invoiceListPath, type InvoiceFilters } from "../filters";
 import type { InvoiceRow } from "../queries";
 import { INVOICE_NOTE_MAX, INVOICE_NUMBER_MAX, INVOICES_PER_PAGE } from "../rules";
-import type { InvoiceDetails, InvoiceLink } from "../schemas";
+import type { InvoiceAmounts, InvoiceDetails, InvoiceLink } from "../schemas";
+import { storeInvoicePdf } from "../store-pdf";
+import { startDownload } from "./download";
 
 // One page of invoices. The same rows serve both readers: the accountant's carry their
 // amounts; the owner's do not, and the owner asks for them with a button (BUILD_PHASES
 // 3.4: financial figures are not part of a page as it loads, and are closed every time).
-
-function startDownload(url: string) {
-  const link = document.createElement("a");
-  link.href = url;
-  link.rel = "noopener";
-  document.body.append(link);
-  link.click();
-  link.remove();
-}
+// What an invoice has been paid is the owner's alone, and comes with the amounts.
 
 function DownloadInvoiceButton({ invoice }: { invoice: InvoiceRow }) {
   return (
@@ -149,6 +147,92 @@ function EditInvoiceButton({ invoice, onSaved }: { invoice: InvoiceRow; onSaved:
   );
 }
 
+/**
+ * "Storniraj": the invoice stays in every list, marked. For an invoice made here it is
+ * the only correction there is.
+ */
+function VoidInvoiceButton({ invoice, onDone }: { invoice: InvoiceRow; onDone: () => void }) {
+  const toast = useToast();
+  const [open, setOpen] = useState(false);
+
+  // The page is hidden, not removed, when the owner goes elsewhere: no open form on return.
+  useLayoutEffect(() => () => setOpen(false), []);
+
+  return (
+    <>
+      <Button
+        variant="secondary"
+        icon={<Ban aria-hidden="true" className="size-5" />}
+        onClick={() => setOpen(true)}
+      >
+        {t("invoices.void.button")}
+        <span className="sr-only">{` ${t("invoices.list.ofInvoice", { number: invoice.number })}`}</span>
+      </Button>
+      {open ? (
+        <FormDialog
+          title={t("invoices.void.title", { number: invoice.number })}
+          description={t("invoices.void.hint")}
+          submitLabel={t("invoices.void.submit")}
+          action={voidInvoiceAction.bind(null, invoice.id)}
+          onClose={() => setOpen(false)}
+          onSuccess={(state) => {
+            setOpen(false);
+            onDone();
+            if (state.message) toast.success(state.message);
+          }}
+        >
+          {(state) => (
+            <Textarea
+              label={t("invoices.void.reason")}
+              name="reason"
+              rows={2}
+              maxLength={500}
+              defaultValue={state.values?.reason ?? ""}
+              error={state.fieldErrors?.reason}
+            />
+          )}
+        </FormDialog>
+      ) : null}
+    </>
+  );
+}
+
+/**
+ * "Dovrši": an invoice that was made but whose PDF did not arrive. The same PDF is drawn
+ * again from what the invoice says, and sent.
+ */
+function FinishInvoiceButton({ invoice }: { invoice: InvoiceRow }) {
+  const toast = useToast();
+  const [pending, startTransition] = useTransition();
+
+  function finish() {
+    startTransition(async () => {
+      const document = await getInvoiceDocumentAction(invoice.id);
+      if (document.status !== "success" || !document.data) {
+        toast.error(document.message ?? t("invoices.errors.notFound"));
+        return;
+      }
+      const outcome = await storeInvoicePdf(document.data);
+      if (outcome === "stored") toast.success(t("invoices.pending.finished"));
+      else
+        toast.error(
+          t(outcome === "noFont" ? "invoices.errors.fontFailed" : "invoices.pending.failed"),
+        );
+    });
+  }
+
+  return (
+    <Button
+      loading={pending}
+      icon={<FileCheck2 aria-hidden="true" className="size-5" />}
+      onClick={finish}
+    >
+      {t("invoices.pending.finish")}
+      <span className="sr-only">{` ${t("invoices.list.ofInvoice", { number: invoice.number })}`}</span>
+    </Button>
+  );
+}
+
 function Detail({ label, children }: { label: string; children: string }) {
   return (
     <div className="flex gap-1.5 xl:flex-col xl:gap-0">
@@ -212,7 +296,7 @@ export function InvoiceRows({
   /** The owner may correct the data, and sees the amounts only on request. */
   reader: "owner" | "accountant";
 }) {
-  const [amounts, setAmounts] = useState<Record<string, string> | null>(null);
+  const [amounts, setAmounts] = useState<InvoiceAmounts | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
 
@@ -230,7 +314,7 @@ export function InvoiceRows({
     startTransition(async () => {
       const result = await getInvoiceAmountsAction(invoices.map((invoice) => invoice.id));
       if (result.status === "success" && result.data) {
-        setAmounts(result.data.amounts);
+        setAmounts(result.data);
         setError(null);
       } else {
         setError(result.message ?? t("invoices.amounts.failed"));
@@ -239,7 +323,11 @@ export function InvoiceRows({
   }
 
   const amountOf = (invoice: InvoiceRow) =>
-    reader === "accountant" ? invoice.amount : (amounts?.[invoice.id] ?? null);
+    reader === "accountant" ? invoice.amount : (amounts?.amounts[invoice.id] ?? null);
+  // An uploaded invoice is not tied to jobs, so nothing says what it has been paid.
+  const someNotTied =
+    amounts !== null &&
+    invoices.some((invoice) => invoice.source === "uploaded" && invoice.voidedAt === null);
 
   return (
     <>
@@ -271,10 +359,15 @@ export function InvoiceRows({
           {error}
         </p>
       ) : null}
+      {someNotTied ? (
+        <p className="mb-3 text-sm text-slate-600">{t("invoices.paid.notTied")}</p>
+      ) : null}
 
       <ul className="flex flex-col gap-3">
         {invoices.map((invoice) => {
           const amount = amountOf(invoice);
+          const paid = amounts?.states[invoice.id] ?? null;
+          const voided = invoice.voidedAt !== null;
           return (
             <li
               key={invoice.id}
@@ -282,22 +375,40 @@ export function InvoiceRows({
             >
               <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
                 <div className="min-w-0">
-                  <h3 className="text-lg font-semibold break-words text-slate-900">
-                    {t("invoices.list.heading", { number: invoice.number })}
-                  </h3>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <h3 className="text-lg font-semibold break-words text-slate-900">
+                      {t("invoices.list.heading", { number: invoice.number })}
+                    </h3>
+                    {voided ? <Badge tone="danger">{t("invoices.void.badge")}</Badge> : null}
+                    {invoice.pending ? (
+                      <Badge tone="warning">{t("invoices.pending.badge")}</Badge>
+                    ) : null}
+                  </div>
                   <p className="break-words text-slate-800">{invoice.clinicName}</p>
                 </div>
                 <div className="flex flex-wrap gap-3">
-                  <DownloadInvoiceButton invoice={invoice} />
-                  {reader === "owner" ? (
-                    <EditInvoiceButton
-                      invoice={invoice}
-                      // A corrected amount must not stay on the screen as it was.
-                      onSaved={() => setAmounts(null)}
-                    />
+                  {invoice.pending ? (
+                    <FinishInvoiceButton invoice={invoice} />
+                  ) : (
+                    <DownloadInvoiceButton invoice={invoice} />
+                  )}
+                  {reader === "owner" && !invoice.pending && !voided ? (
+                    <>
+                      {invoice.source === "uploaded" ? (
+                        <EditInvoiceButton
+                          invoice={invoice}
+                          // A corrected amount must not stay on the screen as it was.
+                          onSaved={() => setAmounts(null)}
+                        />
+                      ) : null}
+                      <VoidInvoiceButton invoice={invoice} onDone={() => setAmounts(null)} />
+                    </>
                   ) : null}
                 </div>
               </div>
+              {invoice.pending ? (
+                <p className="mt-2 text-slate-700">{t("invoices.pending.hint")}</p>
+              ) : null}
               <dl className="mt-3 flex flex-col gap-1 xl:flex-row xl:gap-10">
                 <Detail label={t("invoices.fields.issueDate")}>
                   {formatDate(invoice.issueDate)}
@@ -306,10 +417,34 @@ export function InvoiceRows({
                 {amount !== null ? (
                   <Detail label={t("invoices.fields.amountShort")}>{formatMoney(amount)}</Detail>
                 ) : null}
-                <Detail label={t("invoices.list.file")}>
-                  {`${invoice.fileName} (${formatFileSize(invoice.sizeBytes)})`}
+                <Detail label={t("invoices.month.columns.source")}>
+                  {t(`invoices.source.${invoice.source}`)}
                 </Detail>
+                {invoice.pending ? null : (
+                  <Detail label={t("invoices.list.file")}>
+                    {`${invoice.fileName} (${formatFileSize(invoice.sizeBytes)})`}
+                  </Detail>
+                )}
               </dl>
+              {paid ? (
+                <p className="mt-2 flex flex-wrap items-center gap-2 text-slate-900">
+                  <span>
+                    {t("invoices.paid.summary", {
+                      paid: formatMoney(paid.paid),
+                      outstanding: formatMoney(paid.outstanding),
+                    })}
+                  </span>
+                  <PaymentStatusBadge status={paid.status} overdue={paid.overdue} />
+                </p>
+              ) : null}
+              {voided && invoice.voidReason ? (
+                <p className="mt-2 break-words text-slate-700">
+                  {t("invoices.void.because", {
+                    date: formatDate(invoice.voidedAt),
+                    reason: invoice.voidReason,
+                  })}
+                </p>
+              ) : null}
               {invoice.note ? (
                 <p className="mt-2 break-words whitespace-pre-line text-slate-700">
                   {invoice.note}

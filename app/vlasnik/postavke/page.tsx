@@ -1,4 +1,4 @@
-import { ChevronRight, DatabaseBackup, FileDown, Hourglass } from "lucide-react";
+import { ChevronRight, DatabaseBackup, FileDown, Hourglass, ReceiptText } from "lucide-react";
 import type { Metadata, Route } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
@@ -13,8 +13,17 @@ export const metadata: Metadata = { title: t("overview.settings.title") };
 
 const icon = "size-6 shrink-0 text-slate-600";
 
-/** What keeps the laboratory's data safe (Phase 10): each has a page of its own. */
+/**
+ * What the invoices say about the laboratory (Phase 12) and what keeps its data safe
+ * (Phase 10): each has a page of its own.
+ */
 const PAGES: { href: Route; title: string; description: string; icon: ReactNode }[] = [
+  {
+    href: "/vlasnik/postavke/racun",
+    title: t("invoices.settings.title"),
+    description: t("invoices.settings.card"),
+    icon: <ReceiptText aria-hidden="true" className={icon} />,
+  },
   {
     href: "/vlasnik/postavke/sigurnosne-kopije",
     title: t("backups.title"),

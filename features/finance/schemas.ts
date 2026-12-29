@@ -171,6 +171,17 @@ export interface JobFinanceData {
   overdue: boolean;
   payments: JobPayment[];
   costs: ExternalCost[];
+  /** The invoices the job is or was on (Phase 12), oldest first. */
+  invoices: JobInvoice[];
+}
+
+export interface JobInvoice {
+  id: string;
+  number: string;
+  issueDate: string;
+  /** Its PDF has arrived, so it is listed. */
+  ready: boolean;
+  voided: boolean;
 }
 
 export interface OpenJob {

@@ -9,7 +9,8 @@ const XLSX_TYPE = "application/vnd.openxmlformats-officedocument.spreadsheetml.s
 /** What one archive may hold. Everything is in memory until the file is saved. */
 export const BUNDLE_LIMIT_BYTES = Math.min(1024 ** 3, ZIP_LIMIT_BYTES);
 
-function save(parts: Uint8Array[], fileName: string, type: string) {
+/** Hands a file made in the browser to the person: the browser saves it. */
+export function saveFile(parts: Uint8Array[], fileName: string, type: string) {
   const address = URL.createObjectURL(new Blob(parts as BlobPart[], { type }));
   const link = document.createElement("a");
   link.href = address;
@@ -24,7 +25,7 @@ function save(parts: Uint8Array[], fileName: string, type: string) {
 /** Saves a workbook; gives back the name of the file. */
 export function saveWorkbook(book: ExportBook): string {
   const fileName = `${book.fileName}.xlsx`;
-  save([buildWorkbook(book)], fileName, XLSX_TYPE);
+  saveFile([buildWorkbook(book)], fileName, XLSX_TYPE);
   return fileName;
 }
 
@@ -70,6 +71,6 @@ export async function saveBundle(
   onProgress(files.length, files.length);
 
   const name = `${fileName}.zip`;
-  save(buildZip(entries), name, "application/zip");
+  saveFile(buildZip(entries), name, "application/zip");
   return name;
 }

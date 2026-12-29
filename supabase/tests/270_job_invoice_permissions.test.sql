@@ -1,0 +1,317 @@
+-- Phase 12 permissions (BUILD_PHASES 4.8: "Invoices: owner all; employee NO; dentist own
+-- clinic, if enabled; accountant read only"). The laboratory's details and the lines of an
+-- invoice as every role, an invoice made here as the accountant and as the dentists of its
+-- clinic and of another, its PDF in Storage, and every function as whoever may not call
+-- it. Plain SQL only (no psql commands): the file also runs through
+-- `npm run test:db:lite`. All data is invented.
+
+begin;
+
+select plan(72);
+
+create schema tests;
+grant usage on schema tests to anon, authenticated, service_role;
+
+create function tests.login_as(p_user uuid) returns void
+language plpgsql
+as $$
+begin
+  perform set_config(
+    'request.jwt.claims',
+    json_build_object('sub', p_user, 'role', 'authenticated', 'aal', 'aal2')::text,
+    true
+  );
+  perform set_config('request.jwt.claim.sub', p_user::text, true);
+  perform set_config('role', 'authenticated', true);
+end
+$$;
+
+create table tests.ids (label text primary key, id uuid not null);
+grant all on tests.ids to anon, authenticated, service_role;
+
+create function tests.id(p_label text) returns uuid
+language sql stable
+as $$ select id from tests.ids where label = p_label $$;
+
+-- The code a call fails with, or null when it does not fail.
+create function tests.code(p_sql text) returns text
+language plpgsql
+as $$
+begin
+  execute p_sql;
+  return null;
+exception when others then
+  return sqlerrm;
+end
+$$;
+
+-- How many rows of a table the caller reads.
+create function tests.reads(p_table text) returns bigint
+language plpgsql
+as $$
+declare
+  v_count bigint;
+begin
+  execute format('select count(*) from public.%I', p_table) into v_count;
+  return v_count;
+end
+$$;
+
+-- The numbers of the invoices the caller reads in the table, in order.
+create function tests.numbers() returns text
+language sql
+as $$ select coalesce(string_agg(i.number, ', ' order by i.number), '') from public.invoices i $$;
+
+-- How many stored documents the caller can see: what listing the bucket would return.
+create function tests.objects() returns bigint
+language sql
+as $$ select count(*) from storage.objects where bucket_id = 'documents' $$;
+
+create function tests.arrive(p_label text) returns void
+language sql security definer
+as $$
+  insert into storage.objects (bucket_id, name, owner, metadata)
+  select i.bucket, i.storage_path, i.uploaded_by, jsonb_build_object('size', 20480)
+  from public.invoices i
+  where i.id = tests.id(p_label)
+$$;
+
+-- a1 owner, a2 employee, a4 the dentist of clinic A, a5 the dentist of clinic B, a8 the
+-- accountant.
+insert into auth.users (id, email, raw_user_meta_data) values
+  ('00000000-0000-0000-0000-0000000000a1', 'vlasnik@lab.test', '{"full_name": "Vlasnik Test"}'),
+  ('00000000-0000-0000-0000-0000000000a2', 'ana@lab.test', '{"full_name": "Ana Test"}'),
+  ('00000000-0000-0000-0000-0000000000a4', 'doktor.a@lab.test', '{"full_name": "Doktor A"}'),
+  ('00000000-0000-0000-0000-0000000000a5', 'doktor.b@lab.test', '{"full_name": "Doktor B"}'),
+  ('00000000-0000-0000-0000-0000000000a8', 'racuni@lab.test', '{"full_name": "Racunovodja Test"}');
+update public.profiles set role = 'owner', status = 'active'
+  where id = '00000000-0000-0000-0000-0000000000a1';
+update public.profiles set role = 'employee', status = 'active'
+  where id = '00000000-0000-0000-0000-0000000000a2';
+update public.profiles set status = 'active'
+  where id in ('00000000-0000-0000-0000-0000000000a4', '00000000-0000-0000-0000-0000000000a5');
+update public.profiles set role = 'accountant', status = 'active'
+  where id = '00000000-0000-0000-0000-0000000000a8';
+
+insert into public.clinics (id, name, is_active) values
+  ('00000000-0000-0000-0000-0000000000c1', 'Ordinacija A', true),
+  ('00000000-0000-0000-0000-0000000000c2', 'Ordinacija B', true);
+insert into public.dentists (id, clinic_id, full_name, profile_id) values
+  ('00000000-0000-0000-0000-0000000000d1', '00000000-0000-0000-0000-0000000000c1', 'Doktor A',
+   '00000000-0000-0000-0000-0000000000a4'),
+  ('00000000-0000-0000-0000-0000000000d2', '00000000-0000-0000-0000-0000000000c2', 'Doktor B',
+   '00000000-0000-0000-0000-0000000000a5');
+insert into public.work_types (id, name, is_active) values
+  ('00000000-0000-0000-0000-0000000000e1', 'Krunica', true);
+insert into public.production_templates (id, name, is_active) values
+  ('00000000-0000-0000-0000-0000000000f1', 'Jedna faza', true);
+insert into public.template_stages (template_id, sequence, name, kind) values
+  ('00000000-0000-0000-0000-0000000000f1', 1, 'Jedina', 'production');
+
+-- A finished job of clinic A with a price of 100.
+create function tests.job(p_label text) returns void
+language plpgsql
+as $$
+declare
+  v_id uuid;
+begin
+  v_id := public.create_job(
+    '00000000-0000-0000-0000-0000000000c1', '00000000-0000-0000-0000-0000000000d1',
+    '00000000-0000-0000-0000-0000000000e1', '00000000-0000-0000-0000-0000000000f1'
+  );
+  insert into tests.ids (label, id) values (p_label, v_id);
+  perform public.complete_stage(
+    (select s.id from public.job_stages s where s.job_id = v_id and s.sequence = 1),
+    'Gotovo.', gen_random_uuid(), p_materials => jsonb_build_array()
+  );
+  perform public.set_job_price(v_id, 100);
+end
+$$;
+
+-- The owner enters the laboratory's details and makes three invoices for clinic A: one
+-- listed, one listed and cancelled, one whose PDF has not arrived.
+select tests.login_as('00000000-0000-0000-0000-0000000000a1');
+select public.set_invoice_settings('Laboratorij Proba', 'Nepostojeća 5, Zagreb', '98765432109');
+select tests.job('j1');
+select tests.job('j2');
+select tests.job('j3');
+select tests.job('free');
+insert into tests.ids
+select 'listed', public.create_invoice(
+  '00000000-0000-0000-0000-0000000000c1', array[tests.id('j1')], gen_random_uuid()
+);
+insert into tests.ids
+select 'cancelled', public.create_invoice(
+  '00000000-0000-0000-0000-0000000000c1', array[tests.id('j2')], gen_random_uuid()
+);
+insert into tests.ids
+select 'waiting', public.create_invoice(
+  '00000000-0000-0000-0000-0000000000c1', array[tests.id('j3')], gen_random_uuid()
+);
+select tests.arrive('listed');
+select tests.arrive('cancelled');
+select public.finish_invoice(tests.id('listed'));
+select public.finish_invoice(tests.id('cancelled'));
+select public.void_invoice(tests.id('cancelled'), 'Krivi posao.');
+
+reset role;
+create table tests.tables (name text primary key);
+insert into tests.tables values ('invoice_settings'), ('invoice_items');
+grant select on tests.tables to authenticated;
+
+-- Every function of the phase that is the owner's, called with what is really there.
+create table tests.calls (fn text primary key, sql text not null);
+insert into tests.calls values
+  ('set_invoice_settings',
+   $$select public.set_invoice_settings('Drugi', 'Adresa 1', '11111111111')$$),
+  ('invoiceable_jobs',
+   $$select * from public.invoiceable_jobs('00000000-0000-0000-0000-0000000000c1')$$),
+  ('create_invoice',
+   format(
+     $c$select public.create_invoice('00000000-0000-0000-0000-0000000000c1', %L::uuid[], %L)$c$,
+     array[tests.id('free')], gen_random_uuid()
+   )),
+  ('invoice_document', format('select public.invoice_document(%L)', tests.id('listed'))),
+  ('finish_invoice', format('select public.finish_invoice(%L)', tests.id('waiting'))),
+  ('void_invoice', format('select public.void_invoice(%L, %L)', tests.id('listed'), 'x')),
+  ('job_invoices', format('select * from public.job_invoices(%L)', tests.id('j1'))),
+  ('invoice_payment_states',
+   format('select * from public.invoice_payment_states(%L::uuid[])', array[tests.id('listed')])),
+  ('overdue_invoices', 'select * from public.overdue_invoices()'),
+  ('set_clinic_invoice_sharing',
+   $$select public.set_clinic_invoice_sharing('00000000-0000-0000-0000-0000000000c1', true)$$);
+-- The two that are a dentist's.
+create table tests.dentist_calls (fn text primary key, sql text not null);
+insert into tests.dentist_calls values
+  ('clinic_invoices', 'select * from public.clinic_invoices()'),
+  ('clinic_invoice_file',
+   format('select * from public.clinic_invoice_file(%L)', tests.id('listed')));
+grant select on tests.calls, tests.dentist_calls to authenticated;
+
+-- ---------------------------------------------------------------------------------------
+-- The owner reads everything and writes nothing directly
+-- ---------------------------------------------------------------------------------------
+
+select tests.login_as('00000000-0000-0000-0000-0000000000a1');
+select ok(tests.reads(t.name) > 0, format('the owner reads %s', t.name))
+from tests.tables t order by t.name;
+select is(
+  tests.code(format('insert into public.%I default values', t.name)),
+  format('permission denied for table %s', t.name),
+  format('the owner cannot insert into %s directly', t.name)
+)
+from tests.tables t order by t.name;
+select is(
+  tests.code(format('update public.%I set id = id', t.name)),
+  format('permission denied for table %s', t.name),
+  format('the owner cannot update %s directly', t.name)
+)
+from tests.tables t order by t.name;
+select is(
+  tests.code(format('delete from public.%I', t.name)),
+  format('permission denied for table %s', t.name),
+  format('the owner cannot delete from %s', t.name)
+)
+from tests.tables t order by t.name;
+select is(
+  tests.code($$update public.invoices set voided_at = null where source = 'created'$$),
+  'permission denied for table invoices', 'nor change an invoice directly'
+);
+select is(
+  tests.code($$update public.clinics set shares_invoices = true$$),
+  'permission denied for table clinics',
+  'nor switch a clinic''s sharing on except through the function'
+);
+select is(tests.numbers(), '1/' || to_char(current_date, 'YYYY') || ', 2/' || to_char(current_date, 'YYYY') || ', 3/' || to_char(current_date, 'YYYY'),
+  'the owner reads every invoice, also the one that waits for its PDF');
+select is(tests.objects(), 2::bigint, 'and sees the two PDFs that arrived');
+select is(tests.code(c.sql), 'not_allowed', format('the owner is not a dentist: %s refuses', c.fn))
+from tests.dentist_calls c order by c.fn;
+
+-- ---------------------------------------------------------------------------------------
+-- The accountant: the listed invoices, read only
+-- ---------------------------------------------------------------------------------------
+
+select tests.login_as('00000000-0000-0000-0000-0000000000a8');
+select is(
+  tests.numbers(), '1/' || to_char(current_date, 'YYYY') || ', 2/' || to_char(current_date, 'YYYY'),
+  'the accountant reads the listed invoices, the cancelled one too, and not the one that waits'
+);
+select is(
+  (select row(i.source, i.voided_at is not null, i.void_reason, i.issuer_name)::text
+   from public.invoices i where i.id = tests.id('cancelled')),
+  row('created', true, 'Krivi posao.', 'Laboratorij Proba')::text,
+  'with what the invoice says and that it was cancelled'
+);
+select is(tests.objects(), 2::bigint, 'and can download their PDFs');
+select is(tests.reads(t.name), 0::bigint, format('the accountant reads nothing of %s', t.name))
+from tests.tables t order by t.name;
+select is(tests.code(c.sql), 'not_allowed', format('the accountant is refused by %s', c.fn))
+from tests.calls c order by c.fn;
+select is(tests.code(c.sql), 'not_allowed', format('the accountant is refused by %s', c.fn))
+from tests.dentist_calls c order by c.fn;
+select is(
+  tests.code($$update public.invoices set note = 'x'$$), 'permission denied for table invoices',
+  'the accountant changes nothing'
+);
+
+-- ---------------------------------------------------------------------------------------
+-- An employee: nothing
+-- ---------------------------------------------------------------------------------------
+
+select tests.login_as('00000000-0000-0000-0000-0000000000a2');
+select is(tests.numbers(), '', 'an employee reads no invoice');
+select is(tests.objects(), 0::bigint, 'and no PDF');
+select is(tests.reads(t.name), 0::bigint, format('an employee reads nothing of %s', t.name))
+from tests.tables t order by t.name;
+select is(tests.code(c.sql), 'not_allowed', format('an employee is refused by %s', c.fn))
+from tests.calls c order by c.fn;
+select is(tests.code(c.sql), 'not_allowed', format('an employee is refused by %s', c.fn))
+from tests.dentist_calls c order by c.fn;
+
+-- ---------------------------------------------------------------------------------------
+-- The dentist of the clinic: nothing until the owner switches it on
+-- ---------------------------------------------------------------------------------------
+
+select tests.login_as('00000000-0000-0000-0000-0000000000a4');
+select is(tests.numbers(), '', 'the dentist reads no invoice in the table, ever');
+select is(tests.objects(), 0::bigint, 'and sees no PDF while sharing is off');
+select is((select count(*) from public.clinic_invoices()), 0::bigint, 'the clinic''s list is empty');
+select is(tests.reads(t.name), 0::bigint, format('the dentist reads nothing of %s', t.name))
+from tests.tables t order by t.name;
+select is(tests.code(c.sql), 'not_allowed', format('the dentist is refused by %s', c.fn))
+from tests.calls c order by c.fn;
+
+select tests.login_as('00000000-0000-0000-0000-0000000000a1');
+select public.set_clinic_invoice_sharing('00000000-0000-0000-0000-0000000000c1', true);
+
+select tests.login_as('00000000-0000-0000-0000-0000000000a4');
+select is(
+  (select count(*) from public.clinic_invoices()), 2::bigint,
+  'switched on, the dentist sees the clinic''s two listed invoices'
+);
+select is(tests.objects(), 2::bigint, 'and can download their PDFs');
+select is(tests.numbers(), '', 'the table itself stays closed: the laboratory''s notes are in it');
+select is(tests.reads('invoice_items'), 0::bigint, 'and so do the lines');
+
+-- The dentist of another clinic gains nothing from it.
+select tests.login_as('00000000-0000-0000-0000-0000000000a5');
+select is((select count(*) from public.clinic_invoices()), 0::bigint, 'the dentist of clinic B sees none');
+select is(tests.objects(), 0::bigint, 'and no PDF of clinic A');
+select is(
+  tests.code(format('select * from public.clinic_invoice_file(%L)', tests.id('listed'))),
+  'invoice_not_found', 'and gets no place of a PDF'
+);
+
+-- A dentist whose account was switched off.
+reset role;
+update public.profiles set status = 'deactivated' where id = '00000000-0000-0000-0000-0000000000a4';
+select tests.login_as('00000000-0000-0000-0000-0000000000a4');
+select is(tests.objects(), 0::bigint, 'a dentist whose account was switched off sees no PDF');
+select is(
+  tests.code('select * from public.clinic_invoices()'), 'not_allowed',
+  'and is refused the list'
+);
+
+select * from finish();
+rollback;

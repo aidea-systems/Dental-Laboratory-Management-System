@@ -682,7 +682,9 @@
       "creditUsed": "Posao je plaćen iz pretplate ordinacije.",
       "paymentReversed": "Uplata je stornirana.",
       "externalCostAdded": "Dodan je vanjski trošak.",
-      "externalCostCancelled": "Vanjski trošak je storniran."
+      "externalCostCancelled": "Vanjski trošak je storniran.",
+      "invoiceCreated": "Posao je stavljen na račun",
+      "invoiceVoided": "Račun posla je storniran"
     },
     "errors": {
       "dentistNotFound": "Taj doktor nije aktivan u odabranoj ordinaciji. Odaberite drugog.",
@@ -1859,8 +1861,8 @@
   "invoices": {
     "title": "Računi",
     "backToList": "Svi računi",
-    "ownerDescription": "Ovdje učitavate PDF računa koji ste već izdali. Računovodstvo vidi i preuzima svaki račun čim je učitan.",
-    "accountantDescription": "Računi koje je laboratorij učitao. Tražite po broju, ordinaciji i datumu izdavanja, a PDF preuzmite gumbom uz račun.",
+    "ownerDescription": "Račun izradite iz gotovih poslova ili učitajte PDF računa koji ste izdali drugdje. Računovodstvo vidi svaki račun čim je na popisu.",
+    "accountantDescription": "Računi laboratorija. Tražite po broju, ordinaciji i datumu izdavanja, a PDF preuzmite gumbom uz račun. Cijeli mjesec odjednom preuzmite gumbom „Preuzmi sve s popisa”.",
     "fields": {
       "clinic": "Ordinacija",
       "number": "Broj računa",
@@ -1930,8 +1932,8 @@
         "other": "{count} računa"
       },
       "empty": "Još nema računa.",
-      "emptyOwner": "Učitajte prvi račun gumbom „Učitaj račun”.",
-      "emptyAccountant": "Laboratorij još nije učitao nijedan račun. Kad ga učita, pojavit će se ovdje.",
+      "emptyOwner": "Izradite prvi račun gumbom „Izradi račun” ili učitajte postojeći gumbom „Učitaj račun”.",
+      "emptyAccountant": "Laboratorij još nema nijedan račun. Kad ga izradi ili učita, pojavit će se ovdje.",
       "nothingFound": "Nema računa koji odgovaraju pretrazi.",
       "nothingFoundHint": "Promijenite pretragu ili je očistite.",
       "pages": "Stranice popisa računa",
@@ -1949,7 +1951,188 @@
       "dateInFuture": "Datum izdavanja ne može biti u budućnosti. Provjerite datum.",
       "dueBeforeIssue": "Datum dospijeća ne može biti prije datuma izdavanja.",
       "amountInvalid": "Iznos nije ispravan. Upišite iznos s najviše dvije decimale.",
-      "noteTooLong": "Napomena je preduga. Može imati najviše 500 znakova."
+      "noteTooLong": "Napomena je preduga. Može imati najviše 500 znakova.",
+      "settingsMissing": "Podaci laboratorija za račun nisu upisani. Upišite ih u postavkama pa pokušajte ponovno.",
+      "jobsInvalid": "Popis poslova za račun nije ispravan. Osvježite stranicu pa pokušajte ponovno.",
+      "jobNotDone": "Na račun idu samo gotovi poslovi. Osvježite stranicu pa odaberite ponovno.",
+      "jobNotDoneNamed": "Posao {number} još nije gotov. Na račun idu samo gotovi poslovi.",
+      "jobAlreadyInvoiced": "Jedan od poslova već je na drugom računu. Osvježite stranicu pa odaberite ponovno.",
+      "jobAlreadyInvoicedNamed": "Posao {number} već je na drugom računu.",
+      "deliveryInFuture": "Datum isporuke ne može biti u budućnosti. Provjerite datum.",
+      "dueBeforeToday": "Rok plaćanja ne može biti prije današnjeg dana.",
+      "issued": "Račun izrađen u aplikaciji ne može se mijenjati ni obrisati. Ako je pogrešan, stornirajte ga i izradite novi.",
+      "alreadyVoided": "Račun je već storniran.",
+      "jobInvoiced": "Posao je na računu. Cijena se može promijeniti tek kad se taj račun stornira.",
+      "jobInvoicedNamed": "Posao je na računu {invoice}. Cijena se može promijeniti tek kad se taj račun stornira.",
+      "ibanInvalid": "IBAN nije ispravan. Prepišite ga s izvatka banke, na primjer HR12 1001 0051 8630 0016 0.",
+      "formatInvalid": "Oblik broja računa nije ispravan. Odaberite jedan od ponuđenih.",
+      "paymentDaysInvalid": "Rok plaćanja je cijeli broj dana, od 0 do 365.",
+      "oibInvalid": "OIB ima točno 11 znamenki. Provjerite ga.",
+      "nameRequired": "Upišite naziv laboratorija.",
+      "addressRequired": "Upišite adresu laboratorija.",
+      "reasonRequired": "Upišite razlog storniranja.",
+      "fontFailed": "PDF nije moguće izraditi jer se pismo nije učitalo. Provjerite vezu s internetom pa pokušajte ponovno."
+    },
+    "source": {
+      "created": "Izrađen u aplikaciji",
+      "uploaded": "Učitan PDF"
+    },
+    "make": {
+      "button": "Izradi račun",
+      "title": "Izradi račun",
+      "description": "Odaberite ordinaciju i gotove poslove koje naplaćujete. Račun dobiva sljedeći broj i današnji datum. Nakon izrade više se ne može mijenjati, samo stornirati.",
+      "showJobs": "Prikaži poslove za račun",
+      "jobsTitle": "Poslovi na računu",
+      "jobsHint": "Gotovi poslovi s cijenom koji još nisu ni na jednom računu.",
+      "noJobs": "Ova ordinacija nema gotovih poslova s cijenom koji nisu na računu.",
+      "jobOption": "{number} · {workType}, {dentist}",
+      "total": "Ukupno: {total}",
+      "dueDate": "Rok plaćanja",
+      "dueDateHint": "Ostavite prazno ako račun nema rok.",
+      "deliveryDate": "Datum isporuke",
+      "note": "Napomena na računu",
+      "noteHint": "Ispisuje se na računu, ispod ukupnog iznosa.",
+      "submit": "Izradi račun",
+      "drawing": "Izrađujem PDF računa. Ne zatvarajte stranicu dok ne završi.",
+      "done": "Račun {number} je izrađen.",
+      "noJobsChosen": "Označite barem jedan posao.",
+      "settingsMissing": "Najprije upišite podatke laboratorija koji se ispisuju na računu: naziv, adresu i OIB.",
+      "settingsLink": "Otvori podatke za račun",
+      "pdfFailed": "Račun {number} je izrađen, ali njegov PDF nije spremljen. Na popisu računa pritisnite „Dovrši” uz taj račun.",
+      "another": "Izradi još jedan račun",
+      "toList": "Otvori popis računa",
+      "tickAll": "Označi sve",
+      "tickNone": "Poništi odabir"
+    },
+    "pending": {
+      "badge": "PDF nije spremljen",
+      "hint": "Račun je izrađen i ima svoj broj, ali PDF nije spremljen. Računovodstvo ga još ne vidi.",
+      "finish": "Dovrši",
+      "finished": "Račun je dovršen i sada je na popisu.",
+      "failed": "PDF nije spremljen. Provjerite vezu s internetom pa pokušajte ponovno."
+    },
+    "void": {
+      "button": "Storniraj",
+      "title": "Storniranje računa {number}",
+      "hint": "Račun ostaje na popisu, označen kao storniran, i vidi ga računovodstvo. Poslovi s njega mogu na novi račun. Storniranje se ne može poništiti.",
+      "reason": "Razlog",
+      "submit": "Storniraj račun",
+      "done": "Račun je storniran.",
+      "badge": "Stornirano",
+      "because": "Stornirano {date}: {reason}"
+    },
+    "paid": {
+      "summary": "Plaćeno {paid} · preostalo {outstanding}",
+      "overdue": "Dospjelo",
+      "notTied": "Račun nije vezan uz poslove pa se uplate uz njega ne prate."
+    },
+    "overdue": {
+      "only": "Prikazani su samo dospjeli računi koji nisu plaćeni.",
+      "showAll": "Prikaži sve račune",
+      "notice": {
+        "one": "{count} račun je dospio i nije plaćen.",
+        "few": "{count} računa su dospjela i nisu plaćena.",
+        "other": "{count} računa je dospjelo i nije plaćeno."
+      },
+      "open": "Otvori dospjele račune"
+    },
+    "month": {
+      "label": "Mjesec izdavanja",
+      "all": "Svi mjeseci",
+      "download": "Preuzmi sve s popisa",
+      "hint": "Jedna ZIP datoteka: PDF svakog računa s popisa i popis računa za Excel.",
+      "working": "Pripremam: {done} od {total}",
+      "tooMany": "Na popisu je više od {max} računa. Suzite pretragu, na primjer na jedan mjesec, pa pokušajte ponovno.",
+      "failed": "Preuzimanje nije uspjelo. Provjerite vezu s internetom pa pokušajte ponovno.",
+      "nothing": "Na popisu nema računa za preuzimanje.",
+      "done": {
+        "one": "Preuzet je {count} račun.",
+        "few": "Preuzeta su {count} računa.",
+        "other": "Preuzeto je {count} računa."
+      },
+      "zipName": "racuni",
+      "sheet": "Računi",
+      "listFile": "Popis računa",
+      "columns": {
+        "number": "Broj računa",
+        "clinic": "Ordinacija",
+        "oib": "OIB ordinacije",
+        "issueDate": "Datum izdavanja",
+        "deliveryDate": "Datum isporuke",
+        "dueDate": "Datum dospijeća",
+        "amount": "Iznos (€)",
+        "state": "Stanje",
+        "source": "Vrsta",
+        "note": "Napomena",
+        "file": "Datoteka"
+      },
+      "valid": "Važeći",
+      "voided": "Storniran"
+    },
+    "settings": {
+      "title": "Podaci za račun",
+      "description": "Ispisuju se na svakom računu koji izradite. Račun koji je već izrađen zadržava podatke kakvi su bili toga dana.",
+      "name": "Naziv laboratorija",
+      "address": "Adresa",
+      "oib": "OIB",
+      "iban": "IBAN",
+      "contact": "Telefon ili e-pošta",
+      "footer": "Napomena o PDV-u",
+      "footerHint": "Rečenica koja se ispisuje na dnu svakog računa. Točan tekst dobit ćete od računovodstva. Aplikacija ne obračunava PDV.",
+      "paymentDays": "Rok plaćanja (dana)",
+      "paymentDaysHint": "Koliko dana nakon izdavanja račun dospijeva. Ostavite prazno ako ne želite da se rok predlaže.",
+      "numberFormat": "Oblik broja računa",
+      "numberFormatHint": "Primjer pokazuje dvanaesti račun 2027. godine. Oblici s godinom svake godine kreću od 1.",
+      "save": "Spremi podatke za račun",
+      "saved": "Podaci za račun su spremljeni.",
+      "missing": "Podaci za račun još nisu upisani. Bez njih se račun ne može izraditi.",
+      "card": "Naziv, adresa, OIB i IBAN laboratorija, rok plaćanja i oblik broja računa.",
+      "back": "Postavke",
+      "ownFormat": "Vlastiti oblik: {format}"
+    },
+    "sharing": {
+      "title": "Računi za ordinaciju",
+      "label": "Ordinacija vidi svoje račune",
+      "hint": "Doktori ove ordinacije vide popis računa izdanih ordinaciji i mogu preuzeti PDF. Ne vide uplate ni vaše napomene.",
+      "turnOn": "Dopusti ordinaciji da vidi račune",
+      "turnOff": "Prestani prikazivati račune ordinaciji",
+      "isOn": "Ordinacija vidi svoje račune.",
+      "isOff": "Ordinacija ne vidi račune.",
+      "on": "Ordinacija sada vidi svoje račune.",
+      "off": "Ordinacija više ne vidi račune."
+    },
+    "clinic": {
+      "title": "Računi",
+      "description": "Računi koje je laboratorij izdao vašoj ordinaciji.",
+      "empty": "Laboratorij vašoj ordinaciji još nije izdao nijedan račun.",
+      "dates": "Izdan {issued} · rok plaćanja {due}",
+      "issued": "Izdan {issued}"
+    },
+    "job": {
+      "title": "Računi",
+      "none": "Posao nije ni na jednom računu.",
+      "make": "Izradi račun",
+      "makeHint": "Posao je gotov i ima cijenu.",
+      "entry": "Račun {number} · {date}",
+      "toList": "Otvori račune ordinacije"
+    },
+    "pdf": {
+      "documentTitle": "Račun {number}",
+      "title": "Račun br. {number}",
+      "customer": "KUPAC",
+      "oib": "OIB: {oib}",
+      "iban": "IBAN: {iban}",
+      "issueDate": "Datum izdavanja",
+      "deliveryDate": "Datum isporuke",
+      "dueDate": "Rok plaćanja",
+      "columnNumber": "R. br.",
+      "columnDescription": "Opis",
+      "columnAmount": "Iznos",
+      "row": "{work}, posao {job}, {dentist}",
+      "rowNoDentist": "{work}, posao {job}",
+      "total": "Ukupno:",
+      "page": "Stranica",
+      "fileName": "Racun-{number}.pdf"
     }
   },
   "pwa": {

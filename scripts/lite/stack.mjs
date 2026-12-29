@@ -243,6 +243,43 @@ export async function startLiteStack({
           response.end(JSON.stringify({ jobs: moved.rows[0].jobs }));
           return;
         }
+        // Moves the dates of an invoice into the past, so that an invoice can be seen to
+        // be overdue without waiting for weeks. Local stack only: the dates of a made
+        // invoice are facts that no account, the owner included, can change.
+        if (url.pathname === "/__lite/age-invoice") {
+          const id = url.searchParams.get("id") ?? "";
+          const days = Number(url.searchParams.get("days"));
+          if (!/^[0-9a-f-]{36}$/i.test(id) || !Number.isInteger(days) || days < 1 || days > 3650) {
+            response.writeHead(400, { "content-type": "application/json" });
+            response.end(JSON.stringify({ message: "id=<invoice id>&days=30" }));
+            return;
+          }
+          const client = await pool.connect();
+          let invoices = 0;
+          try {
+            await client.query("begin");
+            await client.query("alter table public.invoices disable trigger invoices_keep_facts");
+            const moved = await client.query(
+              `update public.invoices
+               set issue_date = issue_date - $2::int,
+                   delivery_date = delivery_date - $2::int,
+                   due_date = due_date - $2::int
+               where id = $1`,
+              [id, days],
+            );
+            invoices = moved.rowCount ?? 0;
+            await client.query("alter table public.invoices enable trigger invoices_keep_facts");
+            await client.query("commit");
+          } catch (error) {
+            await client.query("rollback");
+            throw error;
+          } finally {
+            client.release();
+          }
+          response.writeHead(200, { "content-type": "application/json" });
+          response.end(JSON.stringify({ invoices }));
+          return;
+        }
         // Stands in for an error-monitoring service: keeps the reports the application
         // sends (ERROR_REPORT_URL), so a test can read what a report holds.
         if (url.pathname === "/__lite/reports") {

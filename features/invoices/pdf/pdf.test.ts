@@ -1,0 +1,114 @@
+// @vitest-environment node
+import { readFileSync } from "node:fs";
+import path from "node:path";
+import { describe, expect, it } from "vitest";
+import type { InvoiceDocument } from "../schemas";
+import { invoicePage } from "./document";
+import { drawInvoicePdf, wrapText } from "./layout";
+
+// The PDF of an invoice is drawn and then read back as text: what the invoice says is on
+// the page, with Croatian letters, and nothing of a patient can be (BUILD_PHASES Phase
+// 12). Every name and number here is invented.
+
+const fonts = {
+  regular: new Uint8Array(readFileSync(path.join(process.cwd(), "public/fonts/DejaVuSans.ttf"))),
+  bold: new Uint8Array(readFileSync(path.join(process.cwd(), "public/fonts/DejaVuSans-Bold.ttf"))),
+};
+
+function invoice(lines: number): InvoiceDocument {
+  return {
+    invoiceId: "bbbbbbbb-0000-4000-8000-000000000001",
+    ready: false,
+    bucket: "documents",
+    path: "invoices/bbbbbbbb-0000-4000-8000-000000000001",
+    fileName: "Racun-7-2027.pdf",
+    number: "7/2027",
+    issueDate: "2027-01-08",
+    deliveryDate: "2027-01-07",
+    dueDate: "2027-01-23",
+    amount: (lines * 180).toFixed(2),
+    note: "Hvala na suradnji.",
+    footerNote: "Izmišljena napomena o PDV-u za probu.",
+    issuer: {
+      name: "Zubotehnički laboratorij Šćepić",
+      address: "Đurđevačka 5, 10000 Zagreb",
+      oib: "12345678903",
+      iban: "HR1210010051863000160",
+      contact: "01 555 0100",
+    },
+    customer: { name: "Ordinacija Čižmek", address: "Žuta ulica 3, Split", oib: "98765432106" },
+    items: Array.from({ length: lines }, (_, index) => ({
+      position: index + 1,
+      jobNumber: `2027-${String(index + 1).padStart(4, "0")}`,
+      description: "Cirkonska krunica",
+      dentistName: index % 2 === 0 ? "dr. Željka Đurić" : null,
+      amount: "180.00",
+    })),
+  };
+}
+
+async function textOf(bytes: Uint8Array): Promise<{ pages: number; text: string }> {
+  const pdfjs = await import("pdfjs-dist/legacy/build/pdf.mjs");
+  const document = await pdfjs.getDocument({ data: bytes.slice(), disableFontFace: true }).promise;
+  const parts: string[] = [];
+  for (let number = 1; number <= document.numPages; number += 1) {
+    const content = await (await document.getPage(number)).getTextContent();
+    for (const item of content.items) if ("str" in item) parts.push(item.str);
+  }
+  return { pages: document.numPages, text: parts.join(" ").replace(/\s+/g, " ") };
+}
+
+describe("the PDF of an invoice", () => {
+  it("says what the invoice says, with Croatian letters", async () => {
+    const bytes = await drawInvoicePdf(invoicePage(invoice(3)), fonts);
+    expect(new TextDecoder().decode(bytes.slice(0, 5))).toBe("%PDF-");
+    const { pages, text } = await textOf(bytes);
+    expect(pages).toBe(1);
+    for (const expected of [
+      "Račun br. 7/2027",
+      "Zubotehnički laboratorij Šćepić",
+      "Đurđevačka 5, 10000 Zagreb",
+      "OIB: 12345678903",
+      "IBAN: HR1210010051863000160",
+      "Ordinacija Čižmek",
+      "OIB: 98765432106",
+      "08.01.2027.",
+      "07.01.2027.",
+      "23.01.2027.",
+      "Cirkonska krunica",
+      "2027-0001",
+      "dr. Željka Đurić",
+      "540,00",
+      "Hvala na suradnji.",
+      "Izmišljena napomena o PDV-u za probu.",
+    ]) {
+      expect(text, expected).toContain(expected);
+    }
+    // The file is small enough to be sent in one piece.
+    expect(bytes.length).toBeLessThan(200_000);
+  });
+
+  it("continues on further pages and numbers them", async () => {
+    const { pages, text } = await textOf(await drawInvoicePdf(invoicePage(invoice(60)), fonts));
+    expect(pages).toBeGreaterThan(1);
+    expect(text).toContain(`Stranica 1/${pages}`);
+    expect(text).toContain(`Stranica ${pages}/${pages}`);
+    expect(text).toContain("2027-0060");
+    expect(text).toContain("10.800,00");
+  });
+
+  it("has no place for a patient", () => {
+    const page = invoicePage(invoice(2));
+    const everything = JSON.stringify(page).toLowerCase();
+    expect(everything).not.toContain("pacijent");
+    // A line is the work, the job's number and the dentist: nothing else.
+    expect(page.rows[0]?.[1]).toBe("Cirkonska krunica, posao 2027-0001, dr. Željka Đurić");
+    expect(page.rows[1]?.[1]).toBe("Cirkonska krunica, posao 2027-0002");
+  });
+
+  it("breaks a long text into lines that fit", () => {
+    const lines = wrapText("jedan dva tri četiri pet", 10, (text) => text.length);
+    expect(lines).toEqual(["jedan dva", "tri četiri", "pet"]);
+    expect(wrapText("", 10, (text) => text.length)).toEqual([]);
+  });
+});

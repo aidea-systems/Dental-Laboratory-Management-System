@@ -14,6 +14,8 @@ export interface InvoiceFilters {
   from: string | null;
   /** Issued on this day or earlier. */
   to: string | null;
+  /** Only invoices past their day of payment that are not paid. The owner's list only. */
+  overdue: boolean;
   /** Starts at 1. */
   page: number;
 }
@@ -23,6 +25,7 @@ export const NO_INVOICE_FILTERS: InvoiceFilters = {
   clinicId: null,
   from: null,
   to: null,
+  overdue: false,
   page: 1,
 };
 
@@ -56,6 +59,7 @@ export function parseInvoiceFilters(params: RawParams): InvoiceFilters {
     clinicId: UUID.test(clinic) ? clinic.toLowerCase() : null,
     from: readFilterDate(first(params, "od")),
     to: readFilterDate(first(params, "do")),
+    overdue: first(params, "stanje") === "dospjeli",
     page: Number.isInteger(page) && page >= 1 && page <= 10000 ? page : 1,
   };
 }
@@ -65,7 +69,8 @@ export function hasInvoiceFilters(filters: InvoiceFilters): boolean {
     filters.number !== "" ||
     filters.clinicId !== null ||
     filters.from !== null ||
-    filters.to !== null
+    filters.to !== null ||
+    filters.overdue
   );
 }
 
@@ -76,6 +81,7 @@ export function invoiceListPath(base: string, filters: Partial<InvoiceFilters> =
   if (filters.clinicId) query.set("ordinacija", filters.clinicId);
   if (filters.from) query.set("od", filters.from);
   if (filters.to) query.set("do", filters.to);
+  if (filters.overdue) query.set("stanje", "dospjeli");
   if (filters.page && filters.page > 1) query.set("stranica", String(filters.page));
   const text = query.toString();
   return text ? `${base}?${text}` : base;
@@ -91,4 +97,33 @@ export function numberPattern(text: string): string {
     .replace(/\*/g, "")
     .replace(/[\\%_]/g, (character) => `\\${character}`);
   return `%${literal}%`;
+}
+
+/** The first and the last day of a month: `2027-01` gives January 2027. */
+export function monthRange(month: string): { from: string; to: string } | null {
+  const match = /^(\d{4})-(\d{2})$/.exec(month);
+  if (!match) return null;
+  const year = Number(match[1]);
+  const index = Number(match[2]);
+  if (index < 1 || index > 12) return null;
+  const last = new Date(Date.UTC(year, index, 0)).getUTCDate();
+  return { from: `${month}-01`, to: `${month}-${String(last).padStart(2, "0")}` };
+}
+
+/** The month the two dates of a filter cover exactly, or null when they cover something else. */
+export function monthOf(filters: Pick<InvoiceFilters, "from" | "to">): string | null {
+  if (!filters.from || !filters.to) return null;
+  const month = filters.from.slice(0, 7);
+  const range = monthRange(month);
+  return range && range.from === filters.from && range.to === filters.to ? month : null;
+}
+
+/** The last `count` months, newest first, starting with the month of `today`. */
+export function recentMonths(today: string, count: number): string[] {
+  const year = Number(today.slice(0, 4));
+  const month = Number(today.slice(5, 7));
+  return Array.from({ length: count }, (_, back) => {
+    const date = new Date(Date.UTC(year, month - 1 - back, 1));
+    return `${date.getUTCFullYear()}-${String(date.getUTCMonth() + 1).padStart(2, "0")}`;
+  });
 }

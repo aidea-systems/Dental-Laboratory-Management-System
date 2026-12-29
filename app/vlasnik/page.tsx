@@ -12,6 +12,8 @@ import { getRetentionOverview } from "@/features/retention/queries";
 import { listClinicOptions, listPendingDentists } from "@/features/accounts/queries";
 import { FinanceOverview } from "@/features/finance/components/finance-overview";
 import { InquiryList } from "@/features/inquiries/components/inquiry-list";
+import { invoiceListPath } from "@/features/invoices/filters";
+import { countOverdueInvoices } from "@/features/invoices/queries";
 import { listOpenInquiries } from "@/features/inquiries/queries";
 import { describeJobEvent } from "@/features/jobs/labels";
 import { jobListPath, type JobFilters } from "@/features/overview/filters";
@@ -106,15 +108,17 @@ const sectionLink = cn(
 // a message.
 export default async function OwnerHomePage() {
   const user = await requireRole("owner");
-  const [dashboard, activity, pending, clinics, inquiries, backups, retention] = await Promise.all([
-    getDashboard(),
-    listRecentActivity(),
-    listPendingDentists(),
-    listClinicOptions(),
-    listOpenInquiries(),
-    getBackupStatus(),
-    getRetentionOverview(),
-  ]);
+  const [dashboard, activity, pending, clinics, inquiries, backups, retention, overdueInvoices] =
+    await Promise.all([
+      getDashboard(),
+      listRecentActivity(),
+      listPendingDentists(),
+      listClinicOptions(),
+      listOpenInquiries(),
+      getBackupStatus(),
+      getRetentionOverview(),
+      countOverdueInvoices(),
+    ]);
   // The ones the owner has to answer; those waiting for a clinic's answer are not shown.
   const toDecide = inquiries.filter((inquiry) => !inquiry.needsInfo);
   const HOME_INQUIRIES = 5;
@@ -134,6 +138,22 @@ export default async function OwnerHomePage() {
         <div className="mb-6">
           <RetentionNotice states={retention} />
         </div>
+      ) : null}
+
+      {/* Phase 12: invoices past their day of payment. How many, never how much. */}
+      {overdueInvoices > 0 ? (
+        <p className="mb-6 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-2xl border border-amber-400 bg-amber-50 px-4 py-3 text-amber-950">
+          <span className="font-medium">{tPlural("invoices.overdue.notice", overdueInvoices)}</span>
+          <Link
+            href={invoiceListPath("/vlasnik/racuni", { overdue: true }) as Route}
+            className={cn(
+              "inline-flex min-h-12 items-center font-medium text-brand-800 hover:underline",
+              focusRing,
+            )}
+          >
+            {t("invoices.overdue.open")}
+          </Link>
+        </p>
       ) : null}
 
       <section className="mb-8" aria-label={t("overview.dashboard.numbers")}>

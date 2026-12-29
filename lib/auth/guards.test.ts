@@ -100,6 +100,10 @@ describe("server actions", () => {
     // The accountant downloads the PDF of an invoice (Phase 9, D27). Uploading and
     // correcting are the owner's.
     getInvoiceUrlAction: 'requireAnyRole("owner", "accountant")',
+    // The accountant downloads a whole list, a month for example (Phase 12).
+    listInvoiceFilesAction: 'requireAnyRole("owner", "accountant")',
+    // A dentist downloads an invoice of the clinic, when the laboratory shows them.
+    getClinicInvoiceUrlAction: 'requireRole("dentist")',
   };
 
   const actionFiles = [

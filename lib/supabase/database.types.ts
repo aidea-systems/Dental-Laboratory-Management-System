@@ -61,6 +61,7 @@ export type Database = {
           name: string;
           oib: string | null;
           phone: string | null;
+          shares_invoices: boolean;
           updated_at: string;
         };
         ComputedFields: never;
@@ -74,6 +75,7 @@ export type Database = {
           name: string;
           oib?: string | null;
           phone?: string | null;
+          shares_invoices?: boolean;
           updated_at?: string;
         };
         Update: {
@@ -86,6 +88,7 @@ export type Database = {
           name?: string;
           oib?: string | null;
           phone?: string | null;
+          shares_invoices?: boolean;
           updated_at?: string;
         };
         Relationships: [
@@ -810,6 +813,95 @@ export type Database = {
           },
         ];
       };
+      invoice_items: {
+        Row: {
+          amount: number;
+          created_at: string;
+          created_by: string | null;
+          dentist_name: string | null;
+          description: string;
+          id: string;
+          invoice_id: string;
+          job_id: string;
+          job_number: string;
+          position: number;
+          voided: boolean;
+        };
+        ComputedFields: never;
+        Insert: {
+          amount: number;
+          created_at?: string;
+          created_by?: string | null;
+          dentist_name?: string | null;
+          description: string;
+          id?: string;
+          invoice_id: string;
+          job_id: string;
+          job_number: string;
+          position: number;
+          voided?: boolean;
+        };
+        Update: {
+          amount?: number;
+          created_at?: string;
+          created_by?: string | null;
+          dentist_name?: string | null;
+          description?: string;
+          id?: string;
+          invoice_id?: string;
+          job_id?: string;
+          job_number?: string;
+          position?: number;
+          voided?: boolean;
+        };
+        Relationships: [];
+      };
+      invoice_settings: {
+        Row: {
+          footer_note: string | null;
+          id: string;
+          issuer_address: string | null;
+          issuer_contact: string | null;
+          issuer_iban: string | null;
+          issuer_name: string | null;
+          issuer_oib: string | null;
+          number_format: string;
+          payment_days: number | null;
+          singleton: boolean;
+          updated_at: string;
+          updated_by: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          footer_note?: string | null;
+          id?: string;
+          issuer_address?: string | null;
+          issuer_contact?: string | null;
+          issuer_iban?: string | null;
+          issuer_name?: string | null;
+          issuer_oib?: string | null;
+          number_format?: string;
+          payment_days?: number | null;
+          singleton?: boolean;
+          updated_at?: string;
+          updated_by?: string | null;
+        };
+        Update: {
+          footer_note?: string | null;
+          id?: string;
+          issuer_address?: string | null;
+          issuer_contact?: string | null;
+          issuer_iban?: string | null;
+          issuer_name?: string | null;
+          issuer_oib?: string | null;
+          number_format?: string;
+          payment_days?: number | null;
+          singleton?: boolean;
+          updated_at?: string;
+          updated_by?: string | null;
+        };
+        Relationships: [];
+      };
       invoices: {
         Row: {
           amount: number;
@@ -818,19 +910,32 @@ export type Database = {
           clinic_name: string;
           completed_at: string | null;
           created_at: string;
+          customer_address: string | null;
+          customer_oib: string | null;
+          delivery_date: string | null;
           due_date: string | null;
+          footer_note: string | null;
           id: string;
           issue_date: string;
+          issuer_address: string | null;
+          issuer_contact: string | null;
+          issuer_iban: string | null;
+          issuer_name: string | null;
+          issuer_oib: string | null;
           mime_type: string | null;
           note: string | null;
           number: string;
           original_name: string;
+          request_key: string | null;
           size_bytes: number;
           source: string;
           status: Database["public"]["Enums"]["file_upload_status"];
           storage_path: string;
           updated_at: string;
           uploaded_by: string | null;
+          void_reason: string | null;
+          voided_at: string | null;
+          voided_by: string | null;
         };
         ComputedFields: never;
         Insert: {
@@ -840,19 +945,32 @@ export type Database = {
           clinic_name: string;
           completed_at?: string | null;
           created_at?: string;
+          customer_address?: string | null;
+          customer_oib?: string | null;
+          delivery_date?: string | null;
           due_date?: string | null;
+          footer_note?: string | null;
           id?: string;
           issue_date: string;
+          issuer_address?: string | null;
+          issuer_contact?: string | null;
+          issuer_iban?: string | null;
+          issuer_name?: string | null;
+          issuer_oib?: string | null;
           mime_type?: string | null;
           note?: string | null;
           number: string;
           original_name: string;
+          request_key?: string | null;
           size_bytes: number;
           source?: string;
           status?: Database["public"]["Enums"]["file_upload_status"];
           storage_path: string;
           updated_at?: string;
           uploaded_by?: string | null;
+          void_reason?: string | null;
+          voided_at?: string | null;
+          voided_by?: string | null;
         };
         Update: {
           amount?: number;
@@ -861,19 +979,32 @@ export type Database = {
           clinic_name?: string;
           completed_at?: string | null;
           created_at?: string;
+          customer_address?: string | null;
+          customer_oib?: string | null;
+          delivery_date?: string | null;
           due_date?: string | null;
+          footer_note?: string | null;
           id?: string;
           issue_date?: string;
+          issuer_address?: string | null;
+          issuer_contact?: string | null;
+          issuer_iban?: string | null;
+          issuer_name?: string | null;
+          issuer_oib?: string | null;
           mime_type?: string | null;
           note?: string | null;
           number?: string;
           original_name?: string;
+          request_key?: string | null;
           size_bytes?: number;
           source?: string;
           status?: Database["public"]["Enums"]["file_upload_status"];
           storage_path?: string;
           updated_at?: string;
           uploaded_by?: string | null;
+          void_reason?: string | null;
+          voided_at?: string | null;
+          voided_by?: string | null;
         };
         Relationships: [
           {
@@ -2557,6 +2688,98 @@ export type Database = {
           last_run_at: string | null;
           max_age_hours: number;
           state: string;
+        }[];
+      };
+      set_invoice_settings: {
+        Args: {
+          p_footer_note?: string;
+          p_issuer_address: string;
+          p_issuer_contact?: string;
+          p_issuer_iban?: string;
+          p_issuer_name: string;
+          p_issuer_oib: string;
+          p_number_format?: string;
+          p_payment_days?: number;
+        };
+        Returns: undefined;
+      };
+      invoiceable_jobs: {
+        Args: { p_clinic_id: string };
+        Returns: {
+          dentist_name: string;
+          job_id: string;
+          job_number: string;
+          price: number;
+          work_type: string;
+        }[];
+      };
+      create_invoice: {
+        Args: {
+          p_clinic_id: string;
+          p_delivery_date?: string;
+          p_due_date?: string;
+          p_job_ids: string[];
+          p_note?: string;
+          p_request_key: string;
+        };
+        Returns: string;
+      };
+      invoice_document: {
+        Args: { p_invoice_id: string };
+        Returns: Json;
+      };
+      void_invoice: {
+        Args: { p_invoice_id: string; p_reason: string };
+        Returns: undefined;
+      };
+      job_invoices: {
+        Args: { p_job_id: string };
+        Returns: {
+          amount: number;
+          due_date: string | null;
+          invoice_id: string;
+          issue_date: string;
+          number: string;
+          ready: boolean;
+          voided: boolean;
+        }[];
+      };
+      invoice_payment_states: {
+        Args: { p_invoice_ids: string[] };
+        Returns: {
+          invoice_id: string;
+          outstanding: number;
+          overdue: boolean;
+          paid: number;
+          payment_status: string;
+        }[];
+      };
+      overdue_invoices: {
+        Args: never;
+        Returns: string[];
+      };
+      set_clinic_invoice_sharing: {
+        Args: { p_clinic_id: string; p_shared: boolean };
+        Returns: undefined;
+      };
+      clinic_invoices: {
+        Args: never;
+        Returns: {
+          amount: number;
+          due_date: string | null;
+          file_name: string;
+          invoice_id: string;
+          issue_date: string;
+          number: string;
+          voided: boolean;
+        }[];
+      };
+      clinic_invoice_file: {
+        Args: { p_invoice_id: string };
+        Returns: {
+          bucket_name: string;
+          file_name: string;
+          object_path: string;
         }[];
       };
       invoice_clinics: {

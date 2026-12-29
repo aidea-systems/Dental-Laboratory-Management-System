@@ -409,6 +409,90 @@ export async function newInvoice(
   return { id: upload.invoice_id, number, amount, fileName, bytes };
 }
 
+/** What every test that makes an invoice enters as the laboratory's details: invented. */
+export const INVOICE_ISSUER = {
+  name: "Zubotehnički laboratorij Demo",
+  address: "Ulica lipa 5, 10000 Zagreb",
+  oib: "12345678903",
+  iban: "HR1210010051863000160",
+  contact: "01 555 0100",
+  footer: "Izmišljena napomena o PDV-u za probu.",
+} as const;
+
+/**
+ * The laboratory's details for invoices: one setting for the whole laboratory, shared by
+ * every test. Each test enters the same values, so they can run at the same time.
+ */
+export async function invoiceSettings(owner: SupabaseClient) {
+  const saved = await owner.rpc("set_invoice_settings", {
+    p_issuer_name: INVOICE_ISSUER.name,
+    p_issuer_address: INVOICE_ISSUER.address,
+    p_issuer_oib: INVOICE_ISSUER.oib,
+    p_issuer_iban: INVOICE_ISSUER.iban,
+    p_issuer_contact: INVOICE_ISSUER.contact,
+    p_footer_note: INVOICE_ISSUER.footer,
+    p_payment_days: 15,
+    p_number_format: "{n}/{y}",
+  });
+  expect(saved.error, "set_invoice_settings").toBeNull();
+}
+
+export interface MadeInvoice {
+  id: string;
+  number: string;
+}
+
+/**
+ * An invoice made from finished, priced jobs (Phase 12), over the API, with invented
+ * bytes as its PDF. Its number comes from the laboratory's counter: read it here.
+ */
+export async function newMadeInvoice(
+  owner: SupabaseClient,
+  clinicId: string,
+  jobIds: string[],
+  details: { dueDate?: string; withPdf?: boolean } = {},
+): Promise<MadeInvoice> {
+  await invoiceSettings(owner);
+  const made = await owner.rpc("create_invoice", {
+    p_clinic_id: clinicId,
+    p_job_ids: jobIds,
+    p_request_key: crypto.randomUUID(),
+    p_due_date: details.dueDate,
+  });
+  expect(made.error, "create_invoice").toBeNull();
+  const id = made.data as string;
+  const row = await owner
+    .from("invoices")
+    .select("number, storage_path, bucket")
+    .eq("id", id)
+    .single();
+  expect(row.error, "the invoice just made").toBeNull();
+
+  if (details.withPdf !== false) {
+    const bytes = Buffer.from(`%PDF-1.4 izmisljeni racun ${row.data?.number}\n%%EOF\n`);
+    const stored = await owner.storage
+      .from(row.data?.bucket as string)
+      .upload(row.data?.storage_path as string, bytes, {
+        contentType: "application/pdf",
+        cacheControl: "0",
+      });
+    expect(stored.error, "store the PDF of the invoice").toBeNull();
+    const finished = await owner.rpc("finish_invoice", { p_invoice_id: id });
+    expect(finished.error, "finish_invoice").toBeNull();
+  }
+  return { id, number: row.data?.number as string };
+}
+
+/**
+ * Moves the dates of an invoice this many days into the past (an invoice that is
+ * overdue). Only the local stack can: no account may change the dates of a made invoice.
+ */
+export async function ageInvoice(invoiceId: string, days: number) {
+  const response = await fetch(`${supabaseUrl}/__lite/age-invoice?id=${invoiceId}&days=${days}`);
+  expect(response.status, "the local stack's helper").toBe(200);
+  expect(((await response.json()) as { invoices: number }).invoices, "the invoice to age").toBe(1);
+}
+
 export const PLAIN_STAGES = ["Priprema", "Izrada", "Kontrola"] as const;
 /** The same with a prototype the dentist approves in the middle (SRS 9.1). */
 export const PROTOTYPE_STAGES = ["Izrada prototipa", "Odobrenje prototipa", "Završna obrada"];

@@ -16,17 +16,18 @@ Do the steps in this order. Each one says how you know it worked.
 > once on your Supabase project, with invented accounts and files that were removed again;
 > `PROGRESS.md` (Phase 3, "What the real Supabase Storage showed") has the results.
 >
-> **Phases 4 to 11 are not on your Supabase project yet, and not on GitHub.** Their
-> database changes are twelve files, to be applied in this order:
+> **Phases 4 to 12 are not on your Supabase project yet, and not on GitHub.** Their
+> database changes are thirteen files, to be applied in this order:
 > `20261228100000_dentist_inquiries.sql`, `20261228200000_production.sql`,
 > `20261228300000_materials_and_lots.sql`,
 > `20261229100000_communication_prototypes_corrections.sql`,
 > `20261230100000_delivery_archive_overview.sql`, `20261231100000_invoices.sql`, and the
 > five of Phase 10: `20270101100000_owner_second_step.sql`,
 > `20270102100000_backup_log.sql`, `20270103100000_export_log.sql`,
-> `20270104100000_retention.sql`, `20270105100000_login_limits.sql`, and the one of
-> Phase 11: `20270106100000_prices_and_payments.sql`. They are tested on
-> this computer only, and the eight commits are on this computer only. Until the changes
+> `20270104100000_retention.sql`, `20270105100000_login_limits.sql`, the one of
+> Phase 11: `20270106100000_prices_and_payments.sql`, and the one of Phase 12:
+> `20270107100000_job_invoices.sql`. They are tested on
+> this computer only, and the nine commits are on this computer only. Until the changes
 > are applied, the app built from the current code does not work against your project:
 > say "yes" when Claude asks to push and to apply them.
 >
@@ -90,8 +91,9 @@ no account needed.
       (delivery, archive, overview), the Phase 9 migration (invoices for the
       accountant) and the five migrations of Phase 10 (the owner's second step, the
       log of backups, the trace of exports, retention, the limit on sign-in attempts)
-      and the Phase 11 migration (prices and payments),
-      in that order: twelve files. Phase 6 also
+      and the Phase 11 migration (prices and payments) and the Phase 12 migration
+      (invoices made from jobs),
+      in that order: thirteen files. Phase 6 also
       creates a second private place for files, `documents`, for invoices and delivery
       notes, and Phase 7 a third, `internal-files`, for the laboratory's own files of a
       job.
@@ -388,6 +390,54 @@ first three are the expensive ones (BUILD_PHASES section 7).
       five minutes elsewhere, and at once when you leave the page.
 - [ ] **New in Phase 11: should the accountant see payments (Q9)?** Today the accountant
       sees the invoices and nothing else: no price of a job, no payment, no balance.
+- [ ] **New in Phase 12: may the laboratory issue invoices this way at all (Q8)?** This
+      is the first thing to ask the accountant. You said: no fiscalisation, the
+      accountant enters the invoices in a program of their own. The application
+      therefore makes a PDF and sends it nowhere. The plan you wrote (BUILD_PHASES,
+      Phase 12) warns that under the Croatian rules on fiscalisation and e-invoices such
+      a PDF is "very likely not a valid invoice by itself". Claude cannot judge that, and
+      nothing in the application makes it one. Until the accountant has said in writing
+      how invoices are to be issued, use "Izradi račun" on the demo only.
+- [ ] **New in Phase 12: show the accountant two or three invoices from the demo.** Run
+      `npm run demo`, sign in as the owner, open "Računi" and download them. Ask: is
+      anything missing on the page that an invoice must have (the place of issue, the
+      time, the person who issued it, the way of payment)? Is anything on it that should
+      not be? This is the phase's first "Done when", and it needs the answer in writing.
+- [ ] **New in Phase 12: the sentence about VAT (Q8).** The application calculates no
+      VAT: an invoice's total is the sum of the prices you typed. Under "Postavke",
+      "Podaci za račun", the field "Napomena o PDV-u" is printed at the bottom of every
+      invoice. Ask the accountant for its exact wording, and whether a total without a
+      separate VAT amount is right for your laboratory.
+- [ ] **New in Phase 12: the number of an invoice.** Today: one series for the
+      laboratory, 1, 2, 3 and so on, starting again each January, written `12/2027`.
+      You can choose `12-2027`, `2027-12`, `12/1/1` or `12` instead. Ask the accountant
+      which shape your invoices must have, and with which number the series should start
+      if you have already issued invoices this year elsewhere (today it always starts at
+      1; say so and Claude adds a starting number).
+- [ ] **New in Phase 12: a wrong invoice is cancelled, never corrected.** "Storniraj"
+      marks the invoice, keeps it on every list and frees its jobs for a new one. No
+      separate cancellation document is made. Ask the accountant whether that is how a
+      wrong invoice is to be put right.
+- [ ] **New in Phase 12: an invoice always carries today's date.** You cannot make an
+      invoice dated yesterday. Say if you need to.
+- [ ] **New in Phase 12: when is an invoice made?** Today you press "Izradi račun"
+      yourself, for one clinic and the finished jobs you tick: one job or a whole month.
+      Nothing is invoiced by itself when a job is finished. Say if you want a reminder
+      of finished jobs that are on no invoice.
+- [ ] **New in Phase 12: is one download of a month what the accountant needs (Q9)?**
+      On the accountant's page "Mjesec izdavanja" and "Preuzmi sve s popisa" give one
+      ZIP file: every PDF of the month and a list for Excel. Let the accountant try it
+      without help: that is the phase's second "Done when". Ask which columns the list
+      should have, and whether the accountant's program can read a file instead.
+- [ ] **New in Phase 12: should a clinic see its invoices?** Off for every clinic. On a
+      clinic's page, "Dopusti ordinaciji da vidi račune" shows its dentists the list and
+      the PDFs, without amounts on the page and without payments. Say if they should
+      also see what is paid.
+- [ ] **New in Phase 12: should the accountant see what is paid (Q9)?** Today only you
+      see it.
+- [ ] **New in Phase 12: do you want overdue invoices announced?** Your first page says
+      how many invoices are past their day of payment, without an amount. Nobody gets a
+      notification and no clinic gets a reminder.
 - [ ] **Q6** A current declaration as a sample, and who confirms its text. (Phase 13)
 - [ ] **Q7** How long is each kind of record kept? Which products count as implantable?
 - [ ] **Q8** Is the laboratory in the VAT system? What issues e-invoices today? (Phase 12)
@@ -506,6 +556,15 @@ Each phase lists the choices made where the documents were silent, in `PROGRESS.
   - **P268** The clinic's financial page is the one you can show a dentist on your
     phone: that clinic only, and nothing of your costs.
 
+- [ ] Phase 12: P278 to P299. Six to read first:
+  - **P278** No fiscalisation, as you said. Whether a PDF made here is a valid invoice
+    is for the accountant to say, before you use it for real.
+  - **P281** An invoice is always dated today.
+  - **P282** The number: one series, starting again each January, in a shape you choose.
+  - **P284** No VAT is calculated; the note about VAT is a sentence you type once.
+  - **P286** An invoice is never changed: it is cancelled with a reason and made again.
+  - **P293** A clinic sees its invoices only if you switch that on for it.
+
 ## 8. Before any real patient data
 
 Phase 10 is built. What it needs from you is below, in order. **Until every box of this
@@ -518,7 +577,7 @@ section is ticked, no real patient's name, photograph or scan goes into the syst
       paid plan**, not the one that holds the demo. A paid plan gives Supabase's own daily
       database backups (a second copy, without files), a larger file limit and no pausing
       of an unused project. Check the current plans on Supabase's pricing page.
-- [ ] The twelve waiting migrations are applied to it (Claude does it, and asks first).
+- [ ] The thirteen waiting migrations are applied to it (Claude does it, and asks first).
 - [ ] The demo accounts and all invented data are not in that project.
       `npm run demo:reset` is for a demo project only: it refuses a project that has a
       real account, and it must never be pointed at the laboratory's real database.

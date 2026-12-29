@@ -27,6 +27,8 @@ export interface ClinicDetail {
   email: string | null;
   phone: string | null;
   isActive: boolean;
+  /** Whether the clinic's dentists see the invoices issued to it (Phase 12). */
+  sharesInvoices: boolean;
   dentists: DentistRecord[];
 }
 
@@ -87,7 +89,7 @@ export async function getClinic(id: string): Promise<ClinicDetail | null> {
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("clinics")
-    .select("id, name, address, oib, email, phone, is_active")
+    .select("id, name, address, oib, email, phone, is_active, shares_invoices")
     .eq("id", id)
     .maybeSingle();
   if (error) throw new Error(`Could not load the clinic: ${error.message}`);
@@ -101,6 +103,7 @@ export async function getClinic(id: string): Promise<ClinicDetail | null> {
     email: data.email,
     phone: data.phone,
     isActive: data.is_active,
+    sharesInvoices: data.shares_invoices,
     dentists: await dentistsOf(data.id),
   };
 }
@@ -110,7 +113,7 @@ export async function getOwnClinic(): Promise<ClinicDetail | null> {
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("clinics")
-    .select("id, name, address, oib, email, phone, is_active")
+    .select("id, name, address, oib, email, phone, is_active, shares_invoices")
     .limit(1)
     .maybeSingle();
   if (error) throw new Error(`Could not load the clinic: ${error.message}`);
@@ -124,6 +127,7 @@ export async function getOwnClinic(): Promise<ClinicDetail | null> {
     email: data.email,
     phone: data.phone,
     isActive: data.is_active,
+    sharesInvoices: data.shares_invoices,
     dentists: await dentistsOf(data.id),
   };
 }

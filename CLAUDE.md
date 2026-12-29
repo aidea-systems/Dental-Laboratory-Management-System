@@ -62,7 +62,8 @@
 **Interface text.** Every string a user reads lives in `messages/hr.json` and is read with
 `t("some.key")` or `tPlural("some.key", count)` from `@/lib/i18n`. Keys are type-checked.
 ESLint rejects literal text in JSX under `app/`, `components/` and `features/`. Croatian
-plurals have three forms (`one`, `few`, `other`). Plain words, no technical terms; an error
+plurals have three forms (`one`, `few`, `other`); a plain text is never given one of
+those three names as its key (a test takes its group for an unfinished plural). Plain words, no technical terms; an error
 says what happened and what to do.
 
 **Dates and numbers.** Always through `@/lib/format`, never `toLocaleString` or `Intl`
@@ -242,7 +243,8 @@ directly: the helpers give identical text on server and client.
   where amounts are on the page: it is that role's whole application.
 - Money (prices, payments, balances, external costs: `features/finance`) is on a page
   only inside a section that loads closed. The section reads through
-  `useFigures(load, failed, seconds)` (`features/finance/components/use-figures.ts`):
+  `useFigures(load, failed, seconds)` (`features/finance/components/use-figures.ts`;
+  the jobs and prices on "Izradi račun" come the same way):
   the figures come from an "open…" action when the button is pressed, and are dropped
   when the section is closed, when the page is hidden, and after `seconds` without a
   touch or a key (`DASHBOARD_CLOSE_SECONDS`, `SECTION_CLOSE_SECONDS`). A new financial
@@ -345,9 +347,30 @@ directly: the helpers give identical text on server and client.
 - An invoice (D27) is a PDF the owner uploads with its data: `start_invoice`, the bytes,
   `finish_invoice`; `update_invoice` corrects the number, dates, amount and note. It is
   never deleted and its PDF is never replaced. The owner reads all, the accountant reads
-  finished ones and writes nothing, employees and dentists read none (a dentist's access
-  is Phase 12). It keeps the clinic's name as text, so the accountant needs no right to
-  `clinics`; the list of clinics for the filter is `invoice_clinics()`.
+  finished ones and writes nothing, employees and dentists read none. It keeps the
+  clinic's name as text, so the accountant needs no right to `clinics`; the list of
+  clinics for the filter is `invoice_clinics()`.
+- An invoice made from jobs (Phase 12, `source = 'created'`) comes from `create_invoice`
+  alone: finished, priced jobs of one clinic that are on no invoice that stands. The
+  database gives it its number (`private.next_invoice_number`, the shape from
+  `invoice_settings.number_format`), today's date, and copies of the laboratory's and
+  the clinic's details as of that day; its lines are `invoice_items` (work type, job
+  number, dentist: never a patient). **Nothing is fiscalised or sent anywhere** (the
+  owner's decision of 2026-12-28), and no VAT is calculated. It takes a request key: the
+  same key twice makes one invoice.
+- A made invoice is never edited or deleted (`invoices_keep_facts`,
+  `invoice_items_keep_facts`; `update_invoice` and `cancel_invoice` raise
+  `invoice_issued`). It is only cancelled: `void_invoice(id, reason)` marks it and its
+  lines, it stays on every list, its number is never used again, and a cancellation is
+  never undone. While a job is on an invoice that stands its price cannot change
+  (`job_invoiced`).
+- What an invoice has been paid is never stored: `invoice_payment_states` adds up the
+  payments of its jobs, `overdue_invoices` lists those past their day with something
+  owed. Both are the owner's alone; the accountant and dentists see nothing of payments.
+- `invoice_items` and `invoice_settings` are the owner's alone. A dentist reaches the
+  clinic's invoices only through `clinic_invoices()` and `clinic_invoice_file()`, and
+  only while `clinics.shares_invoices` is on (`set_clinic_invoice_sharing`); never give
+  dentists a policy on `invoices`.
 - Money (Phase 11) is the owner's alone: `clinic_prices`, `job_financials`,
   `external_costs`, `payments` and `payment_allocations` have a select policy for the
   owner and no direct write for anybody. They change only through `save_clinic_prices`,
@@ -423,6 +446,18 @@ directly: the helpers give identical text on server and client.
 - The PDF of an invoice is in the same bucket `documents`, at `invoices/{invoice}`
   (`features/invoices/upload-invoice.ts`, rules in `features/invoices/rules.ts`): PDF
   only, 20 MB.
+- The PDF of an invoice made from jobs is drawn in the owner's browser
+  (`features/invoices/store-pdf.ts`) from what `invoice_document()` says, and goes the
+  same three steps; its bytes never pass through the server. `pdf/layout.ts` (where
+  things go on the page) and `pdf/page.ts` (what the invoice says) import nothing of the
+  application, because `scripts/demo/seed.mjs` draws the demo's invoices with the same
+  two files: keep them free of `@/` imports and of syntax Node cannot strip. The letters
+  are DejaVu Sans in `public/fonts` (the fonts every PDF reader has lack č, ć and đ).
+  An invoice whose PDF did not arrive stays pending with its number and is never tidied
+  away; "Dovrši" draws the same PDF again.
+- "Preuzmi sve s popisa" (`features/invoices/month-download.ts`) builds its ZIP in the
+  browser with `features/export/zip.ts` and `xlsx.ts`; each PDF is asked for through
+  `getInvoiceUrlAction`, one link at a time.
 - The laboratory's own files of a job are in a third private bucket, `internal-files`,
   at `{job}/{file}`, with their records in `internal_files` (owner, and employees while
   the job is in production; never a dentist). The same three steps
@@ -470,7 +505,9 @@ directly: the helpers give identical text on server and client.
 
 **Tests.**
 
-- Vitest files sit next to the code as `*.test.ts(x)`.
+- Vitest files sit next to the code as `*.test.ts(x)`. A test that needs Node and no
+  page (reading a PDF back with `pdfjs-dist`, `features/invoices/pdf/pdf.test.ts`)
+  starts with `// @vitest-environment node`.
 - Playwright: find elements with `getByRole` (it skips hidden pages); add
   `.filter({ visible: true })` to any other locator. Projects: `desktop` and `mobile`
   (375 px).
@@ -517,7 +554,8 @@ directly: the helpers give identical text on server and client.
   `080_inquiry_functions`, `100_production_functions`, `120_material_functions`,
   `140_correction_functions`, `160_delivery_functions`; invoices: `180_invoice_permissions`
   and `190_invoice_functions`; Phase 10: `200_second_step`, `210_backup_log`,
-  `220_export_log`, `230_retention`, `240_login_limits`; Phase 11:
+  `220_export_log`, `230_retention`, `240_login_limits`; Phase 12:
+  `270_job_invoice_permissions`, `280_job_invoice_functions`; Phase 11:
   `250_finance_permissions`, `260_finance_functions`, whose `tests.books_agree()`
   compares the owner's figures with sums written out over the tables and is called
   after every step: call it after every step a new test adds). `170_scale` generates 5,000
@@ -548,8 +586,13 @@ directly: the helpers give identical text on server and client.
   (`finance.spec.ts`: `priced`, `books`, `openFigures`, `figure`). The laboratory's
   totals are shared by every test: assert on the test's own clinic and jobs only. The
   automatic closing is tested with Playwright's clock (`page.clock`), not by waiting.
-- An invoice of a test's own comes from `newInvoice`; the accountant's list is shared, so
-  find the invoice by its number. `scenario-8-permissions.spec.ts` is the matrix seen on
+- An invoice of a test's own comes from `newInvoice` (uploaded) or `newMadeInvoice`
+  (made from jobs; read the number it got); the accountant's list is shared, so find the
+  invoice by its number or narrow the list to the test's own clinic. The laboratory's
+  details for invoices and the counter of numbers are shared by every test: enter them
+  with `invoiceSettings(owner)` (the same values every time) and never assert on a
+  number in advance. `ageInvoice` moves an invoice's dates into the past
+  (`/__lite/age-invoice`, local stack only), for "overdue". `scenario-8-permissions.spec.ts` is the matrix seen on
   screen and with a script that knows every id.
 - The owner's list of jobs comes in pages of 50 and is shared by every test: find a job
   with `searchJobs(page, number)`, or narrow the list to the test's own clinic

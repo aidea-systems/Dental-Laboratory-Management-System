@@ -13,6 +13,12 @@ export const INVOICE_ACCEPT = "application/pdf,.pdf";
 export const INVOICE_NUMBER_MAX = 40;
 export const INVOICE_NOTE_MAX = 500;
 
+/** The most jobs one invoice holds (the database has the same limit). */
+export const MAX_INVOICE_JOBS = 100;
+
+/** The most invoices one "Preuzmi sve s popisa" takes. */
+export const MAX_INVOICES_PER_DOWNLOAD = 300;
+
 /** How many invoices one page of the list holds. */
 export const INVOICES_PER_PAGE = 50;
 

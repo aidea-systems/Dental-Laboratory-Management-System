@@ -584,6 +584,13 @@ select public.record_payment(
   jsonb_build_array(jsonb_build_object('job_id', tests.id('a_live'), 'amount', '40')),
   gen_random_uuid()
 );
+-- Phase 12: the laboratory's details and an invoice made from a finished job of clinic A,
+-- so that the lines of invoices are not empty. Sharing with the clinic stays off.
+select public.set_invoice_settings('Laboratorij Proba', 'Nepostojeća 5, Zagreb', '98765432109');
+select public.set_job_price(tests.id('a_done'), 80);
+select public.create_invoice(
+  '00000000-0000-0000-0000-0000000000c1', array[tests.id('a_done')], gen_random_uuid()
+);
 
 reset role;
 -- Phase 10: a backup that reported back, so the log is not empty.
@@ -795,6 +802,11 @@ insert into tests.matrix values
   -- "Invoices": owner all; employee NO; dentist own clinic, if enabled (Phase 12: not
   -- enabled, so no); accountant read only, and only an invoice whose PDF has arrived.
   ('invoices', 'Invoices', 'all', 'none', 'none', 'some'),
+  -- Phase 12: the lines of an invoice made here are the owner's (everybody else has the
+  -- PDF), and so are the laboratory's details for an invoice. A dentist reads a clinic's
+  -- invoices through two functions, never the tables, and only when the owner allows it.
+  ('invoice_items', 'Invoices', 'all', 'none', 'none', 'none'),
+  ('invoice_settings', 'Users, audit log, settings', 'all', 'none', 'none', 'none'),
   -- "Users, audit log, settings": owner all; everybody else no. Of the accounts, everybody
   -- reads one row, their own ("nothing except its own status").
   ('profiles', 'Users, audit log, settings', 'all', 'some', 'some', 'some'),
@@ -998,7 +1010,11 @@ from unnest(array[
   'save_clinic_prices', 'set_job_price', 'add_external_cost', 'cancel_external_cost',
   'record_payment', 'allocate_credit', 'reverse_payment', 'set_payment_invoice',
   'job_finance', 'job_payments', 'clinic_finance', 'clinic_open_jobs', 'clinic_payments',
-  'finance_overview', 'finance_clinics', 'cash_without_invoice', 'jobs_without_price'
+  'finance_overview', 'finance_clinics', 'cash_without_invoice', 'jobs_without_price',
+  -- Phase 12: making, cancelling and reading invoices and their money.
+  'set_invoice_settings', 'invoiceable_jobs', 'create_invoice', 'invoice_document',
+  'void_invoice', 'job_invoices', 'invoice_payment_states', 'overdue_invoices',
+  'set_clinic_invoice_sharing'
 ]) as fn;
 insert into tests.doors values
   -- An employee completes a stage, writes to the laboratory, adds its own files, and adds a
@@ -1020,6 +1036,9 @@ insert into tests.doors values
   ('submit_inquiry', 'dentist', 'role'),
   ('update_inquiry', 'dentist', 'role'),
   ('answer_inquiry_info', 'dentist', 'role'),
+  -- Only a dentist reads the invoices of the clinic (and nothing while sharing is off).
+  ('clinic_invoices', 'dentist', 'role'),
+  ('clinic_invoice_file', 'dentist', 'role'),
   -- The server's own key only (invitations and the first owner).
   ('bootstrap_owner', '', 'role'),
   ('get_invitation', '', 'role'),

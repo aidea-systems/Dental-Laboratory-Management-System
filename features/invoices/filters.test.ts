@@ -2,10 +2,13 @@ import { describe, expect, it } from "vitest";
 import {
   hasInvoiceFilters,
   invoiceListPath,
+  monthOf,
+  monthRange,
   NO_INVOICE_FILTERS,
   numberPattern,
   parseInvoiceFilters,
   readFilterDate,
+  recentMonths,
 } from "./filters";
 
 const CLINIC = "11111111-2222-3333-4444-555555555555";
@@ -30,8 +33,37 @@ describe("the filters of the list of invoices", () => {
       clinicId: CLINIC,
       from: "2026-12-01",
       to: "2026-12-31",
+      overdue: false,
       page: 3,
     });
+  });
+
+  it("reads the word for overdue invoices and nothing else as that filter", () => {
+    expect(parseInvoiceFilters({ stanje: "dospjeli" }).overdue).toBe(true);
+    expect(parseInvoiceFilters({ stanje: "placeni" }).overdue).toBe(false);
+    expect(hasInvoiceFilters(parseInvoiceFilters({ stanje: "dospjeli" }))).toBe(true);
+    expect(invoiceListPath("/vlasnik/racuni", { overdue: true })).toBe(
+      "/vlasnik/racuni?stanje=dospjeli",
+    );
+  });
+
+  it("knows the first and the last day of a month", () => {
+    expect(monthRange("2027-01")).toEqual({ from: "2027-01-01", to: "2027-01-31" });
+    expect(monthRange("2027-02")).toEqual({ from: "2027-02-01", to: "2027-02-28" });
+    expect(monthRange("2028-02")).toEqual({ from: "2028-02-01", to: "2028-02-29" });
+    expect(monthRange("2027-13")).toBeNull();
+    expect(monthRange("sijecanj")).toBeNull();
+  });
+
+  it("recognises two dates that are exactly a month", () => {
+    expect(monthOf({ from: "2027-01-01", to: "2027-01-31" })).toBe("2027-01");
+    expect(monthOf({ from: "2027-01-01", to: "2027-01-30" })).toBeNull();
+    expect(monthOf({ from: "2027-01-02", to: "2027-01-31" })).toBeNull();
+    expect(monthOf({ from: "2027-01-01", to: null })).toBeNull();
+  });
+
+  it("offers the last months, newest first, across the turn of a year", () => {
+    expect(recentMonths("2027-02-14", 4)).toEqual(["2027-02", "2027-01", "2026-12", "2026-11"]);
   });
 
   it("ignores what it does not understand", () => {
@@ -77,7 +109,14 @@ describe("the filters of the list of invoices", () => {
   });
 
   it("gives back the filters it wrote", () => {
-    const filters = { number: "R-7", clinicId: CLINIC, from: "2026-01-01", to: null, page: 4 };
+    const filters = {
+      number: "R-7",
+      clinicId: CLINIC,
+      from: "2026-01-01",
+      to: null,
+      overdue: true,
+      page: 4,
+    };
     const address = invoiceListPath("/racunovodstvo", filters);
     const params = Object.fromEntries(new URLSearchParams(address.split("?")[1]));
     expect(parseInvoiceFilters(params)).toEqual(filters);

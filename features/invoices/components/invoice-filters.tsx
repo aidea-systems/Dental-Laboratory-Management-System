@@ -56,6 +56,7 @@ export function InvoiceFilters({
         clinicId: clinicId || null,
         from: readFilterDate(from),
         to: readFilterDate(to),
+        overdue: filters.overdue,
       }) as Route,
     );
   }

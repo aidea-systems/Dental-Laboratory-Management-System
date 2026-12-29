@@ -156,6 +156,19 @@ const DATABASE_MESSAGES: Record<string, MessageKey> = {
   payment_already_reversed: "finance.errors.paymentAlreadyReversed",
   payment_not_cash: "finance.errors.paymentNotCash",
   credit_not_enough: "finance.errors.creditNotEnough",
+  // Phase 12: invoices made from jobs
+  invoice_settings_missing: "invoices.errors.settingsMissing",
+  invoice_jobs_invalid: "invoices.errors.jobsInvalid",
+  job_not_done: "invoices.errors.jobNotDone",
+  job_already_invoiced: "invoices.errors.jobAlreadyInvoiced",
+  invoice_delivery_in_future: "invoices.errors.deliveryInFuture",
+  invoice_issued: "invoices.errors.issued",
+  invoice_already_voided: "invoices.errors.alreadyVoided",
+  job_invoiced: "invoices.errors.jobInvoiced",
+  iban_invalid: "invoices.errors.ibanInvalid",
+  invoice_format_invalid: "invoices.errors.formatInvalid",
+  payment_days_invalid: "invoices.errors.paymentDaysInvalid",
+  oib_invalid: "invoices.errors.oibInvalid",
 };
 
 /**
@@ -188,6 +201,13 @@ const DETAILED_MESSAGES: Record<string, (details: Record<string, unknown>) => st
     typeof number === "string" && typeof outstanding === "number"
       ? t("finance.errors.allocationOverNamed", { number, outstanding: formatMoney(outstanding) })
       : null,
+  // Phase 12: the sentence names the job, or the invoice that holds the job.
+  job_not_done: ({ number }) =>
+    typeof number === "string" ? t("invoices.errors.jobNotDoneNamed", { number }) : null,
+  job_already_invoiced: ({ number }) =>
+    typeof number === "string" ? t("invoices.errors.jobAlreadyInvoicedNamed", { number }) : null,
+  job_invoiced: ({ invoice }) =>
+    typeof invoice === "string" ? t("invoices.errors.jobInvoicedNamed", { invoice }) : null,
 };
 
 function detailedMessage(error: ErrorLike): string | null {

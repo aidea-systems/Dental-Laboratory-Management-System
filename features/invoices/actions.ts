@@ -3,7 +3,8 @@
 import { refresh } from "next/cache";
 import { isUuid } from "@/features/clinics/queries";
 import { baseName } from "@/features/files/rules";
-import { requireAnyRole, requireRole } from "@/lib/auth/session";
+import { getSessionUser, requireAnyRole, requireRole } from "@/lib/auth/session";
+import { todayInZagreb } from "@/lib/format";
 import { t } from "@/lib/i18n";
 import { databaseErrorMessage } from "@/lib/supabase/errors";
 import { numericParam } from "@/lib/supabase/numeric";
@@ -17,13 +18,24 @@ import {
   successState,
   type FormState,
 } from "@/lib/validation/form-state";
+import { parseInvoiceFilters } from "./filters";
+import { getInvoiceSettings, listInvoiceFiles } from "./queries";
 import { invoiceFileProblem } from "./rules";
 import {
   invoiceCorrectionSchema,
+  invoiceSettingsSchema,
+  madeInvoiceSchema,
   newInvoiceSchema,
+  readInvoiceDocument,
+  readJobIds,
+  voidInvoiceSchema,
   type InvoiceAmounts,
   type InvoiceDetails,
+  type InvoiceDocument,
+  type InvoiceFileList,
   type InvoiceLink,
+  type InvoiceableJobs,
+  type InvoicePaymentState,
   type StartedInvoice,
 } from "./schemas";
 
@@ -34,6 +46,11 @@ import {
 // The PDF goes the way of every file (BUILD_PHASES 4.7): `startInvoiceAction` records what
 // is about to arrive, the browser sends the bytes straight to Storage, `finishInvoiceAction`
 // confirms. An invoice is listed only after the third step.
+//
+// Phase 12: the owner also makes an invoice here, from finished jobs. The database gives
+// it its number and keeps what it says; the browser draws the PDF from exactly that and
+// sends it the same way. Nothing is fiscalised and nothing is sent anywhere (the owner's
+// decision of 2026-12-28): the accountant enters the invoice in a program of their own.
 
 /** How long a download link works: long enough for the browser to start the download. */
 const DOWNLOAD_SECONDS = 60;
@@ -162,18 +179,31 @@ export async function getInvoiceAmountsAction(
 ): Promise<FormState<InvoiceAmounts>> {
   await requireRole("owner");
   const ids = Array.isArray(invoiceIds) ? invoiceIds.filter(isUuid).slice(0, MAX_AMOUNTS) : [];
-  if (ids.length === 0) return successState(undefined, { amounts: {} });
+  if (ids.length === 0) return successState(undefined, { amounts: {}, states: {} });
 
   const supabase = await createClient();
-  const { data, error } = await supabase
-    .from("invoices")
-    .select("id, amount")
-    .in("id", ids)
-    .eq("status", "ready");
-  if (error) return errorState(databaseErrorMessage(error));
+  const [invoices, paid] = await Promise.all([
+    supabase.from("invoices").select("id, amount").in("id", ids),
+    supabase.rpc("invoice_payment_states", { p_invoice_ids: ids }),
+  ]);
+  if (invoices.error) return errorState(databaseErrorMessage(invoices.error));
+  if (paid.error) return errorState(databaseErrorMessage(paid.error));
 
+  const states: Record<string, InvoicePaymentState> = {};
+  for (const row of paid.data) {
+    states[row.invoice_id] = {
+      paid: String(row.paid),
+      outstanding: String(row.outstanding),
+      status:
+        row.payment_status === "paid" || row.payment_status === "partial"
+          ? row.payment_status
+          : "unpaid",
+      overdue: row.overdue,
+    };
+  }
   return successState(undefined, {
-    amounts: Object.fromEntries(data.map((row) => [row.id, String(row.amount)])),
+    amounts: Object.fromEntries(invoices.data.map((row) => [row.id, String(row.amount)])),
+    states,
   });
 }
 
@@ -231,5 +261,218 @@ export async function getInvoiceUrlAction(invoiceId: string): Promise<FormState<
     return errorState(t("files.errors.downloadFailed"));
   }
 
+  return successState(undefined, { url: link.data.signedUrl });
+}
+
+/** `2027-01-30` and 15 give `2027-02-14`. */
+function daysAfter(day: string, days: number): string {
+  const [year, month, date] = day.split("-").map(Number);
+  const moved = new Date(Date.UTC(year ?? 0, (month ?? 1) - 1, (date ?? 1) + days));
+  return moved.toISOString().slice(0, 10);
+}
+
+/**
+ * The jobs of a clinic that can go on an invoice: finished, with a price, on no invoice.
+ * Their prices come only when the owner asks ("Prikaži poslove za račun").
+ */
+export async function openInvoiceableJobsAction(
+  clinicId: string,
+): Promise<FormState<InvoiceableJobs>> {
+  await requireRole("owner");
+  if (!isUuid(clinicId)) return errorState(t("invoices.errors.clinicRequired"));
+
+  const supabase = await createClient();
+  const [jobs, settings] = await Promise.all([
+    supabase.rpc("invoiceable_jobs", { p_clinic_id: clinicId }),
+    getInvoiceSettings(),
+  ]);
+  if (jobs.error) return errorState(databaseErrorMessage(jobs.error));
+
+  const today = todayInZagreb();
+  return successState(undefined, {
+    jobs: jobs.data.map((row) => ({
+      id: row.job_id,
+      number: row.job_number,
+      workType: row.work_type,
+      dentistName: row.dentist_name,
+      price: String(row.price),
+    })),
+    suggestedDueDate: settings.paymentDays === null ? null : daysAfter(today, settings.paymentDays),
+    today,
+  });
+}
+
+async function readDocument(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  invoiceId: string,
+): Promise<FormState<InvoiceDocument>> {
+  const { data, error } = await supabase.rpc("invoice_document", { p_invoice_id: invoiceId });
+  if (error) return errorState(databaseErrorMessage(error));
+  const document = readInvoiceDocument(data);
+  return document ? successState(undefined, document) : errorState(t("invoices.errors.notFound"));
+}
+
+/**
+ * "Izradi račun": the invoice gets its number and keeps what it says. What comes back is
+ * everything its PDF is drawn from; the browser draws it, sends it and then calls
+ * `finishInvoiceAction`. The same request key twice makes one invoice.
+ */
+export async function createInvoiceAction(formData: FormData): Promise<FormState<InvoiceDocument>> {
+  await requireRole("owner");
+  const parsed = madeInvoiceSchema.safeParse({
+    clinicId: text(formData, "clinicId"),
+    requestKey: text(formData, "requestKey"),
+    dueDate: text(formData, "dueDate"),
+    deliveryDate: text(formData, "deliveryDate"),
+    note: text(formData, "note"),
+  });
+  if (!parsed.success) return invalidState(parsed.error);
+  const jobIds = readJobIds(text(formData, "jobs"));
+  if (!jobIds) return errorState(t("invoices.errors.jobsInvalid"));
+  if (jobIds.length === 0) return errorState(t("invoices.make.noJobsChosen"));
+
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("create_invoice", {
+    p_clinic_id: parsed.data.clinicId,
+    p_job_ids: jobIds,
+    p_request_key: parsed.data.requestKey,
+    p_due_date: parsed.data.dueDate ?? undefined,
+    p_delivery_date: parsed.data.deliveryDate ?? undefined,
+    p_note: parsed.data.note ?? undefined,
+  });
+  if (error) return errorState(databaseErrorMessage(error));
+
+  return readDocument(supabase, data);
+}
+
+/** What a made invoice says, to draw its PDF again ("Dovrši"). */
+export async function getInvoiceDocumentAction(
+  invoiceId: string,
+): Promise<FormState<InvoiceDocument>> {
+  await requireRole("owner");
+  if (!isUuid(invoiceId)) return errorState(t("invoices.errors.notFound"));
+  return readDocument(await createClient(), invoiceId);
+}
+
+/**
+ * "Storniraj": the invoice stays in every list, marked, and its jobs can go on a new
+ * one. It cannot be undone.
+ */
+export async function voidInvoiceAction(
+  invoiceId: string,
+  _previous: FormState,
+  formData: FormData,
+): Promise<FormState> {
+  await requireRole("owner");
+  const values = formValues(formData);
+  if (!isUuid(invoiceId)) return errorState(t("invoices.errors.notFound"), values);
+  const parsed = voidInvoiceSchema.safeParse({ reason: text(formData, "reason") });
+  if (!parsed.success) return invalidState(parsed.error, values);
+
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("void_invoice", {
+    p_invoice_id: invoiceId,
+    p_reason: parsed.data.reason,
+  });
+  if (error) return errorState(databaseErrorMessage(error), values);
+
+  refresh();
+  return successState(t("invoices.void.done"));
+}
+
+/** The laboratory as an invoice names it, the suggested day of payment, the number's shape. */
+export async function saveInvoiceSettingsAction(
+  _previous: FormState,
+  formData: FormData,
+): Promise<FormState> {
+  await requireRole("owner");
+  const values = formValues(formData);
+  const parsed = invoiceSettingsSchema.safeParse({
+    name: text(formData, "name"),
+    address: text(formData, "address"),
+    oib: text(formData, "oib"),
+    iban: text(formData, "iban"),
+    contact: text(formData, "contact"),
+    footer: text(formData, "footer"),
+    paymentDays: text(formData, "paymentDays"),
+    numberFormat: text(formData, "numberFormat"),
+  });
+  if (!parsed.success) return invalidState(parsed.error, values);
+
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("set_invoice_settings", {
+    p_issuer_name: parsed.data.name,
+    p_issuer_address: parsed.data.address,
+    p_issuer_oib: parsed.data.oib,
+    p_issuer_iban: parsed.data.iban ?? undefined,
+    p_issuer_contact: parsed.data.contact ?? undefined,
+    p_footer_note: parsed.data.footer ?? undefined,
+    p_payment_days: parsed.data.paymentDays ?? undefined,
+    p_number_format: parsed.data.numberFormat,
+  });
+  if (error) return errorState(databaseErrorMessage(error), values);
+
+  refresh();
+  return successState(t("invoices.settings.saved"), undefined);
+}
+
+/** Whether the dentists of a clinic see the invoices issued to it. */
+export async function setClinicInvoiceSharingAction(
+  clinicId: string,
+  shared: boolean,
+): Promise<FormState> {
+  await requireRole("owner");
+  if (!isUuid(clinicId)) return errorState(t("invoices.errors.clinicRequired"));
+
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("set_clinic_invoice_sharing", {
+    p_clinic_id: clinicId,
+    p_shared: shared === true,
+  });
+  if (error) return errorState(databaseErrorMessage(error));
+
+  refresh();
+  return successState(t(shared === true ? "invoices.sharing.on" : "invoices.sharing.off"));
+}
+
+/**
+ * Every invoice of the list as it is filtered, for "Preuzmi sve s popisa": the data for
+ * the list in Excel and the name of each PDF. The PDFs are then asked for one by one
+ * (`getInvoiceUrlAction`), so each read passes the reader's own permissions.
+ */
+export async function listInvoiceFilesAction(query: string): Promise<FormState<InvoiceFileList>> {
+  await requireAnyRole("owner", "accountant");
+  // The same read as the check above, shared within the request.
+  const user = await getSessionUser();
+  const params = Object.fromEntries(new URLSearchParams(String(query ?? "").slice(0, 500)));
+  const files = await listInvoiceFiles(
+    parseInvoiceFilters(params),
+    user?.role === "owner" ? "owner" : "accountant",
+  );
+  return successState(undefined, files);
+}
+
+/**
+ * A link to an invoice of the dentist's own clinic, valid for a minute. The database
+ * answers only when the laboratory shows invoices to that clinic.
+ */
+export async function getClinicInvoiceUrlAction(
+  invoiceId: string,
+): Promise<FormState<InvoiceLink>> {
+  await requireRole("dentist");
+  if (!isUuid(invoiceId)) return errorState(t("invoices.errors.notFound"));
+
+  const supabase = await createClient();
+  const file = await supabase.rpc("clinic_invoice_file", { p_invoice_id: invoiceId }).maybeSingle();
+  if (file.error) return errorState(databaseErrorMessage(file.error));
+  if (!file.data) return errorState(t("invoices.errors.notFound"));
+
+  const link = await supabase.storage
+    .from(file.data.bucket_name)
+    .createSignedUrl(file.data.object_path, DOWNLOAD_SECONDS, { download: file.data.file_name });
+  if (link.error) {
+    console.error("Could not make a download link:", link.error.message);
+    return errorState(t("files.errors.downloadFailed"));
+  }
   return successState(undefined, { url: link.data.signedUrl });
 }

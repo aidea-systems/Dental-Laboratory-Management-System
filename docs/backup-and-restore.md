@@ -116,6 +116,7 @@ on and off. Run it after any change to a migration or to the scripts in `scripts
 | Date       | Where                                              | Result                 | By          |
 | ---------- | -------------------------------------------------- | ---------------------- | ----------- |
 | 2026-12-29 | Local stack (demo: 46 tables, 1,619 rows, 6 files) | 18 of 18 checks passed | development |
+| 2026-12-29 | Local stack (demo: 48 tables, 1,651 rows, 9 files) | 18 of 18 checks passed | development |
 |            | Supabase: production → an empty second project     | **not done yet**       |             |
 
 The drill on real Supabase projects is **open**: it needs the production project and a

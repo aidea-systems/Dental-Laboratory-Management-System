@@ -16,7 +16,8 @@ Current state of the build. Updated at the end of every phase (BUILD_PHASES 1.1 
 | 9     | Invoices, PWA, audit, demo           | **Built and tested on this machine** (2026-12-28). **Three of its "Done when" items are open** and need people: the scenarios by hand on a phone, a first-time user, the demo to the owner. Its migration is not applied either.                                                                                      |
 | 10    | 2FA, backups, export, retention      | **Built and tested on this machine** (2026-12-28). **Not finished:** the production project, the backup storage and its schedule, the restore on the real Supabase, a monitoring service and the paperwork are the owner's. **No real patient data until they are done.** Its five migrations are not applied either. |
 | 11    | Prices, payments, balances           | **Built and tested on this machine** (2026-12-29). Uses the defaults for Q9, Q10, Q11 and Q14; the way cash is documented is still to be confirmed with the accountant. Its migration is not applied either.                                                                                                          |
-| 12-15 |                                      | Not started. Phases 12 and 14 are approved; Phase 13 waits for the owner's template.                                                                                                                                                                                                                                  |
+| 12    | Invoices from jobs, accountant month | **Built and tested on this machine** (2026-12-29), **without fiscalisation, as the owner said.** **Both "Done when" items are open** and need the accountant: the procedure confirmed in writing, and a month downloaded without help. Its migration is not applied either.                                           |
+| 13-15 |                                      | Not started. Phase 14 is approved; Phase 13 waits for the owner's template.                                                                                                                                                                                                                                           |
 
 ## Instructions from the owner for the next phases (2026-12-28)
 
@@ -87,9 +88,165 @@ SRS and over BUILD_PHASES where the two differ.
 - **After Phase 11:** the migration `20270106100000_prices_and_payments.sql` is **not
   applied there either**: twelve migrations are waiting, to be applied in order. The types
   file was extended by hand again.
-- **Not pushed:** the commits of Phases 4 to 11 are on this computer only; the push to
+- **After Phase 12:** the migration `20270107100000_job_invoices.sql` is **not applied
+  there either**: thirteen migrations are waiting, to be applied in order. The types file
+  was extended by hand again.
+- **Not pushed:** the commits of Phases 4 to 12 are on this computer only; the push to
   GitHub needs the owner's yes.
 - **Not done yet:** Vercel, Site URL and e-mail templates, the owner account.
+
+---
+
+## Phase 12: Invoices made from jobs, the accountant's month
+
+Built on 2026-12-29. The owner approved the phase in advance ("go phase 12") and changed
+what it is: **"Do not do fiscalization, accountant only needs to see the list of invoices
+(when job is done owner creates invoice and that invoice needs to be visible on the
+accountant side). Accountant have their own accounting software and they enter invoices
+manually."** A short plan was stated and building went on without a separate approval
+(rule 2), so every choice is listed under "Decisions made in Phase 12".
+
+BUILD_PHASES says the phase is blocked until Q8 and Q9 are answered, and asks to choose
+between "the application prepares the data and the invoice is issued elsewhere" (A) and
+"an intermediary's API" (B). The owner's words settle it differently: the application
+makes the invoice itself, as a PDF, sends it nowhere, and the accountant types it into a
+program of their own. **BUILD_PHASES warns that such a PDF is "very likely not a valid
+invoice by itself" under the Croatian rules on fiscalisation and e-invoices. That warning
+stands; nothing in this phase answers it** (see "Known issues").
+
+### Done when
+
+- [ ] **The accountant has checked real examples and confirmed the procedure in
+      writing.** Open, and only people can close it: nobody outside this computer has
+      seen an invoice made here. `OWNER_TODO.md` has what to show the accountant and
+      what to ask.
+- [ ] **She can find and download a full month without help.** Built and tested, **not
+      tried by the accountant.** On the accountant's page: "Mjesec izdavanja" narrows the
+      list to a month with one choice, and "Preuzmi sve s popisa" saves one ZIP file with
+      the PDF of every invoice on the list and a list of them for Excel. A browser test
+      does exactly that as the accountant, on a desktop and on a phone of 375 px, and
+      opens the file. Whether a person finds the two controls without being shown is the
+      accountant's to say.
+
+### What was built
+
+**"Izradi račun" (SRS 18.3).** On the owner's list of invoices, beside "Učitaj račun".
+The owner chooses a clinic and presses "Prikaži poslove za račun": the clinic's finished
+jobs that have a price and are on no invoice, each with its price (nothing of this is on
+the page before the button, and it is forgotten when the page is left or nobody touches
+it for five minutes). The owner ticks jobs, sees the total, may change the day of payment
+(suggested from the settings) and the day of delivery (today), may add a note, and
+presses "Izradi račun". The database gives the invoice the next number and today's date
+and keeps what it says: the laboratory's details and the clinic's name, address and OIB
+as of that day, and one line per job (work type, job number, dentist). **No patient is on
+an invoice, and none can be:** the data an invoice is drawn from hold none. A job's card
+offers the same from its financial section, with the clinic chosen and the job ticked.
+
+**The PDF.** Drawn in the owner's browser from what the database kept (A4, Croatian
+letters, further pages with their numbers when the lines do not fit), then stored the way
+every file is: straight to Storage, never through the server. If it does not arrive (no
+connection), the invoice keeps its number, the owner's list shows it as "PDF nije
+spremljen" with a button "Dovrši" that draws the same PDF again, and the accountant does
+not see it until then. Such an invoice is never tidied away.
+
+**Never changed, only cancelled.** An invoice made here cannot be corrected or deleted,
+by anybody, the database's own rules included. "Storniraj" asks for a reason: the invoice
+stays on every list, marked "Stornirano" with the day and the reason, its number is never
+used again, and its jobs can go on a new invoice. A cancellation cannot be undone. The
+same button cancels an uploaded invoice (which, until then, can still be corrected as in
+Phase 9). While a job is on an invoice that stands, its price cannot be changed.
+
+**Paid, and overdue (SRS 18.8).** A payment is assigned to jobs (Phase 11), so an invoice
+is paid as far as its jobs are. The owner sees it on the list after "Prikaži iznose":
+"Plaćeno … · preostalo …" and the status. An invoice past its day of payment with
+something owed is "Dospjelo": the owner's first page says how many there are (never how
+much) and opens a list of exactly those. The invoice's day of payment becomes the day of
+payment of its jobs. Nothing is sent to anybody as a reminder.
+
+**The accountant (SRS 18.9).** The same list as before, now with the invoices made here,
+read only: number, clinic, dates, amount, kind, the PDF, and "Stornirano" with its reason
+where that applies. Nothing of payments, jobs, prices or patients. New: the month and the
+download described above. The owner's list has the same two.
+
+**A clinic's own invoices (BUILD_PHASES: "dentist access to invoices if enabled").** Off
+for every clinic. On a clinic's page the owner presses "Dopusti ordinaciji da vidi
+račune"; the clinic's dentists then find "Računi" on "Moja ordinacija": the number, the
+dates, "Stornirano", and the PDF to download. No amount is on the page, and nothing of
+payments or of the owner's notes. Switched off, it is gone again.
+
+**"Podaci za račun".** A page of its own under the owner's settings: the laboratory's
+name, address, OIB, IBAN, contact, a sentence printed at the bottom of every invoice (for
+the note about VAT, whose wording is the accountant's), how many days an invoice has to be
+paid in, and the shape of the number, chosen from five examples (`12/2027`, `12-2027`,
+`2027-12`, `12/1/1`, `12`). Without name, address and OIB no invoice can be made, and
+"Izradi račun" says so and links there.
+
+**Database** (`20270107100000_job_invoices.sql`): two tables that only the owner reads
+(`invoice_settings`, `invoice_items`), new columns on `invoices` and `clinics`, eleven
+new functions, and the rules that keep an issued invoice as it is. The clean-up of unfinished
+uploads was replaced as a whole and repeats every earlier kind.
+
+### Found by the tests and fixed
+
+- **A plain text was taken for an unfinished plural.** One of the new texts had the key
+  `other`, which is the name of a plural's third form; the test that checks plurals
+  failed. The key was renamed, and the rule is now in `CLAUDE.md`.
+- **The filters' own tests** did not know the new filter "dospjeli" and were extended.
+- **The test setup assumed a page.** The test that reads a PDF back runs without one;
+  the setup now checks before it tidies the page.
+- **The first version of the browser test** asked for a column under a wrong name. The
+  screens were right: five of its eight tests passed on the first run, the other three
+  on the second.
+- **The first version of `create_invoice`** switched a rule off for a moment to write
+  the total. It was rewritten to check every job and add up first, so nothing is ever
+  switched off.
+
+### Test results (local, Windows, Node 24.19)
+
+| Suite                        | Result                                                                                                   |
+| ---------------------------- | -------------------------------------------------------------------------------------------------------- |
+| `npm run lint`               | pass                                                                                                     |
+| `npm run typecheck`          | pass                                                                                                     |
+| `npm run format:check`       | pass                                                                                                     |
+| `npm run test` (Vitest)      | 602 passed (58 files)                                                                                    |
+| `npm run test:db:lite`       | 2560 passed (30 files; 72 and 112 in the two new ones)                                                   |
+| `npm run test:e2e`           | 300 passed, 27 skipped (see below)                                                                       |
+| `npm run build`              | pass (72 routes)                                                                                         |
+| `npm run backup:rehearse`    | 18 of 18 checks passed (48 tables, 1,651 rows, 9 files)                                                  |
+| `npm run demo`               | pass, started from a script with the same code: 25 jobs, 7 invoices (3 made from jobs); it checks itself |
+| `npm run test:db` (Supabase) | **not run** (no Docker)                                                                                  |
+| Real Supabase project        | **not run**: none of the thirteen waiting migrations is applied there                                    |
+| A real phone                 | **not run**                                                                                              |
+
+The 27 skipped browser tests are 24 API-only tests skipped in the phone project and 3
+phone-only tests skipped on desktop. The full suite was run once with 3 workers, after
+the new file had passed alone on both projects, and nothing failed.
+
+A PDF drawn by the real browser was also rendered to a picture and looked at, as was one
+drawn by the demo's script: both read correctly, with č, ć, š, ž and đ.
+
+### Not verified yet
+
+Everything listed under Phases 1 to 11 still applies, and Phase 12 adds to it:
+
+1. **Whether such an invoice is a valid invoice.** Not a question a test can answer; see
+   "Known issues" and `OWNER_TODO.md`.
+2. **The PDF on paper and in other readers.** It was read back by a PDF library and
+   rendered to a picture. It was not printed, and not opened in Adobe Reader, in a
+   phone's reader or in the accountant's program.
+3. **The real Storage.** The PDF is sent as every other file is, and those were checked
+   against the real Storage in Phase 3; this kind was sent to the stand-in only.
+4. **A long month.** One download takes at most 300 invoices and holds them in the
+   browser's memory until the file is saved. Tried with a handful.
+5. **Drawing the PDF on a phone.** Tried at 375 px in a desktop browser; an old phone
+   may take longer than the second it takes here.
+
+### Needed from the project owner
+
+Show the accountant two or three invoices made in the demo and ask what `OWNER_TODO.md`
+section 6 lists under "New in Phase 12", above all whether the laboratory may issue
+invoices this way at all. And still the two earlier questions: may the commits be pushed
+to GitHub, and may the waiting migrations be applied to the Supabase project.
 
 ---
 
@@ -2292,8 +2449,58 @@ with the accountant before it was built.
 
 ---
 
+## Decisions made in Phase 12
+
+The plan was stated and building went on without a separate approval, so each of these is
+the owner's to change. None was asked about, except P278, which is the owner's own
+instruction. P282, P284 and P286 are the ones to put before the accountant.
+
+| #    | Decision                                                                                                                                                                                                                                                                                                                                                          |
+| ---- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| P278 | **The owner's instruction (2026-12-28): no fiscalisation.** Nothing is sent to the tax authority or to anybody else, there is no fiscal code, no QR code and no e-invoice. The application makes a PDF; the accountant types the invoice into a program of their own. Whether that is enough by law is not decided here (known issues).                           |
+| P279 | There are two kinds of invoice on one list: made here from jobs ("Izrađen u aplikaciji") and uploaded as a PDF made elsewhere ("Učitan PDF", Phase 9). An uploaded invoice is still not tied to jobs, so nothing says what it has been paid.                                                                                                                      |
+| P280 | An invoice is made for one clinic, from 1 to 100 of its jobs. A job can go on it when it is finished (GOTOVO), has a price, and is on no invoice that stands. A job is on one invoice at a time. Nothing is invoiced by itself when a job is finished: the owner presses the button.                                                                              |
+| P281 | The day of issue is always today; an invoice cannot be dated back or forward. The day of delivery is today unless the owner types an earlier one. The day of payment is optional, cannot be in the past, and is suggested from the settings ("Rok plaćanja (dana)").                                                                                              |
+| P282 | **To confirm with the accountant:** the number comes from one counter of the laboratory, without gaps, in a shape the owner chooses from five examples (default `12/2027`; `12/1/1` is offered for laboratories that number by premises and device). Shapes with the year start again at 1 each January. A number an uploaded invoice already has is passed over. |
+| P283 | An invoice keeps a copy of what it says: the laboratory's and the clinic's details as of that day, and for each job its number, work type, dentist and price. A later change of a clinic's name or of the settings changes no invoice that exists. The patient is not on an invoice and not in the data it is drawn from.                                         |
+| P284 | **To confirm with the accountant:** the application calculates no VAT. The total is the sum of the jobs' prices as the owner typed them. The sentence about VAT is free text in the settings, printed at the bottom of every invoice; its wording is the accountant's.                                                                                            |
+| P285 | The PDF is drawn in the owner's browser and stored like every file; it never passes through the server. An invoice whose PDF did not arrive keeps its number, is shown to the owner as "PDF nije spremljen" with "Dovrši", is hidden from the accountant until then, and is never removed.                                                                        |
+| P286 | **To confirm with the accountant:** an invoice made here is never edited or deleted. The only correction is "Storniraj" with a reason: the invoice stays on every list, marked, its number is not used again, its jobs can be invoiced anew, and it cannot be undone. No separate cancellation document is made.                                                  |
+| P287 | "Storniraj" also works on an uploaded invoice; until it is cancelled, an uploaded invoice can still be corrected as in Phase 9.                                                                                                                                                                                                                                   |
+| P288 | While a job is on an invoice that stands, its price cannot be changed; its day of payment can. The invoice's day of payment is written to its jobs when the invoice is made.                                                                                                                                                                                      |
+| P289 | What an invoice has been paid is not stored: it is what was paid for its jobs (P257). Only the owner sees it, together with the amounts, after "Prikaži iznose".                                                                                                                                                                                                  |
+| P290 | "Dospjelo" is an invoice past its day of payment with something owed. The owner's first page says how many there are, never an amount, and links to a list of them. Nobody is notified and no reminder is sent to a clinic (P270).                                                                                                                                |
+| P291 | The accountant reads every listed invoice, the cancelled ones included (marked, with the reason), with its amount, and nothing of payments. The accountant makes, changes and cancels nothing.                                                                                                                                                                    |
+| P292 | "Preuzmi sve s popisa" takes what the list shows with its filters, at most 300 invoices, as one ZIP: each PDF named by the invoice's number, and a list for Excel with the amounts. The owner has the same button. The download is not written to the export log of Phase 10.                                                                                     |
+| P293 | A clinic sees its invoices only when the owner switches that on, per clinic; it is off for every clinic. The dentists then see the number, the dates, "Stornirano" and the PDF. No amount is on their page, and nothing of payments or notes. They cannot read the table of invoices itself.                                                                      |
+| P294 | The invoices a job is or was on are shown inside the job's financial section, which is closed as the card loads. The job's history says that it went on an invoice or that its invoice was cancelled, to the owner only, without a number or an amount.                                                                                                           |
+| P295 | The laboratory's details for invoices are a page of their own under the settings. An invoice cannot be made until the name, the address and the OIB are entered.                                                                                                                                                                                                  |
+| P296 | Three packages were added: `pdf-lib` and `@pdf-lib/fontkit` (drawing the PDF, loaded only when an invoice is made) and `pdfjs-dist` (tests only: reading a PDF back). The letters are DejaVu Sans, kept in `public/fonts` with its licence, and served to signed-in users only.                                                                                   |
+| P297 | The demo has the laboratory's details, three invoices made from jobs (one for two jobs, one cancelled and made again) drawn by the application's own code, and one clinic that sees its invoices. It has no overdue invoice: an invoice cannot be dated into the past.                                                                                            |
+| P298 | The local stack has one more helper for tests only, `/__lite/age-invoice`, which moves an invoice's dates into the past so that "Dospjelo" can be seen.                                                                                                                                                                                                           |
+| P299 | The generated types were extended by hand again, for this phase's migration.                                                                                                                                                                                                                                                                                      |
+
+---
+
 ## Known issues and risks
 
+- **An invoice made here is very likely not a valid invoice by itself.** BUILD_PHASES
+  (Phase 12) says so about any PDF made by this application, because of the Croatian
+  rules on fiscalisation and e-invoices; the owner decided that nothing is fiscalised
+  (P278). Nothing here was checked by an accountant or a lawyer. Until the accountant
+  confirms the procedure in writing, "Izradi račun" is for the demo.
+- **No VAT is calculated** (P284), and an invoice shows one total. Whether that is right
+  depends on whether the laboratory is in the VAT system (Q8, not answered).
+- **The number series always starts at 1** (P282). A laboratory that has already issued
+  invoices this year elsewhere needs a starting number, which cannot be entered yet.
+- **A cancelled invoice has no cancellation document** (P286): it is marked, with the
+  reason, and that is all.
+- **An invoice cannot be dated back** (P281), and an uploaded invoice is still not tied
+  to jobs (P279): what it has been paid is not known.
+- **The download of a month is limited to 300 invoices** and is not written to the
+  export log (P292).
+- **The PDF is drawn by the owner's browser** (P285). A very old browser that cannot do
+  it leaves the invoice as "PDF nije spremljen"; "Dovrši" on another device finishes it.
 - **How cash is documented is a guess** (P261) until the accountant confirms it.
 - **Jobs made before Phase 11 have no price** (P255). They are on the list "Poslovi bez
   cijene"; nothing is owed for them until the owner types a price.

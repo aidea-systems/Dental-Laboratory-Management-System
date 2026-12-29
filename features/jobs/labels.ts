@@ -328,6 +328,12 @@ export function describeJobEvent(type: string, details: Json): string {
       return t("jobs.history.externalCostAdded");
     case "finance.external_cost_cancelled":
       return t("jobs.history.externalCostCancelled");
+    // Phase 12: the job went on an invoice, or its invoice was cancelled. No number and
+    // no amount; only the owner reads these.
+    case "finance.invoice_created":
+      return t("jobs.history.invoiceCreated");
+    case "finance.invoice_voided":
+      return t("jobs.history.invoiceVoided");
     // A file entry says what kind of file it was, never its name: a file name can hold
     // the name of a patient.
     case "file.added":

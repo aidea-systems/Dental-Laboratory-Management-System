@@ -2,13 +2,14 @@ import { z } from "@/lib/validation/zod";
 import { todayInZagreb } from "@/lib/format";
 import { t } from "@/lib/i18n";
 import {
+  isValidOib,
   numberField,
   optionalDateField,
   optionalText,
   requiredDateField,
   requiredText,
 } from "@/lib/validation/fields";
-import { INVOICE_NOTE_MAX, INVOICE_NUMBER_MAX } from "./rules";
+import { INVOICE_NOTE_MAX, INVOICE_NUMBER_MAX, MAX_INVOICE_JOBS } from "./rules";
 
 // What the owner types beside an invoice's PDF (D27). The limits match the database, which
 // checks everything again.
@@ -67,9 +68,21 @@ export interface InvoiceLink {
   url: string;
 }
 
-/** The amounts of the invoices on the screen, by invoice: text as the database keeps it. */
+/** What an invoice made from jobs has been paid, from the payments of its jobs. */
+export interface InvoicePaymentState {
+  paid: string;
+  outstanding: string;
+  status: "unpaid" | "partial" | "paid";
+  overdue: boolean;
+}
+
+/**
+ * The amounts of the invoices on the screen, by invoice: text as the database keeps it.
+ * There is a state of payment for every invoice that was made from jobs and still stands.
+ */
 export interface InvoiceAmounts {
   amounts: Record<string, string>;
+  states: Record<string, InvoicePaymentState>;
 }
 
 /** What the form of a correction starts with. */
@@ -79,4 +92,271 @@ export interface InvoiceDetails {
   dueDate: string | null;
   amount: string;
   note: string;
+}
+
+// ---------------------------------------------------------------------------------------
+// Phase 12: an invoice made from jobs
+// ---------------------------------------------------------------------------------------
+
+/**
+ * The shapes of an invoice's number the settings offer. `{n}` is the number in the
+ * series, `{y}` the year; with the year the series starts again every January.
+ */
+export const NUMBER_FORMATS = ["{n}/{y}", "{n}-{y}", "{y}-{n}", "{n}/1/1", "{n}"] as const;
+export const DEFAULT_NUMBER_FORMAT = "{n}/{y}";
+
+/** The same rule as `private.invoice_format_ok`. */
+export function isNumberFormat(value: string): boolean {
+  if (value.length < 3 || value.length > 30 || /[\u0000-\u001f\u007f]/.test(value)) return false;
+  if (value.split("{n}").length !== 2 || value.split("{y}").length > 2) return false;
+  return !/[{}]/.test(value.replace("{n}", "").replace("{y}", ""));
+}
+
+/** How the twelfth invoice of 2027 would be numbered: what the settings show as a choice. */
+export function numberExample(format: string): string {
+  return format.replace("{n}", "12").replace("{y}", "2027");
+}
+
+/** The laboratory as an invoice names it. */
+export const invoiceSettingsSchema = z.object({
+  name: z
+    .string()
+    .trim()
+    .min(1, t("invoices.errors.nameRequired"))
+    .max(200, t("validation.tooLong")),
+  address: z
+    .string()
+    .trim()
+    .min(1, t("invoices.errors.addressRequired"))
+    .max(300, t("validation.tooLong")),
+  oib: z
+    .string()
+    .transform((value) => value.replace(/\s+/g, ""))
+    .refine(isValidOib, t("invoices.errors.oibInvalid")),
+  iban: z
+    .string()
+    .transform((value) => value.replace(/\s+/g, "").toUpperCase())
+    .refine(
+      (value) => value === "" || /^[A-Z]{2}[0-9]{2}[A-Z0-9]{10,30}$/.test(value),
+      t("invoices.errors.ibanInvalid"),
+    )
+    .transform((value) => (value === "" ? null : value)),
+  contact: optionalText(200),
+  footer: optionalText(1000),
+  paymentDays: z
+    .string()
+    .trim()
+    .refine(
+      (value) => value === "" || (/^[0-9]{1,3}$/.test(value) && Number(value) <= 365),
+      t("invoices.errors.paymentDaysInvalid"),
+    )
+    .transform((value) => (value === "" ? null : Number(value))),
+  numberFormat: z.string().trim().refine(isNumberFormat, t("invoices.errors.formatInvalid")),
+});
+
+export interface InvoiceSettings {
+  name: string;
+  address: string;
+  oib: string;
+  iban: string;
+  contact: string;
+  footer: string;
+  paymentDays: number | null;
+  numberFormat: string;
+  /** Whether an invoice can be made: the name, the address and the OIB are there. */
+  ready: boolean;
+}
+
+/** The hidden field `jobs` of the form: the ids of the ticked jobs. */
+export function readJobIds(raw: string): string[] | null {
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(raw === "" ? "[]" : raw);
+  } catch {
+    return null;
+  }
+  if (!Array.isArray(parsed) || parsed.length > MAX_INVOICE_JOBS) return null;
+  const ids = parsed.filter((item): item is string => typeof item === "string" && UUID.test(item));
+  return ids.length === parsed.length && new Set(ids).size === ids.length ? ids : null;
+}
+
+/** "Izradi račun": the clinic, the two dates and the note. The day of issue is today. */
+export const madeInvoiceSchema = z.object({
+  clinicId: z.string().refine((value) => UUID.test(value), t("invoices.errors.clinicRequired")),
+  requestKey: z.string().refine((value) => UUID.test(value), t("errors.formInvalid")),
+  dueDate: optionalDateField.refine(
+    (value) => value === null || value >= todayInZagreb(),
+    t("invoices.errors.dueBeforeToday"),
+  ),
+  deliveryDate: optionalDateField.refine(
+    (value) => value === null || value <= todayInZagreb(),
+    t("invoices.errors.deliveryInFuture"),
+  ),
+  note: optionalText(INVOICE_NOTE_MAX),
+});
+
+export const voidInvoiceSchema = z.object({
+  reason: z
+    .string()
+    .trim()
+    .min(1, t("invoices.errors.reasonRequired"))
+    .max(500, t("validation.tooLong")),
+});
+
+/** A job that can go on an invoice. */
+export interface InvoiceableJob {
+  id: string;
+  number: string;
+  workType: string;
+  dentistName: string;
+  /** Text as the database keeps it: "180.00". */
+  price: string;
+}
+
+/** What the form of a new invoice shows once the owner asks for the clinic's jobs. */
+export interface InvoiceableJobs {
+  jobs: InvoiceableJob[];
+  /** The day of payment the settings suggest, or null when they suggest none. */
+  suggestedDueDate: string | null;
+  today: string;
+}
+
+/** What a made invoice says: everything its PDF is drawn from. */
+export interface InvoiceDocument {
+  invoiceId: string;
+  /** Whether its PDF has arrived and it is listed. */
+  ready: boolean;
+  bucket: string;
+  path: string;
+  fileName: string;
+  number: string;
+  issueDate: string;
+  deliveryDate: string;
+  dueDate: string | null;
+  amount: string;
+  note: string | null;
+  footerNote: string | null;
+  issuer: {
+    name: string;
+    address: string;
+    oib: string;
+    iban: string | null;
+    contact: string | null;
+  };
+  customer: { name: string; address: string | null; oib: string | null };
+  items: {
+    position: number;
+    jobNumber: string;
+    description: string;
+    dentistName: string | null;
+    amount: string;
+  }[];
+}
+
+const textOrNull = (value: unknown) => (typeof value === "string" && value !== "" ? value : null);
+const moneyText = (value: unknown) =>
+  typeof value === "number" ? value.toFixed(2) : String(value);
+
+/** Reads what `invoice_document` returns. Null when it is not what was expected. */
+export function readInvoiceDocument(value: unknown): InvoiceDocument | null {
+  if (typeof value !== "object" || value === null) return null;
+  const data = value as Record<string, unknown>;
+  const issuer = data.issuer as Record<string, unknown> | undefined;
+  const customer = data.customer as Record<string, unknown> | undefined;
+  if (
+    typeof data.invoice_id !== "string" ||
+    typeof data.number !== "string" ||
+    typeof data.issue_date !== "string" ||
+    typeof data.delivery_date !== "string" ||
+    typeof data.bucket !== "string" ||
+    typeof data.storage_path !== "string" ||
+    typeof data.file_name !== "string" ||
+    !issuer ||
+    !customer ||
+    typeof issuer.name !== "string" ||
+    typeof issuer.address !== "string" ||
+    typeof issuer.oib !== "string" ||
+    typeof customer.name !== "string" ||
+    !Array.isArray(data.items)
+  ) {
+    return null;
+  }
+  const items: InvoiceDocument["items"] = [];
+  for (const raw of data.items) {
+    if (typeof raw !== "object" || raw === null) return null;
+    const item = raw as Record<string, unknown>;
+    if (
+      typeof item.position !== "number" ||
+      typeof item.job_number !== "string" ||
+      typeof item.description !== "string"
+    ) {
+      return null;
+    }
+    items.push({
+      position: item.position,
+      jobNumber: item.job_number,
+      description: item.description,
+      dentistName: textOrNull(item.dentist_name),
+      amount: moneyText(item.amount),
+    });
+  }
+  return {
+    invoiceId: data.invoice_id,
+    ready: data.status === "ready",
+    bucket: data.bucket,
+    path: data.storage_path,
+    fileName: data.file_name,
+    number: data.number,
+    issueDate: data.issue_date,
+    deliveryDate: data.delivery_date,
+    dueDate: textOrNull(data.due_date),
+    amount: moneyText(data.amount),
+    note: textOrNull(data.note),
+    footerNote: textOrNull(data.footer_note),
+    issuer: {
+      name: issuer.name,
+      address: issuer.address,
+      oib: issuer.oib,
+      iban: textOrNull(issuer.iban),
+      contact: textOrNull(issuer.contact),
+    },
+    customer: {
+      name: customer.name,
+      address: textOrNull(customer.address),
+      oib: textOrNull(customer.oib),
+    },
+    items,
+  };
+}
+
+/** One invoice of a list that is downloaded as a whole (the accountant's month). */
+export interface InvoiceFileEntry {
+  id: string;
+  number: string;
+  clinicName: string;
+  customerOib: string | null;
+  issueDate: string;
+  deliveryDate: string | null;
+  dueDate: string | null;
+  amount: string;
+  note: string | null;
+  source: "created" | "uploaded";
+  voided: boolean;
+  fileName: string;
+}
+
+export interface InvoiceFileList {
+  invoices: InvoiceFileEntry[];
+  /** True when the list holds more invoices than one download takes. */
+  tooMany: boolean;
+}
+
+/** An invoice of the clinic, as its dentists see it. */
+export interface ClinicInvoice {
+  id: string;
+  number: string;
+  issueDate: string;
+  dueDate: string | null;
+  amount: string;
+  voided: boolean;
 }

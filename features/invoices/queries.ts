@@ -1,9 +1,16 @@
 import { createClient } from "@/lib/supabase/server";
 import { numberPattern, type InvoiceFilters } from "./filters";
-import { INVOICES_PER_PAGE } from "./rules";
+import { INVOICES_PER_PAGE, MAX_INVOICES_PER_DOWNLOAD } from "./rules";
+import {
+  DEFAULT_NUMBER_FORMAT,
+  type ClinicInvoice,
+  type InvoiceFileList,
+  type InvoiceSettings,
+} from "./schemas";
 
-// The uploaded invoices (D27). Both readers go through Row Level Security: the owner sees
-// every invoice, the accountant those whose PDF has arrived, nobody else any.
+// The invoices: uploaded PDFs (D27) and invoices made from jobs (Phase 12). Both readers go
+// through Row Level Security: the owner sees every invoice, the accountant those whose PDF
+// has arrived, nobody else any. A dentist reads a clinic's invoices through a function.
 
 export interface InvoiceRow {
   id: string;
@@ -16,6 +23,12 @@ export interface InvoiceRow {
   note: string | null;
   fileName: string;
   sizeBytes: number;
+  /** Made here from jobs, or an uploaded PDF. */
+  source: "created" | "uploaded";
+  /** Made, with its number, but its PDF has not arrived: only the owner sees such a row. */
+  pending: boolean;
+  voidedAt: string | null;
+  voidReason: string | null;
 }
 
 export interface InvoiceList {
@@ -29,7 +42,39 @@ export interface InvoiceClinic {
 }
 
 const COLUMNS =
-  "id, number, clinic_name, issue_date, due_date, note, original_name, size_bytes" as const;
+  "id, number, clinic_name, issue_date, due_date, note, original_name, size_bytes, source, status, voided_at, void_reason" as const;
+
+type Client = Awaited<ReturnType<typeof createClient>>;
+
+/**
+ * The filters of the list as conditions of a query. The owner also sees an invoice that
+ * was made and still waits for its PDF; "overdue" is the owner's filter alone.
+ */
+async function matching(supabase: Client, filters: InvoiceFilters, reader: "owner" | "accountant") {
+  let overdue: string[] | null = null;
+  if (reader === "owner" && filters.overdue) {
+    const answer = await supabase.rpc("overdue_invoices");
+    if (answer.error) throw new Error("Could not read the overdue invoices");
+    overdue = answer.data;
+  }
+  return <Query extends { eq: unknown }>(start: Query): Query => {
+    // The builder's own type is recursive; the calls below exist on every step of it.
+    let query = start as unknown as ReturnType<ReturnType<Client["from"]>["select"]>;
+    query =
+      reader === "owner"
+        ? query.or("status.eq.ready,source.eq.created")
+        : query.eq("status", "ready");
+    if (filters.number !== "") query = query.ilike("number", numberPattern(filters.number));
+    if (filters.clinicId) query = query.eq("clinic_id", filters.clinicId);
+    if (filters.from) query = query.gte("issue_date", filters.from);
+    if (filters.to) query = query.lte("issue_date", filters.to);
+    if (overdue) query = query.in("id", overdue.length > 0 ? overdue : [NO_INVOICE]);
+    return query as unknown as Query;
+  };
+}
+
+/** An id no invoice has: "in this empty list" as a condition that matches nothing. */
+const NO_INVOICE = "00000000-0000-0000-0000-000000000000";
 
 /**
  * One page of the list, newest first. `withAmounts` is the accountant's list; the owner's
@@ -37,14 +82,11 @@ const COLUMNS =
  */
 export async function listInvoices(
   filters: InvoiceFilters,
-  options: { withAmounts: boolean },
+  options: { reader: "owner" | "accountant" },
 ): Promise<InvoiceList> {
   const supabase = await createClient();
-  let query = supabase.from("invoices").select(COLUMNS, { count: "exact" }).eq("status", "ready");
-  if (filters.number !== "") query = query.ilike("number", numberPattern(filters.number));
-  if (filters.clinicId) query = query.eq("clinic_id", filters.clinicId);
-  if (filters.from) query = query.gte("issue_date", filters.from);
-  if (filters.to) query = query.lte("issue_date", filters.to);
+  const where = await matching(supabase, filters, options.reader);
+  const query = where(supabase.from("invoices").select(COLUMNS, { count: "exact" }));
 
   const start = (filters.page - 1) * INVOICES_PER_PAGE;
   const { data, error, count } = await query
@@ -59,7 +101,7 @@ export async function listInvoices(
 
   // The amounts are a read of their own, made only for the list that shows them.
   const amounts = new Map<string, string>();
-  if (options.withAmounts && data && data.length > 0) {
+  if (options.reader === "accountant" && data && data.length > 0) {
     const read = await supabase
       .from("invoices")
       .select("id, amount")
@@ -83,8 +125,108 @@ export async function listInvoices(
       note: row.note,
       fileName: row.original_name,
       sizeBytes: row.size_bytes,
+      source: row.source === "created" ? "created" : "uploaded",
+      pending: row.status !== "ready",
+      voidedAt: row.voided_at,
+      voidReason: row.void_reason,
     })),
   };
+}
+
+/**
+ * Every listed invoice that matches the filters, for a download of the whole list (the
+ * accountant's month): the data of each and the name of its file, oldest first.
+ */
+export async function listInvoiceFiles(
+  filters: InvoiceFilters,
+  reader: "owner" | "accountant",
+): Promise<InvoiceFileList> {
+  const supabase = await createClient();
+  const where = await matching(supabase, filters, reader);
+  const { data, error } = await where(
+    supabase
+      .from("invoices")
+      .select(
+        "id, number, clinic_name, customer_oib, issue_date, delivery_date, due_date, amount, note, source, status, voided_at, original_name",
+      ),
+  )
+    .eq("status", "ready")
+    .order("issue_date")
+    .order("created_at")
+    .order("id")
+    .limit(MAX_INVOICES_PER_DOWNLOAD + 1);
+  if (error) throw new Error("Could not read the invoices of the list");
+
+  return {
+    tooMany: data.length > MAX_INVOICES_PER_DOWNLOAD,
+    invoices: data.slice(0, MAX_INVOICES_PER_DOWNLOAD).map((row) => ({
+      id: row.id,
+      number: row.number,
+      clinicName: row.clinic_name,
+      customerOib: row.customer_oib,
+      issueDate: row.issue_date,
+      deliveryDate: row.delivery_date,
+      dueDate: row.due_date,
+      amount: String(row.amount),
+      note: row.note,
+      source: row.source === "created" ? "created" : "uploaded",
+      voided: row.voided_at !== null,
+      fileName: row.original_name,
+    })),
+  };
+}
+
+/** The laboratory as an invoice names it (the owner's settings). */
+export async function getInvoiceSettings(): Promise<InvoiceSettings> {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("invoice_settings")
+    .select(
+      "issuer_name, issuer_address, issuer_oib, issuer_iban, issuer_contact, footer_note, payment_days, number_format",
+    )
+    .maybeSingle();
+  if (error) throw new Error("Could not read the details for invoices");
+  return {
+    name: data?.issuer_name ?? "",
+    address: data?.issuer_address ?? "",
+    oib: data?.issuer_oib ?? "",
+    iban: data?.issuer_iban ?? "",
+    contact: data?.issuer_contact ?? "",
+    footer: data?.footer_note ?? "",
+    paymentDays: data?.payment_days ?? null,
+    numberFormat: data?.number_format ?? DEFAULT_NUMBER_FORMAT,
+    ready: Boolean(data?.issuer_name && data.issuer_address && data.issuer_oib),
+  };
+}
+
+/** How many invoices are past their day of payment and not paid (the owner's warning). */
+export async function countOverdueInvoices(): Promise<number> {
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("overdue_invoices");
+  if (error) throw new Error("Could not read the overdue invoices");
+  return data.length;
+}
+
+/**
+ * The invoices of the signed-in dentist's clinic, or null when the laboratory does not
+ * show invoices to that clinic.
+ */
+export async function listClinicInvoices(): Promise<ClinicInvoice[] | null> {
+  const supabase = await createClient();
+  const clinic = await supabase.from("clinics").select("shares_invoices").maybeSingle();
+  if (clinic.error) throw new Error("Could not read the clinic");
+  if (!clinic.data?.shares_invoices) return null;
+
+  const { data, error } = await supabase.rpc("clinic_invoices");
+  if (error) throw new Error("Could not read the invoices of the clinic");
+  return data.map((row) => ({
+    id: row.invoice_id,
+    number: row.number,
+    issueDate: row.issue_date,
+    dueDate: row.due_date,
+    amount: String(row.amount),
+    voided: row.voided,
+  }));
 }
 
 /** The clinics that have an invoice, for the filter: the names as the invoices carry them. */

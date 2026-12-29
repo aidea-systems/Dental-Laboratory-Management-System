@@ -11,6 +11,7 @@ import { ClinicActions } from "@/features/clinics/components/clinic-buttons";
 import { ClinicFacts } from "@/features/clinics/components/clinic-facts";
 import { DentistsManager } from "@/features/clinics/components/dentists-manager";
 import { getClinic } from "@/features/clinics/queries";
+import { InvoiceSharing } from "@/features/invoices/components/invoice-sharing";
 import { requireRole } from "@/lib/auth/session";
 import { t } from "@/lib/i18n";
 
@@ -82,6 +83,8 @@ export default async function ClinicPage({ params }: PageProps<"/vlasnik/ordinac
             </li>
           ))}
         </ul>
+
+        <InvoiceSharing clinicId={clinic.id} shared={clinic.sharesInvoices} />
 
         <DentistsManager
           clinicId={clinic.id}

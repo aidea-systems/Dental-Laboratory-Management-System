@@ -5,13 +5,16 @@ import { Card, CardTitle } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { ClinicFacts } from "@/features/clinics/components/clinic-facts";
 import { getOwnClinic } from "@/features/clinics/queries";
+import { ClinicInvoices } from "@/features/invoices/components/clinic-invoices";
+import { listClinicInvoices } from "@/features/invoices/queries";
 import { requireRole } from "@/lib/auth/session";
 import { t } from "@/lib/i18n";
 
 export const metadata: Metadata = { title: t("dentist.clinic.title") };
 
 // Read only: the laboratory keeps clinic data (SRS 8.2). A dentist sees their own clinic
-// and the colleagues in it; the database gives them no other clinic's rows.
+// and the colleagues in it; the database gives them no other clinic's rows. The clinic's
+// invoices are here only when the laboratory switched that on for the clinic (Phase 12).
 export default async function OwnClinicPage() {
   await requireRole("dentist");
   const clinic = await getOwnClinic();
@@ -28,6 +31,7 @@ export default async function OwnClinicPage() {
   }
 
   const colleagues = clinic.dentists.filter((dentist) => dentist.isActive);
+  const invoices = clinic.sharesInvoices ? await listClinicInvoices() : null;
 
   return (
     <>
@@ -54,6 +58,14 @@ export default async function OwnClinicPage() {
             ))}
           </ul>
         </section>
+
+        {invoices ? (
+          <section aria-label={t("invoices.clinic.title")}>
+            <SectionTitle>{t("invoices.clinic.title")}</SectionTitle>
+            <p className="-mt-1 mb-3 text-slate-700">{t("invoices.clinic.description")}</p>
+            <ClinicInvoices invoices={invoices} />
+          </section>
+        ) : null}
       </div>
     </>
   );
