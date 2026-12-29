@@ -97,9 +97,9 @@ SRS and over BUILD_PHASES where the two differ.
   applied there either**: fourteen migrations are waiting, to be applied in order. The
   types file was extended by hand again.
 - **2026-12-29, one patient per document, the jobs of each document, purchase orders,
-  the employees' menu** (four requests of the owner, NOT yet applied to the hosted
-  project: migrations `20270114100000_invoice_one_patient.sql` and
-  `20270115100000_purchase_orders.sql`; the types hold both by hand until then).
+  the employees' menu** (four requests of the owner, **applied to the hosted
+  project on 2026-12-29** with the owner's yes: migrations `20270114100000_invoice_one_patient.sql` and
+  `20270115100000_purchase_orders.sql`; the types are generated from it).
   - "1 patient should have 1 invoice and on that job there can be 1..* jobs": a made
     document holds the jobs of one patient (P336). "Izradi račun" groups the clinic's
     jobs by patient and, once a job is ticked, the other patients' jobs wait; the
