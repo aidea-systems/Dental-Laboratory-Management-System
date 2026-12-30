@@ -38,6 +38,13 @@ Do the steps in this order. Each one says how you know it worked.
 > and `npm run demo` first), then open http://localhost:3000. `npm run dev` by itself
 > uses the hosted database, where "Računi" cannot load until the migration is applied.
 >
+> **Five obračuni for trying things out** (you asked on 2026-12-30): every `npm run local`
+> now starts with O-90 to O-94 on top of the demo, each one invented patient of "Doktor
+> Demo" (Ordinacija Demo) with three priced jobs and nothing made of them yet. O-92 has a
+> job still in production; the patient of O-93 has a fourth finished job on no obračun,
+> for "Dodaj posao". The next obračun you make yourself is O-95. They are on your computer
+> only: the demo of the hosted project does not get them.
+>
 > **The owner's second step (two-step sign-in) is switched off for the MVP**, as you
 > decided on 2026-12-29: the owner signs in with the password alone. The code stays; when
 > you want it back, ask Claude to switch it on (one value in the app and one migration).

@@ -31,6 +31,7 @@
     "assets": "node scripts/make-app-assets.mjs",
     "demo": "node scripts/lite/stack.mjs --demo",
     "demo:reset": "node scripts/demo/reset.mjs",
+    "demo:obracuni": "node scripts/demo/test-statements.mjs",
     "backup": "node scripts/backup/run.mjs",
     "backup:restore": "node scripts/backup/restore.mjs",
     "backup:rehearse": "node scripts/backup/rehearse.mjs"

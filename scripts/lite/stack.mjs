@@ -286,6 +286,36 @@ export async function startLiteStack({
           response.end(JSON.stringify({ invoices }));
           return;
         }
+        // Says which number the next obračun of this year gets, so that test obračuni can be
+        // told from the demo's own ("O-90" and on: `npm run demo:obracuni`). Local stack
+        // only: the series is the database's, and no account can move it. It only moves
+        // forward, so no number is ever given twice.
+        if (url.pathname === "/__lite/statement-number") {
+          const next = Number(url.searchParams.get("next"));
+          if (!Number.isInteger(next) || next < 1 || next > 1_000_000) {
+            response.writeHead(400, { "content-type": "application/json" });
+            response.end(JSON.stringify({ message: "next=<the number the next obračun gets>" }));
+            return;
+          }
+          const moved = await pool.query(
+            `insert into public.counters as c (key, value)
+             values ('statement_' || to_char(private.today(), 'YYYY'), $1::bigint - 1)
+             on conflict (key) do update set value = excluded.value
+               where c.value < excluded.value
+             returning c.value`,
+            [next],
+          );
+          if (moved.rowCount === 0) {
+            response.writeHead(409, { "content-type": "application/json" });
+            response.end(
+              JSON.stringify({ message: "An obračun with that number or a later one exists." }),
+            );
+            return;
+          }
+          response.writeHead(200, { "content-type": "application/json" });
+          response.end(JSON.stringify({ next }));
+          return;
+        }
         // Stands in for an error-monitoring service: keeps the reports the application
         // sends (ERROR_REPORT_URL), so a test can read what a report holds.
         if (url.pathname === "/__lite/reports") {

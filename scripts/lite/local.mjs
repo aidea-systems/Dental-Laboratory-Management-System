@@ -7,6 +7,10 @@
 // read for the three Supabase values and is not changed: what is set here wins over the
 // file.
 //
+// On top of the demo it makes five obračuni to try the feature on, O-90 and on
+// (`scripts/demo/test-statements.mjs`). They are for trying things out on this computer
+// and are not part of the demo that the hosted project gets.
+//
 //   node scripts/lite/local.mjs [--port 3000] [--stack-port 54421]
 
 import { spawn } from "node:child_process";
@@ -14,6 +18,7 @@ import net from "node:net";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { DEMO_PASSWORD, LITE_PORT, LITE_PUBLISHABLE_KEY, LITE_SECRET_KEY } from "./config.mjs";
+import { addTestStatements } from "../demo/test-statements.mjs";
 import { startLiteStack } from "./stack.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
@@ -68,6 +73,15 @@ try {
   process.exit(1);
 }
 
+const tryOut = [];
+try {
+  await addTestStatements({ url: stack.url, log: (line) => tryOut.push(line) });
+} catch (error) {
+  // The demo itself is fine without them.
+  tryOut.length = 0;
+  tryOut.push("", `The five obračuni for trying out could not be made:\n  ${error.message}`, "");
+}
+
 const lines = [
   "",
   `The demo laboratory is ready: ${stack.demo.jobs} jobs, all invented. Nothing here touches the hosted project.`,
@@ -85,6 +99,7 @@ lines.push(
   "",
   `  E-mails are not sent. Read them at ${stack.url}/__lite/outbox`,
   "  Stop with Ctrl+C. All data is discarded when it stops.",
+  ...tryOut.slice(0, -1),
   "",
 );
 console.log(lines.join("\n"));
