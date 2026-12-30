@@ -3442,6 +3442,10 @@ export type Database = {
           unread_count: number;
         }[];
       };
+      fail_invoice_email: {
+        Args: { p_email_id: string; p_failure: string };
+        Returns: undefined;
+      };
       finance_clinics: {
         Args: Record<PropertyKey, never>;
         Returns: {
@@ -3464,10 +3468,6 @@ export type Database = {
           unpaid_jobs: number;
           unpriced_jobs: number;
         }[];
-      };
-      fail_invoice_email: {
-        Args: { p_email_id: string; p_failure: string };
-        Returns: undefined;
       };
       finish_file_upload: { Args: { p_version_id: string }; Returns: undefined };
       finish_internal_file: { Args: { p_file_id: string }; Returns: undefined };
@@ -3817,7 +3817,10 @@ export type Database = {
         Args: { p_job_id: string; p_message: string };
         Returns: undefined;
       };
-      request_is_read_only: { Args: Record<PropertyKey, never>; Returns: boolean };
+      request_is_read_only: {
+        Args: Record<PropertyKey, never>;
+        Returns: boolean;
+      };
       resolve_correction: {
         Args: {
           p_assignee_id?: string;
@@ -3999,19 +4002,6 @@ export type Database = {
           object_path: string;
         }[];
       };
-      start_invoice_email: {
-        Args: {
-          p_invoice_ids: string[];
-          p_note?: string;
-          p_recipient: string;
-          p_request_key: string;
-        };
-        Returns: {
-          id: string;
-          made: boolean;
-          status: string;
-        }[];
-      };
       start_invoice: {
         Args: {
           p_amount: number;
@@ -4028,6 +4018,19 @@ export type Database = {
           bucket_name: string;
           invoice_id: string;
           object_path: string;
+        }[];
+      };
+      start_invoice_email: {
+        Args: {
+          p_invoice_ids: string[];
+          p_note?: string;
+          p_recipient: string;
+          p_request_key: string;
+        };
+        Returns: {
+          id: string;
+          made: boolean;
+          status: string;
         }[];
       };
       start_purchase_document: {

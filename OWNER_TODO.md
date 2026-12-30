@@ -16,42 +16,29 @@ Do the steps in this order. Each one says how you know it worked.
 > once on your Supabase project, with invented accounts and files that were removed again;
 > `PROGRESS.md` (Phase 3, "What the real Supabase Storage showed") has the results.
 >
-> **Your Supabase project `gkbahrrcbdfhziwlznpr` is now the demo project (2026-12-29).**
-> All eighteen migrations are applied, it holds the demo laboratory (25 invented jobs,
-> every role, every login ending in `@lab.test`), and every commit is on GitHub. Do not
-> run `npm run setup:owner` on it, and do not put real data in it: the laboratory's real
-> data go in a separate project (Phase 10 section below).
+> **Your Supabase project `gkbahrrcbdfhziwlznpr` is the demo project.** Every migration
+> is applied (2026-12-30), it holds the demo laboratory (34 invented jobs, every role, a
+> partner laboratory, every login ending in `@lab.test`), and every commit is on GitHub.
+> Do not run `npm run setup:owner` on it, and do not put real data in it: the
+> laboratory's real data go in a separate project (Phase 10 section below).
 >
-> **R1 and cash, and the regrouped menu (2026-12-29)** are on GitHub, and the migration
-> is applied to the Supabase project.
+> **Live on the demo since 2026-12-30** (pushed, migrations applied and the demo made
+> again, on your yes): the "obračun" before invoicing with the mandatory patient, partner
+> laboratories, and sending invoices by e-mail. Two of them need settings on Vercel that
+> only you can enter:
 >
-> **The "obračun" before invoicing and the mandatory patient (2026-12-30)** are built and
-> tested on this computer and committed. **Not on the live site yet.** Three things wait
-> for your yes, each on its own: pushing to GitHub, applying the migration
-> `20270116100000_statements.sql` to the Supabase project, and making the demo there
-> again (`npm run demo:reset`: it deletes the demo's data and makes the new demo, with 31
-> jobs and six obračuni to try the feature on). Until the migration is applied the live
-> site must stay on the old code: the new code asks for functions that do not exist
-> there yet.
->
-> **Partner laboratories and their "Demo" button (2026-12-30)** are built, tested on this
-> computer and committed. **Not on the live site yet**: they wait for the same three
-> yeses as the obračun (push, apply the migrations, now three of them, make the demo
-> again), plus two settings on Vercel, in section 4. To try them now: `npm run local`,
-> sign in as `partner@lab.test` (or choose "Partnerski laboratorij" in the menu "Uloga")
-> and press "Demo" at the top.
->
-> **Sending invoices by e-mail from "Računi" (2026-12-30)** is built, tested on this
-> computer and committed. **Not on the live site yet**: it waits for the same yeses
-> (push, apply the migrations, now four of them), and it stays hidden on the live site
-> until Resend is connected (section 5: two settings on Vercel). To try it now:
-> `npm run local`, "Financije", "Računi": tick invoices, "Pošalji … e-poštom". On your
-> computer nothing is really sent; what would have gone out is listed at
-> http://127.0.0.1:54421/__lite/sent-emails.
+> - **The partner laboratory's "Demo" button**: `DEMO_VIEWER` = `on` and `DEMO_URL` =
+>   `/demo`, then redeploy (section 4). Until then the button is not shown. To see the
+>   partner's pages: sign in as `partner@lab.test`, or choose "Partnerski laboratorij" in
+>   the menu "Uloga".
+> - **"Pošalji e-poštom" on "Računi"**: hidden until Resend is connected
+>   (`RESEND_API_KEY` and `EMAIL_FROM`, section 5). On your computer (`npm run local`)
+>   it can be tried now; nothing is really sent there, and what would have gone out is
+>   listed at http://127.0.0.1:54421/__lite/sent-emails.
 >
 > **To try it on your computer now: `npm run local`** (one window; stop any `npm run dev`
 > and `npm run demo` first), then open http://localhost:3000. `npm run dev` by itself
-> uses the hosted database, where "Računi" cannot load until the migration is applied.
+> uses the hosted demo database.
 >
 > **Five obračuni for trying things out** (you asked on 2026-12-30): every `npm run local`
 > now starts with O-90 to O-94 on top of the demo, each one invented patient of "Doktor

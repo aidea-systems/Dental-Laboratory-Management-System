@@ -46,12 +46,22 @@ SRS and over BUILD_PHASES where the two differ.
 Two features, asked for while the obračun was being built, and then ordered ("continue
 with stuff i told u to do previously"). The owner's words and answers are below.
 
-**State (2026-12-30): both are built, tested on this machine and committed. Nothing of
-either is pushed, and the migrations `20270117100000_partner_laboratories.sql`,
-`20270118100000_demo_viewer.sql` and `20270119100000_invoice_emails.sql` are NOT
-applied to the hosted project** (nor is `20270116100000_statements.sql`): each needs the
-owner's yes. The types file was extended by hand in the generator's shape; generate it
-again once the migrations are applied.
+**State (2026-12-30, evening): both are built, tested and LIVE on the demo.** On the
+owner's yes for that run ("Push + migrations + new demo"): the four migrations
+`20270116100000_statements.sql` to `20270119100000_invoice_emails.sql` were applied to
+the hosted project `gkbahrrcbdfhziwlznpr`, the commits were pushed, and the demo there
+was emptied and made again (34 jobs, the partner laboratory, the visitor
+`gost@lab.test`, four open obračuni, one invoice shown as e-mailed). The types file was
+generated again from the hosted project: the same content as the hand-extended one.
+Checked on the real Data API: the visitor's session is read-only
+(`request_is_read_only` true, the owner's false), it reads the 34 jobs and the
+obračuni, and its calls of functions that write are refused with `25006`, so Supabase's
+Data API does pick up `pgrst.db_pre_request`. **Still the owner's to do:** the Vercel
+settings `DEMO_VIEWER=on` and `DEMO_URL=/demo` (without them the partner's "Demo" button
+is not shown and `/demo` is not found), and Resend's `RESEND_API_KEY` and `EMAIL_FROM`
+(without them "Pošalji e-poštom" is hidden). The demo reset was run step by step with
+the guards of `scripts/demo/guard.mjs` (the linked project, demo logins only), because
+`npm run demo:reset` itself wants a keyboard.
 
 **1. A profile for partner laboratories.** "Add another profile (beside Dentist,
 Accounting, Zaposlenik and Owner) that has generally everything same as dentist with
