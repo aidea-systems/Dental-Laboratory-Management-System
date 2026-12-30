@@ -34,6 +34,10 @@ Do the steps in this order. Each one says how you know it worked.
 > site must stay on the old code: the new code asks for functions that do not exist
 > there yet.
 >
+> **To try it on your computer now: `npm run local`** (one window; stop any `npm run dev`
+> and `npm run demo` first), then open http://localhost:3000. `npm run dev` by itself
+> uses the hosted database, where "Računi" cannot load until the migration is applied.
+>
 > **The owner's second step (two-step sign-in) is switched off for the MVP**, as you
 > decided on 2026-12-29: the owner signs in with the password alone. The code stays; when
 > you want it back, ask Claude to switch it on (one value in the app and one migration).

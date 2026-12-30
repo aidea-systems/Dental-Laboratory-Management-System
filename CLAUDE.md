@@ -32,28 +32,29 @@
 
 ## Commands
 
-| Command                           | What it does                                                                                                                |
-| --------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
-| `npm run dev`                     | Development server on http://localhost:3000. Needs `.env.local`                                                             |
-| `npm run lite`                    | Docker-free local stack (Postgres, PostgREST, stand-in Auth and Storage) with demo accounts; prints the `.env.local` values |
-| `npm run check`                   | Lint, types, formatting, unit tests. Run before every commit                                                                |
-| `npm run test`                    | Vitest: logic and components                                                                                                |
-| `npm run test:db`                 | pgTAP: permissions and database functions. Needs Docker                                                                     |
-| `npm run test:db:lite`            | The same pgTAP files on a throwaway Postgres, no Docker                                                                     |
-| `npm run test:e2e`                | Playwright against a production build and the local stack                                                                   |
-| `npm run typecheck`               | `next typegen` then `tsc --noEmit`                                                                                          |
-| `npm run format`                  | Prettier                                                                                                                    |
-| `npm run db:start`                | Local Supabase (Docker). Also `db:stop`, `db:reset`                                                                         |
-| `npm run db:types`                | Regenerate `lib/supabase/database.types.ts` from local Supabase. Needs Docker                                               |
-| `npm run db:types:remote`         | The same, from the linked hosted project. No Docker                                                                         |
-| `npm run setup:owner`             | Create the laboratory owner (the only way to get one)                                                                       |
-| `npm run demo`                    | The local stack with the demo laboratory (31 invented jobs, every role). Every start is a clean demo                        |
-| `npm run demo:reset`              | Empties a HOSTED demo project and makes the demo again. Refuses a project with a login that is not `@lab.test`              |
-| `npm run assets`                  | Draws the icons and writes `public/offline.html` from `messages/hr.json`. Run it after changing either                      |
-| `npm run backup`                  | Backs up the database and every stored file, encrypted. Needs the variables in `docs/backup-and-restore.md`                 |
-| `npm run backup:restore`          | Restores a backup into an EMPTY project with the same migrations. Refuses anything else                                     |
-| `npm run backup:rehearse`         | Backup, restore and the alarm, on two local stacks with the demo. Run it after changing `scripts/backup` or adding a table  |
-| `npm run owner:reset-second-step` | Removes the owner's devices of the second step (`docs/second-step-recovery.md`). Never without the owner asking             |
+| Command                           | What it does                                                                                                                                         |
+| --------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `npm run dev`                     | Development server on http://localhost:3000. Needs `.env.local`                                                                                      |
+| `npm run local`                   | The demo laboratory and the development server in one command, on http://localhost:3000. Does not read or change the Supabase values of `.env.local` |
+| `npm run lite`                    | Docker-free local stack (Postgres, PostgREST, stand-in Auth and Storage) with demo accounts; prints the `.env.local` values                          |
+| `npm run check`                   | Lint, types, formatting, unit tests. Run before every commit                                                                                         |
+| `npm run test`                    | Vitest: logic and components                                                                                                                         |
+| `npm run test:db`                 | pgTAP: permissions and database functions. Needs Docker                                                                                              |
+| `npm run test:db:lite`            | The same pgTAP files on a throwaway Postgres, no Docker                                                                                              |
+| `npm run test:e2e`                | Playwright against a production build and the local stack                                                                                            |
+| `npm run typecheck`               | `next typegen` then `tsc --noEmit`                                                                                                                   |
+| `npm run format`                  | Prettier                                                                                                                                             |
+| `npm run db:start`                | Local Supabase (Docker). Also `db:stop`, `db:reset`                                                                                                  |
+| `npm run db:types`                | Regenerate `lib/supabase/database.types.ts` from local Supabase. Needs Docker                                                                        |
+| `npm run db:types:remote`         | The same, from the linked hosted project. No Docker                                                                                                  |
+| `npm run setup:owner`             | Create the laboratory owner (the only way to get one)                                                                                                |
+| `npm run demo`                    | The local stack with the demo laboratory (31 invented jobs, every role). Every start is a clean demo                                                 |
+| `npm run demo:reset`              | Empties a HOSTED demo project and makes the demo again. Refuses a project with a login that is not `@lab.test`                                       |
+| `npm run assets`                  | Draws the icons and writes `public/offline.html` from `messages/hr.json`. Run it after changing either                                               |
+| `npm run backup`                  | Backs up the database and every stored file, encrypted. Needs the variables in `docs/backup-and-restore.md`                                          |
+| `npm run backup:restore`          | Restores a backup into an EMPTY project with the same migrations. Refuses anything else                                                              |
+| `npm run backup:rehearse`         | Backup, restore and the alarm, on two local stacks with the demo. Run it after changing `scripts/backup` or adding a table                           |
+| `npm run owner:reset-second-step` | Removes the owner's devices of the second step (`docs/second-step-recovery.md`). Never without the owner asking                                      |
 
 ## Conventions
 
@@ -180,6 +181,11 @@ wait for one another, so they are kept few.
   moves with `router.push` goes through `navigateWithProgress`. There is no
   `loading.tsx`: React keeps such a screen up for 300 ms at least, so pages would arrive
   later, and a page inside another would still wait without a sign.
+- `npm run dev` reads `.env.local`, which on the owner's computer points at the hosted
+  project: a page whose code is ahead of that database's migrations fails there. To look
+  at unapplied work, use `npm run local`. `allowedDevOrigins` in `next.config.ts` holds
+  `127.0.0.1`: without it the development server, opened under that name, cannot show an
+  error and a failing page stays on "Učitavanje…" for ever (measured 2026-12-30).
 - `vercel.json` runs the server's code in Frankfurt (`fra1`), where the Supabase project
   is. Left at Vercel's default (Washington) every request to the database crosses the
   ocean; measured, that was 0.7 to 1.2 s per click. If the database ever moves, this

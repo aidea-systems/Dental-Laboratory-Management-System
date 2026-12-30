@@ -22,6 +22,10 @@ function appVersion(): string {
 }
 
 const nextConfig: NextConfig = {
+  // The development server answers its own tools (the live reload) only to the name it
+  // was started under, `localhost`. Opened as 127.0.0.1 (the address the local stack
+  // prints), a page then never finishes loading. Development only.
+  allowedDevOrigins: ["127.0.0.1"],
   cacheComponents: true,
   partialPrefetching: true,
   typedRoutes: true,

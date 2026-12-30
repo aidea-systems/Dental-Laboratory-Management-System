@@ -8,6 +8,7 @@
   "scripts": {
     "dev": "next dev",
     "lite": "node scripts/lite/stack.mjs",
+    "local": "node scripts/lite/local.mjs",
     "build": "next build",
     "start": "next start",
     "lint": "eslint --max-warnings 0",

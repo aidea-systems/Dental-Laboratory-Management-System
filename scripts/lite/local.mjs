@@ -1,0 +1,119 @@
+// `npm run local`: the demo laboratory and the development server, in one command.
+//
+// `npm run dev` alone reads `.env.local`, which on the owner's computer points at the hosted
+// project: a page then shows whatever that database has, and fails where the code is ahead
+// of its migrations. This starts the Docker-free stack with the demo (every start is a
+// clean demo, all invented) and the development server pointed at it. `.env.local` is not
+// read for the three Supabase values and is not changed: what is set here wins over the
+// file.
+//
+//   node scripts/lite/local.mjs [--port 3000] [--stack-port 54421]
+
+import { spawn } from "node:child_process";
+import net from "node:net";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { DEMO_PASSWORD, LITE_PORT, LITE_PUBLISHABLE_KEY, LITE_SECRET_KEY } from "./config.mjs";
+import { startLiteStack } from "./stack.mjs";
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
+
+function argument(name, fallback) {
+  const index = process.argv.indexOf(`--${name}`);
+  return index > -1 && process.argv[index + 1] ? process.argv[index + 1] : fallback;
+}
+
+/** Whether something already listens on the port. */
+function taken(port) {
+  return new Promise((resolve) => {
+    const socket = net.connect({ port, host: "127.0.0.1" });
+    socket.once("connect", () => {
+      socket.destroy();
+      resolve(true);
+    });
+    socket.once("error", () => resolve(false));
+  });
+}
+
+const port = Number(argument("port", 3000));
+const stackPort = Number(argument("stack-port", LITE_PORT));
+
+for (const [what, number, flag] of [
+  ["the application", port, "--port"],
+  ["the local stack", stackPort, "--stack-port"],
+]) {
+  if (await taken(number)) {
+    console.error(
+      `\nPort ${number} (${what}) is in use: another \`npm run dev\`, \`npm run demo\` or ` +
+        `\`npm run local\` is probably still running. Stop it (Ctrl+C in its window) and run ` +
+        `\`npm run local\` again. If something else holds the port: ` +
+        `npm run local -- ${flag} ${number + 100}\n`,
+    );
+    process.exit(1);
+  }
+}
+
+console.log("\nMaking the demo laboratory. This takes about a minute.");
+let stack;
+try {
+  stack = await startLiteStack({
+    port: stackPort,
+    siteUrl: `http://localhost:${port}`,
+    seed: true,
+    demo: true,
+    log: (line) => console.log(`  ${line}`),
+  });
+} catch (error) {
+  console.error(`\nThe local stack could not start:\n  ${error.message}\n`);
+  process.exit(1);
+}
+
+const lines = [
+  "",
+  `The demo laboratory is ready: ${stack.demo.jobs} jobs, all invented. Nothing here touches the hosted project.`,
+  "",
+  `  Open  http://localhost:${port}`,
+  `  Every account has the password ${DEMO_PASSWORD}`,
+  "",
+];
+for (const account of stack.demo.accounts) {
+  lines.push(
+    `    ${account.role.padEnd(15)} ${account.email.padEnd(24)} ${account.name}${account.clinic ? `, ${account.clinic}` : ""}`,
+  );
+}
+lines.push(
+  "",
+  `  E-mails are not sent. Read them at ${stack.url}/__lite/outbox`,
+  "  Stop with Ctrl+C. All data is discarded when it stops.",
+  "",
+);
+console.log(lines.join("\n"));
+
+const next = spawn(
+  process.execPath,
+  [path.join(root, "node_modules", "next", "dist", "bin", "next"), "dev", "--port", String(port)],
+  {
+    cwd: root,
+    stdio: "inherit",
+    env: {
+      ...process.env,
+      NEXT_PUBLIC_SUPABASE_URL: stack.url,
+      NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: LITE_PUBLISHABLE_KEY,
+      SUPABASE_SECRET_KEY: LITE_SECRET_KEY,
+      // The temporary "Uloga" menu: this is the demo.
+      DEMO_SWITCHER: "on",
+    },
+  },
+);
+
+let stopping = false;
+async function shutdown(code) {
+  if (stopping) return;
+  stopping = true;
+  if (next.exitCode === null) next.kill();
+  await stack.stop().catch(() => {});
+  process.exit(code);
+}
+next.on("exit", (code) => void shutdown(code ?? 0));
+process.on("SIGINT", () => void shutdown(0));
+process.on("SIGTERM", () => void shutdown(0));

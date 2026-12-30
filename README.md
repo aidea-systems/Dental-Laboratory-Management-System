@@ -25,6 +25,18 @@ The Supabase CLI and Playwright are installed by `npm install`; nothing is insta
 
 The app needs a database and a login service. There are three ways to give it one.
 
+### 0. One command: the demo laboratory on this computer
+
+```bash
+npm install
+npm run local       # the demo laboratory and the application, on http://localhost:3000
+```
+
+It starts the Docker-free stack with the demo (31 invented jobs, every role; every start is
+a clean demo) and the development server pointed at it, and prints the accounts.
+`.env.local` is neither needed nor changed. Use this to look at work whose migration is not
+on a hosted project yet.
+
 ### 1. Without Docker (quickest)
 
 ```bash
