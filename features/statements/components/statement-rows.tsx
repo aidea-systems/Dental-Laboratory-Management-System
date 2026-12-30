@@ -527,9 +527,11 @@ function StatementCard({ statement }: { statement: StatementRow }) {
             )}
           </div>
           <p className="font-medium break-words text-slate-900">
-            {statement.patient
-              ? t("statements.list.patient", { name: statement.patient })
-              : t("statements.list.noPatient")}
+            {statement.clinicKind === "laboratory"
+              ? t("clinics.kind.laboratory")
+              : statement.patient
+                ? t("statements.list.patient", { name: statement.patient })
+                : t("statements.list.noPatient")}
           </p>
           <p className="break-words text-slate-800">
             {`${statement.clinicName} · ${statement.dentistName}`}

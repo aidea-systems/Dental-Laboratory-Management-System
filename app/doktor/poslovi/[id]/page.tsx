@@ -33,7 +33,7 @@ import {
 } from "@/features/jobs/labels";
 import { begin, beginAs, requireRole } from "@/lib/auth/session";
 import { EMPTY_VALUE, formatDate, formatDateTime } from "@/lib/format";
-import { t } from "@/lib/i18n";
+import { t, tk } from "@/lib/i18n";
 import { cn } from "@/lib/utils/cn";
 
 export const metadata: Metadata = { title: t("dentist.home.title") };
@@ -72,6 +72,7 @@ export default async function ClinicJobPage({ params }: PageProps<"/doktor/poslo
   preloadExternalThread(id, "dentist");
 
   const user = await requireRole("dentist");
+  const kind = user.clinicKind;
   const job = await reading;
   if (!job) notFound();
 
@@ -167,11 +168,13 @@ export default async function ClinicJobPage({ params }: PageProps<"/doktor/poslo
         <Card>
           <div className="flex flex-wrap items-center justify-between gap-3">
             <CardTitle>{t("dentist.jobs.order")}</CardTitle>
-            {open && workTypes ? <EditInquiryButton inquiry={job} workTypes={workTypes} /> : null}
+            {open && workTypes ? (
+              <EditInquiryButton inquiry={job} workTypes={workTypes} kind={kind} />
+            ) : null}
           </div>
           <dl className="mt-4 grid gap-x-6 gap-y-3 sm:grid-cols-2">
             <Fact label={t("jobs.fields.workType")}>{job.workTypeName}</Fact>
-            <Fact label={t("jobs.fields.dentist")}>{job.dentistName}</Fact>
+            <Fact label={tk(kind, "jobs.fields.dentist")}>{job.dentistName}</Fact>
             <Fact label={t("dentist.jobs.sentLabel")}>{formatDate(job.receivedDate)}</Fact>
             <Fact label={t("inquiries.form.requestedDate")}>{formatDate(job.requestedDate)}</Fact>
             <Fact label={t("jobs.fields.description")} wide>
@@ -182,7 +185,7 @@ export default async function ClinicJobPage({ params }: PageProps<"/doktor/poslo
 
         <Card>
           <CardTitle>{t("jobs.card.patient")}</CardTitle>
-          <CardDescription className="mt-1">{t("dentist.jobs.patientNote")}</CardDescription>
+          <CardDescription className="mt-1">{tk(kind, "dentist.jobs.patientNote")}</CardDescription>
           {hasPatientData ? (
             <dl className="mt-4 grid gap-x-6 gap-y-3 sm:grid-cols-2">
               <Fact label={t("jobs.fields.patientName")}>{job.patientName}</Fact>
@@ -196,7 +199,7 @@ export default async function ClinicJobPage({ params }: PageProps<"/doktor/poslo
           )}
         </Card>
 
-        <InquiryMessages messages={messages} viewer="dentist" />
+        <InquiryMessages messages={messages} viewer="dentist" kind={kind} />
 
         {/* The files load on their own: the rest of the page does not wait for the links
             to the photographs. */}
@@ -214,6 +217,7 @@ export default async function ClinicJobPage({ params }: PageProps<"/doktor/poslo
             jobId={job.id}
             canAdd={open || (active && job.status === "correction")}
             during={open ? "inquiry" : "correction"}
+            kind={kind}
           />
         </Suspense>
 
@@ -232,7 +236,13 @@ export default async function ClinicJobPage({ params }: PageProps<"/doktor/poslo
         )}
 
         {job.status === "inquiry" ? null : (
-          <ExternalThread jobId={job.id} viewer="dentist" userId={user.id} canSend={active} />
+          <ExternalThread
+            jobId={job.id}
+            viewer="dentist"
+            userId={user.id}
+            canSend={active}
+            kind={kind}
+          />
         )}
 
         {job.history.length > 0 ? (
@@ -241,7 +251,9 @@ export default async function ClinicJobPage({ params }: PageProps<"/doktor/poslo
             <ul className="mt-4 flex flex-col gap-3">
               {job.history.map((entry) => (
                 <li key={entry.id} className="border-l-2 border-slate-200 pl-3">
-                  <p className="text-slate-900">{describeJobEvent(entry.type, entry.details)}</p>
+                  <p className="text-slate-900">
+                    {describeJobEvent(entry.type, entry.details, kind)}
+                  </p>
                   <p className="text-sm text-slate-600">
                     {`${entry.actorName ?? t("inquiries.messages.laboratory")} · ${formatDateTime(entry.createdAt)}`}
                   </p>

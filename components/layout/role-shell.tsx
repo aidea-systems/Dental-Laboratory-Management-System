@@ -22,11 +22,12 @@ import { Suspense, type ReactNode } from "react";
 import { LoadingState } from "@/components/ui/spinner";
 import { LogoutButton } from "@/features/auth/components/logout-button";
 import { DemoSwitch } from "@/features/demo-switch/components/demo-switch";
+import { DemoLink } from "@/features/demo-viewer/components/demo-link";
 import { NotificationBell } from "@/features/notifications/components/notification-bell";
 import { unreadNotificationCount } from "@/features/notifications/queries";
 import type { UserRole } from "@/lib/auth/routes";
 import { requireRole } from "@/lib/auth/session";
-import { t } from "@/lib/i18n";
+import { t, tk } from "@/lib/i18n";
 import { NavLinks, type NavItem } from "./nav-links";
 
 const icon = "size-6 shrink-0";
@@ -219,6 +220,9 @@ const NAVIGATION: Record<UserRole, NavItem[]> = {
   ],
 };
 
+/** The dentist's page of the own clinic: "Laboratorij" for a partner laboratory. */
+const CLINIC_PAGE = "/doktor/ordinacija";
+
 /** Roles that receive notifications (SRS 15). The accountant does not. */
 const NOTIFICATIONS_PATH = {
   owner: "/vlasnik/obavijesti",
@@ -236,7 +240,14 @@ const NOTIFICATIONS_PATH = {
  */
 async function Shell({ role, children }: { role: UserRole; children: ReactNode }) {
   const user = await requireRole(role);
-  const items = NAVIGATION[role];
+  // A partner laboratory is a dentist's account with other words (features/clinics/kind.ts).
+  const kind = role === "dentist" ? user.clinicKind : null;
+  const items =
+    kind === "laboratory"
+      ? NAVIGATION[role].map((item) =>
+          item.href === CLINIC_PAGE ? { ...item, label: tk(kind, "nav.clinic") } : item,
+        )
+      : NAVIGATION[role];
   const notificationsPath = NOTIFICATIONS_PATH[role];
   const unread = notificationsPath ? await unreadNotificationCount().catch(() => 0) : 0;
 
@@ -245,7 +256,7 @@ async function Shell({ role, children }: { role: UserRole; children: ReactNode }
       <aside className="hidden border-r border-slate-200 bg-white md:sticky md:top-0 md:flex md:h-dvh md:w-64 md:shrink-0 md:flex-col md:self-start md:overflow-y-auto">
         <div className="px-5 pt-6 pb-4">
           <p className="text-lg font-semibold text-slate-900">{t("app.name")}</p>
-          <p className="text-sm text-slate-600">{t(`roles.${role}`)}</p>
+          <p className="text-sm text-slate-600">{tk(kind, `roles.${role}`)}</p>
         </div>
         <nav aria-label={t("nav.main")} className="flex-1 px-3">
           <NavLinks items={items} variant="side" />
@@ -263,13 +274,25 @@ async function Shell({ role, children }: { role: UserRole; children: ReactNode }
             {t("common.welcome", { name: user.fullName })}
           </p>
           <div className="flex shrink-0 items-center gap-2">
+            {/* A partner laboratory looks at what the application gives a laboratory. */}
+            {kind === "laboratory" ? <DemoLink /> : null}
             {/* TEMPORARY: the demo's account menu (features/demo-switch). */}
-            <DemoSwitch email={user.email} placement="header" />
+            <DemoSwitch email={user.email} placement="header" viewOnly={user.viewOnly} />
             {notificationsPath ? (
               <NotificationBell href={notificationsPath} initialCount={unread} />
             ) : null}
           </div>
         </header>
+
+        {user.viewOnly ? (
+          // The demo's visitor: said on every page, so a refused change is no surprise.
+          <p
+            role="note"
+            className="border-b border-amber-300 bg-amber-50 px-4 py-2 text-sm font-medium text-amber-900 md:px-8"
+          >
+            {t("demoViewer.notice")}
+          </p>
+        ) : null}
 
         <main className="flex-1 px-4 pt-5 pb-24 md:px-8 md:pt-8 md:pb-10">
           <div className="mx-auto w-full max-w-4xl">

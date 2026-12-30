@@ -11,7 +11,7 @@ import { listClinicDebt, listClinicInvoices } from "@/features/invoices/queries"
 import { ClinicStatements } from "@/features/statements/components/clinic-statements";
 import { listClinicStatements } from "@/features/statements/queries";
 import { begin, requireRole } from "@/lib/auth/session";
-import { t } from "@/lib/i18n";
+import { t, tk } from "@/lib/i18n";
 
 export const metadata: Metadata = { title: t("dentist.clinic.title") };
 
@@ -27,15 +27,15 @@ export default async function OwnClinicPage() {
   const money = begin(() =>
     Promise.all([listClinicInvoices(), listClinicDebt(), listClinicStatements()]),
   );
-  await requireRole("dentist");
+  const kind = (await requireRole("dentist")).clinicKind;
   const clinic = await reading;
 
   if (!clinic) {
     return (
       <>
-        <PageHeader title={t("dentist.clinic.title")} />
+        <PageHeader title={tk(kind, "dentist.clinic.title")} />
         <Card>
-          <EmptyState icon={<Building2 />} title={t("dentist.home.noClinic")} />
+          <EmptyState icon={<Building2 />} title={tk(kind, "dentist.home.noClinic")} />
         </Card>
       </>
     );
@@ -49,13 +49,13 @@ export default async function OwnClinicPage() {
       <PageHeader title={clinic.name} />
       <div className="flex flex-col gap-8">
         <Card>
-          <CardTitle>{t("clinics.details")}</CardTitle>
+          <CardTitle>{tk(kind, "clinics.details")}</CardTitle>
           <ClinicFacts clinic={clinic} />
-          <p className="mt-5 text-sm text-slate-600">{t("dentist.clinic.readOnly")}</p>
+          <p className="mt-5 text-sm text-slate-600">{tk(kind, "dentist.clinic.readOnly")}</p>
         </Card>
 
         <section>
-          <SectionTitle>{t("dentist.clinic.colleagues")}</SectionTitle>
+          <SectionTitle>{tk(kind, "dentist.clinic.colleagues")}</SectionTitle>
           <ul className="flex flex-col gap-2">
             {colleagues.map((dentist) => (
               <li key={dentist.id}>
@@ -77,15 +77,15 @@ export default async function OwnClinicPage() {
 
         <section aria-label={t("statements.clinic.title")}>
           <SectionTitle>{t("statements.clinic.title")}</SectionTitle>
-          <p className="-mt-1 mb-3 text-slate-700">{t("statements.clinic.description")}</p>
-          <ClinicStatements statements={statements} />
+          <p className="-mt-1 mb-3 text-slate-700">{tk(kind, "statements.clinic.description")}</p>
+          <ClinicStatements statements={statements} kind={kind} />
         </section>
 
         {invoices ? (
           <section aria-label={t("invoices.clinic.title")}>
             <SectionTitle>{t("invoices.clinic.title")}</SectionTitle>
-            <p className="-mt-1 mb-3 text-slate-700">{t("invoices.clinic.description")}</p>
-            <ClinicInvoices invoices={invoices} />
+            <p className="-mt-1 mb-3 text-slate-700">{tk(kind, "invoices.clinic.description")}</p>
+            <ClinicInvoices invoices={invoices} kind={kind} />
           </section>
         ) : null}
       </div>

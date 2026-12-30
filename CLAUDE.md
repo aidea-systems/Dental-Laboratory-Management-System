@@ -49,7 +49,7 @@
 | `npm run db:types`                | Regenerate `lib/supabase/database.types.ts` from local Supabase. Needs Docker                                                                            |
 | `npm run db:types:remote`         | The same, from the linked hosted project. No Docker                                                                                                      |
 | `npm run setup:owner`             | Create the laboratory owner (the only way to get one)                                                                                                    |
-| `npm run demo`                    | The local stack with the demo laboratory (31 invented jobs, every role). Every start is a clean demo                                                     |
+| `npm run demo`                    | The local stack with the demo laboratory (34 invented jobs, every role, a partner laboratory). Every start is a clean demo                               |
 | `npm run demo:reset`              | Empties a HOSTED demo project and makes the demo again. Refuses a project with a login that is not `@lab.test`                                           |
 | `npm run assets`                  | Draws the icons and writes `public/offline.html` from `messages/hr.json`. Run it after changing either                                                   |
 | `npm run backup`                  | Backs up the database and every stored file, encrypted. Needs the variables in `docs/backup-and-restore.md`                                              |
@@ -250,6 +250,28 @@ wait for one another, so they are kept few.
   tab's address in `covers`. A new group is a new function there, built on
   `SectionTabs`.
 
+- **A partner laboratory** (the owner, 2026-12-30: another laboratory that orders work
+  here) is a clinic with `clinics.kind = 'laboratory'` ("Vrsta" in the owner's form) and
+  its people are dentists' accounts: no role, table, folder or function of its own, and
+  never add one. `SessionUser.clinicKind` says which a dentist's clinic is. It chooses
+  words and whether a form asks for a patient, and is never a right. Words: a text a
+  laboratory's person reads, or the owner reads about a laboratory, goes through
+  `tk(kind, "some.key")` (`lib/i18n`), which takes `partner.some.key` from
+  `messages/hr.json` when there is one ("Laboratorij" for "Ordinacija", "Kontakt osoba"
+  for "Doktor"). A new text with a word of a clinic or a doctor in it, on a dentist's
+  page or in a part a dentist's page shows, gets a `partner` twin; a part that says such
+  a thing takes a `kind` prop. The addresses stay under `/doktor`.
+- **The demo's visitor** (`features/demo-viewer`; the partner laboratory's button "Demo")
+  is an owner with `profiles.view_only`: it reads what an owner reads and every change
+  of its requests is refused by the database (`public.before_request()`, which the Data
+  API runs before every request, makes such a request read-only; the error's code is
+  `25006`). `SessionUser.viewOnly` only chooses what is shown (the notice, no menu of
+  roles). Never check it to allow or refuse a change in the application, and never give
+  an owner's function or page a branch for it: the refusing has one place. The page
+  `/demo` works only with `DEMO_VIEWER=on` (a database of invented data: whoever opens
+  it reads everything) and the button is shown only with `DEMO_URL`. Such an account is
+  made by `make_demo_viewer` (the server's key; the demo seed) and by nothing else.
+
 - TEMPORARY until the build is finished: `features/demo-switch` (the "Uloga" menu that
   switches between the `@lab.test` accounts) works only with `DEMO_SWITCHER=on`. Remove it
   as PROGRESS.md says; never build on it.
@@ -377,6 +399,12 @@ wait for one another, so they are kept few.
   and an inquiry by `submit_inquiry`, `update_inquiry`, `answer_inquiry_info` (dentist)
   and `accept_inquiry`, `reject_inquiry`, `request_inquiry_info` (owner). Each writes to
   `job_events`; an entry names what changed, never the values.
+- **Every job of a clinic has a patient; a job of a partner laboratory need not**
+  (the owner, 2026-12-30: "optional but it will be extremely rare that they insert
+  patient"). The form's schema is chosen by the clinic's kind (`partnerInquirySchema`,
+  `createPartnerJobSchema`), and `private.require_patient` decides. For an obračun every
+  job of a laboratory counts as the same "patient" (`private.job_patient_key` gives
+  `lab`), so any jobs of one contact person go together.
 - **Every job has a patient** (the owner's decision of 2026-12-30: "job ALWAYS has a
   patient and make that field mandatory"). The name is required in the forms
   (`patientNameField` in `lib/validation/fields.ts`) and by the database: the trigger
@@ -740,6 +768,11 @@ wait for one another, so they are kept few.
   `tests.matrix`, a new function a row in `tests.doors` (who may call it), and a fixture
   row so that "reads nothing" is not true only because the table is empty. Until then the
   audit fails, which is its purpose. Run it after every migration.
+- `340_partner_laboratory` covers the kind of a clinic and the patient that is not
+  required; `350_demo_viewer` the view-only account. Its last part makes the file's own
+  transaction read-only, as a request of the visitor is, so nothing can be added after
+  it: add new assertions above. A policy on `storage.objects` that only takes away is
+  `restrictive`; the tests that count the policies there count the permissive ones.
 - The pgTAP files that test the second step (200, 210, 220, 230, 290, 900) switch it on
   inside their own transaction; `310_second_step_off` tests it switched off.
 - A pgTAP session is signed in with the claim `aal: 'aal2'` (`tests.login_as`): without
@@ -753,6 +786,14 @@ wait for one another, so they are kept few.
   (`/__lite/code`). The local stack has two more helpers for tests only:
   `/__lite/age-job` (`ageJob`: a job closed years ago, for retention) and
   `/__lite/reports` (what was sent to "error monitoring").
+- A partner laboratory of a test's own comes from `newPartnerLaboratory` (a clinic
+  marked as one, with a contact person who signs in with `signInDentist`); a job of its
+  without a patient from `newClinicJob(…, { noPatient: true })`. The demo's visitor
+  (`DEMO_VIEWER` in `scripts/lite/config.mjs`) is one shared account that can change
+  nothing, so a test may sign in as it.
+- The browser tests run beside a running `npm run local` with
+  `PORT=3100 LITE_PORT=54521 npx playwright test`: without the two values Playwright
+  reuses whatever listens on 3000 and 54421 and writes into that demo.
 - A test that fails a sign-in on purpose comes from an address of its own
   (`extraHTTPHeaders: { "x-forwarded-for": ... }`, see `login-limit.spec.ts`), so the
   tries it wastes are not counted against the other tests.

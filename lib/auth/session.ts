@@ -3,6 +3,7 @@ import "server-only";
 import { io } from "next/cache";
 import { redirect } from "next/navigation";
 import { cache } from "react";
+import { toClinicKind, type ClinicKind } from "@/features/clinics/kind";
 import { createClient } from "@/lib/supabase/server";
 import {
   homePathFor,
@@ -22,6 +23,18 @@ export interface SessionUser {
   status: AccountStatus;
   /** What a self-registered dentist typed as their clinic. Shown back to them while they wait. */
   requestedClinicName: string | null;
+  /**
+   * For a dentist with a clinic: whether it is a dental practice or a partner laboratory.
+   * It chooses words and whether a patient is asked for, and is no right to anything: the
+   * database decides what a job of a laboratory needs. Null for every other account.
+   */
+  clinicKind: ClinicKind | null;
+  /**
+   * The visitor of the demo: an owner who reads and can change nothing. It chooses what is
+   * shown (a notice, no menu of accounts); the refusing is the database's, which makes
+   * every request of such an account read-only (20270118100000_demo_viewer.sql).
+   */
+  viewOnly: boolean;
   /**
    * True when this session has passed a second factor: the `aal` claim of the verified
    * token is `aal2`. Only the owner is asked for one; for the owner, nothing opens
@@ -61,7 +74,12 @@ export const getSessionUser = cache(async (): Promise<SessionUser | null> => {
   const supabase = await createClient();
   const { data: profile, error } = await supabase
     .from("profiles")
-    .select("id, email, full_name, phone, role, status, requested_clinic_name")
+    // The dentist's own record and clinic come in the same request. Row Level Security
+    // gives them to a dentist only; every other role gets none.
+    .select(
+      `id, email, full_name, phone, role, status, requested_clinic_name, view_only,
+       dentist:dentists!dentists_profile_id_fkey(clinic:clinics(kind))`,
+    )
     .eq("id", userId)
     .maybeSingle();
 
@@ -82,6 +100,8 @@ export const getSessionUser = cache(async (): Promise<SessionUser | null> => {
       role: "dentist",
       status: "deactivated",
       requestedClinicName: null,
+      clinicKind: null,
+      viewOnly: false,
       secondStep,
     };
   }
@@ -94,6 +114,11 @@ export const getSessionUser = cache(async (): Promise<SessionUser | null> => {
     role: profile.role,
     status: profile.status,
     requestedClinicName: profile.requested_clinic_name,
+    clinicKind:
+      profile.role === "dentist" && profile.dentist?.clinic
+        ? toClinicKind(profile.dentist.clinic.kind)
+        : null,
+    viewOnly: profile.view_only,
     secondStep,
   };
 });

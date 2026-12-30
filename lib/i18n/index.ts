@@ -63,6 +63,25 @@ export function t(key: MessageKey, params?: Params): string {
 }
 
 /**
+ * The message for `key` as a clinic of this kind reads it. A partner laboratory is a
+ * clinic of another kind (the owner, 2026-12-30), and what a clinic calls "Ordinacija" and
+ * "Doktor" it calls "Laboratorij" and "Kontakt osoba": such a text has a second version
+ * under `partner.<key>` in the messages. A text without one is the same for both.
+ * A unit test fails when a version under `partner` has no text to stand in for.
+ */
+export function tk(
+  kind: "clinic" | "laboratory" | null | undefined,
+  key: MessageKey,
+  params?: Params,
+): string {
+  if (kind === "laboratory") {
+    const own = lookup(`partner.${key}`);
+    if (typeof own === "string") return interpolate(own, params);
+  }
+  return t(key, params);
+}
+
+/**
  * Croatian plural category for a whole number.
  * one: 1, 21, 31…  few: 2-4, 22-24…  other: 0, 5-20, 25-30…
  */

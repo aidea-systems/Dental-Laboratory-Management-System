@@ -13,10 +13,15 @@ import { FiguresError, FiguresToggle } from "@/features/finance/components/parts
 import { useFigures } from "@/features/finance/components/use-figures";
 import { fromCents, toCents } from "@/features/finance/money";
 import { formatMoney } from "@/lib/format";
-import { t } from "@/lib/i18n";
+import { t, tk } from "@/lib/i18n";
 import { idleState, type FormState } from "@/lib/validation/form-state";
 import { createStatementAction, openStatementCandidatesAction } from "../actions";
-import type { CandidateJob, MadeStatement, StatementCandidates } from "../schemas";
+import {
+  LABORATORY_PATIENT_KEY,
+  type CandidateJob,
+  type MadeStatement,
+  type StatementCandidates,
+} from "../schemas";
 
 // "Novi obračun" (the owner, 2026-12-30): the owner chooses a clinic, then a patient, and
 // ticks that patient's jobs. The jobs come with their prices and with whose they are, so
@@ -46,7 +51,9 @@ export function patientGroups(jobs: CandidateJob[]): PatientGroup[] {
     const key = `${job.patientKey}|${job.dentistId}`;
     const group = groups.get(key) ?? {
       key,
-      label: job.patient ?? "",
+      // A partner laboratory's jobs go together whatever patient they name: the group is
+      // the contact person's.
+      label: job.patientKey === LABORATORY_PATIENT_KEY ? job.dentistName : (job.patient ?? ""),
       dentistName: job.dentistName,
       jobs: [],
     };
@@ -61,7 +68,7 @@ export function patientGroups(jobs: CandidateJob[]): PatientGroup[] {
     .map((group) => {
       const patientKey = group.jobs[0]?.patientKey ?? "";
       // The dentist is named only where one patient has jobs with two of them.
-      return (dentistsOf.get(patientKey)?.size ?? 1) > 1
+      return patientKey !== LABORATORY_PATIENT_KEY && (dentistsOf.get(patientKey)?.size ?? 1) > 1
         ? {
             ...group,
             label: t("statements.new.patientWithDentist", {
@@ -85,6 +92,10 @@ function StatementFields({
   onMade: (made: MadeStatement) => void;
 }) {
   const groups = patientGroups(data.jobs);
+  // What is chosen first is the patient for a clinic, the contact person for a laboratory.
+  const kind = data.jobs.some((job) => job.patientKey === LABORATORY_PATIENT_KEY)
+    ? "laboratory"
+    : "clinic";
   const preselected = preselectedJobId
     ? groups.find((group) =>
         group.jobs.some((job) => job.id === preselectedJobId && job.price !== null),
@@ -121,7 +132,7 @@ function StatementFields({
     event.preventDefault();
     if (pending) return;
     if (!group) {
-      setPatientError(t("statements.new.patientRequired"));
+      setPatientError(tk(kind, "statements.new.patientRequired"));
       return;
     }
     if (ticked.length === 0) {
@@ -150,8 +161,8 @@ function StatementFields({
       <input type="hidden" name="jobs" value={JSON.stringify(ticked.map((job) => job.id))} />
 
       <Select
-        label={t("statements.new.patient")}
-        placeholder={t("statements.new.selectPatient")}
+        label={tk(kind, "statements.new.patient")}
+        placeholder={tk(kind, "statements.new.selectPatient")}
         value={groupKey}
         onChange={(event) => {
           setGroupKey(event.target.value);
@@ -172,10 +183,14 @@ function StatementFields({
 
       {group ? (
         <fieldset>
-          <legend className="font-semibold text-slate-900">{t("statements.new.jobsTitle")}</legend>
-          <p className="mt-1 text-slate-800">
-            {t("statements.new.dentist", { name: group.dentistName })}
-          </p>
+          <legend className="font-semibold text-slate-900">
+            {tk(kind, "statements.new.jobsTitle")}
+          </legend>
+          {kind === "laboratory" ? null : (
+            <p className="mt-1 text-slate-800">
+              {t("statements.new.dentist", { name: group.dentistName })}
+            </p>
+          )}
           <p className="mt-1 text-sm text-slate-600">{t("statements.new.jobsHint")}</p>
           <div className="mt-3 flex flex-wrap gap-3">
             <Button

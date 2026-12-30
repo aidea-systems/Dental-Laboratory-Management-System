@@ -20,9 +20,10 @@ import { Input, Textarea } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { LoadingState } from "@/components/ui/spinner";
 import { useToast } from "@/components/ui/toast";
+import type { ClinicKind } from "@/features/clinics/kind";
 import type { Option } from "@/features/jobs/queries";
 import { formatDate, parseDate, todayInZagreb } from "@/lib/format";
-import { t } from "@/lib/i18n";
+import { t, tk } from "@/lib/i18n";
 import { idleState, type FormState } from "@/lib/validation/form-state";
 import { submitInquiryAction } from "../actions";
 import {
@@ -49,11 +50,13 @@ const STEP_FIELDS: readonly (readonly InquiryField[])[] = [
   ["patientName", "patientReference", "caseDescription"],
   [],
 ];
-const STEP_TITLES = [
-  t("inquiries.form.steps.work"),
-  t("inquiries.form.steps.patient"),
-  t("inquiries.form.steps.review"),
-] as const;
+/** A partner laboratory is told on the step itself that the patient may be left out. */
+const stepTitles = (kind: ClinicKind | null) =>
+  [
+    t("inquiries.form.steps.work"),
+    tk(kind, "inquiries.form.steps.patient"),
+    t("inquiries.form.steps.review"),
+  ] as const;
 const LAST_STEP = STEP_FIELDS.length - 1;
 
 /** Storage does not announce changes made in this tab, and the form does not need it to. */
@@ -89,17 +92,20 @@ function ReviewLine({ label, children }: { label: string; children: ReactNode })
 function WizardForm({
   userId,
   workTypes,
+  kind,
   initial,
   onDone,
 }: {
   userId: string;
   workTypes: Option[];
+  kind: ClinicKind | null;
   initial: InquiryDraft | null;
   /** The form is finished with, sent or started over: the next one must be empty. */
   onDone: () => void;
 }) {
   const router = useRouter();
   const toast = useToast();
+  const STEP_TITLES = stepTitles(kind);
   const [values, setValues] = useState<InquiryValues>(() => {
     const start = initial?.values ?? EMPTY_INQUIRY;
     // A kind of work that was switched off since the draft was written cannot be sent.
@@ -156,8 +162,9 @@ function WizardForm({
   /** What can be checked without the server, so that a mistake is shown on its own step. */
   function problemsOfStep(index: number): Partial<Record<InquiryField, string>> {
     const problems: Partial<Record<InquiryField, string>> = {};
-    // A job always has a patient: the name is asked for on its own step.
-    if (index === 1 && values.patientName.trim() === "") {
+    // A clinic's job always has a patient: the name is asked for on its own step. A
+    // partner laboratory may leave it out (the database decides the same way).
+    if (index === 1 && kind !== "laboratory" && values.patientName.trim() === "") {
       problems.patientName = t("jobs.errors.patientRequired");
     }
     if (index !== 0) return problems;
@@ -274,10 +281,11 @@ function WizardForm({
         </div>
 
         <div hidden={step !== 1} className="mt-4 flex flex-col gap-4">
-          <CardDescription>{t("inquiries.form.patientHint")}</CardDescription>
+          <CardDescription>{tk(kind, "inquiries.form.patientHint")}</CardDescription>
           <Input
             label={t("jobs.fields.patientName")}
             name="patientName"
+            optional={kind === "laboratory"}
             maxLength={160}
             autoComplete="off"
             value={values.patientName}
@@ -380,7 +388,16 @@ function WizardForm({
  * typed into it: after an inquiry is sent (or the person starts over) the form is replaced
  * by a fresh one, so "Novi upit" opens empty the next time.
  */
-export function InquiryWizard({ userId, workTypes }: { userId: string; workTypes: Option[] }) {
+export function InquiryWizard({
+  userId,
+  workTypes,
+  kind,
+}: {
+  userId: string;
+  workTypes: Option[];
+  /** A clinic, or a partner laboratory: for the second the patient is optional. */
+  kind: ClinicKind | null;
+}) {
   const [version, setVersion] = useState(0);
   const stored = useStoredDraft(userId);
 
@@ -393,6 +410,7 @@ export function InquiryWizard({ userId, workTypes }: { userId: string; workTypes
       key={version}
       userId={userId}
       workTypes={workTypes}
+      kind={kind}
       initial={parseDraft(stored || null, LAST_STEP)}
       onDone={() => setVersion((current) => current + 1)}
     />

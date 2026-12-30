@@ -2,7 +2,7 @@
 
 import { refresh } from "next/cache";
 import { requireRole } from "@/lib/auth/session";
-import { t } from "@/lib/i18n";
+import { t, tk } from "@/lib/i18n";
 import { databaseErrorMessage } from "@/lib/supabase/errors";
 import { createClient } from "@/lib/supabase/server";
 import { text } from "@/lib/validation/fields";
@@ -13,6 +13,7 @@ import {
   successState,
   type FormState,
 } from "@/lib/validation/form-state";
+import { toClinicKind } from "./kind";
 import { isUuid } from "./queries";
 import { clinicSchema, dentistSchema } from "./schemas";
 
@@ -22,6 +23,7 @@ import { clinicSchema, dentistSchema } from "./schemas";
 
 function clinicInput(formData: FormData) {
   return clinicSchema.safeParse({
+    kind: text(formData, "kind"),
     name: text(formData, "name"),
     address: text(formData, "address"),
     oib: text(formData, "oib"),
@@ -52,7 +54,7 @@ export async function createClinicAction(
   if (error) return errorState(databaseErrorMessage(error), values);
 
   refresh();
-  return successState(t("clinics.created"));
+  return successState(tk(parsed.data.kind, "clinics.created"));
 }
 
 export async function updateClinicAction(
@@ -117,7 +119,8 @@ export async function createDentistAction(
   if (error) return errorState(databaseErrorMessage(error), values);
 
   refresh();
-  return successState(t("dentists.added"));
+  // Which words the answer uses is the form's own business; nothing depends on it.
+  return successState(tk(toClinicKind(text(formData, "clinicKind")), "dentists.added"));
 }
 
 export async function updateDentistAction(

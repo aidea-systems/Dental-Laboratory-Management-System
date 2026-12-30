@@ -1,7 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { t } from "@/lib/i18n";
 import { fieldErrors } from "@/lib/validation/form-state";
-import { createJobSchema, updateJobSchema } from "./schemas";
+import {
+  createJobSchema,
+  createPartnerJobSchema,
+  updateJobSchema,
+  updatePartnerJobSchema,
+} from "./schemas";
 
 // Invented ids.
 const ids = {
@@ -115,5 +120,37 @@ describe("updateJobSchema", () => {
   it("still needs a dentist and a work type", () => {
     const parsed = updateJobSchema.safeParse({ ...emptyDetails, dentistId: "", workTypeId: "x" });
     expect(parsed.success).toBe(false);
+  });
+});
+
+describe("the rules for a job of a partner laboratory", () => {
+  it("need no patient, when creating and when changing", () => {
+    for (const patientName of ["", "   "]) {
+      const created = createPartnerJobSchema.safeParse({ ...ids, ...emptyDetails, patientName });
+      expect(created.success).toBe(true);
+      expect(created.data?.patientName).toBeNull();
+      const updated = updatePartnerJobSchema.safeParse({ ...ids, ...emptyDetails, patientName });
+      expect(updated.success).toBe(true);
+      expect(updated.data?.patientName).toBeNull();
+    }
+  });
+
+  it("keep a patient that is entered, and every other rule", () => {
+    expect(createPartnerJobSchema.parse({ ...ids, ...emptyDetails }).patientName).toBe(
+      "Pacijent Probni",
+    );
+    expect(
+      createPartnerJobSchema.safeParse({ ...ids, ...emptyDetails, clinicId: "" }).success,
+    ).toBe(false);
+    expect(updatePartnerJobSchema.parse({ ...ids, ...emptyDetails })).not.toHaveProperty(
+      "clinicId",
+    );
+  });
+
+  it("leave the rule of a clinic as it was: its job has a patient", () => {
+    const parsed = createJobSchema.safeParse({ ...ids, ...emptyDetails, patientName: "" });
+    expect(parsed.success).toBe(false);
+    if (parsed.success) return;
+    expect(fieldErrors(parsed.error)).toEqual({ patientName: t("jobs.errors.patientRequired") });
   });
 });

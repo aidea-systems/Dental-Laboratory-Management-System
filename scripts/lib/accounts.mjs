@@ -72,6 +72,34 @@ export async function createOwner({ url, secretKey, email, password, fullName })
 }
 
 /**
+ * Creates the visitor of the demo: an owner that reads what an owner reads and whose every
+ * change the database refuses (20270118100000_demo_viewer.sql). For a database of invented
+ * data only: whoever has this login reads everything in it.
+ */
+export async function createDemoViewer({ url, secretKey, email, password, fullName }) {
+  const admin = adminClient(url, secretKey);
+
+  const created = await admin.auth.admin.createUser({
+    email,
+    password,
+    email_confirm: true,
+    user_metadata: { full_name: fullName },
+    app_metadata: { onboarding: "setup" },
+  });
+  if (created.error) throw fail("Could not create the login of the demo's visitor", created.error);
+
+  const userId = created.data.user.id;
+  const made = await admin.rpc("make_demo_viewer", { p_user_id: userId });
+  if (made.error) {
+    const leftover = await removeHalfMadeLogin(admin, userId, email);
+    const error = fail("Could not make the account view-only", made.error);
+    error.message += leftover;
+    throw error;
+  }
+  return userId;
+}
+
+/**
  * Invites someone as the signed-in owner and accepts the invitation on their behalf. Also
  * used by the e2e tests to make an employee of their own.
  */
@@ -121,6 +149,8 @@ export async function inviteAndAccept({ admin, owner, email, password, fullName,
  * The waiting dentist registers the way a visitor does, which on a real Supabase project
  * sends a confirmation e-mail. With `sendNoEmail` the same account is made through the
  * admin API instead (the demo on a hosted project: its addresses do not exist).
+ *
+ * With `viewer` the demo's view-only visitor is made as well (`createDemoViewer`).
  */
 export async function seedDemoAccounts({
   url,
@@ -131,6 +161,7 @@ export async function seedDemoAccounts({
   clinicName,
   catalogue,
   sendNoEmail = false,
+  viewer = null,
 }) {
   const owner = publicClient(url, publishableKey);
 
@@ -170,6 +201,17 @@ export async function seedDemoAccounts({
   await invite(accounts.employee, "employee");
   await invite(accounts.accountant, "accountant");
   await invite(accounts.dentist, "dentist", clinic.data.id);
+
+  // The visitor of the demo, where one is asked for.
+  if (viewer) {
+    await createDemoViewer({
+      url,
+      secretKey,
+      password,
+      email: viewer.email,
+      fullName: viewer.fullName,
+    });
+  }
 
   const waiting = {
     full_name: accounts.pending.fullName,

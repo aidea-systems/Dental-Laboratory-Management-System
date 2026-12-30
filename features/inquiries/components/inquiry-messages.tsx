@@ -1,6 +1,7 @@
 import { Card, CardDescription, CardTitle } from "@/components/ui/card";
 import { formatDateTime } from "@/lib/format";
-import { t } from "@/lib/i18n";
+import type { ClinicKind } from "@/features/clinics/kind";
+import { t, tk } from "@/lib/i18n";
 import { cn } from "@/lib/utils/cn";
 import type { InquiryMessage } from "../queries";
 
@@ -15,9 +16,12 @@ import type { InquiryMessage } from "../queries";
 export function InquiryMessages({
   messages,
   viewer,
+  kind,
 }: {
   messages: InquiryMessage[];
   viewer: "owner" | "dentist";
+  /** Whose inquiry it is: a clinic's, or a partner laboratory's. */
+  kind?: ClinicKind | null;
 }) {
   if (messages.length === 0) return null;
 
@@ -25,14 +29,16 @@ export function InquiryMessages({
     if (message.fromLaboratory && viewer === "dentist") return t("inquiries.messages.laboratory");
     return (
       message.authorName ??
-      (message.fromLaboratory ? t("inquiries.messages.laboratory") : t("inquiries.messages.clinic"))
+      (message.fromLaboratory
+        ? t("inquiries.messages.laboratory")
+        : tk(kind, "inquiries.messages.clinic"))
     );
   };
 
   return (
     <Card>
       <CardTitle>{t("inquiries.messages.title")}</CardTitle>
-      <CardDescription className="mt-1">{t("inquiries.messages.note")}</CardDescription>
+      <CardDescription className="mt-1">{tk(kind, "inquiries.messages.note")}</CardDescription>
       <ol className="mt-4 flex flex-col gap-3">
         {messages.map((message) => (
           <li
@@ -47,7 +53,7 @@ export function InquiryMessages({
             )}
           >
             <p className="font-semibold text-slate-900">
-              {t(`inquiries.messages.kind.${message.kind}`)}
+              {tk(kind, `inquiries.messages.kind.${message.kind}`)}
             </p>
             <p className="mt-1 break-words whitespace-pre-line text-slate-900">{message.body}</p>
             <p className="mt-1 text-sm text-slate-600">

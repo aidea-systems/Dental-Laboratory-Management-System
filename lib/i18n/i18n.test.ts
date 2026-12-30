@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import messages from "@/messages/hr.json";
-import { pluralCategory, t, tPlural } from "./index";
+import { pluralCategory, t, tk, tPlural } from "./index";
 
 describe("t", () => {
   it("returns the Croatian text for a key", () => {
@@ -10,6 +10,28 @@ describe("t", () => {
 
   it("leaves an unknown placeholder untouched", () => {
     expect(t("common.save", { name: "Ana" })).toBe("Spremi");
+  });
+});
+
+describe("tk", () => {
+  it("gives a partner laboratory its own words where it has some", () => {
+    expect(tk("clinic", "nav.clinic")).toBe("Ordinacija");
+    expect(tk(null, "nav.clinic")).toBe("Ordinacija");
+    expect(tk(undefined, "nav.clinic")).toBe("Ordinacija");
+    expect(tk("laboratory", "nav.clinic")).toBe("Laboratorij");
+    expect(tk("laboratory", "roles.dentist")).toBe("Partnerski laboratorij");
+    expect(tk("laboratory", "jobs.fields.dentist")).toBe("Kontakt osoba");
+  });
+
+  it("gives the same text to both where the words do not differ", () => {
+    expect(tk("laboratory", "common.save")).toBe(t("common.save"));
+    expect(tk("laboratory", "roles.owner")).toBe("Vlasnik");
+  });
+
+  it("fills in the placeholders of a partner laboratory's text", () => {
+    expect(tk("laboratory", "auth.invitation.clinic", { clinic: "Laboratorij Proba" })).toBe(
+      "Laboratorij: Laboratorij Proba",
+    );
   });
 });
 
@@ -65,6 +87,30 @@ describe("messages/hr.json", () => {
       .filter((entry) => entry.text.replace(/\{\w+\}/g, "").match(/[{}]/))
       .map((entry) => entry.path);
     expect(broken).toEqual([]);
+  });
+
+  it("has a partner laboratory's version only of a text that exists, with the same blanks", () => {
+    const placeholders = (text: string) => [...text.matchAll(/\{(\w+)\}/g)].map((m) => m[1]).sort();
+    const byPath = new Map(entries.map((entry) => [entry.path, entry.text]));
+    const wrong = entries
+      .filter((entry) => entry.path.startsWith("partner."))
+      .filter((entry) => {
+        const original = byPath.get(entry.path.slice("partner.".length));
+        return (
+          original === undefined ||
+          placeholders(original).join() !== placeholders(entry.text).join()
+        );
+      })
+      .map((entry) => entry.path);
+    expect(wrong).toEqual([]);
+    // A partner laboratory never reads the words of a dental practice in its own texts.
+    const leftover = entries
+      .filter((entry) => entry.path.startsWith("partner."))
+      .filter((entry) => /ordinacij|doktor/i.test(entry.text))
+      // The owner is sent to the page "Ordinacije", which holds the laboratories too.
+      .filter((entry) => entry.path !== "partner.jobs.form.noDentists")
+      .map((entry) => entry.path);
+    expect(leftover).toEqual([]);
   });
 
   it("gives every plural message all three Croatian forms", () => {

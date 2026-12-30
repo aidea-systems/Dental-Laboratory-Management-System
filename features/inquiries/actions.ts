@@ -1,8 +1,9 @@
 "use server";
 
 import { refresh } from "next/cache";
+import type { ClinicKind } from "@/features/clinics/kind";
 import { isUuid } from "@/features/clinics/queries";
-import { requireRole } from "@/lib/auth/session";
+import { getSessionUser, requireRole } from "@/lib/auth/session";
 import { t } from "@/lib/i18n";
 import { databaseErrorMessage } from "@/lib/supabase/errors";
 import { createClient } from "@/lib/supabase/server";
@@ -18,6 +19,7 @@ import {
   acceptInquirySchema,
   inquiryMessageSchema,
   inquirySchema,
+  partnerInquirySchema,
   type SubmittedInquiry,
 } from "./schemas";
 
@@ -40,14 +42,25 @@ function inquiryFields(formData: FormData) {
   };
 }
 
+/** The kind of the caller's clinic, from the account that the check has just read. */
+async function ownClinicKind(): Promise<ClinicKind | null> {
+  return (await getSessionUser())?.clinicKind ?? null;
+}
+
+/** A clinic names the patient; a partner laboratory may leave the patient out. */
+function inquiryRules(kind: ClinicKind | null) {
+  return kind === "laboratory" ? partnerInquirySchema : inquirySchema;
+}
+
 /** Method A (SRS 4.1): a dentist sends an inquiry. It gets its number here. */
 export async function submitInquiryAction(
   _previous: FormState<SubmittedInquiry>,
   formData: FormData,
 ): Promise<FormState<SubmittedInquiry>> {
   await requireRole("dentist");
+  const kind = await ownClinicKind();
   const values = formValues(formData);
-  const parsed = inquirySchema.safeParse(inquiryFields(formData));
+  const parsed = inquiryRules(kind).safeParse(inquiryFields(formData));
   if (!parsed.success) return invalidState(parsed.error, values);
   const inquiry = parsed.data;
 
@@ -80,9 +93,10 @@ export async function updateInquiryAction(
   formData: FormData,
 ): Promise<FormState> {
   await requireRole("dentist");
+  const kind = await ownClinicKind();
   const values = formValues(formData);
   if (!isUuid(jobId)) return errorState(t("errors.notFoundRecord"), values);
-  const parsed = inquirySchema.safeParse(inquiryFields(formData));
+  const parsed = inquiryRules(kind).safeParse(inquiryFields(formData));
   if (!parsed.success) return invalidState(parsed.error, values);
   const inquiry = parsed.data;
 

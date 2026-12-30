@@ -5,13 +5,13 @@ import { useEffect, useId, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { clearAllDrafts } from "@/features/inquiries/draft";
 import { clearAllStageDrafts } from "@/features/production/draft";
-import { t } from "@/lib/i18n";
+import { t, tk } from "@/lib/i18n";
 import { cn } from "@/lib/utils/cn";
 import { switchDemoAccountAction } from "../actions";
 import { DEMO_SWITCH_ACCOUNTS, type DemoAccount } from "../accounts";
 
 function roleLabel(account: DemoAccount): string {
-  return t(`roles.${account.role}`);
+  return tk(account.kind, `roles.${account.role}`);
 }
 
 /**

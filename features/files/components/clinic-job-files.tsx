@@ -1,9 +1,10 @@
+import type { ClinicKind } from "@/features/clinics/kind";
 import { CircleCheck } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardDescription, CardTitle } from "@/components/ui/card";
 import { formatDateTime, formatFileSize } from "@/lib/format";
 import { begin } from "@/lib/auth/session";
-import { t } from "@/lib/i18n";
+import { t, tk } from "@/lib/i18n";
 import { getMaxFileSizeBytes, listJobFiles, type JobFile, type JobFileVersion } from "../queries";
 import { FILE_CATEGORIES, type FileCategory } from "../rules";
 import { DownloadButton, NewVersionButton, PhotoTile } from "./file-actions";
@@ -178,11 +179,14 @@ export async function ClinicJobFiles({
   jobId,
   canAdd,
   during = "inquiry",
+  kind,
 }: {
   jobId: string;
   canAdd: boolean;
   /** Why the clinic can add files now: its inquiry is open, or its correction request is. */
   during?: "inquiry" | "correction";
+  /** Who reads this: a clinic, or a partner laboratory. */
+  kind?: ClinicKind | null;
 }) {
   const [files, maxBytes] = await Promise.all([
     listJobFiles(jobId, "dentist"),
@@ -196,7 +200,7 @@ export async function ClinicJobFiles({
     return (
       <Card>
         <CardTitle>{t("files.title")}</CardTitle>
-        <p className="mt-2 text-slate-700">{t("files.clinic.none")}</p>
+        <p className="mt-2 text-slate-700">{tk(kind, "files.clinic.none")}</p>
       </Card>
     );
   }
@@ -206,10 +210,10 @@ export async function ClinicJobFiles({
       <CardTitle>{t("files.title")}</CardTitle>
       <CardDescription className="mt-1">
         {!canAdd
-          ? t("files.clinic.noteClosed")
+          ? tk(kind, "files.clinic.noteClosed")
           : during === "correction"
-            ? t("files.clinic.noteCorrection")
-            : t("files.clinic.noteOpen")}
+            ? tk(kind, "files.clinic.noteCorrection")
+            : tk(kind, "files.clinic.noteOpen")}
       </CardDescription>
       <UploadQueueProvider jobId={jobId} maxBytes={maxBytes}>
         <div className="mt-4 flex flex-col gap-4">

@@ -3,7 +3,8 @@ import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
 import { fromCents, toCents } from "@/features/finance/money";
 import { formatDate, formatMoney } from "@/lib/format";
-import { t } from "@/lib/i18n";
+import type { ClinicKind } from "@/features/clinics/kind";
+import { t, tk } from "@/lib/i18n";
 import type { ClinicStatement, ClinicStatementJob } from "../schemas";
 
 /** Neither on an invoice nor paid in full: the job still waits. */
@@ -17,9 +18,16 @@ function isOpen(job: ClinicStatementJob): boolean {
  * paid of it and whether it is on an invoice. The clinic's own debt is on the page as it
  * loads: it is not the laboratory's finances. Nothing of the payments themselves.
  */
-export function ClinicStatements({ statements }: { statements: ClinicStatement[] }) {
+export function ClinicStatements({
+  statements,
+  kind,
+}: {
+  statements: ClinicStatement[];
+  /** Who reads this: a clinic, or a partner laboratory (its obračun names no patient). */
+  kind?: ClinicKind | null;
+}) {
   if (statements.length === 0) {
-    return <p className="text-slate-700">{t("statements.clinic.empty")}</p>;
+    return <p className="text-slate-700">{tk(kind, "statements.clinic.empty")}</p>;
   }
 
   return (
@@ -44,13 +52,13 @@ export function ClinicStatements({ statements }: { statements: ClinicStatement[]
                 <Badge tone="warning">{t("statements.status.open")}</Badge>
               )}
             </div>
-            {statement.patient ? (
+            {statement.patient && kind !== "laboratory" ? (
               <p className="font-medium break-words text-slate-900">
                 {t("statements.clinic.patient", { name: statement.patient })}
               </p>
             ) : null}
             <p className="break-words text-slate-700">
-              {`${t("statements.clinic.dentist", { name: statement.dentistName })} · ${t(
+              {`${tk(kind, "statements.clinic.dentist", { name: statement.dentistName })} · ${t(
                 "statements.clinic.created",
                 { date: formatDate(statement.createdOn) },
               )}`}

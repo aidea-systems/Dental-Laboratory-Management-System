@@ -1,10 +1,12 @@
 import "server-only";
 
 import { createClient } from "@/lib/supabase/server";
+import { toClinicKind, type ClinicKind } from "./kind";
 
 export interface ClinicSummary {
   id: string;
   name: string;
+  kind: ClinicKind;
   address: string | null;
   isActive: boolean;
   dentistCount: number;
@@ -22,6 +24,8 @@ export interface DentistRecord {
 export interface ClinicDetail {
   id: string;
   name: string;
+  /** A dental practice, or a partner laboratory. */
+  kind: ClinicKind;
   address: string | null;
   oib: string | null;
   email: string | null;
@@ -45,7 +49,7 @@ export function isUuid(value: string): boolean {
 export async function listClinics(): Promise<ClinicSummary[]> {
   const supabase = await createClient();
   const [clinics, dentists] = await Promise.all([
-    supabase.from("clinics").select("id, name, address, is_active").order("name"),
+    supabase.from("clinics").select("id, name, kind, address, is_active").order("name"),
     supabase.from("dentists").select("clinic_id").eq("is_active", true),
   ]);
   if (clinics.error) throw new Error(`Could not load clinics: ${clinics.error.message}`);
@@ -59,6 +63,7 @@ export async function listClinics(): Promise<ClinicSummary[]> {
   return clinics.data.map((clinic) => ({
     id: clinic.id,
     name: clinic.name,
+    kind: toClinicKind(clinic.kind),
     address: clinic.address,
     isActive: clinic.is_active,
     dentistCount: counts.get(clinic.id) ?? 0,
@@ -69,12 +74,13 @@ export async function listClinics(): Promise<ClinicSummary[]> {
  * A clinic with its dentists by name, in one request. Row Level Security decides about
  * the dentists as it does about the clinic: a dentist gets those of the own clinic.
  */
-const CLINIC_WITH_DENTISTS = `id, name, address, oib, email, phone, is_active, shares_invoices,
+const CLINIC_WITH_DENTISTS = `id, name, kind, address, oib, email, phone, is_active, shares_invoices,
   dentists:dentists!dentists_clinic_id_fkey(id, full_name, email, phone, is_active, profile_id)`;
 
 interface ClinicRow {
   id: string;
   name: string;
+  kind: string;
   address: string | null;
   oib: string | null;
   email: string | null;
@@ -95,6 +101,7 @@ function toClinicDetail(data: ClinicRow): ClinicDetail {
   return {
     id: data.id,
     name: data.name,
+    kind: toClinicKind(data.kind),
     address: data.address,
     oib: data.oib,
     email: data.email,

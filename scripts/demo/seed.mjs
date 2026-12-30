@@ -1,5 +1,5 @@
 // The demo laboratory (BUILD_PHASES Phase 9): 1 owner, 5 employees, 3 clinics, 5 dentists,
-// 1 accountant and 31 jobs in varied states, with materials, files, invoices, prices and
+// 1 accountant, a partner laboratory and 34 jobs in varied states, with materials, files, invoices, prices and
 // payments.
 //
 // EVERYTHING HERE IS INVENTED. No person, clinic, patient, supplier, file or invoice in
@@ -22,7 +22,14 @@ import { randomUUID } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import sharp from "sharp";
 import { adminClient, inviteAndAccept, seedDemoAccounts } from "../lib/accounts.mjs";
-import { DEMO_ACCOUNTS, DEMO_CATALOGUE, DEMO_CLINIC, DEMO_PASSWORD } from "../lite/config.mjs";
+import {
+  DEMO_ACCOUNTS,
+  DEMO_CATALOGUE,
+  DEMO_CLINIC,
+  DEMO_PARTNER,
+  DEMO_PASSWORD,
+  DEMO_VIEWER,
+} from "../lite/config.mjs";
 
 export { DEMO_EMAIL_DOMAIN } from "./guard.mjs";
 
@@ -248,7 +255,10 @@ export const DEMO_PROMISE = {
   accountants: 1,
   clinics: 3,
   dentists: 5,
-  jobs: 31,
+  // A partner laboratory with one contact person (the owner, 2026-12-30).
+  laboratories: 1,
+  contacts: 1,
+  jobs: 34,
 };
 
 /**
@@ -275,9 +285,13 @@ export async function demoSummary(owner) {
   };
   const [profiles, clinics, dentists, jobs, stages, deliveries, corrections, invoices] =
     await Promise.all([
-      read(owner.from("profiles").select("role, status"), "the accounts"),
-      read(owner.from("clinics").select("id").eq("is_active", true), "the clinics"),
-      read(owner.from("dentists").select("id, profile_id").eq("is_active", true), "the dentists"),
+      // Without the demo's visitor: an owner on paper, and nobody of the laboratory.
+      read(owner.from("profiles").select("role, status").eq("view_only", false), "the accounts"),
+      read(owner.from("clinics").select("id, kind").eq("is_active", true), "the clinics"),
+      read(
+        owner.from("dentists").select("id, profile_id, clinic_id").eq("is_active", true),
+        "the dentists",
+      ),
       read(
         owner
           .from("jobs")
@@ -292,6 +306,10 @@ export async function demoSummary(owner) {
   const active = (role) =>
     profiles.filter((row) => row.role === role && row.status === "active").length;
   const today = day(0);
+  const laboratories = new Set(
+    clinics.filter((row) => row.kind === "laboratory").map((row) => row.id),
+  );
+  const withLogin = dentists.filter((row) => row.profile_id);
   const delivery = new Map(deliveries.map((row) => [row.job_id, row.status]));
   const stageOf = (jobId, status) =>
     stages.some((row) => row.job_id === jobId && row.status === status);
@@ -313,8 +331,10 @@ export async function demoSummary(owner) {
     owners: active("owner"),
     employees: active("employee"),
     accountants: active("accountant"),
-    clinics: clinics.length,
-    dentists: dentists.filter((row) => row.profile_id).length,
+    clinics: clinics.length - laboratories.size,
+    dentists: withLogin.filter((row) => !laboratories.has(row.clinic_id)).length,
+    laboratories: laboratories.size,
+    contacts: withLogin.filter((row) => laboratories.has(row.clinic_id)).length,
     jobs: jobs.length,
     states,
     late: jobs.filter(
@@ -362,6 +382,8 @@ export async function seedDemo({ url, publishableKey, secretKey, log = () => {} 
     password,
     clinicName: DEMO_CLINIC,
     catalogue: DEMO_CATALOGUE,
+    // The visitor who reads and changes nothing: the partner laboratory's button "Demo".
+    viewer: DEMO_VIEWER,
     // Nothing is sent to an address that does not exist.
     sendNoEmail: true,
   });
@@ -1116,6 +1138,49 @@ export async function seedDemo({ url, publishableKey, secretKey, log = () => {} 
     );
   }
 
+  // 9b. A partner laboratory (the owner, 2026-12-30): another laboratory that orders work
+  //     here. It is a clinic of another kind, and its contact person signs in as a dentist
+  //     does. Its jobs name no patient. One is finished and one in production, both on an
+  //     obračun; one inquiry waits for the owner.
+  log("A partner laboratory");
+  const partnerLab = await owner
+    .from("clinics")
+    .insert({
+      name: DEMO_PARTNER.name,
+      kind: "laboratory",
+      address: "Zamišljena obala 4, Osijek",
+      phone: "031 000 004",
+    })
+    .select("id")
+    .single();
+  if (partnerLab.error) throw fail(`Could not add ${DEMO_PARTNER.name}`, partnerLab.error);
+  await addDentist(DEMO_PARTNER.contact, partnerLab.data.id);
+  await call(owner, "save_clinic_prices", {
+    p_clinic_id: partnerLab.data.id,
+    p_prices: [
+      { work_type_id: workType.Krunica, price: "150.00" },
+      { work_type_id: workType["All-on-4"], price: "2100.00" },
+    ],
+  });
+  const partnerJobs = [
+    await finished(DEMO_PARTNER.contact.key, {
+      due: -2,
+      description: "Cirkonijska krunica prema poslanoj STL datoteci.",
+    }),
+    await job(DEMO_PARTNER.contact.key, {
+      work: "All-on-4",
+      due: 12,
+      description: "All-on-4 konstrukcija, donja čeljust. Dizajn šalje partnerski laboratorij.",
+    }),
+  ];
+  await advance(partnerJobs[1], 1);
+  await inquiry(DEMO_PARTNER.contact.key, {
+    work: "Most",
+    wanted: 14,
+    description: "Ispis mosta od tri člana na titanskom pisaču. STL šaljemo po prihvaćanju.",
+  });
+  await statementOf(partnerJobs);
+
   const accounts = [
     { role: "vlasnik", ...DEMO_ACCOUNTS.owner },
     { role: "zaposlenik", ...DEMO_ACCOUNTS.employee },
@@ -1125,8 +1190,10 @@ export async function seedDemo({ url, publishableKey, secretKey, log = () => {} 
     ...DEMO_CLINICS.flatMap((clinic) =>
       clinic.dentists.map((person) => ({ role: "doktor", ...person, clinic: clinic.name })),
     ),
+    { role: "partner. lab.", ...DEMO_PARTNER.contact, clinic: DEMO_PARTNER.name },
     { role: "računovodstvo", ...DEMO_ACCOUNTS.accountant },
     { role: "čeka odobrenje", ...DEMO_ACCOUNTS.pending },
+    { role: "demo (gost)", ...DEMO_VIEWER },
   ].map(({ role, email, fullName, clinic }) => ({ role, email, name: fullName, clinic }));
 
   // 10. What was promised is what is there, or this is not a demo to show anybody.

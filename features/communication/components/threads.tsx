@@ -1,9 +1,10 @@
+import type { ClinicKind } from "@/features/clinics/kind";
 import { Lock, MessagesSquare } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardDescription, CardTitle } from "@/components/ui/card";
 import { formatDate, formatDateTime } from "@/lib/format";
 import { beginAs } from "@/lib/auth/session";
-import { t } from "@/lib/i18n";
+import { t, tk } from "@/lib/i18n";
 import { cn } from "@/lib/utils/cn";
 import { getExternalThread, getInternalThread, type ThreadComment } from "../queries";
 import {
@@ -82,6 +83,7 @@ export async function ExternalThread({
   userId,
   clinicName,
   canSend,
+  kind,
 }: {
   jobId: string;
   viewer: "owner" | "dentist";
@@ -89,6 +91,8 @@ export async function ExternalThread({
   /** For the owner: the clinic that reads the thread. */
   clinicName?: string;
   canSend: boolean;
+  /** Whose job it is: a clinic's, or a partner laboratory's. */
+  kind?: ClinicKind | null;
 }) {
   const thread = await getExternalThread(jobId, viewer, userId);
   const owner = viewer === "owner";
@@ -98,7 +102,7 @@ export async function ExternalThread({
     if (comment.fromLaboratory && !owner) return t("comments.laboratory");
     return (
       comment.authorName ??
-      (comment.fromLaboratory ? t("comments.laboratory") : t("comments.clinic"))
+      (comment.fromLaboratory ? t("comments.laboratory") : tk(kind, "comments.clinic"))
     );
   };
 
@@ -114,7 +118,7 @@ export async function ExternalThread({
       <CardDescription className="mt-1 text-slate-800">
         {owner
           ? t("comments.external.audienceOwner", { clinic: clinicName ?? "" })
-          : t("comments.external.audienceDentist")}
+          : tk(kind, "comments.external.audienceDentist")}
       </CardDescription>
       <CommentList
         comments={thread.comments}

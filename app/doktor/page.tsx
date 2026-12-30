@@ -11,7 +11,7 @@ import { CLINIC_JOB_LIST_LIMIT, listClinicJobs } from "@/features/jobs/clinic-qu
 import { ClinicJobRow } from "@/features/jobs/components/clinic-job-row";
 import { clinicJobState, isWaitingForClinic } from "@/features/jobs/labels";
 import { beginAs, requireRole } from "@/lib/auth/session";
-import { t } from "@/lib/i18n";
+import { t, tk } from "@/lib/i18n";
 import { cn } from "@/lib/utils/cn";
 
 export const metadata: Metadata = { title: t("dentist.home.title") };
@@ -38,7 +38,7 @@ const filterClasses = (active: boolean) =>
 export default async function DentistHomePage({ searchParams }: PageProps<"/doktor">) {
   const { moji } = await searchParams;
   const reading = beginAs((me) => Promise.all([getOwnClinic(), listClinicJobs(me)]));
-  await requireRole("dentist");
+  const kind = (await requireRole("dentist")).clinicKind;
   const [clinic, allJobs] = await reading;
   const onlyMine = moji === "1";
   const jobs = onlyMine ? allJobs.filter((job) => job.isMine) : allJobs;
@@ -57,7 +57,7 @@ export default async function DentistHomePage({ searchParams }: PageProps<"/dokt
       {clinic ? null : (
         <FormMessage
           className="mb-4"
-          state={{ status: "error", message: t("dentist.home.noClinic") }}
+          state={{ status: "error", message: tk(kind, "dentist.home.noClinic") }}
         />
       )}
 
@@ -80,7 +80,7 @@ export default async function DentistHomePage({ searchParams }: PageProps<"/dokt
                   aria-current={onlyMine ? undefined : "true"}
                   className={filterClasses(!onlyMine)}
                 >
-                  {t("dentist.home.filterAll")}
+                  {tk(kind, "dentist.home.filterAll")}
                 </Link>
               </li>
               <li className="flex flex-1">
@@ -97,7 +97,7 @@ export default async function DentistHomePage({ searchParams }: PageProps<"/dokt
 
           {jobs.length === 0 ? (
             <Card>
-              <EmptyState icon={<ClipboardList />} title={t("dentist.home.emptyMine")} />
+              <EmptyState icon={<ClipboardList />} title={tk(kind, "dentist.home.emptyMine")} />
             </Card>
           ) : null}
 

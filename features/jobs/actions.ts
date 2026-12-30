@@ -16,7 +16,13 @@ import {
   successState,
   type FormState,
 } from "@/lib/validation/form-state";
-import { createJobSchema, updateJobSchema, type CreatedJob } from "./schemas";
+import {
+  createJobSchema,
+  createPartnerJobSchema,
+  updateJobSchema,
+  updatePartnerJobSchema,
+  type CreatedJob,
+} from "./schemas";
 
 // A job is created and changed only through database functions (BUILD_PHASES 4.1). They
 // check that the caller is the owner, give the job its number, copy the stages from the
@@ -38,6 +44,15 @@ function detailFields(formData: FormData) {
   };
 }
 
+/**
+ * Whether the form was drawn for a partner laboratory, whose jobs need no patient. It only
+ * chooses which fields the form's own check asks for: the database refuses a clinic's job
+ * without a patient whatever is sent here.
+ */
+function forPartner(formData: FormData): boolean {
+  return text(formData, "clinicKind") === "laboratory";
+}
+
 /** Method B (SRS 4.1): the owner registers a job, which starts at once. */
 export async function createJobAction(
   _previous: FormState<CreatedJob>,
@@ -45,7 +60,7 @@ export async function createJobAction(
 ): Promise<FormState<CreatedJob>> {
   await requireRole("owner");
   const values = formValues(formData);
-  const parsed = createJobSchema.safeParse({
+  const parsed = (forPartner(formData) ? createPartnerJobSchema : createJobSchema).safeParse({
     clinicId: text(formData, "clinicId"),
     dentistId: text(formData, "dentistId"),
     workTypeId: text(formData, "workTypeId"),
@@ -92,7 +107,7 @@ export async function updateJobAction(
   await requireRole("owner");
   const values = formValues(formData);
   if (!isUuid(jobId)) return errorState(t("errors.notFoundRecord"), values);
-  const parsed = updateJobSchema.safeParse({
+  const parsed = (forPartner(formData) ? updatePartnerJobSchema : updateJobSchema).safeParse({
     dentistId: text(formData, "dentistId"),
     workTypeId: text(formData, "workTypeId"),
     ...detailFields(formData),

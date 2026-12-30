@@ -10,7 +10,8 @@ import { Input, Textarea } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { useToast } from "@/components/ui/toast";
 import type { Option } from "@/features/jobs/queries";
-import { t } from "@/lib/i18n";
+import type { ClinicKind } from "@/features/clinics/kind";
+import { t, tk } from "@/lib/i18n";
 import type { FormState } from "@/lib/validation/form-state";
 import { answerInquiryInfoAction, updateInquiryAction } from "../actions";
 import { MAX_INQUIRY_MESSAGE_LENGTH } from "../schemas";
@@ -33,10 +34,12 @@ function EditFields({
   state,
   inquiry,
   workTypes,
+  kind,
 }: {
   state: FormState;
   inquiry: EditableInquiry;
   workTypes: Option[];
+  kind: ClinicKind | null;
 }) {
   const [workTypeId, setWorkTypeId] = useState(state.values?.workTypeId ?? inquiry.workTypeId);
 
@@ -73,10 +76,11 @@ function EditFields({
         defaultValue={state.values?.requestedDate ?? inquiry.requestedDate ?? ""}
         error={state.fieldErrors?.requestedDate}
       />
-      <p className="text-sm text-slate-600">{t("inquiries.form.patientHint")}</p>
+      <p className="text-sm text-slate-600">{tk(kind, "inquiries.form.patientHint")}</p>
       <Input
         label={t("jobs.fields.patientName")}
         name="patientName"
+        optional={kind === "laboratory"}
         maxLength={160}
         autoComplete="off"
         defaultValue={state.values?.patientName ?? inquiry.patientName ?? ""}
@@ -108,9 +112,12 @@ function EditFields({
 export function EditInquiryButton({
   inquiry,
   workTypes,
+  kind = null,
 }: {
   inquiry: EditableInquiry;
   workTypes: Option[];
+  /** A clinic, or a partner laboratory: for the second the patient is optional. */
+  kind?: ClinicKind | null;
 }) {
   const router = useRouter();
   const toast = useToast();
@@ -140,7 +147,9 @@ export function EditInquiryButton({
             if (state.message) toast.success(state.message);
           }}
         >
-          {(state) => <EditFields state={state} inquiry={inquiry} workTypes={workTypes} />}
+          {(state) => (
+            <EditFields state={state} inquiry={inquiry} workTypes={workTypes} kind={kind} />
+          )}
         </FormDialog>
       ) : null}
     </>

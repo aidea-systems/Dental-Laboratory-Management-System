@@ -62,7 +62,7 @@ import {
 import { listStageNames } from "@/features/templates/queries";
 import { begin, beginAs, requireRole } from "@/lib/auth/session";
 import { EMPTY_VALUE, formatDate, formatDateTime } from "@/lib/format";
-import { t } from "@/lib/i18n";
+import { t, tk } from "@/lib/i18n";
 
 export const metadata: Metadata = { title: t("jobs.title") };
 
@@ -133,6 +133,8 @@ export default async function JobPage({ params }: PageProps<"/vlasnik/poslovi/[i
   const owner = await requireRole("owner");
   const job = await reading;
   if (!job) notFound();
+  // A job of a partner laboratory is told in its words: "Laboratorij", "Kontakt osoba".
+  const kind = job.clinicKind;
 
   const isInquiry = job.status === "inquiry";
   const toDecide = isInquiry && job.canEdit;
@@ -287,8 +289,8 @@ export default async function JobPage({ params }: PageProps<"/vlasnik/poslovi/[i
             {editOptions ? <EditJobButton job={job} options={editOptions} /> : null}
           </div>
           <dl className="mt-4 grid gap-x-6 gap-y-3 sm:grid-cols-2">
-            <Fact label={t("jobs.fields.clinic")}>{job.clinicName}</Fact>
-            <Fact label={t("jobs.fields.dentist")}>{job.dentistName}</Fact>
+            <Fact label={tk(kind, "jobs.fields.clinic")}>{job.clinicName}</Fact>
+            <Fact label={tk(kind, "jobs.fields.dentist")}>{job.dentistName}</Fact>
             <Fact label={t("jobs.fields.workType")}>{job.workTypeName}</Fact>
             {isInquiry ? null : (
               <>
@@ -310,7 +312,7 @@ export default async function JobPage({ params }: PageProps<"/vlasnik/poslovi/[i
 
         <Card>
           <CardTitle>{t("jobs.card.patient")}</CardTitle>
-          <CardDescription className="mt-1">{t("jobs.card.patientNote")}</CardDescription>
+          <CardDescription className="mt-1">{tk(kind, "jobs.card.patientNote")}</CardDescription>
           {hasPatientData ? (
             <dl className="mt-4 grid gap-x-6 gap-y-3 sm:grid-cols-2">
               <Fact label={t("jobs.fields.patientName")}>{job.patientName}</Fact>
@@ -324,7 +326,7 @@ export default async function JobPage({ params }: PageProps<"/vlasnik/poslovi/[i
           )}
         </Card>
 
-        <InquiryMessages messages={messages} viewer="owner" />
+        <InquiryMessages messages={messages} viewer="owner" kind={kind} />
 
         {/* Written when the inquiry is accepted: until then there is nothing to show. */}
         {isInquiry ? null : (
@@ -520,6 +522,7 @@ export default async function JobPage({ params }: PageProps<"/vlasnik/poslovi/[i
               userId={owner.id}
               clinicName={job.clinicName}
               canSend={job.canEdit}
+              kind={kind}
             />
             <InternalThread jobId={job.id} viewer="owner" userId={owner.id} canSend={job.canEdit} />
           </>
@@ -533,7 +536,9 @@ export default async function JobPage({ params }: PageProps<"/vlasnik/poslovi/[i
             <ul className="mt-4 flex flex-col gap-3">
               {job.history.map((entry) => (
                 <li key={entry.id} className="border-l-2 border-slate-200 pl-3">
-                  <p className="text-slate-900">{describeJobEvent(entry.type, entry.details)}</p>
+                  <p className="text-slate-900">
+                    {describeJobEvent(entry.type, entry.details, kind)}
+                  </p>
                   <p className="text-sm text-slate-600">
                     {`${entry.actorName ?? t("jobs.history.unknownActor")} · ${formatDateTime(entry.createdAt)}`}
                   </p>

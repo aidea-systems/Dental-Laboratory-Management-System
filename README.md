@@ -32,8 +32,8 @@ npm install
 npm run local       # the demo laboratory and the application, on http://localhost:3000
 ```
 
-It starts the Docker-free stack with the demo (31 invented jobs, every role; every start is
-a clean demo) and the development server pointed at it, and prints the accounts. On top of
+It starts the Docker-free stack with the demo (34 invented jobs, every role, a partner
+laboratory and its button "Demo"; every start is a clean demo) and the development server pointed at it, and prints the accounts. On top of
 the demo it makes five obračuni of three jobs each to try the feature on, numbered O-90 to
 O-94 (`npm run demo:obracuni` adds the same five to a local stack started another way).
 `.env.local` is neither needed nor changed. Use this to look at work whose migration is not

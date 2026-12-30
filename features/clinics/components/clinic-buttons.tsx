@@ -4,7 +4,7 @@ import { Pencil, Plus } from "lucide-react";
 import { useState } from "react";
 import { ActionButton } from "@/components/ui/action-button";
 import { Button } from "@/components/ui/button";
-import { t } from "@/lib/i18n";
+import { t, tk } from "@/lib/i18n";
 import { setClinicActiveAction } from "../actions";
 import { ClinicFormDialog, type ClinicFormValues } from "./clinic-form-dialog";
 
@@ -29,6 +29,7 @@ export function ClinicActions({
   isActive: boolean;
 }) {
   const [editing, setEditing] = useState(false);
+  const kind = clinic.kind;
   return (
     <div className="flex flex-col gap-2 sm:flex-row">
       <Button
@@ -36,27 +37,27 @@ export function ClinicActions({
         icon={<Pencil aria-hidden="true" className="size-5" />}
         onClick={() => setEditing(true)}
       >
-        {t("clinics.edit")}
+        {tk(kind, "clinics.edit")}
       </Button>
       {isActive ? (
         <ActionButton
           action={setClinicActiveAction.bind(null, clinic.id, false)}
-          successMessage={t("clinics.deactivated")}
+          successMessage={tk(kind, "clinics.deactivated")}
           confirm={{
-            title: t("clinics.deactivateTitle", { name: clinic.name }),
-            description: t("clinics.deactivateDescription"),
-            confirmLabel: t("clinics.deactivate"),
+            title: tk(kind, "clinics.deactivateTitle", { name: clinic.name }),
+            description: tk(kind, "clinics.deactivateDescription"),
+            confirmLabel: tk(kind, "clinics.deactivate"),
             tone: "danger",
           }}
         >
-          {t("clinics.deactivate")}
+          {tk(kind, "clinics.deactivate")}
         </ActionButton>
       ) : (
         <ActionButton
           action={setClinicActiveAction.bind(null, clinic.id, true)}
-          successMessage={t("clinics.activated")}
+          successMessage={tk(kind, "clinics.activated")}
         >
-          {t("clinics.activate")}
+          {tk(kind, "clinics.activate")}
         </ActionButton>
       )}
       {editing ? <ClinicFormDialog clinic={clinic} onClose={() => setEditing(false)} /> : null}

@@ -1,3 +1,4 @@
+import type { ClinicKind } from "@/features/clinics/kind";
 import type { OpenJob } from "@/features/finance/schemas";
 import { t } from "@/lib/i18n";
 import { optionalDateField, optionalText } from "@/lib/validation/fields";
@@ -57,6 +58,12 @@ export interface MadeStatement {
   number: string;
 }
 
+/**
+ * The key every job of a partner laboratory has in place of a patient's
+ * (`private.job_patient_key`): any of its jobs with one contact person go on one obračun.
+ */
+export const LABORATORY_PATIENT_KEY = "lab";
+
 /** A row of the owner's list. It holds no amount. */
 export interface StatementRow {
   id: string;
@@ -64,6 +71,8 @@ export interface StatementRow {
   createdOn: string;
   clinicId: string;
   clinicName: string;
+  /** A partner laboratory's obračun names no patient. */
+  clinicKind: ClinicKind;
   dentistName: string;
   patient: string | null;
   cancelled: boolean;

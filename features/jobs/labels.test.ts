@@ -95,6 +95,17 @@ describe("describeJobEvent", () => {
     expect(describeJobEvent("inquiry.updated", null)).toBe(t("jobs.history.inquiryUpdatedPlain"));
   });
 
+  it("tells a job of a partner laboratory in its words", () => {
+    expect(
+      describeJobEvent("inquiry.updated", { fields: ["dentist", "work_type"] }, "laboratory"),
+    ).toBe("Partnerski laboratorij je promijenio: kontakt osoba, vrsta rada.");
+    expect(describeJobEvent("inquiry.updated", { fields: ["dentist"] }, "clinic")).toBe(
+      "Ordinacija je promijenila: doktor.",
+    );
+    // A sentence that names neither a clinic nor a doctor is the same for both.
+    expect(describeJobEvent("job.created", null, "laboratory")).toBe(t("jobs.history.created"));
+  });
+
   it("says what kind of file an entry is about, and never its name", () => {
     expect(describeJobEvent("file.added", { category: "stl", version: 1 })).toBe(
       "Dodana je STL datoteka.",

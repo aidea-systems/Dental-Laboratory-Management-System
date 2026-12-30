@@ -161,6 +161,7 @@ export type Database = {
           email: string | null;
           id: string;
           is_active: boolean;
+          kind: string;
           name: string;
           oib: string | null;
           phone: string | null;
@@ -175,6 +176,7 @@ export type Database = {
           email?: string | null;
           id?: string;
           is_active?: boolean;
+          kind?: string;
           name: string;
           oib?: string | null;
           phone?: string | null;
@@ -188,6 +190,7 @@ export type Database = {
           email?: string | null;
           id?: string;
           is_active?: boolean;
+          kind?: string;
           name?: string;
           oib?: string | null;
           phone?: string | null;
@@ -2355,6 +2358,7 @@ export type Database = {
           role: Database["public"]["Enums"]["user_role"];
           status: Database["public"]["Enums"]["account_status"];
           updated_at: string;
+          view_only: boolean;
         };
         ComputedFields: never;
         Insert: {
@@ -2368,6 +2372,7 @@ export type Database = {
           role?: Database["public"]["Enums"]["user_role"];
           status?: Database["public"]["Enums"]["account_status"];
           updated_at?: string;
+          view_only?: boolean;
         };
         Update: {
           created_at?: string;
@@ -2380,6 +2385,7 @@ export type Database = {
           role?: Database["public"]["Enums"]["user_role"];
           status?: Database["public"]["Enums"]["account_status"];
           updated_at?: string;
+          view_only?: boolean;
         };
         Relationships: [
           {
@@ -3101,6 +3107,7 @@ export type Database = {
           state: string;
         }[];
       };
+      before_request: { Args: Record<PropertyKey, never>; Returns: undefined };
       bootstrap_owner: { Args: { p_user_id: string }; Returns: undefined };
       cancel_external_cost: {
         Args: { p_cost_id: string; p_reason: string };
@@ -3356,6 +3363,7 @@ export type Database = {
       get_invitation: {
         Args: { p_token_hash: string };
         Returns: {
+          clinic_kind: string;
           clinic_name: string;
           email: string;
           full_name: string;
@@ -3464,6 +3472,7 @@ export type Database = {
         Args: { p_kind: string; p_origin: string; p_subject: string };
         Returns: number;
       };
+      make_demo_viewer: { Args: { p_user_id: string }; Returns: undefined };
       mark_delivered: {
         Args: {
           p_job_id: string;
@@ -3560,6 +3569,7 @@ export type Database = {
         Returns: {
           cancelled: boolean;
           clinic_id: string;
+          clinic_kind: string;
           clinic_name: string;
           created_on: string;
           dentist_name: string;
@@ -3675,6 +3685,7 @@ export type Database = {
         Args: { p_job_id: string; p_message: string };
         Returns: undefined;
       };
+      request_is_read_only: { Args: Record<PropertyKey, never>; Returns: boolean };
       resolve_correction: {
         Args: {
           p_assignee_id?: string;

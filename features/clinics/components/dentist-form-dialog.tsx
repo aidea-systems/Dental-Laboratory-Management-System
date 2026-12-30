@@ -3,8 +3,9 @@
 import { FormDialog } from "@/components/ui/form-dialog";
 import { Input } from "@/components/ui/input";
 import { useToast } from "@/components/ui/toast";
-import { t } from "@/lib/i18n";
+import { t, tk } from "@/lib/i18n";
 import { createDentistAction, updateDentistAction } from "../actions";
+import type { ClinicKind } from "../kind";
 
 export interface DentistFormValues {
   id: string;
@@ -16,10 +17,12 @@ export interface DentistFormValues {
 /** Adds a dentist to `clinicId`, or edits `dentist` when one is given. No login is created. */
 export function DentistFormDialog({
   clinicId,
+  kind,
   dentist,
   onClose,
 }: {
   clinicId: string;
+  kind: ClinicKind;
   dentist?: DentistFormValues;
   onClose: () => void;
 }) {
@@ -27,7 +30,7 @@ export function DentistFormDialog({
 
   return (
     <FormDialog
-      title={dentist ? t("dentists.edit") : t("dentists.new")}
+      title={dentist ? tk(kind, "dentists.edit") : tk(kind, "dentists.new")}
       submitLabel={t("common.save")}
       action={
         dentist
@@ -42,6 +45,7 @@ export function DentistFormDialog({
     >
       {(state) => (
         <>
+          <input type="hidden" name="clinicKind" value={kind} />
           <Input
             label={t("common.fullName")}
             name="fullName"
@@ -55,7 +59,7 @@ export function DentistFormDialog({
             inputMode="email"
             autoCapitalize="none"
             optional
-            hint={t("dentists.emailForInvite")}
+            hint={tk(kind, "dentists.emailForInvite")}
             defaultValue={state.values?.email ?? dentist?.email ?? ""}
             error={state.fieldErrors?.email}
           />

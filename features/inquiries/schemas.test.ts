@@ -6,6 +6,7 @@ import {
   inquiryMessageSchema,
   inquirySchema,
   MAX_INQUIRY_MESSAGE_LENGTH,
+  partnerInquirySchema,
 } from "./schemas";
 
 // Invented ids.
@@ -86,6 +87,28 @@ describe("inquirySchema", () => {
     expect(tooLong("patientName", 161)).toBe(false);
     expect(tooLong("patientReference", 81)).toBe(false);
     expect(tooLong("caseDescription", 4001)).toBe(false);
+  });
+});
+
+describe("partnerInquirySchema", () => {
+  it("needs only the kind of work: a partner laboratory may leave the patient out", () => {
+    for (const patientName of ["", "   "]) {
+      const parsed = partnerInquirySchema.safeParse({ workTypeId, ...emptyInquiry, patientName });
+      expect(parsed.success).toBe(true);
+      expect(parsed.data?.patientName).toBeNull();
+    }
+  });
+
+  it("keeps a patient that is entered, and every other rule of an inquiry", () => {
+    expect(partnerInquirySchema.parse({ workTypeId, ...emptyInquiry }).patientName).toBe(
+      "Pacijent Probni",
+    );
+    const parsed = partnerInquirySchema.safeParse({ workTypeId: "", ...emptyInquiry });
+    expect(parsed.success).toBe(false);
+    if (parsed.success) return;
+    expect(fieldErrors(parsed.error)).toEqual({
+      workTypeId: t("inquiries.form.workTypeRequired"),
+    });
   });
 });
 

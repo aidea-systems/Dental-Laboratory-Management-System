@@ -6,7 +6,8 @@ import {
   isDeliveryStatus,
   type DeliveryStatus,
 } from "@/features/delivery/labels";
-import { t } from "@/lib/i18n";
+import type { ClinicKind } from "@/features/clinics/kind";
+import { t, tk, type MessageKey } from "@/lib/i18n";
 import type { Enums, Json } from "@/lib/supabase/database.types";
 
 // Names and colours for what a job and its stages can be. A colour never stands alone: it
@@ -202,44 +203,46 @@ function describeStageEvent(type: keyof typeof STAGE_EVENT_KEYS, details: Json):
  * One entry of a job's history as a plain sentence. The entry holds only the names of what
  * changed, never the values, so nothing here can reveal patient data.
  */
-export function describeJobEvent(type: string, details: Json): string {
+export function describeJobEvent(type: string, details: Json, kind?: ClinicKind | null): string {
+  // A job of a partner laboratory is told in its words ("Kontakt osoba", not "Doktor").
+  const say = (key: MessageKey, params?: Record<string, string | number>) => tk(kind, key, params);
   switch (type) {
     case "job.created":
-      return t("jobs.history.created");
+      return say("jobs.history.created");
     case "job.updated": {
       const fields = detail(details, "fields");
       const names = Array.isArray(fields)
-        ? fields.filter(isHistoryField).map((field) => t(`jobs.history.fields.${field}`))
+        ? fields.filter(isHistoryField).map((field) => say(`jobs.history.fields.${field}`))
         : [];
       return names.length > 0
-        ? t("jobs.history.updated", { fields: names.join(", ") })
-        : t("jobs.history.updatedPlain");
+        ? say("jobs.history.updated", { fields: names.join(", ") })
+        : say("jobs.history.updatedPlain");
     }
     case "job.patient_updated":
-      return t("jobs.history.patientUpdated");
+      return say("jobs.history.patientUpdated");
     case "job.stages_changed":
-      return t("jobs.history.stagesChanged");
+      return say("jobs.history.stagesChanged");
     // An inquiry (Phase 4). What was asked, answered or given as a reason is not in the
     // history: it is in the messages of the inquiry, which employees cannot read.
     case "inquiry.submitted":
-      return t("jobs.history.inquirySubmitted");
+      return say("jobs.history.inquirySubmitted");
     case "inquiry.updated": {
       const fields = detail(details, "fields");
       const names = Array.isArray(fields)
-        ? fields.filter(isHistoryField).map((field) => t(`jobs.history.fields.${field}`))
+        ? fields.filter(isHistoryField).map((field) => say(`jobs.history.fields.${field}`))
         : [];
       return names.length > 0
-        ? t("jobs.history.inquiryUpdated", { fields: names.join(", ") })
-        : t("jobs.history.inquiryUpdatedPlain");
+        ? say("jobs.history.inquiryUpdated", { fields: names.join(", ") })
+        : say("jobs.history.inquiryUpdatedPlain");
     }
     case "inquiry.info_requested":
-      return t("jobs.history.inquiryInfoRequested");
+      return say("jobs.history.inquiryInfoRequested");
     case "inquiry.info_answered":
-      return t("jobs.history.inquiryInfoAnswered");
+      return say("jobs.history.inquiryInfoAnswered");
     case "inquiry.accepted":
-      return t("jobs.history.inquiryAccepted");
+      return say("jobs.history.inquiryAccepted");
     case "inquiry.rejected":
-      return t("jobs.history.inquiryRejected");
+      return say("jobs.history.inquiryRejected");
     // Production (Phase 5). An entry names the stage; who did it stands under the entry,
     // and who got the stage and why is in the assignment history.
     case "stage.taken":
@@ -250,110 +253,110 @@ export function describeJobEvent(type: string, details: Json): string {
     case "stage.completed":
       return describeStageEvent(type, details);
     case "job.completed":
-      return t("jobs.history.jobCompleted");
+      return say("jobs.history.jobCompleted");
     // Materials (Phase 6): the stage is named, never the material or the quantity.
     case "material.reversed":
     case "material.added": {
       const stage = textDetail(details, "stage");
-      if (stage === "") return t("jobs.history.unknown");
+      if (stage === "") return say("jobs.history.unknown");
       return type === "material.added"
-        ? t("jobs.history.materialAdded", { stage })
-        : t("jobs.history.materialReversed", { stage });
+        ? say("jobs.history.materialAdded", { stage })
+        : say("jobs.history.materialReversed", { stage });
     }
     // Approvals and corrections (Phase 7). An entry says that it happened and, when the
     // laboratory entered the dentist's decision, that it did; what the dentist wrote is in
     // the request itself, which employees cannot read.
     case "prototype.ready":
-      return t("jobs.history.prototypeReady");
+      return say("jobs.history.prototypeReady");
     case "prototype.approved":
       return isOnBehalf(details)
-        ? t("jobs.history.prototypeApprovedOnBehalf")
-        : t("jobs.history.prototypeApproved");
+        ? say("jobs.history.prototypeApprovedOnBehalf")
+        : say("jobs.history.prototypeApproved");
     case "correction.requested":
       return isOnBehalf(details)
-        ? t("jobs.history.correctionRequestedOnBehalf")
-        : t("jobs.history.correctionRequested");
+        ? say("jobs.history.correctionRequestedOnBehalf")
+        : say("jobs.history.correctionRequested");
     case "correction.returned": {
       const stage = textDetail(details, "stage");
       return stage === ""
-        ? t("jobs.history.correctionReturnedPlain")
-        : t("jobs.history.correctionReturned", { stage });
+        ? say("jobs.history.correctionReturnedPlain")
+        : say("jobs.history.correctionReturned", { stage });
     }
     case "correction.declined":
-      return t("jobs.history.correctionDeclined");
+      return say("jobs.history.correctionDeclined");
     case "internal_file.added":
-      return t("jobs.history.internalFileAdded");
+      return say("jobs.history.internalFileAdded");
     // Delivery and archive (Phase 8).
     case "delivery.method_changed": {
       const method = textDetail(details, "method");
       return isDeliveryMethod(method)
-        ? t("jobs.history.deliveryMethodChanged", { method: deliveryMethodName(method) })
-        : t("jobs.history.unknown");
+        ? say("jobs.history.deliveryMethodChanged", { method: deliveryMethodName(method) })
+        : say("jobs.history.unknown");
     }
     case "delivery.status_changed": {
       const status = textDetail(details, "status");
       return isDeliveryStatus(status)
-        ? t("jobs.history.deliveryStatusChanged", { status: deliveryStatusName(status) })
-        : t("jobs.history.unknown");
+        ? say("jobs.history.deliveryStatusChanged", { status: deliveryStatusName(status) })
+        : say("jobs.history.unknown");
     }
     case "job.delivered": {
       const method = textDetail(details, "method");
-      return t("jobs.history.delivered", {
+      return say("jobs.history.delivered", {
         method: deliveryMethodName(isDeliveryMethod(method) ? method : null),
       });
     }
     case "job.archived":
-      return t("jobs.history.archived");
+      return say("jobs.history.archived");
     case "job.restored":
-      return t("jobs.history.restored");
+      return say("jobs.history.restored");
     // Phase 10: what was deleted after its retention period. The entry says that it
     // happened, never what the data was.
     case "retention.patient_data_deleted":
-      return t("jobs.history.patientDataDeleted");
+      return say("jobs.history.patientDataDeleted");
     case "retention.files_deleted":
-      return t("jobs.history.filesDeleted");
+      return say("jobs.history.filesDeleted");
     // Phase 11: money. The entry says that it happened, never an amount; only the owner
     // reads these.
     case "finance.price_changed":
-      return t("jobs.history.priceChanged");
+      return say("jobs.history.priceChanged");
     case "finance.due_date_changed":
-      return t("jobs.history.dueDateChanged");
+      return say("jobs.history.dueDateChanged");
     case "finance.payment_recorded":
-      return t("jobs.history.paymentRecorded");
+      return say("jobs.history.paymentRecorded");
     case "finance.credit_used":
-      return t("jobs.history.creditUsed");
+      return say("jobs.history.creditUsed");
     case "finance.payment_reversed":
-      return t("jobs.history.paymentReversed");
+      return say("jobs.history.paymentReversed");
     case "finance.external_cost_added":
-      return t("jobs.history.externalCostAdded");
+      return say("jobs.history.externalCostAdded");
     case "finance.external_cost_cancelled":
-      return t("jobs.history.externalCostCancelled");
+      return say("jobs.history.externalCostCancelled");
     // Phase 12: the job went on an invoice, or its invoice was cancelled. No number and
     // no amount; only the owner reads these.
     case "finance.invoice_created":
-      return t("jobs.history.invoiceCreated");
+      return say("jobs.history.invoiceCreated");
     case "finance.invoice_voided":
-      return t("jobs.history.invoiceVoided");
+      return say("jobs.history.invoiceVoided");
     // The job went on an obračun, or came off one (also when the obračun was cancelled).
     case "finance.statement_added":
-      return t("jobs.history.statementAdded");
+      return say("jobs.history.statementAdded");
     case "finance.statement_removed":
-      return t("jobs.history.statementRemoved");
+      return say("jobs.history.statementRemoved");
     // A file entry says what kind of file it was, never its name: a file name can hold
     // the name of a patient.
     case "file.added":
-      return t(`jobs.history.fileAdded.${fileKind(details)}`);
+      return say(`jobs.history.fileAdded.${fileKind(details)}`);
     case "file.version_added":
-      return t("jobs.history.fileVersionAdded", { version: versionNumber(details) });
+      return say("jobs.history.fileVersionAdded", { version: versionNumber(details) });
     case "file.shared":
-      return t(`jobs.history.fileShared.${fileKind(details)}`);
+      return say(`jobs.history.fileShared.${fileKind(details)}`);
     case "file.unshared":
-      return t(`jobs.history.fileUnshared.${fileKind(details)}`);
+      return say(`jobs.history.fileUnshared.${fileKind(details)}`);
     case "file.final_marked":
-      return t("jobs.history.fileFinalMarked", { version: versionNumber(details) });
+      return say("jobs.history.fileFinalMarked", { version: versionNumber(details) });
     case "file.final_unmarked":
-      return t("jobs.history.fileFinalUnmarked");
+      return say("jobs.history.fileFinalUnmarked");
     default:
-      return t("jobs.history.unknown");
+      return say("jobs.history.unknown");
   }
 }

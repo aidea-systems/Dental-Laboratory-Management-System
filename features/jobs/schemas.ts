@@ -36,6 +36,14 @@ export const updateJobSchema = z.object({
   ...details,
 });
 
+// A job of a partner laboratory needs no patient (the owner, 2026-12-30). The form says
+// which kind of clinic it shows; whether that is true is the database's to decide: for a
+// clinic it refuses a job without a patient whatever was sent (`patient_required`).
+const partnerDetails = { ...details, patientName: optionalText(160) };
+
+export const createPartnerJobSchema = createJobSchema.extend(partnerDetails);
+export const updatePartnerJobSchema = updateJobSchema.extend(partnerDetails);
+
 /** What creating a job hands back: where to go, and the number to announce. */
 export interface CreatedJob {
   id: string;

@@ -2,7 +2,7 @@
 // computer from beginning to end (BUILD_PHASES Phase 10, "Done when"), and the alarm of a
 // backup that fails. Nothing outside this computer is touched and no Docker is needed.
 //
-//   1. a laboratory is made: the demo, 31 invented jobs with their files;
+//   1. a laboratory is made: the demo, 34 invented jobs with their files;
 //   2. it is backed up with `runBackup`, exactly as `npm run backup` does;
 //   3. a wrong passphrase and a changed file are refused;
 //   4. the backup is restored into a second, empty stack with `restoreBackup`, exactly

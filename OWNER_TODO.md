@@ -34,6 +34,13 @@ Do the steps in this order. Each one says how you know it worked.
 > site must stay on the old code: the new code asks for functions that do not exist
 > there yet.
 >
+> **Partner laboratories and their "Demo" button (2026-12-30)** are built, tested on this
+> computer and committed. **Not on the live site yet**: they wait for the same three
+> yeses as the obračun (push, apply the migrations, now three of them, make the demo
+> again), plus two settings on Vercel, in section 4. To try them now: `npm run local`,
+> sign in as `partner@lab.test` (or choose "Partnerski laboratorij" in the menu "Uloga")
+> and press "Demo" at the top.
+>
 > **To try it on your computer now: `npm run local`** (one window; stop any `npm run dev`
 > and `npm run demo` first), then open http://localhost:3000. `npm run dev` by itself
 > uses the hosted database, where "Računi" cannot load until the migration is applied.
@@ -115,6 +122,24 @@ no account needed.
       shows the "Uloga" menu at the top right that switches between the demo accounts
       without logging out. Never set it for the laboratory's real project; the menu is
       removed from the code before real use.
+- [ ] **For the demo only, with the partner laboratories:** add `DEMO_VIEWER` with the
+      value `on` and `DEMO_URL` with the value `/demo`, then redeploy. `DEMO_URL` shows a
+      partner laboratory the button "Demo"; `DEMO_VIEWER` opens the page `/demo`, which
+      lets anybody in as a visitor who reads everything of that database and can change
+      nothing. **Never set `DEMO_VIEWER` for the laboratory's real project.** There, set
+      only `DEMO_URL` to the full address of the demo site's page
+      (`https://…/demo`): the button then opens the demo in a new tab.
+      **Worked if:** signed in as `partner@lab.test`, "Demo" then "Uđi u demo" shows the
+      owner's home with a yellow line "Demo: podaci su izmišljeni i ništa se ne može
+      mijenjati.", and adding a clinic there answers "Ovo je demo: ovdje se ništa ne može
+      mijenjati." If the page says "Demo se trenutačno ne može otvoriti", the database
+      did not confirm that the visitor is read-only: tell Claude, do not work around it.
+- [ ] **Know this about the demo site:** the other demo accounts (`vlasnik@lab.test` and
+      the rest) can change the demo's data, and their password is the one in this
+      project's files. A partner who is only given the button cannot; somebody who is
+      given those logins can. Before the demo site is shown to people outside, decide
+      whether those accounts get another password (ask Claude: it is a change to the demo
+      script).
 - [x] Choose a European region for the functions, close to the database. **Done in the
       code on 2026-12-30** (`vercel.json` says Frankfurt, where the database is); it
       takes effect with the first deploy after that. It was the main reason the

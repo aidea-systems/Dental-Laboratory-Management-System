@@ -336,6 +336,9 @@ export async function changePasswordAction(
   formData: FormData,
 ): Promise<FormState> {
   const user = await requireActiveUser();
+  // The login every visitor of the demo shares keeps its password. The database refuses
+  // the change as well (the trigger keep_viewer_login); this is the sentence for it.
+  if (user.viewOnly) return errorState(t("errors.viewOnly"));
   const parsed = newPasswordSchema.safeParse({
     password: text(formData, "password"),
     passwordConfirm: text(formData, "passwordConfirm"),

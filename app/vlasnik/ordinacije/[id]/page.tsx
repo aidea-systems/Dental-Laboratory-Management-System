@@ -13,7 +13,7 @@ import { DentistsManager } from "@/features/clinics/components/dentists-manager"
 import { getClinic } from "@/features/clinics/queries";
 import { InvoiceSharing } from "@/features/invoices/components/invoice-sharing";
 import { begin, requireRole } from "@/lib/auth/session";
-import { t } from "@/lib/i18n";
+import { t, tk } from "@/lib/i18n";
 
 export const metadata: Metadata = { title: t("clinics.details") };
 
@@ -23,6 +23,7 @@ export default async function ClinicPage({ params }: PageProps<"/vlasnik/ordinac
   await requireRole("owner");
   const [clinic, clinics] = await reading;
   if (!clinic) notFound();
+  const kind = clinic.kind;
 
   // Money has pages of its own, and each of them is closed until the owner opens it.
   const links: { href: Route; title: string; description: string; icon: ReactNode }[] = [
@@ -54,10 +55,15 @@ export default async function ClinicPage({ params }: PageProps<"/vlasnik/ordinac
       <div className="flex flex-col gap-8">
         <Card>
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <CardTitle>{t("clinics.details")}</CardTitle>
-            <Badge tone={clinic.isActive ? "success" : "warning"}>
-              {clinic.isActive ? t("clinics.active") : t("clinics.inactive")}
-            </Badge>
+            <CardTitle>{tk(kind, "clinics.details")}</CardTitle>
+            <span className="flex flex-wrap items-center gap-2">
+              {kind === "laboratory" ? (
+                <Badge tone="info">{t("clinics.kind.laboratory")}</Badge>
+              ) : null}
+              <Badge tone={clinic.isActive ? "success" : "warning"}>
+                {clinic.isActive ? tk(kind, "clinics.active") : tk(kind, "clinics.inactive")}
+              </Badge>
+            </span>
           </div>
           <ClinicFacts clinic={clinic} />
           <div className="mt-5">
@@ -89,6 +95,7 @@ export default async function ClinicPage({ params }: PageProps<"/vlasnik/ordinac
 
         <DentistsManager
           clinicId={clinic.id}
+          kind={kind}
           clinicIsActive={clinic.isActive}
           dentists={clinic.dentists}
           clinics={clinics}

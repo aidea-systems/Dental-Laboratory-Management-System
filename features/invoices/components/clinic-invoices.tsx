@@ -5,7 +5,8 @@ import { ActionButton } from "@/components/ui/action-button";
 import { Badge } from "@/components/ui/badge";
 import { PaymentStatusBadge } from "@/features/finance/components/parts";
 import { formatDate, formatMoney } from "@/lib/format";
-import { t } from "@/lib/i18n";
+import type { ClinicKind } from "@/features/clinics/kind";
+import { t, tk } from "@/lib/i18n";
 import { useToast } from "@/components/ui/toast";
 import {
   createClinicOrderAction,
@@ -54,9 +55,16 @@ function OrderButton({ invoice }: { invoice: ClinicInvoice }) {
  * payment and what has been paid of it (the owner's words of 2026-12-29); nothing of the
  * payments themselves.
  */
-export function ClinicInvoices({ invoices }: { invoices: ClinicInvoice[] }) {
+export function ClinicInvoices({
+  invoices,
+  kind,
+}: {
+  invoices: ClinicInvoice[];
+  /** Who reads this: a clinic, or a partner laboratory (other words, the same list). */
+  kind?: ClinicKind | null;
+}) {
   if (invoices.length === 0) {
-    return <p className="text-slate-700">{t("invoices.clinic.empty")}</p>;
+    return <p className="text-slate-700">{tk(kind, "invoices.clinic.empty")}</p>;
   }
   return (
     <ul className="flex flex-col gap-2">

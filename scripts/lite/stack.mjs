@@ -25,6 +25,7 @@ import {
   DEMO_CATALOGUE,
   DEMO_CLINIC,
   DEMO_PASSWORD,
+  DEMO_VIEWER,
   LITE_JWT_SECRET,
   LITE_PORT,
   LITE_PUBLISHABLE_KEY,
@@ -425,6 +426,7 @@ export async function startLiteStack({
         password: DEMO_PASSWORD,
         clinicName: DEMO_CLINIC,
         catalogue: DEMO_CATALOGUE,
+        viewer: DEMO_VIEWER,
       });
     }
     let demoData;

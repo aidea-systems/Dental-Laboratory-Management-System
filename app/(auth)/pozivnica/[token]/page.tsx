@@ -5,12 +5,13 @@ import { Suspense } from "react";
 import { FormMessage } from "@/components/ui/form-message";
 import { LoadingState } from "@/components/ui/spinner";
 import { acceptInvitationAction } from "@/features/auth/actions";
+import { toClinicKind, type ClinicKind } from "@/features/clinics/kind";
 import { AcceptInvitationForm } from "@/features/auth/components/accept-invitation-form";
 import { AuthCard, authLinkClasses } from "@/features/auth/components/auth-card";
 import { LogoutButton } from "@/features/auth/components/logout-button";
 import { hashInvitationToken, looksLikeInvitationToken } from "@/lib/auth/invitation-token";
 import { getSessionUser } from "@/lib/auth/session";
-import { t } from "@/lib/i18n";
+import { t, tk } from "@/lib/i18n";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 export const metadata: Metadata = { title: t("auth.invitation.title") };
@@ -37,6 +38,7 @@ type Lookup =
       phone: string;
       role: string;
       clinicName: string | null;
+      clinicKind: ClinicKind;
     }
   | { kind: "problem"; message: string };
 
@@ -65,8 +67,10 @@ async function lookUp(token: string): Promise<Lookup> {
       email: found.email,
       fullName: found.full_name,
       phone: found.phone ?? "",
-      role: t(`roles.${found.role}`),
+      // An invitation to a partner laboratory says so: "Partnerski laboratorij".
+      role: tk(toClinicKind(found.clinic_kind), `roles.${found.role}`),
       clinicName: found.clinic_name,
+      clinicKind: toClinicKind(found.clinic_kind),
     };
   } catch (error) {
     console.error("Invitation lookup failed:", error instanceof Error ? error.message : error);
@@ -119,7 +123,11 @@ async function Invitation({ params }: Pick<PageProps<"/pozivnica/[token]">, "par
       <ul className="mb-6 flex flex-col gap-1 text-sm text-slate-700">
         <li>{t("auth.invitation.role", { role: invitation.role })}</li>
         {invitation.clinicName ? (
-          <li>{t("auth.invitation.clinic", { clinic: invitation.clinicName })}</li>
+          <li>
+            {tk(invitation.clinicKind, "auth.invitation.clinic", {
+              clinic: invitation.clinicName,
+            })}
+          </li>
         ) : null}
         <li>{t("auth.invitation.email", { email: invitation.email })}</li>
       </ul>

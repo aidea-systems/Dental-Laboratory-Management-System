@@ -1,14 +1,18 @@
 "use client";
 
+import { useState } from "react";
 import { FormDialog } from "@/components/ui/form-dialog";
 import { Input } from "@/components/ui/input";
+import { Select } from "@/components/ui/select";
 import { useToast } from "@/components/ui/toast";
-import { t } from "@/lib/i18n";
+import { t, tk } from "@/lib/i18n";
 import { createClinicAction, updateClinicAction } from "../actions";
+import { CLINIC_KINDS, toClinicKind, type ClinicKind } from "../kind";
 
 export interface ClinicFormValues {
   id: string;
   name: string;
+  kind: ClinicKind;
   address: string | null;
   oib: string | null;
   email: string | null;
@@ -24,10 +28,12 @@ export function ClinicFormDialog({
   onClose: () => void;
 }) {
   const toast = useToast();
+  // Kept in state: React resets a form after its action, and the choice must stay.
+  const [kind, setKind] = useState<ClinicKind>(clinic?.kind ?? "clinic");
 
   return (
     <FormDialog
-      title={clinic ? t("clinics.edit") : t("clinics.new")}
+      title={clinic ? tk(clinic.kind, "clinics.edit") : t("clinics.new")}
       submitLabel={t("common.save")}
       action={clinic ? updateClinicAction.bind(null, clinic.id) : createClinicAction}
       onClose={onClose}
@@ -38,8 +44,22 @@ export function ClinicFormDialog({
     >
       {(state) => (
         <>
+          <Select
+            label={t("clinics.kind.label")}
+            name="kind"
+            value={kind}
+            onChange={(event) => setKind(toClinicKind(event.target.value))}
+            hint={t("clinics.kind.hint")}
+            error={state.fieldErrors?.kind}
+          >
+            {CLINIC_KINDS.map((option) => (
+              <option key={option} value={option}>
+                {t(`clinics.kind.${option}`)}
+              </option>
+            ))}
+          </Select>
           <Input
-            label={t("clinics.name")}
+            label={tk(kind, "clinics.name")}
             name="name"
             defaultValue={state.values?.name ?? clinic?.name ?? ""}
             error={state.fieldErrors?.name}

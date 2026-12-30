@@ -1,5 +1,6 @@
 import "server-only";
 
+import { toClinicKind, type ClinicKind } from "@/features/clinics/kind";
 import { isUuid } from "@/features/clinics/queries";
 import type { StageInput, StageKind } from "@/features/templates/stage-list";
 import { byName } from "@/features/work-types/queries";
@@ -72,6 +73,8 @@ export interface JobDetail {
   isArchived: boolean;
   clinicId: string;
   clinicName: string;
+  /** A dental practice, or a partner laboratory (its jobs need no patient). */
+  clinicKind: ClinicKind;
   dentistId: string;
   dentistName: string;
   workTypeId: string;
@@ -95,7 +98,7 @@ export interface Option {
 }
 
 export interface JobFormOptions {
-  clinics: (Option & { dentists: Option[] })[];
+  clinics: (Option & { kind: ClinicKind; dentists: Option[] })[];
   workTypes: Option[];
   templates: (Option & { stageCount: number })[];
 }
@@ -161,7 +164,7 @@ export async function getJob(id: string): Promise<JobDetail | null> {
         `id, number, status, priority, description, received_date, requested_date,
          expected_date, deadline, current_stage_name, closed_reason, closed_at, archived_at,
          needs_info, clinic_id, dentist_id, work_type_id,
-         clinic:clinics!jobs_clinic_id_fkey(name),
+         clinic:clinics!jobs_clinic_id_fkey(name, kind),
          dentist:dentists!jobs_dentist_in_clinic(full_name),
          work_type:work_types!jobs_work_type_id_fkey(name),
          template:production_templates!jobs_template_id_fkey(name)`,
@@ -235,6 +238,7 @@ export async function getJob(id: string): Promise<JobDetail | null> {
     isArchived: data.archived_at !== null,
     clinicId: data.clinic_id,
     clinicName: data.clinic.name,
+    clinicKind: toClinicKind(data.clinic.kind),
     dentistId: data.dentist_id,
     dentistName: data.dentist.full_name,
     workTypeId: data.work_type_id,
@@ -302,7 +306,7 @@ export function upcomingStagesOf(stages: JobStageItem[]): UpcomingStages {
 export async function getJobFormOptions(): Promise<JobFormOptions> {
   const supabase = await createClient();
   const [clinics, dentists, workTypes, templates, stages] = await Promise.all([
-    supabase.from("clinics").select("id, name").eq("is_active", true),
+    supabase.from("clinics").select("id, name, kind").eq("is_active", true),
     supabase.from("dentists").select("id, clinic_id, full_name").eq("is_active", true),
     supabase.from("work_types").select("id, name").eq("is_active", true),
     supabase.from("production_templates").select("id, name").eq("is_active", true),
@@ -324,6 +328,7 @@ export async function getJobFormOptions(): Promise<JobFormOptions> {
       .map((clinic) => ({
         id: clinic.id,
         name: clinic.name,
+        kind: toClinicKind(clinic.kind),
         dentists: dentists.data
           .filter((dentist) => dentist.clinic_id === clinic.id)
           .map((dentist) => ({ id: dentist.id, name: dentist.full_name }))

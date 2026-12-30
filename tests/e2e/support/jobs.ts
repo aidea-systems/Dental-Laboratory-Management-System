@@ -320,6 +320,27 @@ export async function newClinicWithDentist(
   };
 }
 
+/**
+ * A partner laboratory with a contact person who can sign in: a clinic of the test's own,
+ * marked as a laboratory the way the owner's form "Vrsta" marks it.
+ */
+export async function newPartnerLaboratory(
+  owner: SupabaseClient,
+  testInfo: TestInfo,
+): Promise<OwnDentist> {
+  const partner = await newClinicWithDentist(owner, testInfo);
+  // A name of its own, so that a test can look for a clinic's words on its screens.
+  const clinicName = uniqueName("Laboratorij Partner", testInfo);
+  const marked = await owner
+    .from("clinics")
+    .update({ kind: "laboratory", name: clinicName })
+    .eq("id", partner.clinicId)
+    .select("id");
+  expect(marked.error, "marking the clinic a laboratory").toBeNull();
+  expect(marked.data).toHaveLength(1);
+  return { ...partner, clinicName };
+}
+
 export interface NewInquiry {
   id: string;
   number: string;
@@ -553,6 +574,8 @@ export async function newClinicJob(
   details: {
     prototype?: boolean;
     patientName?: string;
+    /** A job of a partner laboratory: the one kind of job that needs no patient. */
+    noPatient?: boolean;
     labInstruction?: string;
     stageNames?: string[];
     expectedDate?: string;
@@ -578,7 +601,7 @@ export async function newClinicJob(
     p_work_type_id: workTypeId,
     p_template_id: template.data as string,
     p_priority: details.priority ?? "urgent",
-    p_patient_name: details.patientName ?? TEST_PATIENT,
+    p_patient_name: details.noPatient ? undefined : (details.patientName ?? TEST_PATIENT),
     p_lab_instruction: details.labInstruction,
     p_expected_date: details.expectedDate,
     p_description: details.description,

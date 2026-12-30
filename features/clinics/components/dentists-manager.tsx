@@ -10,8 +10,9 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { SectionTitle } from "@/components/layout/page-header";
 import { InviteButton } from "@/features/accounts/components/invite-button";
 import type { ClinicOption } from "@/features/accounts/queries";
-import { t } from "@/lib/i18n";
+import { t, tk } from "@/lib/i18n";
 import { setDentistActiveAction } from "../actions";
+import type { ClinicKind } from "../kind";
 import type { DentistRecord } from "../queries";
 import { DentistFormDialog } from "./dentist-form-dialog";
 
@@ -21,11 +22,14 @@ import { DentistFormDialog } from "./dentist-form-dialog";
  */
 export function DentistsManager({
   clinicId,
+  kind,
   clinicIsActive,
   dentists,
   clinics,
 }: {
   clinicId: string;
+  /** A partner laboratory has contact persons where a clinic has dentists. */
+  kind: ClinicKind;
   clinicIsActive: boolean;
   dentists: DentistRecord[];
   clinics: ClinicOption[];
@@ -41,16 +45,16 @@ export function DentistsManager({
             icon={<Plus aria-hidden="true" className="size-5" />}
             onClick={() => setDialog("new")}
           >
-            {t("dentists.new")}
+            {tk(kind, "dentists.new")}
           </Button>
         }
       >
-        {t("dentists.title")}
+        {tk(kind, "dentists.title")}
       </SectionTitle>
 
       {dentists.length === 0 ? (
         <Card>
-          <EmptyState title={t("dentists.empty")} />
+          <EmptyState title={tk(kind, "dentists.empty")} />
         </Card>
       ) : (
         <ul className="flex flex-col gap-3">
@@ -67,10 +71,12 @@ export function DentistsManager({
                   {dentist.phone ? <p className="text-slate-700">{dentist.phone}</p> : null}
                   <div className="mt-2 flex flex-wrap gap-2">
                     <Badge tone={dentist.hasAccount ? "success" : "neutral"}>
-                      {dentist.hasAccount ? t("dentists.hasAccount") : t("dentists.noAccount")}
+                      {dentist.hasAccount
+                        ? tk(kind, "dentists.hasAccount")
+                        : tk(kind, "dentists.noAccount")}
                     </Badge>
                     {dentist.isActive ? null : (
-                      <Badge tone="warning">{t("dentists.inactive")}</Badge>
+                      <Badge tone="warning">{tk(kind, "dentists.inactive")}</Badge>
                     )}
                   </div>
                 </div>
@@ -79,7 +85,7 @@ export function DentistsManager({
                   {!dentist.hasAccount && dentist.isActive && clinicIsActive ? (
                     <InviteButton
                       clinics={clinics}
-                      label={t("dentists.invite")}
+                      label={tk(kind, "dentists.invite")}
                       variant="secondary"
                       preset={{
                         clinicId,
@@ -96,22 +102,22 @@ export function DentistsManager({
                   {dentist.isActive ? (
                     <ActionButton
                       action={setDentistActiveAction.bind(null, dentist.id, false)}
-                      successMessage={t("dentists.deactivated")}
+                      successMessage={tk(kind, "dentists.deactivated")}
                       confirm={{
-                        title: t("dentists.deactivateTitle", { name: dentist.fullName }),
-                        description: t("dentists.deactivateDescription"),
-                        confirmLabel: t("dentists.deactivateConfirm"),
+                        title: tk(kind, "dentists.deactivateTitle", { name: dentist.fullName }),
+                        description: tk(kind, "dentists.deactivateDescription"),
+                        confirmLabel: tk(kind, "dentists.deactivateConfirm"),
                         tone: "danger",
                       }}
                     >
-                      {t("dentists.deactivate")}
+                      {tk(kind, "dentists.deactivate")}
                     </ActionButton>
                   ) : (
                     <ActionButton
                       action={setDentistActiveAction.bind(null, dentist.id, true)}
-                      successMessage={t("dentists.activated")}
+                      successMessage={tk(kind, "dentists.activated")}
                     >
-                      {t("dentists.activate")}
+                      {tk(kind, "dentists.activate")}
                     </ActionButton>
                   )}
                 </div>
@@ -122,10 +128,15 @@ export function DentistsManager({
       )}
 
       {dialog === "new" ? (
-        <DentistFormDialog clinicId={clinicId} onClose={() => setDialog(null)} />
+        <DentistFormDialog clinicId={clinicId} kind={kind} onClose={() => setDialog(null)} />
       ) : null}
       {dialog && dialog !== "new" ? (
-        <DentistFormDialog clinicId={clinicId} dentist={dialog} onClose={() => setDialog(null)} />
+        <DentistFormDialog
+          clinicId={clinicId}
+          kind={kind}
+          dentist={dialog}
+          onClose={() => setDialog(null)}
+        />
       ) : null}
     </section>
   );

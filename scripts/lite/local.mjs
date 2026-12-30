@@ -117,6 +117,10 @@ const next = spawn(
       SUPABASE_SECRET_KEY: LITE_SECRET_KEY,
       // The temporary "Uloga" menu: this is the demo.
       DEMO_SWITCHER: "on",
+      // The partner laboratory's button "Demo" and the page it opens: here both are this
+      // same site, whose data are all invented.
+      DEMO_VIEWER: "on",
+      DEMO_URL: "/demo",
     },
   },
 );

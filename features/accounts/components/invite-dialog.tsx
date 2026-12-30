@@ -84,7 +84,9 @@ export function InviteDialog({
               >
                 {clinics.map((clinic) => (
                   <option key={clinic.id} value={clinic.id}>
-                    {clinic.name}
+                    {clinic.kind === "laboratory"
+                      ? t("clinics.kind.named", { name: clinic.name })
+                      : clinic.name}
                   </option>
                 ))}
               </Select>

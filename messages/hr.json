@@ -66,7 +66,8 @@
     "deliveryMethodRequired": "Prvo odaberite način isporuke.",
     "deliveryStatusInvalid": "Taj status ne odgovara načinu isporuke ili stanju posla. Osvježite stranicu i pokušajte ponovno.",
     "warningDaysInvalid": "Upišite cijeli broj dana, od 0 do 30.",
-    "deliveryNothingGiven": "Odaberite način ili status isporuke pa pokušajte ponovno."
+    "deliveryNothingGiven": "Odaberite način ili status isporuke pa pokušajte ponovno.",
+    "viewOnly": "Ovo je demo: ovdje se ništa ne može mijenjati."
   },
   "validation": {
     "number": {
@@ -272,7 +273,20 @@
     "deactivateDescription": "Za ovu se ordinaciju više neće moći pozivati doktori. Podaci ostaju sačuvani i ordinaciju možete ponovno aktivirati.",
     "deactivated": "Ordinacija je deaktivirana.",
     "activated": "Ordinacija je ponovno aktivna.",
-    "backToList": "Sve ordinacije"
+    "backToList": "Sve ordinacije",
+    "kindRequired": "Odaberite vrstu.",
+    "kind": {
+      "label": "Vrsta",
+      "hint": "Partnerski laboratorij je drugi laboratorij koji kod vas naručuje radove. Njegovi poslovi ne moraju imati pacijenta.",
+      "clinic": "Ordinacija",
+      "laboratory": "Partnerski laboratorij",
+      "named": "{name} (partnerski laboratorij)"
+    },
+    "contactCount": {
+      "one": "{count} kontakt osoba",
+      "few": "{count} kontakt osobe",
+      "other": "{count} kontakt osoba"
+    }
   },
   "dentists": {
     "title": "Doktori",
@@ -3023,5 +3037,164 @@
       "lastJob": "Ovo je jedini posao na obračunu. Umjesto uklanjanja poništite obračun.",
       "inUse": "Obračun se ne može poništiti jer je iz njega izrađen račun ili je za njega upisana uplata."
     }
+  },
+  "partner": {
+    "roles": {
+      "dentist": "Partnerski laboratorij"
+    },
+    "nav": {
+      "clinic": "Laboratorij"
+    },
+    "auth": {
+      "invitation": {
+        "clinic": "Laboratorij: {clinic}"
+      }
+    },
+    "dentist": {
+      "home": {
+        "noClinic": "Vaš račun trenutačno nije povezan s vašim laboratorijem. Javite se laboratoriju koji vas je pozvao.",
+        "emptyMine": "Nemate svojih poslova. Odaberite „Svi poslovi laboratorija“ da vidite poslove kolega.",
+        "filterAll": "Svi poslovi laboratorija"
+      },
+      "clinic": {
+        "title": "Laboratorij",
+        "colleagues": "Kontakt osobe",
+        "readOnly": "Podatke o vašem laboratoriju mijenja laboratorij kojem šaljete radove. Ako nešto nije točno, javite im.",
+        "link": "Podaci o vašem laboratoriju, dugovanja, obračuni i računi."
+      },
+      "jobs": {
+        "patientNote": "Pacijent nije obavezan. Ako ga upišete, vide ga samo vlasnik laboratorija kojem šaljete rad i kontakt osobe vašeg laboratorija."
+      }
+    },
+    "jobs": {
+      "fields": {
+        "clinic": "Partnerski laboratorij",
+        "dentist": "Kontakt osoba"
+      },
+      "form": {
+        "selectDentist": "Odaberite kontakt osobu",
+        "noDentists": "Ovaj laboratorij nema aktivnih kontakt osoba. Dodajte kontakt osobu u Ordinacijama pa se vratite.",
+        "patientHint": "Posao partnerskog laboratorija ne mora imati pacijenta. Ako ga upišete, vide ga samo vlasnik i kontakt osobe tog laboratorija. Zaposlenici ga ne vide."
+      },
+      "card": {
+        "patientNote": "Nije obavezan. Vide ga samo vlasnik i kontakt osobe partnerskog laboratorija."
+      },
+      "history": {
+        "fields": {
+          "dentist": "kontakt osoba",
+          "requested_date": "traženi rok"
+        },
+        "fileShared": {
+          "stl": "STL datoteka je podijeljena s partnerskim laboratorijem.",
+          "photo": "Fotografija je podijeljena s partnerskim laboratorijem.",
+          "attachment": "Privitak je podijeljen s partnerskim laboratorijem."
+        },
+        "fileUnshared": {
+          "stl": "STL datoteka više nije podijeljena s partnerskim laboratorijem.",
+          "photo": "Fotografija više nije podijeljena s partnerskim laboratorijem.",
+          "attachment": "Privitak više nije podijeljen s partnerskim laboratorijem."
+        },
+        "inquiryUpdated": "Partnerski laboratorij je promijenio: {fields}.",
+        "inquiryUpdatedPlain": "Partnerski laboratorij je promijenio upit.",
+        "inquiryInfoAnswered": "Partnerski laboratorij je odgovorio na pitanje.",
+        "prototypeReady": "Prototip je poslan partnerskom laboratoriju na odobrenje.",
+        "prototypeApproved": "Partnerski laboratorij je odobrio prototip.",
+        "prototypeApprovedOnBehalf": "Prototip je odobren. Odobrenje partnerskog laboratorija upisao je laboratorij koji izrađuje rad.",
+        "correctionRequested": "Partnerski laboratorij je zatražio korekciju.",
+        "correctionRequestedOnBehalf": "Zatražena je korekcija. Zahtjev partnerskog laboratorija upisao je laboratorij koji izrađuje rad.",
+        "creditUsed": "Posao je plaćen iz pretplate partnerskog laboratorija."
+      }
+    },
+    "inquiries": {
+      "form": {
+        "forClinic": "Upit šaljete u ime laboratorija {clinic}.",
+        "patientHint": "Pacijent nije obavezan: upišite ga samo ako je potreban za rad. Vide ga samo vlasnik laboratorija kojem šaljete rad i kontakt osobe vašeg laboratorija. Tehničari ga ne vide.",
+        "steps": {
+          "patient": "Pacijent (neobavezno)"
+        }
+      },
+      "messages": {
+        "note": "Pitanja laboratorija koji izrađuje rad i odgovori partnerskog laboratorija. Vide ih vlasnik laboratorija i kontakt osobe partnerskog laboratorija.",
+        "clinic": "Partnerski laboratorij",
+        "kind": {
+          "info_answer": "Odgovor partnerskog laboratorija"
+        }
+      }
+    },
+    "files": {
+      "clinic": {
+        "none": "S vašim laboratorijem još nisu podijeljene datoteke.",
+        "noteOpen": "Dodajte STL datoteke, fotografije i nalaze. Vide ih vlasnik laboratorija kojem šaljete rad i kontakt osobe vašeg laboratorija. Dodavati ih možete dok upit nije prihvaćen.",
+        "noteClosed": "Datoteke koje je dodao vaš laboratorij i one koje su podijeljene s vama.",
+        "noteCorrection": "Dodajte fotografije, STL datoteke i nalaze koji pokazuju što treba promijeniti. Vide ih vlasnik laboratorija kojem šaljete rad i kontakt osobe vašeg laboratorija. Dodavati ih možete dok se ne odluči o korekciji."
+      }
+    },
+    "comments": {
+      "clinic": "Partnerski laboratorij",
+      "external": {
+        "audienceDentist": "Ovo vide laboratorij kojem šaljete rad i kontakt osobe vašeg laboratorija."
+      }
+    },
+    "invoices": {
+      "clinic": {
+        "description": "Računi izdani vašem laboratoriju, s iznosom i onim što je plaćeno. Za svaki račun možete izraditi narudžbenicu.",
+        "empty": "Vašem laboratoriju još nije izdan nijedan račun."
+      }
+    },
+    "statements": {
+      "clinic": {
+        "description": "Poslovi pripremljeni za naplatu. Za posao na računu vrijedi račun, a ostale plaćate bez računa.",
+        "empty": "Za vaš laboratorij još nije izrađen nijedan obračun.",
+        "dentist": "Kontakt osoba: {name}"
+      },
+      "new": {
+        "patient": "Kontakt osoba",
+        "selectPatient": "Odaberite kontakt osobu",
+        "patientRequired": "Odaberite kontakt osobu.",
+        "jobsTitle": "Poslovi partnerskog laboratorija"
+      }
+    },
+    "clinics": {
+      "name": "Naziv laboratorija",
+      "details": "Podaci o laboratoriju",
+      "edit": "Uredi laboratorij",
+      "created": "Partnerski laboratorij je dodan.",
+      "active": "Aktivan",
+      "inactive": "Neaktivan",
+      "deactivate": "Deaktiviraj laboratorij",
+      "activate": "Aktiviraj laboratorij",
+      "deactivateTitle": "Deaktivirati laboratorij {name}?",
+      "deactivateDescription": "Za ovaj se laboratorij više neće moći pozivati kontakt osobe. Podaci ostaju sačuvani i laboratorij možete ponovno aktivirati.",
+      "deactivated": "Laboratorij je deaktiviran.",
+      "activated": "Laboratorij je ponovno aktivan."
+    },
+    "dentists": {
+      "title": "Kontakt osobe",
+      "new": "Dodaj kontakt osobu",
+      "empty": "U ovom laboratoriju još nema kontakt osoba.",
+      "active": "Aktivna",
+      "inactive": "Neaktivna",
+      "edit": "Uredi kontakt osobu",
+      "added": "Kontakt osoba je dodana.",
+      "deactivateTitle": "Deaktivirati kontakt osobu {name}?",
+      "deactivateDescription": "Kontakt osoba se više neće moći odabrati. Ako ima račun, više neće vidjeti podatke laboratorija.",
+      "deactivateConfirm": "Deaktiviraj kontakt osobu",
+      "deactivated": "Kontakt osoba je deaktivirana.",
+      "activated": "Kontakt osoba je ponovno aktivna.",
+      "emailForInvite": "E-pošta je potrebna ako kontakt osobu želite pozvati u sustav."
+    }
+  },
+  "demoViewer": {
+    "button": "Demo",
+    "buttonHint": ": pogledajte sustav kako ga vidi vlasnik laboratorija",
+    "title": "Demo sustava",
+    "subtitle": "Pogledajte kako sustav izgleda vlasniku laboratorija.",
+    "explanation": "Svi podaci u demou su izmišljeni. Možete otvoriti svaku stranicu, a ništa ne možete promijeniti, dodati ni obrisati.",
+    "leaves": "Ulaskom u demo odjavljujete se sa svog računa na ovom uređaju. Poslije se ponovno prijavite svojom e-poštom i lozinkom.",
+    "enter": "Uđi u demo",
+    "entering": "Otvaranje…",
+    "failed": "Demo se trenutačno ne može otvoriti. Pokušajte ponovno malo kasnije.",
+    "off": "Demo nije uključen.",
+    "notice": "Demo: podaci su izmišljeni i ništa se ne može mijenjati."
   }
 }

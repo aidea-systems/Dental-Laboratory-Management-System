@@ -1,7 +1,9 @@
 // Fixed values for the Docker-free local stack. None of these is a secret: the stack
 // listens on this computer only, holds invented data and forgets everything when stopped.
 
-export const LITE_PORT = 54421;
+// LITE_PORT moves the stack of the browser tests to another port (with PORT for the
+// application), so that they can run beside an `npm run local` that holds the usual two.
+export const LITE_PORT = Number(process.env.LITE_PORT) || 54421;
 export const LITE_URL = `http://127.0.0.1:${LITE_PORT}`;
 export const LITE_PUBLISHABLE_KEY = "sb_publishable_lite_local_only";
 export const LITE_SECRET_KEY = "sb_secret_lite_local_only";
@@ -17,6 +19,22 @@ export const DEMO_ACCOUNTS = {
   dentist: { email: "doktor@lab.test", fullName: "Doktor Demo" },
   pending: { email: "ceka@lab.test", fullName: "Doktor Čeka", clinicName: "Ordinacija Na Čekanju" },
 };
+
+/**
+ * The partner laboratory of the full demo (`scripts/demo/seed.mjs`): another laboratory
+ * that orders work here, and its contact person. Invented, like everything else.
+ */
+export const DEMO_PARTNER = {
+  name: "Laboratorij Partner Demo",
+  contact: { key: "partner", email: "partner@lab.test", fullName: "Partner Demo" },
+};
+
+/**
+ * The visitor of the demo (the owner, 2026-12-30: the partner laboratory's button "Demo"):
+ * an owner that reads and can change nothing (20270118100000_demo_viewer.sql). Everybody
+ * who presses the button shares this one login.
+ */
+export const DEMO_VIEWER = { email: "gost@lab.test", fullName: "Gost Demo" };
 
 /**
  * Invented work types and templates, so a job can be created right after `npm run lite`.

@@ -21,6 +21,13 @@ export const inquirySchema = z.object({
   caseDescription: optionalText(4000),
 });
 
+/**
+ * The same from a partner laboratory: its jobs need no patient (the owner, 2026-12-30:
+ * "optional but it will be extremely rare that they insert patient"). Which of the two
+ * applies is the account's own (`clinicKind`); the database decides it again.
+ */
+export const partnerInquirySchema = inquirySchema.extend({ patientName: optionalText(160) });
+
 /** What the owner decides when accepting an inquiry. Only the template is required. */
 export const acceptInquirySchema = z.object({
   templateId: z.uuid({ error: t("inquiries.accept.templateRequired") }),

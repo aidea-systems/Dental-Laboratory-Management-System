@@ -21,6 +21,8 @@ export async function switchDemoAccountAction(email: string): Promise<FormState>
   if (!demoSwitchOn()) return errorState(t("demoSwitch.off"));
   const current = await getSessionUser();
   if (!current || !isDemoEmail(current.email)) return errorState(t("demoSwitch.notDemo"));
+  // The demo's visitor can change nothing, and so cannot become an account that can.
+  if (current.viewOnly) return errorState(t("errors.viewOnly"));
   const target = DEMO_SWITCH_ACCOUNTS.find((account) => account.email === email);
   if (!target) return errorState(t("demoSwitch.failed"));
 

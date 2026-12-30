@@ -28,6 +28,9 @@ const PUBLIC_PATHS = [
   "/auth/confirm",
   "/odjava",
   "/dev",
+  // Where the partner laboratory's button "Demo" leads. It shows nothing unless
+  // DEMO_VIEWER is on (features/demo-viewer).
+  "/demo",
 ];
 
 /** Pages a signed-in user has no use for; they are sent to their home screen instead. */

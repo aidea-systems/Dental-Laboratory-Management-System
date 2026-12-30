@@ -1,6 +1,7 @@
 import "server-only";
 
 import type { AccountStatus, UserRole } from "@/lib/auth/routes";
+import { toClinicKind, type ClinicKind } from "@/features/clinics/kind";
 import { createClient } from "@/lib/supabase/server";
 
 // Owner screens. Each query runs as the signed-in user; for anyone but the owner, Row
@@ -41,6 +42,8 @@ export interface InvitationItem {
 export interface ClinicOption {
   id: string;
   name: string;
+  /** A dental practice, or a partner laboratory. */
+  kind: ClinicKind;
   unlinkedDentists: { id: string; fullName: string }[];
 }
 
@@ -71,6 +74,8 @@ export async function listUsers(): Promise<UserAccount[]> {
   const { data, error } = await supabase
     .from("profiles")
     .select("id, full_name, email, phone, role, status, requested_clinic_name")
+    // The demo's visitor is nobody of the laboratory.
+    .eq("view_only", false)
     .order("full_name");
   if (error) throw new Error(`Could not load users: ${error.message}`);
 
@@ -124,7 +129,7 @@ export async function listInvitations(now: Date = new Date()): Promise<Invitatio
 export async function listClinicOptions(): Promise<ClinicOption[]> {
   const supabase = await createClient();
   const [clinics, dentists] = await Promise.all([
-    supabase.from("clinics").select("id, name").eq("is_active", true).order("name"),
+    supabase.from("clinics").select("id, name, kind").eq("is_active", true).order("name"),
     supabase
       .from("dentists")
       .select("id, clinic_id, full_name")
@@ -138,6 +143,7 @@ export async function listClinicOptions(): Promise<ClinicOption[]> {
   return clinics.data.map((clinic) => ({
     id: clinic.id,
     name: clinic.name,
+    kind: toClinicKind(clinic.kind),
     unlinkedDentists: dentists.data
       .filter((dentist) => dentist.clinic_id === clinic.id)
       .map((dentist) => ({ id: dentist.id, fullName: dentist.full_name })),

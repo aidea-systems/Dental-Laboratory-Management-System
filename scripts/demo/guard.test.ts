@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { DEMO_ACCOUNTS } from "../lite/config.mjs";
+import { DEMO_ACCOUNTS, DEMO_PARTNER, DEMO_VIEWER } from "../lite/config.mjs";
 import { isLocalAddress, notDemoLogins, projectRefOf, refusal } from "./guard.mjs";
 import { DEMO_CLINICS, DEMO_EMAIL_DOMAIN, DEMO_EMPLOYEES, demoPdf, demoStl } from "./seed.mjs";
 
@@ -73,6 +73,8 @@ describe("the demo data", () => {
   it("has only addresses that cannot exist", () => {
     const emails = [
       ...Object.values(DEMO_ACCOUNTS).map((account) => account.email),
+      DEMO_PARTNER.contact.email,
+      DEMO_VIEWER.email,
       ...DEMO_EMPLOYEES.map((person) => person.email),
       ...DEMO_CLINICS.flatMap((clinic) => clinic.dentists.map((person) => person.email)),
     ];

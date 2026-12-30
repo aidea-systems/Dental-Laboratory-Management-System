@@ -40,6 +40,9 @@ export default async function ClinicsPage() {
                   <div className="min-w-0">
                     <p className="flex flex-wrap items-center gap-2 text-lg font-semibold text-slate-900">
                       <span className="truncate">{clinic.name}</span>
+                      {clinic.kind === "laboratory" ? (
+                        <Badge tone="info">{t("clinics.kind.laboratory")}</Badge>
+                      ) : null}
                       {clinic.isActive ? null : (
                         <Badge tone="warning">{t("clinics.inactive")}</Badge>
                       )}
@@ -48,7 +51,12 @@ export default async function ClinicsPage() {
                       <p className="truncate text-slate-700">{clinic.address}</p>
                     ) : null}
                     <p className="text-sm text-slate-600">
-                      {tPlural("clinics.dentistCount", clinic.dentistCount)}
+                      {tPlural(
+                        clinic.kind === "laboratory"
+                          ? "clinics.contactCount"
+                          : "clinics.dentistCount",
+                        clinic.dentistCount,
+                      )}
                     </p>
                   </div>
                   <ChevronRight aria-hidden="true" className="size-6 shrink-0 text-slate-400" />

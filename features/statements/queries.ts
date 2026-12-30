@@ -1,4 +1,5 @@
 import { cache } from "react";
+import { toClinicKind } from "@/features/clinics/kind";
 import { createClient } from "@/lib/supabase/server";
 import { inProduction, type ClinicStatement, type StatementRow } from "./schemas";
 
@@ -33,6 +34,7 @@ export async function listStatements(
     createdOn: row.created_on,
     clinicId: row.clinic_id,
     clinicName: row.clinic_name,
+    clinicKind: toClinicKind(row.clinic_kind),
     dentistName: row.dentist_name,
     patient: row.patient_name || null,
     cancelled: row.cancelled,

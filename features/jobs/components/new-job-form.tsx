@@ -8,7 +8,7 @@ import { Card, CardDescription, CardTitle } from "@/components/ui/card";
 import { FormMessage } from "@/components/ui/form-message";
 import { Select } from "@/components/ui/select";
 import { useToast } from "@/components/ui/toast";
-import { t, tPlural } from "@/lib/i18n";
+import { t, tk, tPlural } from "@/lib/i18n";
 import { idleState, type FormState } from "@/lib/validation/form-state";
 import { createJobAction } from "../actions";
 import type { JobFormOptions } from "../queries";
@@ -39,6 +39,9 @@ function CreateForm({ options, onCreated }: { options: JobFormOptions; onCreated
   const [templateId, setTemplateId] = useState(() => onlyId(options.templates));
 
   const dentists = dentistsOf(clinicId);
+  // A partner laboratory has a contact person where a clinic has a dentist, and its job
+  // needs no patient.
+  const kind = options.clinics.find((option) => option.id === clinicId)?.kind ?? "clinic";
 
   function chooseClinic(id: string) {
     setClinicId(id);
@@ -58,6 +61,7 @@ function CreateForm({ options, onCreated }: { options: JobFormOptions; onCreated
   return (
     <form action={formAction} noValidate className="flex flex-col gap-6">
       <FormMessage reveal state={state.status === "error" ? state : { status: "idle" }} />
+      <input type="hidden" name="clinicKind" value={kind} />
 
       <Card>
         <CardTitle>{t("jobs.form.requiredTitle")}</CardTitle>
@@ -72,20 +76,22 @@ function CreateForm({ options, onCreated }: { options: JobFormOptions; onCreated
           >
             {options.clinics.map((clinic) => (
               <option key={clinic.id} value={clinic.id}>
-                {clinic.name}
+                {clinic.kind === "laboratory"
+                  ? t("clinics.kind.named", { name: clinic.name })
+                  : clinic.name}
               </option>
             ))}
           </Select>
           <Select
-            label={t("jobs.fields.dentist")}
+            label={tk(kind, "jobs.fields.dentist")}
             name="dentistId"
             placeholder={
-              clinicId ? t("jobs.form.selectDentist") : t("jobs.form.selectDentistFirst")
+              clinicId ? tk(kind, "jobs.form.selectDentist") : t("jobs.form.selectDentistFirst")
             }
             value={dentistId}
             onChange={(event) => setDentistId(event.target.value)}
             disabled={dentists.length === 0}
-            hint={clinicId && dentists.length === 0 ? t("jobs.form.noDentists") : undefined}
+            hint={clinicId && dentists.length === 0 ? tk(kind, "jobs.form.noDentists") : undefined}
             error={state.fieldErrors?.dentistId}
           >
             {dentists.map((dentist) => (
@@ -142,9 +148,9 @@ function CreateForm({ options, onCreated }: { options: JobFormOptions; onCreated
 
       <Card>
         <CardTitle>{t("jobs.form.patientTitle")}</CardTitle>
-        <CardDescription className="mt-1">{t("jobs.form.patientHint")}</CardDescription>
+        <CardDescription className="mt-1">{tk(kind, "jobs.form.patientHint")}</CardDescription>
         <div className="mt-4 grid gap-4 sm:grid-cols-2">
-          <PatientFields state={state} />
+          <PatientFields state={state} optional={kind === "laboratory"} />
         </div>
       </Card>
 

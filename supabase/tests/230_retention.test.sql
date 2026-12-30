@@ -540,8 +540,11 @@ select is(
   'retention_not_set', 'nor can be deleted'
 );
 select is(
+  -- Policies that let something through. A restrictive one only takes away (the demo's
+  -- view-only account, 20270118100000) and is counted in 350_demo_viewer.
   (select count(*) from pg_policies
-   where schemaname = 'storage' and tablename = 'objects' and cmd in ('DELETE', 'UPDATE', 'ALL')),
+   where schemaname = 'storage' and tablename = 'objects' and cmd in ('DELETE', 'UPDATE', 'ALL')
+     and permissive = 'PERMISSIVE'),
   1::bigint, 'stored objects have one policy for deleting, the one of this phase, and none for replacing'
 );
 

@@ -4,12 +4,13 @@ import Link from "next/link";
 import { Card } from "@/components/ui/card";
 import { ProfileScreen } from "@/features/profile/profile-screen";
 import { requireRole } from "@/lib/auth/session";
-import { t } from "@/lib/i18n";
+import { t, tk } from "@/lib/i18n";
 
 export const metadata: Metadata = { title: t("profile.title") };
 
 export default async function ProfilePage() {
   const user = await requireRole("dentist");
+  const kind = user.clinicKind;
   return (
     <>
       <ProfileScreen user={user} />
@@ -22,8 +23,10 @@ export default async function ProfilePage() {
         <Card className="flex min-h-16 items-center gap-3 hover:border-brand-300">
           <Building2 aria-hidden="true" className="size-6 shrink-0 text-slate-600" />
           <div className="min-w-0 flex-1">
-            <p className="text-lg font-semibold text-slate-900">{t("dentist.clinic.title")}</p>
-            <p className="text-slate-700">{t("dentist.clinic.link")}</p>
+            <p className="text-lg font-semibold text-slate-900">
+              {tk(kind, "dentist.clinic.title")}
+            </p>
+            <p className="text-slate-700">{tk(kind, "dentist.clinic.link")}</p>
           </div>
           <ChevronRight aria-hidden="true" className="size-6 shrink-0 text-slate-400" />
         </Card>

@@ -28,7 +28,7 @@
 
 begin;
 
-select plan(32);
+select plan(33);
 
 -- The owner's second step is switched off for the MVP (20270110100000_second_step_off.sql).
 -- This file tests the rule as it works when switched on: it is switched on here, inside
@@ -171,6 +171,22 @@ begin
     when others then
       return 'error:' || sqlerrm;
   end;
+end
+$$;
+
+-- Whether the Data API's first call (20270118100000) makes this identity's request
+-- read-only. Asked as that identity, and answered as the test again.
+create function tests.read_only_after_request(p_who text) returns boolean
+language plpgsql
+as $$
+declare
+  v_read_only boolean;
+begin
+  perform tests.become(p_who);
+  perform public.before_request();
+  v_read_only := current_setting('transaction_read_only') = 'on';
+  perform set_config('role', 'postgres', true);
+  return v_read_only;
 end
 $$;
 
@@ -655,7 +671,10 @@ select
   )
 from pg_proc p
 join pg_namespace n on n.oid = p.pronamespace
-where n.nspname = 'public';
+where n.nspname = 'public'
+  -- Not a door: the Data API itself calls it at the start of every request, also of a
+  -- visitor's and of the server's (20270118100000). It has assertions of its own below.
+  and p.proname <> 'before_request';
 
 -- Calls with ids that exist. A helper tells whether a pending file is gone afterwards.
 create function tests.internal_file_gone(p_file uuid) returns bigint
@@ -937,7 +956,7 @@ select is(
 select set_eq(
   $$select who, tbl, what from tests.wrote where what <> ''$$,
   $$values
-    ('owner', 'clinics', 'insert update(address,email,is_active,name,oib,phone)'),
+    ('owner', 'clinics', 'insert update(address,email,is_active,kind,name,oib,phone)'),
     ('owner', 'dentists', 'insert update(email,full_name,is_active,phone)'),
     ('owner', 'work_types', 'insert update(is_active,name)'),
     ('owner', 'note_phrases', 'insert update(body,is_active)'),
@@ -980,8 +999,8 @@ select set_eq(
       and c.privilege_type <> 'SELECT'
     group by 1, 2$$,
   $$values
-    ('clinics', 'INSERT', 'address,email,name,oib,phone'),
-    ('clinics', 'UPDATE', 'address,email,is_active,name,oib,phone'),
+    ('clinics', 'INSERT', 'address,email,kind,name,oib,phone'),
+    ('clinics', 'UPDATE', 'address,email,is_active,kind,name,oib,phone'),
     ('dentists', 'INSERT', 'clinic_id,email,full_name,phone'),
     ('dentists', 'UPDATE', 'email,full_name,is_active,phone'),
     ('material_lots', 'UPDATE', 'needs_review'),
@@ -1090,6 +1109,10 @@ insert into tests.doors values
   -- signed in yet.
   ('login_wait', '', 'role'),
   ('record_login_attempt', '', 'role'),
+  -- and the demo seed makes the view-only account of the demo with it.
+  ('make_demo_viewer', '', 'role'),
+  -- Whether the request can write: asked by the application after the demo's sign-in.
+  ('request_is_read_only', 'owner,employee,dentist,accountant', 'role'),
   -- No door of their own: tried with real ids below.
   ('job_names', 'owner,employee,dentist,accountant', 'row'),
   ('production_staff', 'owner,employee,dentist,accountant', 'row'),
@@ -1197,20 +1220,28 @@ select set_eq(
   'every real call was made'
 );
 
+select set_eq(
+  $$select p.proname::text from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+    where n.nspname = 'public'
+      and (has_function_privilege('anon', p.oid, 'execute')
+           or has_function_privilege('public', p.oid, 'execute'))$$,
+  $$values ('before_request')$$,
+  'no function may be called without signing in, but the one the Data API calls before every request'
+);
+-- That one does nothing for anybody here: no identity of the audit is a view-only account.
 select is(
-  (select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace
-   where n.nspname = 'public'
-     and (has_function_privilege('anon', p.oid, 'execute')
-          or has_function_privilege('public', p.oid, 'execute'))),
-  0::bigint, 'no function may be called without signing in'
+  (select string_agg(w.label, ',' order by w.position)
+   from tests.who w
+   where tests.read_only_after_request(w.label)),
+  null, 'before_request leaves the request of every identity of the audit writable'
 );
 -- BUILD_PHASES 3.1: the secret key is for account administration only.
 select set_eq(
   $$select p.proname::text from pg_proc p join pg_namespace n on n.oid = p.pronamespace
     where n.nspname = 'public' and has_function_privilege('service_role', p.oid, 'execute')$$,
   $$values ('bootstrap_owner'), ('get_invitation'), ('redeem_invitation'), ('record_backup_run'),
-    ('login_wait'), ('record_login_attempt')$$,
-  'the server''s own key may call the three functions of invitations and of the first owner, report a backup, and count sign-in attempts: no other'
+    ('login_wait'), ('record_login_attempt'), ('make_demo_viewer'), ('before_request')$$,
+  'the server''s own key may call the three functions of invitations and of the first owner, report a backup, count sign-in attempts and make the demo''s view-only account (and, like every request, the Data API''s first call): no other'
 );
 select is(
   (select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace
@@ -1247,7 +1278,10 @@ select is(
   'nobody writes, replaces or deletes a stored object except where a pending upload of their own points'
 );
 select set_eq(
-  $$select cmd::text from pg_policies where schemaname = 'storage' and tablename = 'objects'$$,
+  -- Policies that let something through. The restrictive ones only take away (the demo's
+  -- view-only account, 20270118100000: 350_demo_viewer).
+  $$select cmd::text from pg_policies
+    where schemaname = 'storage' and tablename = 'objects' and permissive = 'PERMISSIVE'$$,
   $$values ('INSERT'), ('SELECT'), ('DELETE')$$,
   'stored objects have policies for adding and reading, and one for deleting (a file whose retention period has passed: 230_retention); none for replacing'
 );

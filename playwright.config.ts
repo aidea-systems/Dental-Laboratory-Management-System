@@ -88,6 +88,9 @@ export default defineConfig({
       env: {
         // Makes the developer component page (/dev/ui) part of this test build only.
         SHOW_UI_KIT: "1",
+        // The partner laboratory's button "Demo" and the page it opens (demo-viewer.spec.ts).
+        DEMO_VIEWER: "on",
+        DEMO_URL: "/demo",
         NEXT_PUBLIC_SUPABASE_URL: supabaseUrl,
         NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: publishableKey,
         SUPABASE_SECRET_KEY: secretKey,

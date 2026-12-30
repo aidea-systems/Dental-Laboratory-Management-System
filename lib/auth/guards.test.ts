@@ -91,6 +91,10 @@ describe("server actions", () => {
     // demo account (also one waiting, or the owner before the second step); signs in only to
     // the fixed demo accounts with their public password.
     switchDemoAccountAction: "demo only: DEMO_SWITCHER, a demo session, demo accounts",
+    // The partner laboratory's button "Demo": off unless DEMO_VIEWER is "on"; takes nothing
+    // from the caller; signs in to one fixed account and closes the session again unless
+    // the database says that account's requests are read-only.
+    enterDemoAction: "demo only: DEMO_VIEWER, one fixed account that can change nothing",
   };
   // What the owner does before the second step is passed (Phase 10): setting a device
   // up and typing a code. Nothing else may open with the weaker check, which lets in a
@@ -155,6 +159,7 @@ describe("server actions", () => {
       "features/corrections/actions.ts",
       "features/delivery/actions.ts",
       "features/demo-switch/actions.ts",
+      "features/demo-viewer/actions.ts",
       "features/export/actions.ts",
       "features/files/actions.ts",
       "features/finance/actions.ts",

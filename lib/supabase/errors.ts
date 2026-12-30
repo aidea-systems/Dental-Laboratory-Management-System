@@ -9,6 +9,8 @@ import { t, type MessageKey } from "@/lib/i18n";
 /** Codes raised by our own database functions (see the migrations). */
 const DATABASE_MESSAGES: Record<string, MessageKey> = {
   not_allowed: "errors.notAllowed",
+  // The login of the demo's visitor keeps its password and address (20270118100000).
+  view_only_account: "errors.viewOnly",
   profile_not_pending: "owner.approve.notPending",
   clinic_required: "owner.approve.clinicRequired",
   clinic_not_found: "owner.approve.clinicNotFound",
@@ -320,6 +322,9 @@ export function databaseErrorMessage(error: ErrorLike): string {
   const known = DATABASE_MESSAGES[String(error.message ?? "")];
   if (known) return t(known);
 
+  // 25006: the request is read-only. The demo's visitor tried to change something
+  // (20270118100000_demo_viewer.sql).
+  if (error.code === "25006") return t("errors.viewOnly");
   // 42501: refused by a grant or by Row Level Security.
   if (error.code === "42501") return t("errors.notAllowed");
   // PGRST116: asked for one row, found none (it was removed or is not visible).
