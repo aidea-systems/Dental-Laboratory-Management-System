@@ -547,6 +547,28 @@ wait for one another, so they are kept few.
   own obračuni; it is still never stored on an obračun, an invoice, its lines or its
   PDF. A test or the demo that puts several jobs on one obračun gives them one invented
   patient.
+- **Invoices by e-mail** (the owner, 2026-12-30; `invoice_emails`,
+  `invoice_email_items`, `invoice_email_addresses`): on "Računi" the owner ticks R1
+  invoices that stand and have their PDF, and "Pošalji e-poštom" sends them as
+  attachments of one message to one address the owner types. Never an obračun, a cash
+  record, a cancelled invoice or one whose PDF is missing. A message is recorded before
+  it is sent and marked afterwards: `start_invoice_email` (a request key: twice makes
+  one), then `finish_invoice_email` or `fail_invoice_email` (a short code, never the
+  service's words). The three tables are append-only and the owner's alone: **the
+  accountant, the dentists and the employees read nothing of them**, and where an
+  invoice went comes from `invoice_email_history()` (sent ones only). The saved
+  addresses (`save_invoice_email_address`, `remove_invoice_email_address`, 50 at most)
+  are typed by the owner; an address is never proposed from a clinic's data ("no
+  suggestions"). The message's text is fixed (`features/invoices/email-text.ts`): the
+  invoices' numbers, the owner's note, the laboratory's name; never an amount, a job or a
+  patient. The whole feature is hidden, and nothing of it is read, until
+  `emailReady()` (`lib/email/send.ts`: `RESEND_API_KEY` and `EMAIL_FROM`). The form's
+  request key is replaced after every answer that is not a success, because a failed
+  message keeps its key. `sendInvoicesByEmailAction` is the ONE place where the bytes
+  of a file pass through the server (a browser cannot send e-mail): it reads each PDF
+  with the owner's own session through a 60-second link. Do not copy that elsewhere.
+  `sendEmail` logs a status code only: never an address, a subject or the service's
+  answer.
 - A clinic's purchase order ("narudžbenica", `purchase_orders`) is made by a dentist of
   the clinic with `create_clinic_order(invoice)`: once per invoice, only for an R1 made
   from jobs that stands and is shown to the clinic, numbered in the clinic's own series
@@ -768,6 +790,15 @@ wait for one another, so they are kept few.
   `tests.matrix`, a new function a row in `tests.doors` (who may call it), and a fixture
   row so that "reads nothing" is not true only because the table is empty. Until then the
   audit fails, which is its purpose. Run it after every migration.
+- `360_invoice_emails` covers the invoices sent by e-mail (what can be sent, the request
+  key, the record that cannot be changed, who reads it). In the browser tests
+  (`invoice-email.spec.ts`) and in `npm run local` the local stack stands in for the
+  e-mail service (`RESEND_API_URL` points at `/__lite/resend`): it keeps what it is
+  handed, readable at `/__lite/sent-emails` (the names and sizes of the attachments,
+  never their bytes), and sends nothing. It refuses a message to `odbijeno@…` and is
+  "down" for `nedostupno@…`, for the tests of what the owner is told. The owner's saved
+  addresses are shared by every test: a test saves one of its own (`uniqueEmail`) and
+  looks only at that.
 - `340_partner_laboratory` covers the kind of a clinic and the patient that is not
   required; `350_demo_viewer` the view-only account. Its last part makes the file's own
   transaction read-only, as a request of the visitor is, so nothing can be added after

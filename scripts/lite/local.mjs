@@ -98,6 +98,7 @@ for (const account of stack.demo.accounts) {
 lines.push(
   "",
   `  E-mails are not sent. Read them at ${stack.url}/__lite/outbox`,
+  `  Invoices "sent" from Računi are kept at ${stack.url}/__lite/sent-emails`,
   "  Stop with Ctrl+C. All data is discarded when it stops.",
   ...tryOut.slice(0, -1),
   "",
@@ -121,6 +122,11 @@ const next = spawn(
       // same site, whose data are all invented.
       DEMO_VIEWER: "on",
       DEMO_URL: "/demo",
+      // "Pošalji e-poštom" on Računi: the stack stands in for the e-mail service and keeps
+      // what it is handed (read it at /__lite/sent-emails). Nothing is sent to anybody.
+      RESEND_API_URL: `${stack.url}/__lite/resend`,
+      RESEND_API_KEY: "lite-local-only",
+      EMAIL_FROM: "Dentalni laboratorij <racuni@lab.test>",
     },
   },
 );

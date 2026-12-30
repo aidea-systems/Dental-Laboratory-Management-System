@@ -2196,6 +2196,73 @@
         "page": "Stranica",
         "fileName": "Narudzbenica-{number}.pdf"
       }
+    },
+    "email": {
+      "select": "Odaberi za slanje e-poštom",
+      "button": "Pošalji e-poštom",
+      "buttonCount": {
+        "one": "Pošalji {count} račun e-poštom",
+        "few": "Pošalji {count} računa e-poštom",
+        "other": "Pošalji {count} računa e-poštom"
+      },
+      "pickFirst": "Za slanje e-poštom označite račune na popisu.",
+      "clear": "Poništi odabir",
+      "tooMany": "U jednoj poruci može biti najviše {max} računa.",
+      "title": "Slanje računa e-poštom",
+      "description": "Odabrani računi šalju se kao PDF privici u jednoj poruci.",
+      "chosen": "Računi u poruci",
+      "recipient": "E-pošta primatelja",
+      "recipientHint": "Jedna adresa, na primjer adresa knjigovodstva ili ordinacije.",
+      "saved": "Spremljene adrese",
+      "savedHint": "Odaberite adresu da je upišete u polje.",
+      "useAddress": "Upiši adresu",
+      "removeAddress": "Ukloni",
+      "addressOf": "adresu {email}",
+      "addressRemoved": "Adresa je uklonjena s popisa.",
+      "note": "Napomena u poruci",
+      "noteHint": "Dodaje se ispod uobičajenog teksta poruke.",
+      "submit": "Pošalji",
+      "sent": {
+        "one": "Poslan je {count} račun na {email}.",
+        "few": "Poslana su {count} računa na {email}.",
+        "other": "Poslano je {count} računa na {email}."
+      },
+      "alreadySent": "Ova je poruka već poslana.",
+      "inProgress": "Slanje ove poruke već je u tijeku. Pričekajte trenutak, osvježite stranicu i provjerite piše li uz račun da je poslan.",
+      "sentNotRecorded": "Poruka je poslana, ali to nije zabilježeno uz račune. Ne šaljite je ponovno.",
+      "notReady": "Slanje e-pošte još nije postavljeno.",
+      "alreadyWarning": "Već poslano: {numbers}. Provjerite da ne šaljete isti račun dvaput.",
+      "errors": {
+        "selection": "Odaberite najmanje jedan, a najviše {max} računa.",
+        "notSendable": "Neki od odabranih računa više se ne mogu poslati: stornirani su ili im PDF još nije spremljen. Osvježite stranicu i odaberite ponovno.",
+        "fileMissing": "PDF jednog od računa nije se mogao pročitati. Pokušajte ponovno. Ako se ponovi, preuzmite taj račun i provjerite otvara li se.",
+        "tooLarge": "Odabrani računi zajedno su preveliki za jednu poruku (najviše {max} MB). Pošaljite ih u dvije poruke.",
+        "refused": "Servis za e-poštu nije prihvatio poruku. Provjerite adresu primatelja. Ako je točna, javite se osobi koja održava sustav.",
+        "unavailable": "Servis za e-poštu trenutačno ne odgovara. Pokušajte ponovno za nekoliko minuta.",
+        "tooManyAddresses": "Spremljeno je već 50 adresa. Uklonite neku prije spremanja nove.",
+        "addressNotFound": "Ta adresa više nije na popisu. Osvježite stranicu.",
+        "notPending": "Ova je poruka već zabilježena. Osvježite stranicu.",
+        "selectionPlain": "Odaberite najmanje jedan, a najviše dvadeset računa."
+      },
+      "history": {
+        "sentTo": "Poslano {date} na {email}",
+        "more": {
+          "one": "i još {count} put",
+          "few": "i još {count} puta",
+          "other": "i još {count} puta"
+        }
+      },
+      "mail": {
+        "subjectOne": "Račun {number}",
+        "subjectMany": "Računi: {numbers}",
+        "greeting": "Poštovani,",
+        "bodyOne": "u privitku vam šaljemo račun {number}.",
+        "bodyMany": "u privitku vam šaljemo račune: {numbers}.",
+        "closing": "Lijep pozdrav,"
+      },
+      "saveAddress": "Spremi adresu",
+      "saveAddressHint": "Spremljenu adresu sljedeći put upisujete jednim dodirom.",
+      "addressSaved": "Adresa je spremljena."
     }
   },
   "pwa": {

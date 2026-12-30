@@ -5,7 +5,8 @@ import { isUuid } from "@/features/clinics/queries";
 import { baseName } from "@/features/files/rules";
 import { getClinicFinance } from "@/features/finance/queries";
 import { getSessionUser, requireAnyRole, requireRole } from "@/lib/auth/session";
-import { t } from "@/lib/i18n";
+import { emailReady, sendEmail, type EmailAttachment, type EmailFailure } from "@/lib/email/send";
+import { t, tPlural } from "@/lib/i18n";
 import { databaseErrorMessage } from "@/lib/supabase/errors";
 import { numericParam } from "@/lib/supabase/numeric";
 import { createClient } from "@/lib/supabase/server";
@@ -18,11 +19,18 @@ import {
   successState,
   type FormState,
 } from "@/lib/validation/form-state";
+import { invoiceEmailText } from "./email-text";
 import { parseInvoiceFilters } from "./filters";
+import { invoiceFileName } from "./month-list";
 import { listInvoiceFiles } from "./queries";
-import { invoiceFileProblem } from "./rules";
+import { invoiceFileProblem, MAX_EMAIL_BYTES, MAX_EMAIL_MB } from "./rules";
 import {
   invoiceCorrectionSchema,
+  invoiceEmailSchema,
+  readInvoiceIds,
+  recipientField,
+  type SavedEmailAddress,
+  type SentInvoiceEmail,
   invoiceSettingsSchema,
   newInvoiceSchema,
   readClinicOrder,
@@ -529,4 +537,190 @@ export async function getInvoiceLinesAction(invoiceId: string): Promise<FormStat
     })),
     total: String(invoice.data.amount),
   });
+}
+
+// ---------------------------------------------------------------------------------------
+// Invoices by e-mail (the owner, 2026-12-30): "select invoices and then pdf of those
+// invoices is sent to email address of their choosing". R1 invoices only, as attachments
+// of one message, with a fixed text and the owner's note.
+//
+// The message is recorded before it is sent and marked afterwards (the database:
+// start_invoice_email, finish_invoice_email, fail_invoice_email), so one that left is
+// never missing from the record. The PDFs are read with the owner's own session and
+// handed to the e-mail service by the server: here, and nowhere else, the bytes of a file
+// pass through the server, because a browser cannot send e-mail.
+// ---------------------------------------------------------------------------------------
+
+type EmailProblem = EmailFailure | "file_missing";
+
+function emailProblemMessage(problem: EmailProblem): string {
+  switch (problem) {
+    case "not_configured":
+      return t("invoices.email.notReady");
+    case "file_missing":
+      return t("invoices.email.errors.fileMissing");
+    case "too_large":
+      return t("invoices.email.errors.tooLarge", { max: MAX_EMAIL_MB });
+    case "refused":
+      return t("invoices.email.errors.refused");
+    case "unavailable":
+      return t("invoices.email.errors.unavailable");
+  }
+}
+
+/** The bytes of a stored PDF, through a link made with the reader's own permissions. */
+async function readStoredPdf(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  file: { bucket: string; storage_path: string },
+): Promise<Buffer | null> {
+  const link = await supabase.storage
+    .from(file.bucket)
+    .createSignedUrl(file.storage_path, DOWNLOAD_SECONDS);
+  if (link.error) return null;
+  try {
+    const answer = await fetch(link.data.signedUrl, { signal: AbortSignal.timeout(30_000) });
+    if (!answer.ok) return null;
+    const bytes = Buffer.from(await answer.arrayBuffer());
+    return bytes.length > 0 ? bytes : null;
+  } catch {
+    return null;
+  }
+}
+
+/** "Pošalji e-poštom": the chosen invoices, as PDFs, in one message to one address. */
+export async function sendInvoicesByEmailAction(
+  _previous: FormState<SentInvoiceEmail>,
+  formData: FormData,
+): Promise<FormState<SentInvoiceEmail>> {
+  await requireRole("owner");
+  const values = { recipient: text(formData, "recipient"), note: text(formData, "note") };
+  if (!emailReady()) return errorState(t("invoices.email.notReady"), values);
+
+  const parsed = invoiceEmailSchema.safeParse({
+    requestKey: text(formData, "requestKey"),
+    recipient: values.recipient,
+    note: values.note,
+    invoiceIds: readInvoiceIds(text(formData, "invoiceIds")),
+  });
+  if (!parsed.success) {
+    const state = invalidState<SentInvoiceEmail>(parsed.error, values);
+    // The selection and the key are no fields of the form: their problem is the message.
+    const unseen = state.fieldErrors?.invoiceIds ?? state.fieldErrors?.requestKey;
+    return unseen ? { ...state, message: unseen } : state;
+  }
+  const { requestKey, recipient, note, invoiceIds } = parsed.data;
+
+  const supabase = await createClient();
+  const read = await supabase
+    .from("invoices")
+    .select("id, number, kind, status, voided_at, bucket, storage_path, size_bytes")
+    .in("id", invoiceIds);
+  if (read.error) return errorState(databaseErrorMessage(read.error), values);
+  const found = new Map(read.data.map((row) => [row.id, row]));
+  // In the order of the list they were chosen from.
+  const invoices = invoiceIds.flatMap((id) => found.get(id) ?? []);
+  const sendable = invoices.filter(
+    (row) => row.kind === "r1" && row.status === "ready" && row.voided_at === null,
+  );
+  if (sendable.length !== invoiceIds.length) {
+    return errorState(t("invoices.email.errors.notSendable"), values);
+  }
+  if (invoices.reduce((sum, row) => sum + row.size_bytes, 0) > MAX_EMAIL_BYTES) {
+    return errorState(emailProblemMessage("too_large"), values);
+  }
+
+  const started = await supabase.rpc("start_invoice_email", {
+    p_request_key: requestKey,
+    p_recipient: recipient,
+    p_invoice_ids: invoiceIds,
+    p_note: note ?? undefined,
+  });
+  if (started.error) return errorState(databaseErrorMessage(started.error), values);
+  const message = started.data[0];
+  if (!message) return errorState(t("errors.generic"), values);
+  const sent = { recipient, count: invoices.length };
+  if (!message.made) {
+    // The same form sent twice: only the request that made the message sends it.
+    if (message.status === "sent") return successState(t("invoices.email.alreadySent"), sent);
+    return errorState(
+      message.status === "pending"
+        ? t("invoices.email.inProgress")
+        : emailProblemMessage("unavailable"),
+      values,
+    );
+  }
+
+  const failed = async (problem: EmailProblem): Promise<FormState<SentInvoiceEmail>> => {
+    const marked = await supabase.rpc("fail_invoice_email", {
+      p_email_id: message.id,
+      p_failure: problem,
+    });
+    if (marked.error) console.error("Could not mark an e-mail as failed:", marked.error.code);
+    return errorState(emailProblemMessage(problem), values);
+  };
+
+  const attachments: EmailAttachment[] = [];
+  for (const invoice of invoices) {
+    const content = await readStoredPdf(supabase, invoice);
+    if (!content) return failed("file_missing");
+    attachments.push({ filename: invoiceFileName(invoice.number), content });
+  }
+
+  const laboratory = await supabase.from("invoice_settings").select("issuer_name").maybeSingle();
+  const mail = invoiceEmailText({
+    numbers: invoices.map((invoice) => invoice.number),
+    note,
+    sender: laboratory.data?.issuer_name || t("app.name"),
+  });
+  const result = await sendEmail({
+    to: recipient,
+    subject: mail.subject,
+    text: mail.text,
+    attachments,
+    idempotencyKey: `invoice-email-${message.id}`,
+  });
+  if (!result.ok) return failed(result.reason);
+
+  const finished = await supabase.rpc("finish_invoice_email", {
+    p_email_id: message.id,
+    p_provider_id: result.id ?? undefined,
+  });
+  if (finished.error) {
+    // The message has left. Saying "failed" would make the owner send it again.
+    console.error("Could not mark an e-mail as sent:", finished.error.code);
+    refresh();
+    return successState(t("invoices.email.sentNotRecorded"), sent);
+  }
+
+  refresh();
+  return successState(tPlural("invoices.email.sent", sent.count, { email: recipient }), sent);
+}
+
+/** "Spremi adresu": keeps an address for the form's quick fill, as a "brza napomena" is kept. */
+export async function saveEmailAddressAction(email: string): Promise<FormState<SavedEmailAddress>> {
+  await requireRole("owner");
+  const parsed = recipientField.safeParse(email);
+  if (!parsed.success) return errorState(t("validation.email"));
+
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("save_invoice_email_address", {
+    p_email: parsed.data,
+  });
+  if (error) return errorState(databaseErrorMessage(error));
+  refresh();
+  return successState(undefined, { id: data, email: parsed.data });
+}
+
+/** Takes a saved address off the list. What was sent to it stays in the record. */
+export async function removeEmailAddressAction(addressId: string): Promise<FormState> {
+  await requireRole("owner");
+  if (!isUuid(addressId)) return errorState(t("invoices.email.errors.addressNotFound"));
+
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("remove_invoice_email_address", {
+    p_address_id: addressId,
+  });
+  if (error) return errorState(databaseErrorMessage(error));
+  refresh();
+  return successState(t("invoices.email.addressRemoved"));
 }

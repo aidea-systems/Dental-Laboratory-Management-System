@@ -5,6 +5,7 @@ import {
   type ClinicDebtJob,
   DEFAULT_NUMBER_FORMAT,
   type ClinicInvoice,
+  type InvoiceEmailing,
   type InvoiceFileList,
   type InvoiceKind,
   type InvoiceSettings,
@@ -284,4 +285,31 @@ export async function listInvoiceClinics(): Promise<InvoiceClinic[]> {
   return data
     .map((row) => ({ id: row.clinic_id, name: row.clinic_name }))
     .sort((a, b) => a.name.localeCompare(b.name, "hr"));
+}
+
+/**
+ * What the owner's list needs to offer "Pošalji e-poštom": the addresses the owner saved,
+ * and for each of these invoices where it went last and how often before. The owner's
+ * alone: the database refuses everybody else.
+ */
+export async function getInvoiceEmailing(invoiceIds: string[]): Promise<InvoiceEmailing> {
+  const supabase = await createClient();
+  const [addresses, history] = await Promise.all([
+    supabase.from("invoice_email_addresses").select("id, email").order("email"),
+    invoiceIds.length > 0
+      ? supabase.rpc("invoice_email_history", { p_invoice_ids: invoiceIds })
+      : Promise.resolve({ data: [], error: null }),
+  ]);
+  if (addresses.error) throw new Error("Could not read the saved addresses");
+  if (history.error) throw new Error("Could not read where the invoices were sent");
+
+  // Newest first, as the function gives them: the first row of an invoice is its last
+  // sending, every further one an earlier one.
+  const sent: InvoiceEmailing["sent"] = {};
+  for (const row of history.data ?? []) {
+    const known = sent[row.invoice_id];
+    if (known) known.earlier += 1;
+    else sent[row.invoice_id] = { recipient: row.recipient, sentAt: row.sent_at, earlier: 0 };
+  }
+  return { addresses: addresses.data ?? [], sent };
 }

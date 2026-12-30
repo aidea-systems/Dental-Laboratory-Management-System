@@ -952,6 +952,18 @@ export async function seedDemo({ url, publishableKey, secretKey, log = () => {} 
   // The clinic's purchase order for the first invoice, made by its dentist; the second
   // invoice is left for "Kreiraj narudžbenicu" to be tried.
   await call(dentists.doktor.api, "create_clinic_order", { p_invoice_id: ordered });
+  // "Pošalji e-poštom" (the owner, 2026-12-30): an address saved for the quick fill, and
+  // the first invoice as one that has gone out already, so the list shows "Poslano … na …".
+  // The record is made by the two functions the sending itself calls; no e-mail leaves
+  // the demo, and the address, like every other here, cannot exist.
+  await call(owner, "save_invoice_email_address", { p_email: "knjigovodstvo@lab.test" });
+  const [emailed] = await call(owner, "start_invoice_email", {
+    p_request_key: randomUUID(),
+    p_recipient: "knjigovodstvo@lab.test",
+    p_invoice_ids: [ordered],
+    p_note: "Račun za prošli mjesec (demo).",
+  });
+  await call(owner, "finish_invoice_email", { p_email_id: emailed.id });
   // An invoice that was cancelled and made again from the same obračun.
   const corrected = await statementOf([archived.tin]);
   const withWrongDate = await invoiceFrom(corrected, [archived.tin], 15);

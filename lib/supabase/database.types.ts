@@ -997,6 +997,118 @@ export type Database = {
           },
         ];
       };
+      invoice_email_addresses: {
+        Row: {
+          created_at: string;
+          created_by: string | null;
+          email: string;
+          id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          created_by?: string | null;
+          email: string;
+          id?: string;
+        };
+        Update: {
+          created_at?: string;
+          created_by?: string | null;
+          email?: string;
+          id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "invoice_email_addresses_created_by_fkey";
+            columns: ["created_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      invoice_email_items: {
+        Row: {
+          email_id: string;
+          id: string;
+          invoice_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          email_id: string;
+          id?: string;
+          invoice_id: string;
+        };
+        Update: {
+          email_id?: string;
+          id?: string;
+          invoice_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "invoice_email_items_email_id_fkey";
+            columns: ["email_id"];
+            isOneToOne: false;
+            referencedRelation: "invoice_emails";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "invoice_email_items_invoice_id_fkey";
+            columns: ["invoice_id"];
+            isOneToOne: false;
+            referencedRelation: "invoices";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      invoice_emails: {
+        Row: {
+          created_at: string;
+          created_by: string | null;
+          failure: string | null;
+          finished_at: string | null;
+          id: string;
+          note: string | null;
+          provider_id: string | null;
+          recipient: string;
+          request_key: string;
+          status: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          created_by?: string | null;
+          failure?: string | null;
+          finished_at?: string | null;
+          id?: string;
+          note?: string | null;
+          provider_id?: string | null;
+          recipient: string;
+          request_key: string;
+          status?: string;
+        };
+        Update: {
+          created_at?: string;
+          created_by?: string | null;
+          failure?: string | null;
+          finished_at?: string | null;
+          id?: string;
+          note?: string | null;
+          provider_id?: string | null;
+          recipient?: string;
+          request_key?: string;
+          status?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "invoice_emails_created_by_fkey";
+            columns: ["created_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       invoice_items: {
         Row: {
           amount: number;
@@ -3353,9 +3465,17 @@ export type Database = {
           unpriced_jobs: number;
         }[];
       };
+      fail_invoice_email: {
+        Args: { p_email_id: string; p_failure: string };
+        Returns: undefined;
+      };
       finish_file_upload: { Args: { p_version_id: string }; Returns: undefined };
       finish_internal_file: { Args: { p_file_id: string }; Returns: undefined };
       finish_invoice: { Args: { p_invoice_id: string }; Returns: undefined };
+      finish_invoice_email: {
+        Args: { p_email_id: string; p_provider_id?: string };
+        Returns: undefined;
+      };
       finish_purchase_document: {
         Args: { p_document_id: string };
         Returns: undefined;
@@ -3380,6 +3500,14 @@ export type Database = {
         }[];
       };
       invoice_document: { Args: { p_invoice_id: string }; Returns: Json };
+      invoice_email_history: {
+        Args: { p_invoice_ids: string[] };
+        Returns: {
+          invoice_id: string;
+          recipient: string;
+          sent_at: string;
+        }[];
+      };
       invoice_payment_states: {
         Args: { p_invoice_ids: string[] };
         Returns: {
@@ -3664,6 +3792,10 @@ export type Database = {
         Args: { p_job_id: string; p_reason: string };
         Returns: undefined;
       };
+      remove_invoice_email_address: {
+        Args: { p_address_id: string };
+        Returns: undefined;
+      };
       remove_statement_job: {
         Args: { p_job_id: string; p_statement_id: string };
         Returns: undefined;
@@ -3751,6 +3883,7 @@ export type Database = {
         Args: { p_clinic_id: string; p_prices: Json };
         Returns: number;
       };
+      save_invoice_email_address: { Args: { p_email: string }; Returns: string };
       save_job_stages: {
         Args: { p_job_id: string; p_stages: Json };
         Returns: undefined;
@@ -3864,6 +3997,19 @@ export type Database = {
           bucket_name: string;
           file_id: string;
           object_path: string;
+        }[];
+      };
+      start_invoice_email: {
+        Args: {
+          p_invoice_ids: string[];
+          p_note?: string;
+          p_recipient: string;
+          p_request_key: string;
+        };
+        Returns: {
+          id: string;
+          made: boolean;
+          status: string;
         }[];
       };
       start_invoice: {

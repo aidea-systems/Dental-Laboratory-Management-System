@@ -5,9 +5,10 @@ import type { ReactNode } from "react";
 import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { begin } from "@/lib/auth/session";
+import { emailReady } from "@/lib/email/send";
 import { t } from "@/lib/i18n";
 import { hasInvoiceFilters, invoiceListPath, type InvoiceFilters as Filters } from "../filters";
-import { listInvoiceClinics, listInvoices } from "../queries";
+import { getInvoiceEmailing, listInvoiceClinics, listInvoices } from "../queries";
 import { InvoiceFilters } from "./invoice-filters";
 import { InvoiceMonth } from "./invoice-month";
 import { InvoiceRows } from "./invoice-rows";
@@ -17,7 +18,21 @@ import { InvoiceRows } from "./invoice-rows";
  * the result to `InvoiceList` as `reading`.
  */
 export function readInvoiceList(filters: Filters, reader: "owner" | "accountant") {
-  return begin(() => Promise.all([listInvoices(filters, { reader }), listInvoiceClinics()]));
+  return begin(() =>
+    Promise.all([
+      listInvoices(filters, { reader }).then(async (list) => ({
+        ...list,
+        // "Pošalji e-poštom" is the owner's, and exists only where e-mail can be sent:
+        // where it cannot, nothing of it is read or shown. It needs the page's invoices,
+        // so it is the one read here that waits for another.
+        emailing:
+          reader === "owner" && emailReady()
+            ? await getInvoiceEmailing(list.invoices.map((invoice) => invoice.id))
+            : null,
+      })),
+      listInvoiceClinics(),
+    ]),
+  );
 }
 
 /**
@@ -42,7 +57,7 @@ export async function InvoiceList({
   /** What to do when there is no invoice at all (the owner's "Izradi račun"). */
   emptyAction?: ReactNode;
 }) {
-  const [{ invoices, total }, clinics] = await reading;
+  const [{ invoices, total, emailing }, clinics] = await reading;
   // "Overdue" is the owner's filter; on the accountant's list the word in the address
   // changes nothing.
   const shown: Filters = reader === "owner" ? filters : { ...filters, overdue: false };
@@ -102,6 +117,7 @@ export async function InvoiceList({
           base={base}
           filters={shown}
           reader={reader}
+          emailing={emailing}
         />
       )}
     </>

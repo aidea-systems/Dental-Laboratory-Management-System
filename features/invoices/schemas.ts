@@ -10,7 +10,13 @@ import {
   requiredDateField,
   requiredText,
 } from "@/lib/validation/fields";
-import { INVOICE_NOTE_MAX, INVOICE_NUMBER_MAX, MAX_INVOICE_JOBS } from "./rules";
+import {
+  EMAIL_NOTE_MAX,
+  INVOICE_NOTE_MAX,
+  INVOICE_NUMBER_MAX,
+  MAX_EMAIL_INVOICES,
+  MAX_INVOICE_JOBS,
+} from "./rules";
 
 // What the owner types beside an invoice's PDF (D27). The limits match the database, which
 // checks everything again.
@@ -455,4 +461,67 @@ export interface InvoicePayment {
   /** The day the figures were read, for the form. */
   today: string;
   jobs: OpenJob[];
+}
+
+// ---------------------------------------------------------------------------------------
+// Invoices sent by e-mail (the owner, 2026-12-30)
+// ---------------------------------------------------------------------------------------
+
+/**
+ * One address, as the database takes it (`private.email_shape_ok`): no second address
+ * after a comma, no name in angle brackets.
+ */
+const ONE_ADDRESS = /^[^@\s,;<>"]+@[^@\s,;<>"]+\.[^@\s,;<>".]+$/;
+
+export const recipientField = requiredText(254)
+  .toLowerCase()
+  .regex(ONE_ADDRESS, t("validation.email"));
+
+const selection = t("invoices.email.errors.selection", { max: MAX_EMAIL_INVOICES });
+
+/** The form "Pošalji e-poštom": where, which invoices, and the owner's own note. */
+export const invoiceEmailSchema = z.object({
+  requestKey: z.string().regex(UUID, t("errors.generic")),
+  recipient: recipientField,
+  note: optionalText(EMAIL_NOTE_MAX),
+  invoiceIds: z
+    .array(z.string({ error: selection }).regex(UUID, selection), { error: selection })
+    .min(1, selection)
+    .max(MAX_EMAIL_INVOICES, selection)
+    .refine((ids) => new Set(ids).size === ids.length, selection),
+});
+
+/** The chosen invoices as the form sends them: a JSON list of ids in one hidden field. */
+export function readInvoiceIds(value: string): unknown {
+  try {
+    return JSON.parse(value);
+  } catch {
+    return null;
+  }
+}
+
+/** An address the owner saved for the form's quick fill. */
+export interface SavedEmailAddress {
+  id: string;
+  email: string;
+}
+
+/** Where an invoice was sent: the last time, and how many times before that. */
+export interface InvoiceSending {
+  recipient: string;
+  sentAt: string;
+  earlier: number;
+}
+
+/** What the list needs to offer sending: the saved addresses and what has gone out. */
+export interface InvoiceEmailing {
+  addresses: SavedEmailAddress[];
+  /** By the id of an invoice. An invoice that was never sent has no entry. */
+  sent: Record<string, InvoiceSending>;
+}
+
+/** What a sent message says back to the form. */
+export interface SentInvoiceEmail {
+  recipient: string;
+  count: number;
 }

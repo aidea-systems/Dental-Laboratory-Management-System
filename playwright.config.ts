@@ -91,6 +91,15 @@ export default defineConfig({
         // The partner laboratory's button "Demo" and the page it opens (demo-viewer.spec.ts).
         DEMO_VIEWER: "on",
         DEMO_URL: "/demo",
+        // "Pošalji e-poštom" on Računi (invoice-email.spec.ts): the local stack stands in
+        // for the e-mail service and keeps what it is handed.
+        ...(externalSupabase
+          ? {}
+          : {
+              RESEND_API_URL: `${supabaseUrl}/__lite/resend`,
+              RESEND_API_KEY: "lite-local-only",
+              EMAIL_FROM: "Dentalni laboratorij <racuni@lab.test>",
+            }),
         NEXT_PUBLIC_SUPABASE_URL: supabaseUrl,
         NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: publishableKey,
         SUPABASE_SECRET_KEY: secretKey,

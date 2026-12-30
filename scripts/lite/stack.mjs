@@ -11,6 +11,7 @@
 // With --demo (`npm run demo`) it also holds the demo laboratory of scripts/demo/seed.mjs.
 // Every start is a clean demo: stopping and starting again is the reset.
 
+import { randomUUID } from "node:crypto";
 import { createServer } from "node:http";
 import { createServer as createTcpServer } from "node:net";
 import path from "node:path";
@@ -96,6 +97,8 @@ export async function startLiteStack({
   let pool;
   /** What the application sent to "error monitoring" (`/__lite/reports`). */
   const reports = [];
+  /** The e-mails the application handed to "Resend" (`/__lite/resend`), newest last. */
+  const sentEmails = [];
   // For measuring how fast a page is (`/__lite/delay`, `/__lite/requests`): this stack
   // answers in a millisecond, a hosted database in tens. With a delay every answer of
   // Auth, the API and Storage waits that long, so a page that asks five things one after
@@ -315,6 +318,67 @@ export async function startLiteStack({
           }
           response.writeHead(200, { "content-type": "application/json" });
           response.end(JSON.stringify({ next }));
+          return;
+        }
+        // Stands in for Resend (RESEND_API_URL): takes a message as the real service does
+        // and keeps it here instead of sending it anywhere. Of an attachment it keeps the
+        // name, the size and whether it is a PDF, never the bytes. Like the real one, the
+        // same Idempotency-Key twice is one message. Two addresses are for the tests of
+        // what the owner is told: "odbijeno@…" is refused, "nedostupno@…" finds the
+        // service down.
+        if (url.pathname === "/__lite/resend/emails" && request.method === "POST") {
+          const json = (status, body) => {
+            response.writeHead(status, { "content-type": "application/json" });
+            response.end(JSON.stringify(body));
+          };
+          if (!/^Bearer \S+/.test(request.headers.authorization ?? "")) {
+            return json(401, { name: "missing_api_key", message: "Missing API key" });
+          }
+          let mail;
+          try {
+            mail = JSON.parse((await readBody(request, 60 * 1024 * 1024)).toString("utf8"));
+          } catch {
+            return json(422, { name: "validation_error", message: "Invalid JSON" });
+          }
+          const to = Array.isArray(mail.to) ? mail.to : [mail.to];
+          if (!mail.from || to.length === 0 || !to.every((one) => typeof one === "string")) {
+            return json(422, { name: "validation_error", message: "Missing from or to" });
+          }
+          if (to.some((one) => one.startsWith("odbijeno@"))) {
+            return json(422, { name: "validation_error", message: "Invalid to" });
+          }
+          if (to.some((one) => one.startsWith("nedostupno@"))) {
+            return json(503, { name: "application_error", message: "Unavailable" });
+          }
+          const key = request.headers["idempotency-key"] ?? null;
+          const earlier = key ? sentEmails.find((one) => one.idempotencyKey === key) : null;
+          if (earlier) return json(200, { id: earlier.id });
+          const id = `lite-${randomUUID()}`;
+          sentEmails.push({
+            id,
+            idempotencyKey: key,
+            from: mail.from,
+            to,
+            subject: mail.subject ?? "",
+            text: mail.text ?? "",
+            attachments: (mail.attachments ?? []).map((file) => {
+              const bytes = Buffer.from(String(file.content ?? ""), "base64");
+              return {
+                filename: file.filename,
+                bytes: bytes.length,
+                pdf: bytes.subarray(0, 5).toString("latin1") === "%PDF-",
+              };
+            }),
+            at: new Date().toISOString(),
+          });
+          if (sentEmails.length > 500) sentEmails.shift();
+          return json(200, { id });
+        }
+        // What was handed to it (`?clear=1` empties the list).
+        if (url.pathname === "/__lite/sent-emails") {
+          response.writeHead(200, { "content-type": "application/json" });
+          response.end(JSON.stringify(sentEmails));
+          if (url.searchParams.get("clear")) sentEmails.length = 0;
           return;
         }
         // Stands in for an error-monitoring service: keeps the reports the application

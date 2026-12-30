@@ -19,6 +19,16 @@ export const MAX_INVOICE_JOBS = 100;
 /** The most invoices one "Preuzmi sve s popisa" takes. */
 export const MAX_INVOICES_PER_DOWNLOAD = 300;
 
+/** The most invoices one e-mail holds (the database has the same limit). */
+export const MAX_EMAIL_INVOICES = 20;
+/**
+ * The most the PDFs of one e-mail weigh together. The e-mail service takes 40 MB after
+ * Base64 encoding, which adds a third: 25 MB of PDFs are 34 MB on the way.
+ */
+export const MAX_EMAIL_MB = 25;
+export const MAX_EMAIL_BYTES = MAX_EMAIL_MB * 1024 * 1024;
+export const EMAIL_NOTE_MAX = 1000;
+
 /** How many invoices one page of the list holds. */
 export const INVOICES_PER_PAGE = 50;
 

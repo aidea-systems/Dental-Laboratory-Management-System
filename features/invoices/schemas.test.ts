@@ -1,7 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { todayInZagreb } from "@/lib/format";
 import { fieldErrors } from "@/lib/validation/form-state";
-import { invoiceCorrectionSchema, newInvoiceSchema } from "./schemas";
+import { EMAIL_NOTE_MAX, MAX_EMAIL_INVOICES } from "./rules";
+import {
+  invoiceCorrectionSchema,
+  invoiceEmailSchema,
+  newInvoiceSchema,
+  readInvoiceIds,
+} from "./schemas";
 
 const CLINIC = "11111111-2222-3333-4444-555555555555";
 
@@ -88,5 +94,60 @@ describe("the data of an uploaded invoice", () => {
     expect(invoiceCorrectionSchema.safeParse({ ...data, dueDate: "01.01.2020." }).success).toBe(
       false,
     );
+  });
+});
+
+describe("the form that sends invoices by e-mail", () => {
+  const KEY = "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee";
+  const id = (n: number) => `11111111-2222-4333-8444-${String(n).padStart(12, "0")}`;
+  const form = (changes: Record<string, unknown> = {}) => ({
+    requestKey: KEY,
+    recipient: "Knjigovodstvo@Primjer.hr ",
+    note: "",
+    invoiceIds: readInvoiceIds(JSON.stringify([id(1), id(2)])),
+    ...changes,
+  });
+  const errorsOf = (input: Record<string, unknown>) => {
+    const parsed = invoiceEmailSchema.safeParse(input);
+    return parsed.success ? {} : fieldErrors(parsed.error);
+  };
+  const selection = `Odaberite najmanje jedan, a najviše ${MAX_EMAIL_INVOICES} računa.`;
+
+  it("reads the address in small letters, an empty note as none, and the chosen invoices", () => {
+    expect(invoiceEmailSchema.parse(form())).toEqual({
+      requestKey: KEY,
+      recipient: "knjigovodstvo@primjer.hr",
+      note: null,
+      invoiceIds: [id(1), id(2)],
+    });
+  });
+
+  it("takes one address only, and says so in Croatian", () => {
+    for (const recipient of [
+      "",
+      "nije adresa",
+      "a@b",
+      "a@primjer.hr, b@primjer.hr",
+      "a@primjer.hr;b@primjer.hr",
+      "Ana <ana@primjer.hr>",
+      "ana@primjer.hr\nbcc: netko@primjer.hr",
+    ]) {
+      const errors = errorsOf(form({ recipient }));
+      expect(errors.recipient, recipient).toMatch(/^(Upišite|Ovo polje)/);
+    }
+  });
+
+  it("wants between one invoice and the most a message carries, each once", () => {
+    const many = Array.from({ length: MAX_EMAIL_INVOICES + 1 }, (_, n) => id(n));
+    expect(errorsOf(form({ invoiceIds: many.slice(0, MAX_EMAIL_INVOICES) }))).toEqual({});
+    for (const invoiceIds of [[], many, [id(1), id(1)], ["x"], null, "not a list", [7]]) {
+      expect(errorsOf(form({ invoiceIds })).invoiceIds, JSON.stringify(invoiceIds)).toBe(selection);
+    }
+    expect(readInvoiceIds("{not json")).toBeNull();
+  });
+
+  it("refuses a note longer than the database keeps", () => {
+    expect(errorsOf(form({ note: "a".repeat(EMAIL_NOTE_MAX) }))).toEqual({});
+    expect(errorsOf(form({ note: "a".repeat(EMAIL_NOTE_MAX + 1) })).note).toBeTruthy();
   });
 });

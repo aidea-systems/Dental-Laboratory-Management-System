@@ -41,6 +41,14 @@ Do the steps in this order. Each one says how you know it worked.
 > sign in as `partner@lab.test` (or choose "Partnerski laboratorij" in the menu "Uloga")
 > and press "Demo" at the top.
 >
+> **Sending invoices by e-mail from "Računi" (2026-12-30)** is built, tested on this
+> computer and committed. **Not on the live site yet**: it waits for the same yeses
+> (push, apply the migrations, now four of them), and it stays hidden on the live site
+> until Resend is connected (section 5: two settings on Vercel). To try it now:
+> `npm run local`, "Financije", "Računi": tick invoices, "Pošalji … e-poštom". On your
+> computer nothing is really sent; what would have gone out is listed at
+> http://127.0.0.1:54421/__lite/sent-emails.
+>
 > **To try it on your computer now: `npm run local`** (one window; stop any `npm run dev`
 > and `npm run demo` first), then open http://localhost:3000. `npm run dev` by itself
 > uses the hosted database, where "Računi" cannot load until the migration is applied.
@@ -182,6 +190,27 @@ resets and e-mail confirmation (BUILD_PHASES D28).
 - [ ] In Supabase, Authentication settings, switch on custom SMTP and enter them, with a
       sender such as `no-reply@your-domain`.
 - [ ] **Worked if:** a password-reset e-mail arrives in an ordinary inbox, not in spam.
+
+**The application now sends e-mail itself: invoices from "Računi" (2026-12-30).** You
+said "we will connect resend later", so the button "Pošalji e-poštom" is hidden until
+these are done:
+
+- [ ] In Resend, create an **API key** with the right to send (this is a different thing
+      from the SMTP credentials above; the same verified domain serves both).
+- [ ] In Vercel, Settings, Environment Variables, add `RESEND_API_KEY` (the key; mark it
+      "Sensitive") and `EMAIL_FROM` (the sender, for example
+      `Dentalni laboratorij <racuni@your-domain.hr>`, on the verified domain), then
+      redeploy. Never paste the key into a chat or commit it.
+- [ ] Choose a sender address that somebody reads: when a clinic or the accountant
+      answers the e-mail, the answer goes to that address.
+- [ ] **Worked if:** on "Financije", "Računi" each invoice has a box "Odaberi za slanje
+      e-poštom"; tick one, press "Pošalji 1 račun e-poštom", type your own address,
+      "Pošalji". The e-mail arrives with the PDF attached, and the invoice then says
+      "Poslano" with the day and the address.
+- Limits: 20 invoices and 25 MB in one message; one address per message.
+- What Resend receives: the address you typed, the text of the message and the PDFs of
+  the chosen invoices. An invoice names the clinic and the work, never a patient. Add
+  this to what you agree with Resend about data (section 8).
 
 Not needed yet: the app does not send invitation or notification e-mails itself. If a later
 phase adds that, a line will be added here.

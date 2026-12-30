@@ -46,9 +46,9 @@ SRS and over BUILD_PHASES where the two differ.
 Two features, asked for while the obračun was being built, and then ordered ("continue
 with stuff i told u to do previously"). The owner's words and answers are below.
 
-**State (2026-12-30): the first is built, tested on this machine and committed; the
-second is not built yet. Nothing of either is pushed, and the migrations
-`20270117100000_partner_laboratories.sql` and `20270118100000_demo_viewer.sql` are NOT
+**State (2026-12-30): both are built, tested on this machine and committed. Nothing of
+either is pushed, and the migrations `20270117100000_partner_laboratories.sql`,
+`20270118100000_demo_viewer.sql` and `20270119100000_invoice_emails.sql` are NOT
 applied to the hosted project** (nor is `20270116100000_statements.sql`): each needs the
 owner's yes. The types file was extended by hand in the generator's shape; generate it
 again once the migrations are applied.
@@ -123,8 +123,7 @@ the owner opened as the visitor: no error, the notice on each, nothing reported.
 **Not verified:** anything on the hosted project (the migrations are not there; whether
 Supabase's Data API there picks up `pgrst.db_pre_request` as its documentation says is
 seen only then, and the page `/demo` refuses everybody until it does);
-`npm run backup:rehearse` after these two migrations (run with the next feature); a real
-phone.
+a real phone. (`npm run backup:rehearse` was run with the next feature and passed.)
 
 **2. Sending invoices by e-mail from "Računi".** "In owner-finances-racuni you need to add
 button that lets them select invoices and then pdf of those invoices is sent to email
@@ -142,6 +141,41 @@ address of their choosing."
 - A record of who sent which invoice where: **"sure (would be useful to see which invoice
   was already sent so that owner doesnt select duplicates)"**: each invoice shows that it
   was sent, when and to which address.
+
+What was built (decisions P367 to P373, in the same table):
+
+- **On "Financije", "Računi"** every R1 invoice that stands and has its PDF has a box
+  "Odaberi za slanje e-poštom". With something ticked, a bar that stays in view says
+  "Pošalji N računa e-poštom" and "Poništi odabir". The form shows the chosen invoices,
+  takes ONE address, offers the saved addresses for one press, has "Spremi adresu" for
+  the typed one and "Ukloni" for a saved one, and an optional note. It warns when a
+  chosen invoice has gone out before ("Već poslano: …").
+- **The message**: the subject names the invoices, the text is fixed ("Poštovani, u
+  privitku vam šaljemo račun …"), the owner's note under it, the laboratory's name as on
+  its invoices, and each PDF attached as `Racun-12-2027.pdf`. No amount, job or patient
+  is in the text.
+- **The record**: beside each invoice "Poslano 30.12.2026. na ured@… i još 2 puta". Three
+  new tables, the owner's alone and append-only; the accountant, dentists and employees
+  read nothing of them.
+- **Hidden until Resend is connected**: without `RESEND_API_KEY` and `EMAIL_FROM` no
+  box, no bar and no read of the new tables (working rule 9). `npm run local` and the
+  browser tests set them to the local stack's stand-in, which sends nothing.
+- The demo has one saved address (`knjigovodstvo@lab.test`) and one invoice shown as
+  sent to it; no e-mail left for it.
+
+Tests: `npm run check` pass (692 unit tests: the sender against a stand-in `fetch`, the
+text of the message, the form's rules); `npm run test:db:lite` **38 files, 3,083 tests**
+(new: `360_invoice_emails`, 66; the audit `900` has the three tables and six functions);
+browser tests, the whole suite on desktop and phone: **319 passed, 40 skipped** (new:
+`invoice-email.spec.ts`: two invoices ticked and
+sent, the stand-in holds ONE message with two PDFs and the right text, "Poslano" on both
+rows, a refused message told inside the form and recorded as failed, the next press goes
+through, saving and removing an address; the accountant sees nothing on screen or with
+a script). The demo's list and the form were looked at on a desktop and at 375 px. `npm run backup:rehearse` after all four
+migrations: 17 checks passed, 55 tables backed up and restored identical.
+**Not verified:** a real e-mail through Resend (there is no key: the request's shape
+follows Resend's documentation of `POST /emails` as read on 2026-12-30, and is tested
+only against the stand-in); anything on the hosted project; a real phone.
 
 Also open from the same day: invite codes ("Dentist can have 6 digit invite code … that is
 how laboratory connects with him and vice versa"): raised, no questions answered yet.
@@ -3033,6 +3067,13 @@ instruction. P301 and P302 are the two to answer first: both are guesses.
 | P364 | `/demo` signs in on a press of its button, never by being opened (a browser loads pages ahead of a click). The action (`enterDemoAction`) is one a signed-out visitor may call: it takes nothing from the caller, works only where `DEMO_VIEWER` is `on`, uses the demo's public password, and closes the session again unless the profile is view-only AND `request_is_read_only()` says so for that very session. It needs no secret key. **Where the demo is the same site** (`DEMO_URL=/demo`: the local demo and the hosted demo project) entering it signs the partner's own account out on that device, and the page says so; **where it is another site** (a full address) it opens in a new tab and the partner's session stays. |
 | P365 | The visitor is nobody of the laboratory: it is not on the owner's "Korisnici", not among the people a stage can be given to (`production_staff`), and not counted by the demo's promise. It does receive the owner's notifications (the bell shows a count it cannot clear): `notify_owners` was left as it is. On a site with `DEMO_VIEWER` on, everybody who opens `/demo` reads everything in that database: it is for a database of invented data only.                                                                                                                                                                                                                                                                               |
 | P366 | `LITE_PORT` moves the local stack of the browser tests (with `PORT` for the application): `PORT=3100 LITE_PORT=54521 npx playwright test` runs beside an `npm run local` that holds 3000 and 54421, instead of reusing its servers and writing into its demo.                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| P367 | Invoices are e-mailed by the server through Resend's API (`lib/email/send.ts`, the owner: "we will connect resend later"). Until `RESEND_API_KEY` and `EMAIL_FROM` both exist the feature is hidden and nothing of it is read. **The PDFs pass through the server on their way out**, the one exception to BUILD_PHASES 4.7 (a browser cannot send e-mail): the action reads each with the owner's own session through a 60-second link, so the secret key has no new user. The sender logs a status code only.                                                                                                                                                                                                                           |
+| P368 | A message is recorded before it is sent and marked afterwards (`start_invoice_email`, then `finish_invoice_email` or `fail_invoice_email`), so one that left is never missing from the record. The form's key makes two presses one message, and is passed to Resend as its `Idempotency-Key`. A failed message keeps its key and its row, so the form takes a new key after every answer that is not a success. If the message left and marking it failed, the owner is told "Poruka je poslana, ali to nije zabilježeno … Ne šaljite je ponovno." A message left `pending` by a server that stopped stays so and is not shown as sent.                                                                                                  |
+| P369 | What can be sent (the owner: "only r1 invoices"): an R1 with its PDF stored. **Claude's additions:** not a cancelled invoice; 1 to 20 invoices and 25 MB of PDFs in one message (Resend takes 40 MB after encoding); ONE address per message (no copy, no list), checked by the form and by the database (`private.email_shape_ok`), so nothing typed can add a second recipient or a header.                                                                                                                                                                                                                                                                                                                                             |
+| P370 | The text of the message is fixed and holds the invoices' numbers, the owner's note and the laboratory's name as on its invoices (`invoice_settings.issuer_name`), nothing else: no amount, job or patient. An answer to the e-mail goes to the sender's address (`EMAIL_FROM`); no separate reply address was asked for.                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| P371 | Saved addresses (the owner: "add button that lets you add email so its quick autofil … similar to add brza napomena"): "Spremi adresu" in the form keeps the typed address, "Ukloni" takes one off, 50 at most, kept in small letters. An address is never proposed from a clinic's or a dentist's data ("no suggestions").                                                                                                                                                                                                                                                                                                                                                                                                               |
+| P372 | The record is the owner's alone: beside each invoice the last sending and how many before, from `invoice_email_history()` (sent ones only; failed tries are in the table and the audit log, not on screen). The accountant, who reads invoices, reads nothing of it. The tables are append-only, so **an address a message went to stays in the record for good**; if a recipient ever asks for it to be removed, that needs a function like the retention ones.                                                                                                                                                                                                                                                                          |
+| P373 | The local stack stands in for Resend (`/__lite/resend/emails`, read back at `/__lite/sent-emails`): the same request, the same key rule, nothing sent, attachments kept as name and size only. `npm run local` and the browser tests point `RESEND_API_URL` at it. In production that variable is not set and the address is Resend's.                                                                                                                                                                                                                                                                                                                                                                                                    |
 | P356 | "Novi obračun" needs no details of the laboratory; "Izradi R1" does (`invoice_settings_missing`). The old address `/vlasnik/racuni/izradi` is kept for "Novi obračun".                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
 
 ## Known issues and risks

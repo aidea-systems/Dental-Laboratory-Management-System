@@ -628,6 +628,16 @@ reset role;
 insert into public.purchase_orders (invoice_id, clinic_id, number, order_date)
 select i.id, i.clinic_id, 'N-1/2027', i.issue_date
 from public.invoices i where i.source = 'created';
+-- A saved address and a message that left with that invoice, so that the three tables of
+-- e-mailed invoices are not empty.
+insert into public.invoice_email_addresses (email) values ('racuni@knjigovodstvo.test');
+with message as (
+  insert into public.invoice_emails (request_key, recipient, status, finished_at)
+  values (gen_random_uuid(), 'racuni@knjigovodstvo.test', 'sent', now())
+  returning id
+)
+insert into public.invoice_email_items (email_id, invoice_id)
+select m.id, i.id from message m, public.invoices i where i.source = 'created';
 -- Phase 10: a backup that reported back, so the log is not empty.
 select public.record_backup_run(now(), 'ok', 40, 100, 6, 4096, 'audit');
 -- Phase 10: an attempt to sign in, so the counter is not empty.
@@ -855,6 +865,11 @@ insert into tests.matrix values
   -- the accountant and the employees nothing.
   ('statements', 'Invoices', 'all', 'none', 'none', 'none'),
   ('statement_jobs', 'Invoices', 'all', 'none', 'none', 'none'),
+  -- Invoices sent by e-mail (20270119100000): the addresses the owner saved and the record
+  -- of what was sent where. The owner's alone, the accountant included.
+  ('invoice_email_addresses', 'Invoices', 'all', 'none', 'none', 'none'),
+  ('invoice_emails', 'Invoices', 'all', 'none', 'none', 'none'),
+  ('invoice_email_items', 'Invoices', 'all', 'none', 'none', 'none'),
   -- "Users, audit log, settings": owner all; everybody else no. Of the accounts, everybody
   -- reads one row, their own ("nothing except its own status").
   ('profiles', 'Users, audit log, settings', 'all', 'some', 'some', 'some'),
@@ -1064,6 +1079,9 @@ from unnest(array[
   -- The obračun: made, changed, cancelled and read by the owner.
   'create_statement', 'add_statement_jobs', 'remove_statement_job', 'cancel_statement',
   'statement_candidates', 'owner_statements', 'statement_detail',
+  -- Invoices by e-mail: the saved addresses, a message recorded and marked, its history.
+  'save_invoice_email_address', 'remove_invoice_email_address', 'start_invoice_email',
+  'finish_invoice_email', 'fail_invoice_email', 'invoice_email_history',
   'void_invoice', 'job_invoices', 'invoice_payment_states', 'overdue_invoices',
   'set_clinic_invoice_sharing',
   -- Phase 14: salaries and the monthly result.

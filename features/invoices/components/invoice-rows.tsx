@@ -8,6 +8,7 @@ import {
   Eye,
   EyeOff,
   FileCheck2,
+  Mail,
   Pencil,
   Wallet,
 } from "lucide-react";
@@ -38,16 +39,24 @@ import {
 } from "../actions";
 import { invoiceListPath, type InvoiceFilters } from "../filters";
 import type { InvoiceRow } from "../queries";
-import { INVOICE_NOTE_MAX, INVOICE_NUMBER_MAX, INVOICES_PER_PAGE } from "../rules";
+import {
+  INVOICE_NOTE_MAX,
+  INVOICE_NUMBER_MAX,
+  INVOICES_PER_PAGE,
+  MAX_EMAIL_INVOICES,
+} from "../rules";
 import type {
   InvoiceAmounts,
   InvoiceDetails,
+  InvoiceEmailing,
   InvoiceLines,
+  InvoiceSending,
   InvoiceLink,
   InvoicePayment,
 } from "../schemas";
 import { storeInvoicePdf } from "../store-pdf";
 import { startDownload } from "./download";
+import { canBeEmailed, SendInvoicesDialog, SentLine } from "./invoice-email";
 
 // One page of invoices. The same rows serve both readers: the accountant's carry their
 // amounts; the owner's do not, and the owner asks for them with a button (BUILD_PHASES
@@ -471,6 +480,7 @@ export function InvoiceRows({
   base,
   filters,
   reader,
+  emailing = null,
 }: {
   invoices: InvoiceRow[];
   total: number;
@@ -479,20 +489,46 @@ export function InvoiceRows({
   filters: InvoiceFilters;
   /** The owner may correct the data, and sees the amounts only on request. */
   reader: "owner" | "accountant";
+  /**
+   * The owner's "Pošalji e-poštom": the saved addresses and where each invoice has gone.
+   * Null where e-mail cannot be sent, and for the accountant: nothing of it is shown then.
+   */
+  emailing?: InvoiceEmailing | null;
 }) {
   const [amounts, setAmounts] = useState<InvoiceAmounts | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
+  // The invoices ticked for an e-mail, and whether its form is open.
+  const [chosen, setChosen] = useState<string[]>([]);
+  const [sending, setSending] = useState(false);
+  const [full, setFull] = useState(false);
 
   // The page is hidden, not removed, when the owner goes elsewhere: the amounts must not
-  // still be open on the way back.
+  // still be open on the way back, nor a form, nor a choice made for it.
   useLayoutEffect(
     () => () => {
       setAmounts(null);
       setError(null);
+      setChosen([]);
+      setSending(false);
+      setFull(false);
     },
     [],
   );
+
+  // Only what is still on the list and can still be sent, in the order of the list.
+  const toSend = emailing
+    ? invoices.filter((invoice) => chosen.includes(invoice.id) && canBeEmailed(invoice))
+    : [];
+
+  function choose(invoiceId: string, on: boolean) {
+    if (on && toSend.length >= MAX_EMAIL_INVOICES) {
+      setFull(true);
+      return;
+    }
+    setFull(false);
+    setChosen((ids) => (on ? [...ids, invoiceId] : ids.filter((id) => id !== invoiceId)));
+  }
 
   function showAmounts() {
     startTransition(async () => {
@@ -542,6 +578,59 @@ export function InvoiceRows({
         <p role="alert" className="mb-3 font-medium text-red-800">
           {error}
         </p>
+      ) : null}
+      {emailing ? (
+        // Once something is ticked the button stays in view under the header of the page:
+        // the invoices are chosen down a long list, and the button is above it.
+        <div
+          className={
+            toSend.length > 0
+              ? "sticky top-16 z-[5] mb-3 flex flex-wrap items-center gap-3 rounded-2xl border border-slate-200 bg-white p-2 shadow-md"
+              : "mb-3 flex flex-wrap items-center gap-3"
+          }
+        >
+          {toSend.length > 0 ? (
+            <>
+              <Button
+                icon={<Mail aria-hidden="true" className="size-5" />}
+                onClick={() => setSending(true)}
+              >
+                {tPlural("invoices.email.buttonCount", toSend.length)}
+              </Button>
+              <Button
+                variant="ghost"
+                onClick={() => {
+                  setChosen([]);
+                  setFull(false);
+                }}
+              >
+                {t("invoices.email.clear")}
+              </Button>
+            </>
+          ) : (
+            <p className="flex items-center gap-2 text-slate-700">
+              <Mail aria-hidden="true" className="size-5 shrink-0" />
+              {t("invoices.email.pickFirst")}
+            </p>
+          )}
+          {full ? (
+            <p role="alert" className="font-medium text-red-800">
+              {t("invoices.email.tooMany", { max: MAX_EMAIL_INVOICES })}
+            </p>
+          ) : null}
+        </div>
+      ) : null}
+      {sending && emailing && toSend.length > 0 ? (
+        <SendInvoicesDialog
+          invoices={toSend}
+          emailing={emailing}
+          onClose={() => setSending(false)}
+          onSent={() => {
+            setSending(false);
+            setChosen([]);
+            setFull(false);
+          }}
+        />
       ) : null}
       {someNotTied ? (
         <p className="mb-3 text-sm text-slate-600">{t("invoices.paid.notTied")}</p>
@@ -619,6 +708,23 @@ export function InvoiceRows({
               </div>
               {invoice.pending ? (
                 <p className="mt-2 text-slate-700">{t("invoices.pending.hint")}</p>
+              ) : null}
+              {emailing && canBeEmailed(invoice) ? (
+                <label className="mt-3 flex min-h-12 w-fit cursor-pointer items-center gap-3 rounded-xl border border-slate-300 bg-white px-3.5 text-base text-slate-900 has-checked:border-brand-700 has-checked:bg-brand-50">
+                  <input
+                    type="checkbox"
+                    className="size-5 shrink-0 accent-brand-700"
+                    checked={chosen.includes(invoice.id)}
+                    onChange={(event) => choose(invoice.id, event.target.checked)}
+                  />
+                  <span>
+                    {t("invoices.email.select")}
+                    <span className="sr-only">{` ${t("invoices.list.ofInvoice", { number: invoice.number })}`}</span>
+                  </span>
+                </label>
+              ) : null}
+              {emailing?.sent[invoice.id] ? (
+                <SentLine sending={emailing.sent[invoice.id] as InvoiceSending} />
               ) : null}
               {reader === "owner" && invoice.source === "created" ? (
                 <InvoiceJobs invoice={invoice} />

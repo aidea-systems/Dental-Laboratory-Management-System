@@ -60,7 +60,8 @@ once ("Poslovi", "Novi posao").
 What it is: a real PostgreSQL 17 and a real PostgREST (the program behind Supabase's data
 API), so the permission rules are exactly the ones a real project enforces, plus a small
 stand-in for Supabase Auth (`scripts/lite/auth.mjs`). E-mails are not sent; read them at
-the `/__lite/outbox` address it prints. Files go to a stand-in for Supabase Storage
+the `/__lite/outbox` address it prints, and the invoices "sent" from "Računi" at
+`/__lite/sent-emails`. Files go to a stand-in for Supabase Storage
 (`scripts/lite/storage.mjs`) that keeps them in memory and asks the database, with the real
 policies, who may write or read each one. Everything is discarded when it stops. It is for
 development and tests only.
