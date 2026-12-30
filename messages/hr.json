@@ -685,13 +685,16 @@
       "externalCostAdded": "Dodan je vanjski trošak.",
       "externalCostCancelled": "Vanjski trošak je storniran.",
       "invoiceCreated": "Posao je stavljen na račun",
-      "invoiceVoided": "Račun posla je storniran"
+      "invoiceVoided": "Račun posla je storniran",
+      "statementAdded": "Posao je stavljen na obračun",
+      "statementRemoved": "Posao je uklonjen s obračuna"
     },
     "errors": {
       "dentistNotFound": "Taj doktor nije aktivan u odabranoj ordinaciji. Odaberite drugog.",
       "workTypeNotFound": "Ta vrsta rada više nije aktivna. Odaberite drugu.",
       "closed": "Ovaj je posao zatvoren ili arhiviran i više se ne može mijenjati.",
-      "stagesNotEditable": "Faze ovog posla više se ne mogu mijenjati."
+      "stagesNotEditable": "Faze ovog posla više se ne mogu mijenjati.",
+      "patientRequired": "Upišite ime i prezime pacijenta. Svaki posao ima pacijenta."
     }
   },
   "files": {
@@ -1862,7 +1865,7 @@
   "invoices": {
     "title": "Računi",
     "backToList": "Svi računi",
-    "ownerDescription": "Račun izradite iz gotovih poslova ili učitajte PDF računa koji ste izdali drugdje. Računovodstvo vidi svaki račun čim je na popisu.",
+    "ownerDescription": "Poslove za naplatu najprije stavite na obračun, a iz obračuna izradite R1 račun. PDF računa koji ste izdali drugdje učitajte gumbom „Učitaj račun”. Računovodstvo vidi svaki račun čim je na popisu, a obračune ne vidi.",
     "accountantDescription": "Računi laboratorija. Tražite po broju, ordinaciji i datumu izdavanja, a PDF preuzmite gumbom uz račun. Cijeli mjesec odjednom preuzmite gumbom „Preuzmi sve s popisa”.",
     "fields": {
       "clinic": "Ordinacija",
@@ -1933,7 +1936,7 @@
         "other": "{count} računa"
       },
       "empty": "Još nema računa.",
-      "emptyOwner": "Izradite prvi račun gumbom „Izradi račun” ili učitajte postojeći gumbom „Učitaj račun”.",
+      "emptyOwner": "Račun izradite iz obračuna gumbom „Izradi R1” ili učitajte postojeći gumbom „Učitaj račun”.",
       "emptyAccountant": "Laboratorij još nema nijedan račun. Kad ga izradi ili učita, pojavit će se ovdje.",
       "nothingFound": "Nema računa koji odgovaraju pretrazi.",
       "nothingFoundHint": "Promijenite pretragu ili je očistite.",
@@ -1944,7 +1947,8 @@
       "headingCash": "Obračun {number}",
       "payments": "Uplate ordinacije",
       "pay": "Upiši uplatu",
-      "paidInFull": "Sve s ovog dokumenta je već plaćeno."
+      "paidInFull": "Sve s ovog dokumenta je već plaćeno.",
+      "title": "Računi"
     },
     "errors": {
       "notFound": "Račun nije pronađen. Osvježite stranicu pa pokušajte ponovno.",
@@ -1985,37 +1989,13 @@
       "uploaded": "Učitan PDF"
     },
     "make": {
-      "button": "Izradi račun",
-      "title": "Izradi račun",
-      "description": "Odaberite ordinaciju i gotove poslove koje naplaćujete. Račun dobiva sljedeći broj i današnji datum. Nakon izrade više se ne može mijenjati, samo stornirati.",
-      "showJobs": "Prikaži poslove za račun",
-      "jobsTitle": "Poslovi na računu",
-      "jobsHint": "Gotovi poslovi s cijenom koji još nisu ni na jednom računu, po pacijentima. Jedan račun je za jednog pacijenta.",
-      "noJobs": "Ova ordinacija nema gotovih poslova s cijenom koji nisu na računu.",
-      "jobOption": "{number} · {workType}, {dentist}",
-      "total": "Ukupno: {total}",
       "dueDate": "Rok plaćanja",
       "dueDateHint": "Ostavite prazno ako račun nema rok.",
       "deliveryDate": "Datum isporuke",
       "note": "Napomena na računu",
       "noteHint": "Ispisuje se na računu, ispod ukupnog iznosa.",
-      "submit": "Izradi račun",
       "drawing": "Izrađujem PDF računa. Ne zatvarajte stranicu dok ne završi.",
-      "done": "Račun {number} je izrađen.",
-      "noJobsChosen": "Označite barem jedan posao.",
-      "settingsMissing": "Najprije upišite podatke laboratorija koji se ispisuju na računu: naziv, adresu i OIB.",
-      "settingsLink": "Otvori podatke za račun",
-      "pdfFailed": "Račun {number} je izrađen, ali njegov PDF nije spremljen. Na popisu računa pritisnite „Dovrši” uz taj račun.",
-      "another": "Izradi još jedan račun",
-      "toList": "Otvori popis računa",
-      "tickNone": "Poništi odabir",
-      "submitCash": "Izradi obračun",
-      "doneCash": "Obračun {number} je izrađen. Vidi ga i ordinacija, a računovodstvo ne.",
-      "pdfFailedCash": "Obračun {number} je izrađen, ali njegov PDF nije spremljen. Na popisu računa pritisnite „Dovrši” uz njega.",
-      "patient": "Pacijent: {name}",
-      "noPatient": "Pacijent nije upisan (posao {number})",
-      "tickPatient": "Označi sve",
-      "otherPatient": "Odabrali ste poslove drugog pacijenta. Poništite odabir da biste odabrali ovog."
+      "pdfFailed": "Račun {number} je izrađen, ali njegov PDF nije spremljen. Na popisu računa pritisnite „Dovrši” uz taj račun."
     },
     "pending": {
       "badge": "PDF nije spremljen",
@@ -2081,7 +2061,7 @@
       },
       "valid": "Važeći",
       "voided": "Storniran",
-      "r1Only": "Obračuni (gotovina) ne ulaze u ovu datoteku."
+      "r1Only": "Obračuni ne ulaze u ovu datoteku."
     },
     "settings": {
       "title": "Podaci za račun",
@@ -2117,7 +2097,7 @@
     },
     "clinic": {
       "title": "Računi",
-      "description": "Računi i obračuni (gotovina) koje je laboratorij izdao vašoj ordinaciji, s iznosom i onim što je plaćeno. Za svaki račun možete izraditi narudžbenicu.",
+      "description": "Računi koje je laboratorij izdao vašoj ordinaciji, s iznosom i onim što je plaćeno. Za svaki račun možete izraditi narudžbenicu.",
       "empty": "Laboratorij vašoj ordinaciji još nije izdao nijedan račun.",
       "dates": "Izdan {issued} · rok plaćanja {due}",
       "issued": "Izdan {issued}",
@@ -2136,8 +2116,6 @@
     "job": {
       "title": "Računi",
       "none": "Posao nije ni na jednom računu.",
-      "make": "Izradi račun",
-      "makeHint": "Posao je gotov i ima cijenu.",
       "entry": "Račun {number} · {date}",
       "toList": "Otvori račune ordinacije"
     },
@@ -2163,11 +2141,6 @@
       "internalNotice": "Ovo nije račun. Obračun radova plaćenih u gotovini."
     },
     "kind": {
-      "legend": "Vrsta",
-      "r1": "R1 račun",
-      "cash": "Gotovina",
-      "r1Hint": "Račun za ordinaciju. Vidi ga računovodstvo, a ordinacija ako ste joj uključili prikaz računa.",
-      "cashHint": "Obračun za posao plaćen u gotovini. Vidite ga vi i ordinacija, a računovodstvo ga nikad ne vidi. Nije račun i ima svoje brojeve (G-1, G-2…).",
       "badgeR1": "R1",
       "badgeCash": "Gotovina"
     },
@@ -2890,5 +2863,165 @@
     "failed": "Prijelaz nije uspio. Pokušajte ponovno ili se odjavite i prijavite ručno.",
     "off": "Promjena korisnika nije uključena.",
     "notDemo": "Promjena korisnika radi samo s demo računima."
+  },
+  "statements": {
+    "new": {
+      "button": "Novi obračun",
+      "title": "Novi obračun",
+      "description": "Odaberite ordinaciju, zatim pacijenta i njegove poslove. Obračun nije račun: iz njega poslije izrađujete R1 račun ili upisujete uplatu. Vidi ga i ordinacija.",
+      "showJobs": "Prikaži poslove",
+      "noJobs": "Ova ordinacija nema poslova koji mogu na obračun. Na obračun idu poslovi u izradi i gotovi poslovi koji nisu na drugom obračunu ni na računu i nisu plaćeni u cijelosti.",
+      "patient": "Pacijent",
+      "selectPatient": "Odaberite pacijenta",
+      "patientWithDentist": "{name} ({dentist})",
+      "patientRequired": "Odaberite pacijenta.",
+      "dentist": "Doktor: {name}",
+      "jobsTitle": "Poslovi pacijenta",
+      "jobsHint": "Označite poslove koji idu na ovaj obračun. Mogu biti i poslovi koji su još u izradi.",
+      "jobOption": "{number} · {workType}",
+      "jobOptionInProduction": "{number} · {workType} (u izradi)",
+      "jobPaid": "{price}, plaćeno {paid}",
+      "noPrice": "Nema cijenu, pa ne može na obračun. Upišite cijenu na kartici posla.",
+      "tickAll": "Označi sve",
+      "tickNone": "Poništi odabir",
+      "total": "Ukupno: {total}",
+      "submit": "Izradi obračun",
+      "noJobsChosen": "Označite barem jedan posao.",
+      "done": "Obračun {number} je izrađen.",
+      "doneHint": "Vidi ga i ordinacija. Na popisu obračuna sada možete izraditi R1 račun ili upisati uplatu.",
+      "another": "Izradi još jedan obračun",
+      "toList": "Otvori popis obračuna",
+      "openJob": "Otvori posao"
+    },
+    "list": {
+      "title": "Obračuni",
+      "openHint": "Prikazani su otvoreni obračuni: oni na kojima još ima posla za račun ili za uplatu.",
+      "allHint": "Prikazani su svi obračuni, i zatvoreni i poništeni.",
+      "narrowed": "Popis je sužen na ordinaciju odabranu među računima.",
+      "showAll": "Prikaži sve obračune",
+      "showOpen": "Prikaži samo otvorene",
+      "empty": "Nema otvorenih obračuna.",
+      "emptyHint": "Obračun izradite gumbom „Novi obračun” kad želite naplatiti poslove jednog pacijenta.",
+      "emptyAll": "Još nema nijednog obračuna.",
+      "emptyClinic": "Za odabranu ordinaciju nema obračuna na ovom popisu.",
+      "heading": "Obračun {number}",
+      "ofStatement": "obračun {number}",
+      "patient": "Pacijent: {name}",
+      "noPatient": "Pacijent nije upisan",
+      "created": "Izrađen",
+      "jobs": {
+        "one": "{count} posao",
+        "few": "{count} posla",
+        "other": "{count} poslova"
+      },
+      "openJobs": {
+        "one": "još {count} posao za naplatu",
+        "few": "još {count} posla za naplatu",
+        "other": "još {count} poslova za naplatu"
+      },
+      "jobsLabel": "Poslovi",
+      "makeInvoice": "Izradi R1",
+      "pay": "Upiši uplatu",
+      "showJobs": "Poslovi na obračunu",
+      "hideJobs": "Sakrij poslove",
+      "failed": "Obračun nije učitan. Pokušajte ponovno."
+    },
+    "status": {
+      "open": "Otvoren",
+      "closed": "Zatvoren",
+      "cancelled": "Poništen"
+    },
+    "detail": {
+      "title": "Poslovi na obračunu",
+      "job": "{number} · {workType}",
+      "inProduction": "U izradi",
+      "price": "Cijena {price}",
+      "noPrice": "Nema cijenu",
+      "paid": "plaćeno {paid}",
+      "onInvoice": "Na računu {number}",
+      "noInvoice": "Bez računa",
+      "settled": "Plaćen",
+      "total": "Ukupno: {total}",
+      "paidTotal": "Plaćeno: {paid}",
+      "leftTotal": "Preostalo: {left}",
+      "remove": "Ukloni",
+      "removeOf": "posao {number} s obračuna",
+      "removed": "Posao je uklonjen s obračuna.",
+      "add": "Dodaj posao",
+      "addTitle": "Dodaj posao na obračun {number}",
+      "addHint": "Ostali poslovi istog pacijenta kod istog doktora koji mogu na obračun.",
+      "addSubmit": "Dodaj na obračun",
+      "added": "Poslovi su dodani na obračun."
+    },
+    "cancel": {
+      "button": "Poništi obračun",
+      "title": "Poništiti obračun {number}?",
+      "text": "Poslovi se vraćaju među poslove koji mogu na novi obračun. Broj obračuna više se ne koristi. Poništenje se ne može vratiti.",
+      "confirm": "Poništi obračun",
+      "done": "Obračun je poništen."
+    },
+    "invoice": {
+      "title": "R1 račun iz obračuna {number}",
+      "hint": "Označite gotove poslove koji idu na račun. Ostali ostaju na obračunu i za njih upisujete uplatu. Račun dobiva sljedeći broj i današnji datum i više se ne može mijenjati, samo stornirati.",
+      "jobs": "Poslovi za račun",
+      "notOffered": "Poslovi u izradi i poslovi za koje je već nešto plaćeno ne idu na račun, pa nisu ponuđeni.",
+      "none": "Na ovom obračunu nema gotovog posla bez računa i bez uplate.",
+      "submit": "Izradi R1 račun",
+      "done": "Račun {number} je izrađen."
+    },
+    "pay": {
+      "title": "Uplata za obračun {number}",
+      "hint": "Upisani su poslovi obračuna koji nisu na računu i iznos koji je za njih preostao. Promijenite ih ako je plaćen samo dio.",
+      "nothing": "Na ovom obračunu nema posla bez računa koji još treba platiti."
+    },
+    "job": {
+      "none": "Posao nije ni na jednom obračunu.",
+      "make": "Izradi obračun",
+      "onStatement": "Posao je na obračunu {number}.",
+      "toList": "Otvori obračune"
+    },
+    "clinic": {
+      "title": "Obračuni",
+      "description": "Poslovi po pacijentu koje je laboratorij pripremio za naplatu. Za posao na računu vrijedi račun, a ostale plaćate bez računa.",
+      "empty": "Laboratorij još nije izradio nijedan obračun za vašu ordinaciju.",
+      "heading": "Obračun {number}",
+      "created": "Izrađen {date}",
+      "patient": "Pacijent: {name}",
+      "dentist": "Doktor: {name}",
+      "job": "{number} · {workType}",
+      "inProduction": "U izradi",
+      "onInvoice": "Na računu {number}",
+      "onInvoicePlain": "Na računu",
+      "noInvoice": "Bez računa",
+      "price": "Cijena {price}",
+      "paid": "plaćeno {paid}",
+      "total": "Ukupno: {total}",
+      "paidTotal": "Plaćeno: {paid}",
+      "leftTotal": "Za platiti: {left}"
+    },
+    "errors": {
+      "notFound": "Obračun nije pronađen. Osvježite stranicu pa pokušajte ponovno.",
+      "clinicRequired": "Odaberite ordinaciju.",
+      "jobsInvalid": "Popis poslova za obračun nije ispravan. Osvježite stranicu pa pokušajte ponovno.",
+      "oneDentist": "Obračun može sadržavati poslove samo jednog doktora. Odaberite ponovno.",
+      "onePatient": "Obračun može sadržavati poslove samo jednog pacijenta. Odaberite ponovno.",
+      "jobOnStatement": "Jedan od poslova već je na drugom obračunu. Osvježite stranicu pa odaberite ponovno.",
+      "jobOnStatementNamed": "Posao {number} već je na drugom obračunu.",
+      "jobNotOnStatement": "Posao nije na tom obračunu. Osvježite stranicu pa pokušajte ponovno.",
+      "jobNotForStatement": "Jedan od poslova ne može na obračun jer je još upit ili je zatvoren. Osvježite stranicu pa odaberite ponovno.",
+      "jobNotForStatementNamed": "Posao {number} ne može na obračun jer je još upit ili je zatvoren.",
+      "jobNoPatient": "Jedan od poslova nema upisanog pacijenta, pa ne može na obračun. Upišite pacijenta na kartici posla.",
+      "jobNoPatientNamed": "Posao {number} nema upisanog pacijenta, pa ne može na obračun. Upišite pacijenta na kartici posla.",
+      "jobPaidInFull": "Jedan od poslova već je plaćen u cijelosti, pa ne ide na obračun. Osvježite stranicu pa odaberite ponovno.",
+      "jobPaidInFullNamed": "Posao {number} već je plaćen u cijelosti, pa ne ide na obračun.",
+      "jobAlreadyPaid": "Za jedan od poslova već je upisana uplata. R1 račun izrađuje se samo za poslove bez uplate.",
+      "jobAlreadyPaidNamed": "Za posao {number} već je upisana uplata. R1 račun izrađuje se samo za poslove bez uplate.",
+      "jobInvoiced": "Posao je na računu, pa se ne može ukloniti s obračuna. Najprije stornirajte račun.",
+      "jobInvoicedNamed": "Posao {number} je na računu, pa se ne može ukloniti s obračuna. Najprije stornirajte račun.",
+      "jobPaid": "Za posao je upisana uplata, pa se ne može ukloniti s obračuna.",
+      "jobPaidNamed": "Za posao {number} je upisana uplata, pa se ne može ukloniti s obračuna.",
+      "lastJob": "Ovo je jedini posao na obračunu. Umjesto uklanjanja poništite obračun.",
+      "inUse": "Obračun se ne može poništiti jer je iz njega izrađen račun ili je za njega upisana uplata."
+    }
   }
 }

@@ -12,27 +12,38 @@ import {
 const workTypeId = "33333333-3333-4333-8333-333333333333";
 const templateId = "44444444-4444-4444-8444-444444444444";
 
-/** What the form sends when nothing optional is filled in. */
+/** What the form sends when nothing optional is filled in: the patient is invented. */
 const emptyInquiry = {
   requestedDate: "",
   description: "",
-  patientName: "",
+  patientName: "Pacijent Probni",
   patientReference: "",
   caseDescription: "",
 };
 
 describe("inquirySchema", () => {
-  it("needs only the kind of work", () => {
+  it("needs only the kind of work and the name of the patient", () => {
     const parsed = inquirySchema.safeParse({ workTypeId, ...emptyInquiry });
     expect(parsed.success).toBe(true);
     expect(parsed.data).toEqual({
       workTypeId,
       requestedDate: null,
       description: null,
-      patientName: null,
+      patientName: "Pacijent Probni",
       patientReference: null,
       caseDescription: null,
     });
+  });
+
+  it("says to enter the patient when the name is empty or only spaces", () => {
+    for (const patientName of ["", "   "]) {
+      const parsed = inquirySchema.safeParse({ workTypeId, ...emptyInquiry, patientName });
+      expect(parsed.success).toBe(false);
+      if (parsed.success) continue;
+      expect(fieldErrors(parsed.error)).toEqual({
+        patientName: "Upišite ime i prezime pacijenta. Svaki posao ima pacijenta.",
+      });
+    }
   });
 
   it("says to choose the kind of work when none is chosen", () => {

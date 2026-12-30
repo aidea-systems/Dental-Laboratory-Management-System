@@ -4,7 +4,7 @@
 
 begin;
 
-select plan(91);
+select plan(94);
 
 create schema tests;
 grant usage on schema tests to anon, authenticated, service_role;
@@ -303,7 +303,7 @@ select tests.login_as('00000000-0000-0000-0000-0000000000a1');
 insert into tests.ids (label, id)
 select 'job2', public.create_job(
   '00000000-0000-0000-0000-0000000000c2', '00000000-0000-0000-0000-0000000000d2',
-  '00000000-0000-0000-0000-0000000000e1', tests.id('allon4')
+  '00000000-0000-0000-0000-0000000000e1', tests.id('allon4'), p_patient_name => $p$Pacijent Test$p$
 );
 select is(
   (select priority::text || '|' || coalesce(description, '-') || '|' || coalesce(deadline::text, '-')
@@ -319,48 +319,63 @@ select is(
 select is(
   (select coalesce(patient_name, '-') || coalesce(patient_reference, '-') || coalesce(case_description, '-')
    from public.job_patient_data where job_id = tests.id('job2')),
-  '---',
-  'create: patient data is optional (D30)'
+  'Pacijent Test--',
+  'create: of a patient only the name is required'
 );
 
 -- Refusals. None of them may use up a number.
 insert into tests.expected values ('before_refusals', tests.next_number());
 
+-- A job always has a patient (the owner, 2026-12-30).
+select throws_ok(
+  $$ select public.create_job(
+       '00000000-0000-0000-0000-0000000000c1', '00000000-0000-0000-0000-0000000000d1',
+       '00000000-0000-0000-0000-0000000000e1', tests.id('crown')) $$,
+  'P0001', 'patient_required', 'create: a job without the name of a patient is refused'
+);
+select throws_ok(
+  $$ select public.create_job(
+       '00000000-0000-0000-0000-0000000000c1', '00000000-0000-0000-0000-0000000000d1',
+       '00000000-0000-0000-0000-0000000000e1', tests.id('crown'), p_patient_name => '   ',
+       p_patient_reference => 'K-1') $$,
+  'P0001', 'patient_required', 'create: a reference does not stand in for the name'
+);
+
 select throws_ok(
   $$ select public.create_job(
        '00000000-0000-0000-0000-0000000000c3', '00000000-0000-0000-0000-0000000000d5',
-       '00000000-0000-0000-0000-0000000000e1', tests.id('crown')) $$,
+       '00000000-0000-0000-0000-0000000000e1', tests.id('crown'), p_patient_name => $p$Pacijent Test$p$) $$,
   'P0001', 'clinic_not_found', 'create: a deactivated clinic is refused'
 );
 select throws_ok(
   $$ select public.create_job(
        '00000000-0000-0000-0000-0000000000c1', '00000000-0000-0000-0000-0000000000d2',
-       '00000000-0000-0000-0000-0000000000e1', tests.id('crown')) $$,
+       '00000000-0000-0000-0000-0000000000e1', tests.id('crown'), p_patient_name => $p$Pacijent Test$p$) $$,
   'P0001', 'dentist_not_found', 'create: a dentist of another clinic is refused'
 );
 select throws_ok(
   $$ select public.create_job(
        '00000000-0000-0000-0000-0000000000c1', '00000000-0000-0000-0000-0000000000d3',
-       '00000000-0000-0000-0000-0000000000e1', tests.id('crown')) $$,
+       '00000000-0000-0000-0000-0000000000e1', tests.id('crown'), p_patient_name => $p$Pacijent Test$p$) $$,
   'P0001', 'dentist_not_found', 'create: a deactivated dentist is refused'
 );
 select throws_ok(
   $$ select public.create_job(
        '00000000-0000-0000-0000-0000000000c1', '00000000-0000-0000-0000-0000000000d1',
-       '00000000-0000-0000-0000-0000000000e2', tests.id('crown')) $$,
+       '00000000-0000-0000-0000-0000000000e2', tests.id('crown'), p_patient_name => $p$Pacijent Test$p$) $$,
   'P0001', 'work_type_not_found', 'create: a deactivated work type is refused'
 );
 select throws_ok(
   $$ select public.create_job(
        '00000000-0000-0000-0000-0000000000c1', '00000000-0000-0000-0000-0000000000d1',
-       '00000000-0000-0000-0000-0000000000e1', '00000000-0000-0000-0000-0000000000f9') $$,
+       '00000000-0000-0000-0000-0000000000e1', '00000000-0000-0000-0000-0000000000f9', p_patient_name => $p$Pacijent Test$p$) $$,
   'P0001', 'template_empty', 'create: a template without stages is refused'
 );
 update public.production_templates set is_active = false where id = tests.id('crown_copy');
 select throws_ok(
   $$ select public.create_job(
        '00000000-0000-0000-0000-0000000000c1', '00000000-0000-0000-0000-0000000000d1',
-       '00000000-0000-0000-0000-0000000000e1', tests.id('crown_copy')) $$,
+       '00000000-0000-0000-0000-0000000000e1', tests.id('crown_copy'), p_patient_name => $p$Pacijent Test$p$) $$,
   'P0001', 'template_not_found', 'create: a deactivated template is refused'
 );
 -- This one fails after the number was taken: the text is longer than the column allows.
@@ -368,7 +383,7 @@ select throws_ok(
   format(
     $$ select public.create_job(
          '00000000-0000-0000-0000-0000000000c1', '00000000-0000-0000-0000-0000000000d1',
-         '00000000-0000-0000-0000-0000000000e1', tests.id('crown'), %L) $$,
+         '00000000-0000-0000-0000-0000000000e1', tests.id('crown'), %L, p_patient_name => $p$Pacijent Test$p$) $$,
     repeat('x', 4001)
   ),
   '23514', null, 'create: a description that is too long is refused'
@@ -384,7 +399,7 @@ insert into tests.expected values ('before_twenty', tests.next_number());
 insert into tests.ids (label, id)
 select 'bulk' || n, public.create_job(
   '00000000-0000-0000-0000-0000000000c1', '00000000-0000-0000-0000-0000000000d1',
-  '00000000-0000-0000-0000-0000000000e1', tests.id('crown')
+  '00000000-0000-0000-0000-0000000000e1', tests.id('crown'), p_patient_name => $p$Pacijent Test$p$
 )
 from generate_series(1, 20) n;
 
@@ -574,32 +589,39 @@ select is(
 
 select throws_ok(
   $$ select public.update_job(
+       tests.id('job1'), '00000000-0000-0000-0000-0000000000d4',
+       '00000000-0000-0000-0000-0000000000e3', 'Most 14-16', 'Nova uputa',
+       '2027-02-01', null, 'urgent', null, null, null) $$,
+  'P0001', 'patient_required', 'update: the name of the patient cannot be taken off a job'
+);
+select throws_ok(
+  $$ select public.update_job(
        tests.id('job1'), '00000000-0000-0000-0000-0000000000d2',
-       '00000000-0000-0000-0000-0000000000e3', null, null, null, null, 'normal', null, null, null) $$,
+       '00000000-0000-0000-0000-0000000000e3', null, null, null, null, 'normal', $p$Pacijent Test$p$, null, null) $$,
   'P0001', 'dentist_not_found', 'update: a dentist of another clinic is refused'
 );
 select throws_ok(
   $$ select public.update_job(
        tests.id('job1'), '00000000-0000-0000-0000-0000000000d3',
-       '00000000-0000-0000-0000-0000000000e3', null, null, null, null, 'normal', null, null, null) $$,
+       '00000000-0000-0000-0000-0000000000e3', null, null, null, null, 'normal', $p$Pacijent Test$p$, null, null) $$,
   'P0001', 'dentist_not_found', 'update: a deactivated dentist cannot be put on a job'
 );
 select throws_ok(
   $$ select public.update_job(
        tests.id('job1'), '00000000-0000-0000-0000-0000000000d4',
-       '00000000-0000-0000-0000-0000000000e2', null, null, null, null, 'normal', null, null, null) $$,
+       '00000000-0000-0000-0000-0000000000e2', null, null, null, null, 'normal', $p$Pacijent Test$p$, null, null) $$,
   'P0001', 'work_type_not_found', 'update: a deactivated work type cannot be put on a job'
 );
 select throws_ok(
   $$ select public.update_job(
        tests.id('job1'), '00000000-0000-0000-0000-0000000000d4',
-       '00000000-0000-0000-0000-0000000000e3', null, null, null, null, null, null, null, null) $$,
+       '00000000-0000-0000-0000-0000000000e3', null, null, null, null, null, $p$Pacijent Test$p$, null, null) $$,
   'P0001', 'priority_required', 'update: a job always has a priority'
 );
 select throws_ok(
   $$ select public.update_job(
        '00000000-0000-0000-0000-00000000dead', '00000000-0000-0000-0000-0000000000d4',
-       '00000000-0000-0000-0000-0000000000e3', null, null, null, null, 'normal', null, null, null) $$,
+       '00000000-0000-0000-0000-0000000000e3', null, null, null, null, 'normal', $p$Pacijent Test$p$, null, null) $$,
   'P0001', 'job_not_found', 'update: an unknown job is an error'
 );
 
@@ -635,19 +657,19 @@ select throws_ok(
 select lives_ok(
   $$ select public.update_job(
        tests.id('bulk1'), '00000000-0000-0000-0000-0000000000d1',
-       '00000000-0000-0000-0000-0000000000e1', 'Ispravak opisa', null, null, null, 'normal', null, null, null) $$,
+       '00000000-0000-0000-0000-0000000000e1', 'Ispravak opisa', null, null, null, 'normal', $p$Pacijent Test$p$, null, null) $$,
   'update: the details of a finished job can still be corrected'
 );
 select throws_ok(
   $$ select public.update_job(
        tests.id('bulk2'), '00000000-0000-0000-0000-0000000000d1',
-       '00000000-0000-0000-0000-0000000000e1', 'X', null, null, null, 'normal', null, null, null) $$,
+       '00000000-0000-0000-0000-0000000000e1', 'X', null, null, null, 'normal', $p$Pacijent Test$p$, null, null) $$,
   'P0001', 'job_closed', 'update: an archived job is not changed'
 );
 select throws_ok(
   $$ select public.update_job(
        tests.id('bulk3'), '00000000-0000-0000-0000-0000000000d1',
-       '00000000-0000-0000-0000-0000000000e1', 'X', null, null, null, 'normal', null, null, null) $$,
+       '00000000-0000-0000-0000-0000000000e1', 'X', null, null, null, 'normal', $p$Pacijent Test$p$, null, null) $$,
   'P0001', 'job_closed', 'update: a cancelled job is not changed'
 );
 
@@ -657,22 +679,22 @@ select throws_ok(
 
 select public.update_job(
   tests.id('bulk4'), '00000000-0000-0000-0000-0000000000d1', '00000000-0000-0000-0000-0000000000e1',
-  'P1', null, '2027-03-10', null, 'urgent', null, null, null);
+  'P1', null, '2027-03-10', null, 'urgent', $p$Pacijent Test$p$, null, null);
 select public.update_job(
   tests.id('bulk5'), '00000000-0000-0000-0000-0000000000d1', '00000000-0000-0000-0000-0000000000e1',
-  'P2', null, null, null, 'urgent', null, null, null);
+  'P2', null, null, null, 'urgent', $p$Pacijent Test$p$, null, null);
 select public.update_job(
   tests.id('bulk6'), '00000000-0000-0000-0000-0000000000d1', '00000000-0000-0000-0000-0000000000e1',
-  'P3', null, '2027-03-05', null, 'urgent', null, null, null);
+  'P3', null, '2027-03-05', null, 'urgent', $p$Pacijent Test$p$, null, null);
 select public.update_job(
   tests.id('bulk7'), '00000000-0000-0000-0000-0000000000d1', '00000000-0000-0000-0000-0000000000e1',
-  'P4', null, '2027-03-01', null, 'high', null, null, null);
+  'P4', null, '2027-03-01', null, 'high', $p$Pacijent Test$p$, null, null);
 select public.update_job(
   tests.id('bulk8'), '00000000-0000-0000-0000-0000000000d1', '00000000-0000-0000-0000-0000000000e1',
-  'P5', null, '2027-02-01', '2027-03-20', 'normal', null, null, null);
+  'P5', null, '2027-02-01', '2027-03-20', 'normal', $p$Pacijent Test$p$, null, null);
 select public.update_job(
   tests.id('bulk9'), '00000000-0000-0000-0000-0000000000d1', '00000000-0000-0000-0000-0000000000e1',
-  'P6', null, '2027-03-15', null, 'normal', null, null, null);
+  'P6', null, '2027-03-15', null, 'normal', $p$Pacijent Test$p$, null, null);
 
 select is(
   (select string_agg(j.description, ' ' order by j.priority desc, j.deadline asc nulls last, j.created_at)

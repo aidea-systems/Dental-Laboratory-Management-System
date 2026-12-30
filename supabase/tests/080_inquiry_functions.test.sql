@@ -5,7 +5,7 @@
 
 begin;
 
-select plan(147);
+select plan(149);
 
 -- ---------------------------------------------------------------------------------------
 -- Helpers and fixtures (rolled back at the end)
@@ -182,16 +182,16 @@ insert into public.template_stages (template_id, sequence, name, kind) values
 select tests.login_as('00000000-0000-0000-0000-0000000000a4');
 
 select throws_ok(
-  $$select public.submit_inquiry(null)$$,
+  $$select public.submit_inquiry(null, p_patient_name => $p$Pacijent Test$p$)$$,
   'P0001', 'work_type_not_found', 'an inquiry needs a kind of work'
 );
 select throws_ok(
-  $$select public.submit_inquiry('00000000-0000-0000-0000-0000000000e9')$$,
+  $$select public.submit_inquiry('00000000-0000-0000-0000-0000000000e9', p_patient_name => $p$Pacijent Test$p$)$$,
   'P0001', 'work_type_not_found', 'a kind of work that was switched off is refused'
 );
 select throws_ok(
   format(
-    'select public.submit_inquiry(%L, null, %L)',
+    'select public.submit_inquiry(%L, null, %L, p_patient_name => $p$Pacijent Test$p$)',
     '00000000-0000-0000-0000-0000000000e1', (now() at time zone 'Europe/Zagreb')::date - 1
   ),
   'P0001', 'date_in_past', 'a requested date in the past is refused'
@@ -266,17 +266,29 @@ select is(
 select tests.login_as('00000000-0000-0000-0000-0000000000a4');
 
 insert into tests.ids (label, id)
-select 'bare', public.submit_inquiry('00000000-0000-0000-0000-0000000000e1', '   ');
+select 'bare', public.submit_inquiry('00000000-0000-0000-0000-0000000000e1', '   ', p_patient_name => $p$Pacijent Test$p$);
 
 select is((tests.job('bare')).number, 'JOB-0002', 'the next inquiry gets the next number');
 select is((tests.job('bare')).description, null, 'an empty description is stored as nothing');
 select is((tests.job('bare')).requested_date, null, 'a requested date is not required');
-select is((tests.patient('bare')).patient_name, null, 'patient data is not required');
+select is(
+  (tests.patient('bare')).patient_reference, null,
+  'of a patient only the name is required'
+);
+-- A job always has a patient (the owner, 2026-12-30).
+select throws_ok(
+  $$select public.submit_inquiry('00000000-0000-0000-0000-0000000000e1', 'Bez pacijenta')$$,
+  'P0001', 'patient_required', 'an inquiry without the name of a patient is refused'
+);
+select throws_ok(
+  $$select public.submit_inquiry('00000000-0000-0000-0000-0000000000e1', 'Bez pacijenta', null, '   ')$$,
+  'P0001', 'patient_required', 'and so is one whose name is only spaces'
+);
 
 -- A dentist whose clinic was switched off.
 select tests.login_as('00000000-0000-0000-0000-0000000000a6');
 select throws_ok(
-  $$select public.submit_inquiry('00000000-0000-0000-0000-0000000000e1')$$,
+  $$select public.submit_inquiry('00000000-0000-0000-0000-0000000000e1', p_patient_name => $p$Pacijent Test$p$)$$,
   'P0001', 'clinic_inactive', 'a clinic that was switched off sends no inquiries'
 );
 
@@ -336,13 +348,13 @@ select isnt(
 
 select throws_ok(
   format(
-    'select public.update_inquiry(%L, %L)', tests.id('first'), '00000000-0000-0000-0000-0000000000e9'
+    'select public.update_inquiry(%L, %L, p_patient_name => $p$Pacijent Test$p$)', tests.id('first'), '00000000-0000-0000-0000-0000000000e9'
   ),
   'P0001', 'work_type_not_found', 'a kind of work that was switched off cannot be chosen'
 );
 select throws_ok(
   format(
-    'select public.update_inquiry(%L, %L, null, %L)',
+    'select public.update_inquiry(%L, %L, null, %L, p_patient_name => $p$Pacijent Test$p$)',
     tests.id('first'), '00000000-0000-0000-0000-0000000000e2',
     (now() at time zone 'Europe/Zagreb')::date - 3
   ),
@@ -350,7 +362,7 @@ select throws_ok(
 );
 select throws_ok(
   format(
-    'select public.update_inquiry(%L, %L)', gen_random_uuid(), '00000000-0000-0000-0000-0000000000e1'
+    'select public.update_inquiry(%L, %L, p_patient_name => $p$Pacijent Test$p$)', gen_random_uuid(), '00000000-0000-0000-0000-0000000000e1'
   ),
   'P0001', 'job_not_found', 'an inquiry that does not exist cannot be corrected'
 );
@@ -362,7 +374,7 @@ update public.jobs set requested_date = (now() at time zone 'Europe/Zagreb')::da
 select tests.login_as('00000000-0000-0000-0000-0000000000a5');
 select lives_ok(
   format(
-    'select public.update_inquiry(%L, %L, %L, %L)',
+    'select public.update_inquiry(%L, %L, %L, %L, p_patient_name => $p$Pacijent Test$p$)',
     tests.id('bare'), '00000000-0000-0000-0000-0000000000e1', 'Dopunjen opis',
     (now() at time zone 'Europe/Zagreb')::date - 5
   ),
@@ -655,7 +667,7 @@ select throws_ok(
 select tests.login_as('00000000-0000-0000-0000-0000000000a4');
 select throws_ok(
   format(
-    'select public.update_inquiry(%L, %L)', tests.id('first'), '00000000-0000-0000-0000-0000000000e1'
+    'select public.update_inquiry(%L, %L, p_patient_name => $p$Pacijent Test$p$)', tests.id('first'), '00000000-0000-0000-0000-0000000000e1'
   ),
   'P0001', 'inquiry_not_open', 'an accepted inquiry cannot be corrected by the clinic'
 );
@@ -693,7 +705,7 @@ select is(
 
 select tests.login_as('00000000-0000-0000-0000-0000000000a4');
 insert into tests.ids (label, id)
-select 'unwanted', public.submit_inquiry('00000000-0000-0000-0000-0000000000e1', 'Rad koji se ne radi');
+select 'unwanted', public.submit_inquiry('00000000-0000-0000-0000-0000000000e1', 'Rad koji se ne radi', p_patient_name => $p$Pacijent Test$p$);
 select tests.start('unwanted_scan', tests.id('unwanted'), 'stl', 'model.stl');
 
 select tests.login_as('00000000-0000-0000-0000-0000000000a1');
@@ -730,7 +742,7 @@ select throws_ok(
 select tests.login_as('00000000-0000-0000-0000-0000000000a4');
 select throws_ok(
   format(
-    'select public.update_inquiry(%L, %L)', tests.id('unwanted'), '00000000-0000-0000-0000-0000000000e1'
+    'select public.update_inquiry(%L, %L, p_patient_name => $p$Pacijent Test$p$)', tests.id('unwanted'), '00000000-0000-0000-0000-0000000000e1'
   ),
   'P0001', 'inquiry_not_open', 'the clinic cannot correct a rejected inquiry'
 );
@@ -740,7 +752,7 @@ select throws_ok(
 );
 
 insert into tests.ids (label, id)
-select 'after', public.submit_inquiry('00000000-0000-0000-0000-0000000000e1');
+select 'after', public.submit_inquiry('00000000-0000-0000-0000-0000000000e1', p_patient_name => $p$Pacijent Test$p$);
 select is((tests.job('after')).number, 'JOB-0004', 'the next inquiry does not reuse a rejected number');
 
 -- A job the owner registered directly is not an inquiry.
@@ -748,7 +760,7 @@ select tests.login_as('00000000-0000-0000-0000-0000000000a1');
 insert into tests.ids (label, id)
 select 'direct', public.create_job(
   '00000000-0000-0000-0000-0000000000c1', '00000000-0000-0000-0000-0000000000d1',
-  '00000000-0000-0000-0000-0000000000e1', '00000000-0000-0000-0000-0000000000f1'
+  '00000000-0000-0000-0000-0000000000e1', '00000000-0000-0000-0000-0000000000f1', p_patient_name => $p$Pacijent Test$p$
 );
 select throws_ok(
   format('select public.accept_inquiry(%L, %L)', tests.id('direct'), '00000000-0000-0000-0000-0000000000f1'),

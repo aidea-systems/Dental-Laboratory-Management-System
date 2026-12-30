@@ -80,7 +80,13 @@ test.describe("scenario 1: a dentist submits a job", () => {
     await field(page, "Željeni rok (neobavezno)").press("Enter");
 
     await expect(shown(page, "Korak 2 od 3")).toBeVisible();
-    await field(page, "Ime pacijenta (neobavezno)").fill(patient);
+    // Every job has a patient (the owner's decision of 2026-12-30): the step says so.
+    await button(page, "Dalje").click();
+    await expect(
+      shown(page, "Upišite ime i prezime pacijenta. Svaki posao ima pacijenta."),
+    ).toBeVisible();
+    await expect(shown(page, "Korak 2 od 3")).toBeVisible();
+    await field(page, "Ime pacijenta").fill(patient);
     await field(page, "Oznaka pacijenta (neobavezno)").fill("K-17");
     await field(page, "Opis slučaja (neobavezno)").fill("Proba za tjedan dana");
     await button(page, "Dalje").click();
@@ -151,6 +157,10 @@ test.describe("scenario 1: a dentist submits a job", () => {
     await searchJobs(owner, number);
     await expect(rowOf(owner, number)).toContainText("UPIT");
     await jobsTab(owner, /^Upiti/).click();
+    // The list just left holds a link to the same inquiry and stays in the page, hidden: a
+    // click that began on it would wait for it for ever. Wait for the new list first.
+    await expect(owner).toHaveURL(/\/vlasnik\/poslovi\/upiti$/);
+    await expect(rowOf(owner, number)).toContainText("Čeka vašu odluku");
     await rowOf(owner, number).click();
 
     await expect(heading(owner, number)).toBeVisible();
@@ -275,7 +285,7 @@ test.describe("scenario 1: a dentist submits a job", () => {
     await field(page, "Opis posla (neobavezno)").fill("Most 14-16");
     await field(page, "Željeni rok (neobavezno)").fill("20.3.2030");
     await button(page, "Dalje").click();
-    await field(page, "Ime pacijenta (neobavezno)").fill(patient);
+    await field(page, "Ime pacijenta").fill(patient);
     await expect.poll(() => storedDrafts(page)).toHaveLength(1);
 
     // The page is closed by mistake. A new one continues where the first stopped.
@@ -284,7 +294,7 @@ test.describe("scenario 1: a dentist submits a job", () => {
     await again.goto("/doktor/novi-upit");
     await expect(again.getByRole("status").filter({ hasText: DRAFT_NOTICE })).toBeVisible();
     await expect(shown(again, "Korak 2 od 3")).toBeVisible();
-    await expect(field(again, "Ime pacijenta (neobavezno)")).toHaveValue(patient);
+    await expect(field(again, "Ime pacijenta")).toHaveValue(patient);
     await button(again, "Natrag").click();
     await expect(choice(again, "Vrsta rada").locator("option:checked")).toHaveText(workTypeName);
     await expect(field(again, "Opis posla (neobavezno)")).toHaveValue("Most 14-16");
@@ -300,7 +310,7 @@ test.describe("scenario 1: a dentist submits a job", () => {
     // A draft can hold a patient's name: logging out removes it from the device.
     await choice(again, "Vrsta rada").selectOption({ label: workTypeName });
     await button(again, "Dalje").click();
-    await field(again, "Ime pacijenta (neobavezno)").fill(patient);
+    await field(again, "Ime pacijenta").fill(patient);
     await expect.poll(() => storedDrafts(again)).toHaveLength(1);
     await again.goto("/doktor/profil");
     await again.getByRole("main").getByRole("button", { name: "Odjavi se" }).click();

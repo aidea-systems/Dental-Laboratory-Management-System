@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { todayInZagreb } from "@/lib/format";
 import { fieldErrors } from "@/lib/validation/form-state";
+import { statementInvoiceSchema } from "@/features/statements/schemas";
 import { invoiceFileName, invoiceListBook } from "./month-list";
 import {
   invoiceSettingsSchema,
   isNumberFormat,
-  madeInvoiceSchema,
   NUMBER_FORMATS,
   numberExample,
   readInvoiceDocument,
@@ -15,7 +15,7 @@ import {
 
 // Phase 12: an invoice made from jobs. Every name and number here is invented.
 
-const CLINIC = "11111111-2222-3333-4444-555555555555";
+const STATEMENT = "cccccccc-0000-4000-8000-000000000001";
 const JOB_A = "aaaaaaaa-0000-4000-8000-000000000001";
 const JOB_B = "aaaaaaaa-0000-4000-8000-000000000002";
 const KEY = "bbbbbbbb-0000-4000-8000-000000000001";
@@ -101,32 +101,22 @@ describe("the laboratory's details for an invoice", () => {
   });
 });
 
-describe("the form of a new invoice", () => {
+describe("the form of an invoice made from an obračun", () => {
   const typed = {
-    kind: "r1",
-    clinicId: CLINIC,
+    statementId: STATEMENT,
     requestKey: KEY,
     dueDate: "",
     deliveryDate: "",
     note: "",
   };
 
-  it("is an invoice or a record of cash, and nothing else", () => {
-    expect(madeInvoiceSchema.parse({ ...typed, kind: "cash" }).kind).toBe("cash");
-    for (const kind of ["", "R1", "gotovina"]) {
-      const parsed = madeInvoiceSchema.safeParse({ ...typed, kind });
-      expect(parsed.success, kind).toBe(false);
-      if (parsed.success) continue;
-      expect(fieldErrors(parsed.error)).toEqual({
-        kind: "Odaberite vrstu: R1 račun ili gotovina.",
-      });
-    }
+  it("has no kind to choose: what is made from an obračun is an invoice", () => {
+    expect(statementInvoiceSchema.parse({ ...typed, kind: "cash" })).not.toHaveProperty("kind");
   });
 
   it("needs no date and no note", () => {
-    expect(madeInvoiceSchema.parse(typed)).toEqual({
-      kind: "r1",
-      clinicId: CLINIC,
+    expect(statementInvoiceSchema.parse(typed)).toEqual({
+      statementId: STATEMENT,
       requestKey: KEY,
       dueDate: null,
       deliveryDate: null,
@@ -135,21 +125,21 @@ describe("the form of a new invoice", () => {
   });
 
   it("refuses a day of payment in the past and a delivery in the future", () => {
-    const parsed = madeInvoiceSchema.safeParse({
+    const parsed = statementInvoiceSchema.safeParse({
       ...typed,
-      clinicId: "",
+      statementId: "",
       dueDate: day(-1),
       deliveryDate: day(1),
     });
     expect(parsed.success).toBe(false);
     if (parsed.success) return;
     expect(fieldErrors(parsed.error)).toEqual({
-      clinicId: "Odaberite ordinaciju.",
+      statementId: "Obračun nije pronađen. Osvježite stranicu pa pokušajte ponovno.",
       dueDate: "Rok plaćanja ne može biti prije današnjeg dana.",
       deliveryDate: "Datum isporuke ne može biti u budućnosti. Provjerite datum.",
     });
     expect(
-      madeInvoiceSchema.safeParse({ ...typed, dueDate: day(0), deliveryDate: day(0) }).success,
+      statementInvoiceSchema.safeParse({ ...typed, dueDate: day(0), deliveryDate: day(0) }).success,
     ).toBe(true);
   });
 

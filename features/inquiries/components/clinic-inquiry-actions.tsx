@@ -77,7 +77,6 @@ function EditFields({
       <Input
         label={t("jobs.fields.patientName")}
         name="patientName"
-        optional
         maxLength={160}
         autoComplete="off"
         defaultValue={state.values?.patientName ?? inquiry.patientName ?? ""}

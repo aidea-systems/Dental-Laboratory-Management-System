@@ -200,7 +200,7 @@ as $$
     ('00000000-0000-0000-0000-0000000000' || p_clinic)::uuid,
     ('00000000-0000-0000-0000-0000000000d' || right(p_clinic, 1))::uuid,
     ('00000000-0000-0000-0000-0000000000' || p_work_type)::uuid,
-    '00000000-0000-0000-0000-0000000000f1'
+    '00000000-0000-0000-0000-0000000000f1', p_patient_name => $p$Pacijent Test$p$
   )
 $$;
 
@@ -285,9 +285,9 @@ select is(
 -- An inquiry has no price until it is accepted.
 select tests.login_as('00000000-0000-0000-0000-0000000000a4');
 insert into tests.ids
-select 'inq', public.submit_inquiry('00000000-0000-0000-0000-0000000000e2', 'Most 14-16');
+select 'inq', public.submit_inquiry('00000000-0000-0000-0000-0000000000e2', 'Most 14-16', p_patient_name => $p$Pacijent Test$p$);
 insert into tests.ids
-select 'rejected', public.submit_inquiry('00000000-0000-0000-0000-0000000000e2', 'Most 24-26');
+select 'rejected', public.submit_inquiry('00000000-0000-0000-0000-0000000000e2', 'Most 24-26', p_patient_name => $p$Pacijent Test$p$);
 select tests.login_as('00000000-0000-0000-0000-0000000000a1');
 
 select is(

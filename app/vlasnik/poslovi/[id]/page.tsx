@@ -490,7 +490,7 @@ export default async function JobPage({ params }: PageProps<"/vlasnik/poslovi/[i
         ) : null}
 
         {isInquiry ? null : (
-          <JobFinance jobId={job.id} jobNumber={job.number} jobIsDone={job.status === "done"} />
+          <JobFinance jobId={job.id} jobNumber={job.number} jobIsLive={!job.closedReason} />
         )}
 
         {job.status === "done" ? null : delivery}

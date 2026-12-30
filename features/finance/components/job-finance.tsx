@@ -84,13 +84,13 @@ function CancelCostButton({ cost, onDone }: { cost: ExternalCost; onDone: () => 
 function Opened({
   jobId,
   jobNumber,
-  jobIsDone,
+  jobIsLive,
   finance,
   onChanged,
 }: {
   jobId: string;
   jobNumber: string;
-  jobIsDone: boolean;
+  jobIsLive: boolean;
   finance: JobFinanceData;
   onChanged: () => void;
 }) {
@@ -105,9 +105,14 @@ function Opened({
   const liveCosts = finance.costs.filter((cost) => cost.cancelReason === null);
   const costTotal = liveCosts.reduce((sum, cost) => sum + toCents(cost.amount), 0);
   const showListPrice = finance.listPrice !== null && finance.listPrice !== finance.price;
-  // A finished job with a price that is on no invoice that stands can go on one.
-  const canInvoice =
-    jobIsDone && finance.price !== null && finance.invoices.every((invoice) => invoice.voided);
+  // A job with a price that still owes something, on no obračun and on no invoice that
+  // stands, can go on an obračun; an invoice is then made from that.
+  const canSettle =
+    jobIsLive &&
+    finance.price !== null &&
+    finance.statementNumber === null &&
+    (finance.outstanding ?? 0) > 0 &&
+    finance.invoices.every((invoice) => invoice.voided);
 
   return (
     <>
@@ -220,13 +225,26 @@ function Opened({
             ))}
           </ul>
         )}
-        <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1">
-          {canInvoice ? (
+        <p className="mt-3 text-slate-800">
+          {finance.statementNumber
+            ? t("statements.job.onStatement", { number: finance.statementNumber })
+            : t("statements.job.none")}
+        </p>
+        <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1">
+          {canSettle ? (
             <Link
               href={`/vlasnik/racuni/izradi?ordinacija=${finance.clinicId}&posao=${jobId}` as Route}
               className={buttonClasses({ variant: "secondary" })}
             >
-              {t("invoices.job.make")}
+              {t("statements.job.make")}
+            </Link>
+          ) : null}
+          {finance.statementNumber ? (
+            <Link
+              href={invoiceListPath("/vlasnik/racuni", { clinicId: finance.clinicId }) as Route}
+              className="inline-flex min-h-12 items-center rounded-xl px-2 font-medium text-brand-800 hover:underline"
+            >
+              {t("statements.job.toList")}
             </Link>
           ) : null}
           {finance.invoices.length > 0 ? (
@@ -385,12 +403,12 @@ function Opened({
 export function JobFinance({
   jobId,
   jobNumber,
-  jobIsDone,
+  jobIsLive,
 }: {
   jobId: string;
   jobNumber: string;
-  /** A finished job can go on an invoice. */
-  jobIsDone: boolean;
+  /** Not cancelled: a job in production or a finished one can go on an obračun. */
+  jobIsLive: boolean;
 }) {
   const figures = useFigures(() => openJobFinanceAction(jobId), t("finance.loadFailed"));
 
@@ -411,7 +429,7 @@ export function JobFinance({
         <Opened
           jobId={jobId}
           jobNumber={jobNumber}
-          jobIsDone={jobIsDone}
+          jobIsLive={jobIsLive}
           finance={figures.data}
           onChanged={figures.reload}
         />

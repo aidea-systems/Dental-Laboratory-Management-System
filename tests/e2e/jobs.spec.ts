@@ -8,7 +8,7 @@ import {
   DEMO_PASSWORD,
   uniqueName,
 } from "./support/env";
-import { addTemplate, demoClinic, ownCatalogue, ownerApi } from "./support/jobs";
+import { addTemplate, demoClinic, ownCatalogue, ownerApi, TEST_PATIENT } from "./support/jobs";
 import { searchJobs } from "./support/screen";
 
 // Phase 2: templates and jobs. Every "Done when" item of the phase has a test here:
@@ -80,11 +80,12 @@ test.describe("the owner creates and manages jobs", () => {
     await page.getByRole("link", { name: "Novi posao" }).click();
     await expect(heading(page, "Novi posao")).toBeVisible();
 
-    // Four choices and one button. Nothing else is filled in.
+    // Four choices, the patient and one button. Nothing else is filled in.
     await choice(page, "Ordinacija").selectOption({ label: DEMO_CLINIC });
     await choice(page, "Doktor").selectOption({ label: dentistName });
     await choice(page, "Vrsta rada").selectOption({ label: workTypeName });
     await chooseContaining(choice(page, "Predložak izrade"), templateName);
+    await field(page, "Ime pacijenta").fill(TEST_PATIENT);
     await page.getByRole("button", { name: "Izradi posao" }).click();
 
     await expect(page).toHaveURL(JOB_CARD_URL);
@@ -102,7 +103,7 @@ test.describe("the owner creates and manages jobs", () => {
       "Kontrola: Na čekanju",
     ]);
     await expect(shown(page, "Bez roka")).toBeVisible();
-    await expect(shown(page, "Podaci o pacijentu nisu upisani.")).toBeVisible();
+    await expect(shown(page, TEST_PATIENT)).toBeVisible();
 
     // The history says who created it and when.
     await expect(shown(page, "Posao je izrađen.")).toBeVisible();
@@ -151,6 +152,10 @@ test.describe("the owner creates and manages jobs", () => {
     await expect(field(page, "Rok koji traži doktor (neobavezno)")).toHaveValue("31.02.2027.");
     await expect(field(page, "Očekivani završetak (neobavezno)")).toHaveValue("03/18/2027");
     await expect(shown(page, "Ovo polje je obavezno.").first()).toBeVisible();
+    // Every job has a patient (the owner's decision of 2026-12-30).
+    await expect(
+      shown(page, "Upišite ime i prezime pacijenta. Svaki posao ima pacijenta."),
+    ).toBeVisible();
     await expect(page).toHaveURL(/\/vlasnik\/poslovi\/novi$/);
     await expect(choice(page, "Vrsta rada").locator("option:checked")).toHaveText(workTypeName);
     await expect(field(page, "Opis posla (neobavezno)")).toHaveValue("Krunica 16, boja A2");
@@ -174,7 +179,7 @@ test.describe("the owner creates and manages jobs", () => {
     await expect(field(page, "Rok koji traži doktor (neobavezno)")).toHaveValue("20.03.2027.");
     await field(page, "Opis posla (neobavezno)").fill("Most 14-16");
     await field(page, "Uputa za laboratorij (neobavezno)").fill("Paziti na boju A2");
-    await field(page, "Ime pacijenta (neobavezno)").fill(patient);
+    await field(page, "Ime pacijenta").fill(patient);
     await field(page, "Oznaka pacijenta (neobavezno)").fill("REF-17");
     await field(page, "Opis slučaja (neobavezno)").fill("Proba za tjedan dana");
     await page.getByRole("button", { name: "Izradi posao" }).click();
@@ -226,6 +231,7 @@ test.describe("the owner creates and manages jobs", () => {
       p_dentist_id: dentistId,
       p_work_type_id: workTypeId,
       p_template_id: templateId,
+      p_patient_name: TEST_PATIENT,
     });
     expect(created.error).toBeNull();
     const jobUrl = `/vlasnik/poslovi/${created.data}`;
@@ -287,6 +293,7 @@ test.describe("the owner creates and manages jobs", () => {
       p_dentist_id: dentistId,
       p_work_type_id: workTypeId,
       p_template_id: templateId,
+      p_patient_name: TEST_PATIENT,
     });
     expect(second.error).toBeNull();
     await page.goto(`/vlasnik/poslovi/${second.data}`);
@@ -320,6 +327,7 @@ test.describe("the owner creates and manages jobs", () => {
         p_dentist_id: dentistId,
         p_work_type_id: workTypeId,
         p_template_id: templateId,
+        p_patient_name: TEST_PATIENT,
         p_priority: priority,
         ...(expected ? { p_expected_date: expected } : {}),
       });
@@ -555,6 +563,7 @@ test.describe("job numbers", () => {
           p_dentist_id: dentistId,
           p_work_type_id: workTypeId,
           p_template_id: templateId,
+          p_patient_name: TEST_PATIENT,
         }),
       ),
     );
@@ -598,6 +607,7 @@ test.describe("job numbers", () => {
       p_dentist_id: dentistId,
       p_work_type_id: workTypeId,
       p_template_id: templateId,
+      p_patient_name: TEST_PATIENT,
       p_description: "x".repeat(4001),
     });
     expect(refused.error).not.toBeNull();
@@ -710,6 +720,7 @@ test.describe("who can read what, asked straight from the API", () => {
       p_dentist_id: dentistId,
       p_work_type_id: workTypeId,
       p_template_id: templateId,
+      p_patient_name: TEST_PATIENT,
     });
     expect(create.error?.message).toBe("not_allowed");
     const update = await employee.rpc("update_job", {
@@ -820,6 +831,7 @@ test.describe("who can read what, asked straight from the API", () => {
       p_dentist_id: dentistId,
       p_work_type_id: workTypeId,
       p_template_id: templateId,
+      p_patient_name: TEST_PATIENT,
     });
     expect(create.error?.message).toBe("not_allowed");
   });

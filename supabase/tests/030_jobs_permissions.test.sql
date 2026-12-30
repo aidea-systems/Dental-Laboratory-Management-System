@@ -159,7 +159,7 @@ select throws_ok('select count(*) from public.job_events', '42501', null, 'anon:
 select throws_ok(
   $$ select public.create_job(
        '00000000-0000-0000-0000-0000000000c1', '00000000-0000-0000-0000-0000000000d1',
-       '00000000-0000-0000-0000-0000000000e1', '00000000-0000-0000-0000-0000000000f1') $$,
+       '00000000-0000-0000-0000-0000000000e1', '00000000-0000-0000-0000-0000000000f1', p_patient_name => $p$Pacijent Test$p$) $$,
   '42501', null, 'anon: cannot call create_job'
 );
 select throws_ok(
@@ -332,13 +332,13 @@ select throws_ok(
 select throws_ok(
   $$ select public.create_job(
        '00000000-0000-0000-0000-0000000000c1', '00000000-0000-0000-0000-0000000000d1',
-       '00000000-0000-0000-0000-0000000000e1', '00000000-0000-0000-0000-0000000000f1') $$,
+       '00000000-0000-0000-0000-0000000000e1', '00000000-0000-0000-0000-0000000000f1', p_patient_name => $p$Pacijent Test$p$) $$,
   '42501', 'not_allowed', 'employee: cannot create a job'
 );
 select throws_ok(
   $$ select public.update_job(
        tests.id('a_started'), '00000000-0000-0000-0000-0000000000d1',
-       '00000000-0000-0000-0000-0000000000e1', null, null, null, null, 'urgent', null, null, null) $$,
+       '00000000-0000-0000-0000-0000000000e1', null, null, null, null, 'urgent', $p$Pacijent Test$p$, null, null) $$,
   '42501', 'not_allowed', 'employee: cannot change a job'
 );
 select throws_ok(
@@ -384,7 +384,7 @@ select is(tests.visible('job_events'), 0::bigint, 'accountant: no history');
 select throws_ok(
   $$ select public.create_job(
        '00000000-0000-0000-0000-0000000000c1', '00000000-0000-0000-0000-0000000000d1',
-       '00000000-0000-0000-0000-0000000000e1', '00000000-0000-0000-0000-0000000000f1') $$,
+       '00000000-0000-0000-0000-0000000000e1', '00000000-0000-0000-0000-0000000000f1', p_patient_name => $p$Pacijent Test$p$) $$,
   '42501', 'not_allowed', 'accountant: cannot create a job'
 );
 select throws_ok(
@@ -443,13 +443,13 @@ select throws_ok(
 select throws_ok(
   $$ select public.create_job(
        '00000000-0000-0000-0000-0000000000c1', '00000000-0000-0000-0000-0000000000d1',
-       '00000000-0000-0000-0000-0000000000e1', '00000000-0000-0000-0000-0000000000f1') $$,
+       '00000000-0000-0000-0000-0000000000e1', '00000000-0000-0000-0000-0000000000f1', p_patient_name => $p$Pacijent Test$p$) $$,
   '42501', 'not_allowed', 'dentist A: cannot create a started job (Method B is the owner''s)'
 );
 select throws_ok(
   $$ select public.update_job(
        tests.id('a_started'), '00000000-0000-0000-0000-0000000000d1',
-       '00000000-0000-0000-0000-0000000000e1', null, null, null, null, 'urgent', null, null, null) $$,
+       '00000000-0000-0000-0000-0000000000e1', null, null, null, null, 'urgent', $p$Pacijent Test$p$, null, null) $$,
   '42501', 'not_allowed', 'dentist A: cannot change a job'
 );
 select throws_ok(
@@ -523,7 +523,7 @@ select is(tests.visible('job_events'), 0::bigint, 'pending: no history');
 select throws_ok(
   $$ select public.create_job(
        '00000000-0000-0000-0000-0000000000c1', '00000000-0000-0000-0000-0000000000d1',
-       '00000000-0000-0000-0000-0000000000e1', '00000000-0000-0000-0000-0000000000f1') $$,
+       '00000000-0000-0000-0000-0000000000e1', '00000000-0000-0000-0000-0000000000f1', p_patient_name => $p$Pacijent Test$p$) $$,
   '42501', 'not_allowed', 'pending: cannot create a job'
 );
 

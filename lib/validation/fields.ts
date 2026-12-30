@@ -21,6 +21,13 @@ export const requiredText = (max: number) => trimmed(max).min(1, t("validation.r
 export const optionalText = (max: number) =>
   trimmed(max).transform((value) => (value === "" ? null : value));
 
+/**
+ * The name of the patient of a job or an inquiry. A job always has a patient (the owner,
+ * 2026-12-30); the database refuses one without (`patient_required`). 160 is the limit
+ * of `job_patient_data.patient_name`.
+ */
+export const patientNameField = trimmed(160).min(1, t("jobs.errors.patientRequired"));
+
 export const emailField = requiredText(254)
   .toLowerCase()
   .regex(/^[^@\s]+@[^@\s]+\.[^@\s]+$/, t("validation.email"));

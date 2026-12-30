@@ -165,7 +165,7 @@ from (values
 -- An inquiry that nobody has accepted yet.
 select tests.login_as('00000000-0000-0000-0000-0000000000a4');
 insert into tests.ids
-select 'inquiry', public.submit_inquiry('00000000-0000-0000-0000-0000000000e1', 'Upit');
+select 'inquiry', public.submit_inquiry('00000000-0000-0000-0000-0000000000e1', 'Upit', p_patient_name => $p$Pacijent Test$p$);
 
 -- ---------------------------------------------------------------------------------------
 -- The two threads (SRS 10)

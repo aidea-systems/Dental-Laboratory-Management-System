@@ -10,6 +10,7 @@ import {
   newClinicWithDentist,
   newEmployee,
   newMadeInvoice,
+  newStatement,
   ownerApi,
   type ClinicJob,
   type OwnDentist,
@@ -36,6 +37,11 @@ import {
 // The owner's decision of 2026-12-28: no fiscalisation. The owner makes the invoice when a
 // job is done and the accountant sees it; nothing is sent anywhere.
 //
+// The owner's decisions of 2026-12-30: the jobs of one patient with one dentist go on an
+// "obračun" first (a number, on screen only). An R1 invoice is made from an obračun, for
+// the jobs the dentist wants one for; the rest is paid without one. The clinic sees its
+// obračuni, the accountant never does.
+//
 // "Done when" 2: the accountant can find and download a full month without help. The first
 // test does exactly that on the accountant's screen.
 //
@@ -56,8 +62,8 @@ const invoiceCard = (page: Page, number: string) =>
     .getByRole("listitem")
     .filter({ has: page.getByRole("heading", { name: `Račun ${number}`, exact: true }) });
 
-/** A record of cash on the owner's list (the owner's decision of 2026-12-29). */
-const recordCard = (page: Page, number: string) =>
+/** An obračun on the owner's list, above the invoices. */
+const statementCard = (page: Page, number: string) =>
   page
     .getByRole("main")
     .getByRole("listitem")
@@ -65,7 +71,7 @@ const recordCard = (page: Page, number: string) =>
 
 const PATIENT = "Izmišljena Pacijentica";
 
-/** A finished job of the clinic with a price: what can go on an invoice. */
+/** A finished job of the clinic with a price: what can go on an obračun and on an invoice. */
 async function doneJob(
   owner: SupabaseClient,
   testInfo: Parameters<typeof newClinicJob>[1],
@@ -86,7 +92,9 @@ async function doneJob(
 async function invoiceOf(owner: SupabaseClient, clinicId: string) {
   const { data, error } = await owner
     .from("invoices")
-    .select("id, number, amount, status, source, due_date, clinic_name, issuer_name")
+    .select(
+      "id, number, kind, amount, status, source, due_date, clinic_name, issuer_name, statement_id",
+    )
     .eq("clinic_id", clinicId)
     .order("created_at", { ascending: false });
   expect(error).toBeNull();
@@ -113,100 +121,178 @@ const thisMonth = () =>
 const today = () =>
   new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Zagreb" }).format(new Date());
 
-test.describe("invoices made from jobs (Phase 12)", () => {
-  test("the owner makes an invoice from two finished jobs; the accountant finds it and downloads the month", async ({
+test.describe("obračuni and the invoices made from them (Phase 12)", () => {
+  // The owner's words of 2026-12-30: a patient has three jobs with one dentist. The owner
+  // puts them on an "obračun"; the dentist wants an invoice for two and pays the third in
+  // cash. "Izradi R1" makes the invoice for the two, "Upiši uplatu" records the cash for
+  // the third, and the obračun is closed.
+  test("an obračun of a patient's three jobs: an R1 for two, cash for the third; the clinic sees it, the accountant sees the invoice only", async ({
     browser,
   }, testInfo) => {
-    test.setTimeout(300_000);
+    test.setTimeout(360_000);
     const owner = await ownerApi();
     await invoiceSettings(owner);
     const clinic = await newClinicWithDentist(owner, testInfo);
-    const [first, second, left] = [
+    const [first, second, third] = [
       await doneJob(owner, testInfo, clinic, 180),
       await doneJob(owner, testInfo, clinic, 540.5),
       await doneJob(owner, testInfo, clinic, 99),
     ];
-    // A job of another patient of the same clinic: it cannot go on the same invoice.
+    // A job of another patient of the same clinic: it cannot go on the same obračun.
     const elses = await doneJob(owner, testInfo, clinic, 75, "Drugi Izmišljeni");
+    const mixed = await owner.rpc("create_statement", {
+      p_job_ids: [third.id, elses.id],
+      p_request_key: crypto.randomUUID(),
+    });
+    expect(mixed.error?.message).toBe("statement_one_patient");
 
-    // The owner: "Izradi račun". No price is on the page until the owner asks.
+    // The owner: "Novi obračun". Nobody's job and no price is on the page until asked for.
     const page = await ownerWindow(browser);
     await page.goto("/vlasnik/racuni");
-    await page.getByRole("link", { name: "Izradi račun" }).first().click();
-    await expect(heading(page, "Izradi račun")).toBeVisible();
+    await page.getByRole("link", { name: "Novi obračun" }).first().click();
+    await expect(heading(page, "Novi obračun")).toBeVisible();
     await choice(page, "Ordinacija").selectOption({ label: clinic.clinicName });
     await expect(page.getByRole("main")).not.toContainText("€");
+    // (The list the owner came from names patients and is still in the page, hidden: only
+    // what is shown counts here.)
+    await expect(shown(page, PATIENT, false)).toHaveCount(0);
 
-    await button(page, "Prikaži poslove za račun").click();
+    await button(page, "Prikaži poslove").click();
     const tick = (job: ClinicJob) =>
       page.getByRole("checkbox", { name: new RegExp(`^${job.number} `) });
+    // Two patients: none is chosen for the owner, and no job is shown before one is.
+    await expect(choice(page, "Pacijent")).toHaveValue("");
+    await expect(page.getByRole("checkbox")).toHaveCount(0);
+    await button(page, "Izradi obračun").click();
+    await expect(shown(page, "Odaberite pacijenta.")).toBeVisible();
+
+    // The patient is the second filter: only that patient's jobs are offered.
+    await choice(page, "Pacijent").selectOption({ label: PATIENT });
     await expect(tick(first)).toBeVisible();
-    await expect(tick(left)).not.toBeChecked();
+    await expect(tick(third)).not.toBeChecked();
+    await expect(tick(elses)).toHaveCount(0);
+    await expect(shown(page, `Doktor: ${clinic.dentistName}`)).toBeVisible();
 
     // Nothing ticked: said in plain words, nothing made.
-    await button(page, "Izradi račun").click();
+    await button(page, "Izradi obračun").click();
     await expect(
       page.getByRole("alert").filter({ hasText: "Označite barem jedan posao." }),
     ).toBeVisible();
 
-    // The jobs are grouped by patient; one invoice is one patient's (the owner's words of
-    // 2026-12-29). Once a job is ticked, the other patient's jobs wait.
-    await expect(page.getByRole("region", { name: `Pacijent: ${PATIENT}` })).toBeVisible();
-    await expect(tick(elses)).toBeEnabled();
-    await tick(first).check();
-    await expect(tick(elses)).toBeDisabled();
-    await expect(tick(left)).toBeEnabled();
-    await tick(second).check();
-    await expect(shown(page, "Ukupno: 720,50 €")).toBeVisible();
-    // And the database refuses two patients on one invoice, whatever the screen allows.
-    const mixed = await owner.rpc("create_invoice", {
-      p_clinic_id: clinic.clinicId,
-      p_job_ids: [left.id, elses.id],
-      p_request_key: crypto.randomUUID(),
-    });
-    expect(mixed.error?.message).toBe("invoice_one_patient");
-    // The settings suggest a day of payment; the delivery is today.
-    await expect(field(page, "Rok plaćanja (neobavezno)")).not.toHaveValue("");
-    await field(page, "Napomena na računu (neobavezno)").fill("Radovi za siječanj.");
-    await button(page, "Izradi račun").click();
+    await button(page, "Označi sve").click();
+    await expect(tick(first)).toBeChecked();
+    await expect(shown(page, "Ukupno: 819,50 €")).toBeVisible();
+    await button(page, "Izradi obračun").click();
+    await expect(
+      page.getByRole("status").filter({ hasText: /Obračun O-\d+\/\d{4} je izrađen\./ }),
+    ).toBeVisible({ timeout: 60_000 });
 
-    await expect(page.getByRole("status").filter({ hasText: /Račun .+ je izrađen\./ })).toBeVisible(
-      {
-        timeout: 60_000,
-      },
+    // An obračun is a number and its jobs: no PDF, no amount, nothing of an invoice.
+    const statements = await owner
+      .from("statements")
+      .select("id, number, dentist_id, cancelled_at, statement_jobs(job_id)")
+      .eq("clinic_id", clinic.clinicId);
+    expect(statements.error).toBeNull();
+    expect(statements.data).toHaveLength(1);
+    const statement = statements.data?.[0];
+    const number = statement?.number as string;
+    expect(number).toMatch(/^O-\d+\/\d{4}$/);
+    expect(statement?.dentist_id).toBe(clinic.dentistId);
+    expect(statement?.statement_jobs.map((row) => row.job_id).sort()).toEqual(
+      [first.id, second.id, third.id].sort(),
     );
+    expect(await invoiceOf(owner, clinic.clinicId)).toEqual([]);
+
+    // On "Računi", above the invoices: whose it is and how many jobs wait, never how much.
+    await page.getByRole("link", { name: "Otvori popis obračuna" }).click();
+    await expect(page).toHaveURL(/\/vlasnik\/racuni$/);
+    await page.goto(`/vlasnik/racuni?ordinacija=${clinic.clinicId}`);
+    const row = statementCard(page, number);
+    await expect(row).toBeVisible();
+    await expect(row).toContainText("Otvoren");
+    await expect(row).toContainText(`Pacijent: ${PATIENT}`);
+    await expect(row).toContainText(`${clinic.clinicName} · ${clinic.dentistName}`);
+    await expect(row).toContainText("3 posla, još 3 posla za naplatu");
+    await expect(page.getByRole("main")).not.toContainText("€");
+
+    // "Poslovi na obračunu": closed as the page loads; open, each job with its price.
+    await row.getByRole("button", { name: `Poslovi na obračunu obračun ${number}` }).click();
+    const jobsOf = row.getByRole("region", { name: `Poslovi na obračunu ${number}` });
+    await expect(jobsOf.getByRole("listitem")).toHaveCount(3);
+    await expect(jobsOf).toContainText("Cijena 180,00 €");
+    await expect(jobsOf).toContainText("Cijena 540,50 €");
+    await expect(jobsOf).toContainText("Cijena 99,00 €");
+    await expect(jobsOf).toContainText("Ukupno: 819,50 €");
+    await expect(jobsOf).toContainText("Preostalo: 819,50 €");
+    await expect(
+      jobsOf.getByRole("link", { name: new RegExp(`^${first.number} `) }),
+    ).toHaveAttribute("href", `/vlasnik/poslovi/${first.id}`);
+    await row.getByRole("button", { name: `Sakrij poslove obračun ${number}` }).click();
+    await expect(page.getByRole("main")).not.toContainText("€");
+
+    // The dentist wants an invoice for two of the jobs: "Izradi R1" offers the jobs of
+    // this obračun and nothing else.
+    await row.getByRole("button", { name: `Izradi R1 obračun ${number}` }).click();
+    const making = dialogNamed(page, `R1 račun iz obračuna ${number}`);
+    const offered = (job: ClinicJob) =>
+      making.getByRole("checkbox", { name: new RegExp(`^${job.number} `) });
+    await expect(making.getByRole("checkbox")).toHaveCount(3);
+    await expect(offered(elses)).toHaveCount(0);
+    await button(making, "Izradi R1 račun").click();
+    await expect(making.getByText("Označite barem jedan posao.")).toBeVisible();
+    await offered(first).check();
+    await offered(second).check();
+    await expect(making.getByText("Ukupno: 720,50 €")).toBeVisible();
+    // The settings suggest a day of payment; the delivery is today.
+    await expect(field(making, "Rok plaćanja (neobavezno)")).not.toHaveValue("");
+    await field(making, "Napomena na računu (neobavezno)").fill("Radovi za siječanj.");
+    await button(making, "Izradi R1 račun").click();
+    await expect(page.getByRole("status").filter({ hasText: /Račun .+ je izrađen\./ })).toBeVisible(
+      { timeout: 60_000 },
+    );
+
     const [made] = await invoiceOf(owner, clinic.clinicId);
     expect(made).toMatchObject({
       status: "ready",
       source: "created",
+      kind: "r1",
       amount: 720.5,
+      statement_id: statement?.id,
       clinic_name: clinic.clinicName,
       issuer_name: INVOICE_ISSUER.name,
     });
-    const number = made?.number as string;
-    expect(number).toMatch(/^\d+\/\d{4}$/);
-    await expect(statusWith(page, `Račun ${number} je izrađen.`)).toBeVisible();
-
+    const invoiceNumber = made?.number as string;
+    expect(invoiceNumber).toMatch(/^\d+\/\d{4}$/);
     // Its lines are the two jobs, and the jobs took the invoice's day of payment.
     const items = await owner
       .from("invoice_items")
       .select("job_id, amount, job_number")
       .eq("invoice_id", made?.id as string)
       .order("position");
-    expect(items.data?.map((item) => item.job_number)).toEqual([first.number, second.number]);
+    expect(items.data?.map((item) => item.job_number).sort()).toEqual(
+      [first.number, second.number].sort(),
+    );
     const due = await owner
       .from("job_financials")
       .select("due_date")
       .in("job_id", [first.id, second.id]);
-    expect(due.data?.map((row) => row.due_date)).toEqual([made?.due_date, made?.due_date]);
+    expect(due.data?.map((line) => line.due_date)).toEqual([made?.due_date, made?.due_date]);
 
-    // The PDF: drawn here, stored, and it says what the invoice says. No patient.
-    const saved = await download(page, button(page, "Preuzmi PDF"));
-    expect(saved.name).toBe(`Racun-${number.replace("/", "-")}.pdf`);
+    // The invoice is on the list below, with its PDF: drawn here, and it says what the
+    // invoice says. No patient, and nothing of the job that stayed on the obračun.
+    const ownerCard = invoiceCard(page, invoiceNumber);
+    await expect(ownerCard).toBeVisible();
+    await expect(ownerCard).toContainText("Izrađen u aplikaciji");
+    await expect(ownerCard).toContainText("R1");
+    const saved = await download(
+      page,
+      ownerCard.getByRole("button", { name: `Preuzmi PDF račun ${invoiceNumber}` }),
+    );
+    expect(saved.name).toBe(`Racun-${invoiceNumber.replace("/", "-")}.pdf`);
     expect(saved.bytes.subarray(0, 5).toString()).toBe("%PDF-");
     const text = await pdfText(saved.bytes);
     for (const expected of [
-      `Račun br. ${number}`,
+      `Račun br. ${invoiceNumber}`,
       INVOICE_ISSUER.name,
       `OIB: ${INVOICE_ISSUER.oib}`,
       clinic.clinicName,
@@ -220,167 +306,47 @@ test.describe("invoices made from jobs (Phase 12)", () => {
       expect(text, expected).toContain(expected);
     }
     expect(text).not.toContain(PATIENT);
-    expect(text).not.toContain(left.number);
-
-    // On the owner's list: no amount until asked, then what was paid as well.
-    await page.getByRole("link", { name: "Otvori popis računa" }).click();
-    await expect(page).toHaveURL(/\/vlasnik\/racuni$/);
-    await page.goto(`/vlasnik/racuni?ordinacija=${clinic.clinicId}`);
-    const ownerCard = invoiceCard(page, number);
-    await expect(ownerCard).toBeVisible();
-    await expect(ownerCard).toContainText("Izrađen u aplikaciji");
-    await expect(ownerCard).not.toContainText("720,50");
+    expect(text).not.toContain(third.number);
+    expect(text).not.toContain(number);
     // An invoice made here is never corrected, only cancelled.
     await expect(ownerCard.getByRole("button", { name: /Ispravi podatke/ })).toHaveCount(0);
     await expect(ownerCard.getByRole("button", { name: /^Storniraj/ })).toBeVisible();
+    await expect(ownerCard).not.toContainText("720,50");
     await button(page, "Prikaži iznose").click();
     await expect(ownerCard).toContainText("720,50 €");
     await expect(ownerCard).toContainText("Plaćeno 0,00 € · preostalo 720,50 €");
-    await expect(ownerCard).toContainText("Neplaćeno");
-
-    // "Poslovi na računu": closed on every row; open, the jobs with their prices, the
-    // total and whose they are. Closed again, the figures are gone.
     await button(page, "Sakrij iznose").click();
-    await expect(ownerCard).not.toContainText("€");
-    await ownerCard.getByRole("button", { name: `Poslovi na računu račun ${number}` }).click();
-    const jobsOf = ownerCard.getByRole("region", { name: `Poslovi na dokumentu ${number}` });
-    await expect(jobsOf).toContainText(`Pacijent: ${PATIENT}`);
-    await expect(jobsOf.getByRole("listitem")).toHaveCount(2);
-    await expect(jobsOf.getByRole("listitem").nth(0)).toContainText(first.number);
-    await expect(jobsOf.getByRole("listitem").nth(0)).toContainText("180,00 €");
-    await expect(jobsOf.getByRole("listitem").nth(1)).toContainText(second.number);
-    await expect(jobsOf.getByRole("listitem").nth(1)).toContainText("540,50 €");
-    await expect(jobsOf).toContainText("Ukupno: 720,50 €");
-    await expect(
-      jobsOf.getByRole("link", { name: new RegExp(`^${first.number} `) }),
-    ).toHaveAttribute("href", `/vlasnik/poslovi/${first.id}`);
-    await ownerCard.getByRole("button", { name: `Sakrij poslove račun ${number}` }).click();
-    await expect(ownerCard).not.toContainText("€");
 
-    // On a phone nothing is wider than the screen.
-    const width = await page.evaluate(() => ({
-      page: document.documentElement.scrollWidth,
-      screen: window.innerWidth,
-    }));
-    expect(width.page).toBeLessThanOrEqual(width.screen);
-
-    // The accountant: the same invoice, with its amount, read only, nothing of payments.
-    const accountant = await accountantWindow(browser);
-    await accountant.goto("/racunovodstvo");
-    await choice(accountant, "Ordinacija").selectOption({ label: clinic.clinicName });
-    await button(accountant, "Traži").click();
-    const card = invoiceCard(accountant, number);
-    await expect(card).toBeVisible();
-    await expect(card).toContainText("720,50 €");
-    await expect(card).not.toContainText("Plaćeno");
-    await expect(accountant.getByRole("link", { name: "Izradi račun" })).toHaveCount(0);
-    await expect(accountant.getByRole("button", { name: /^Storniraj/ })).toHaveCount(0);
-    const one = await download(
-      accountant,
-      card.getByRole("button", { name: `Preuzmi PDF račun ${number}` }),
-    );
-    expect(one.bytes.equals(saved.bytes)).toBe(true);
-
-    // The month: one choice, one button, one file with the PDFs and a list for Excel.
-    const month = thisMonth();
-    await choice(accountant, "Mjesec izdavanja").selectOption(month);
-    await expect(accountant).toHaveURL(new RegExp(`od=${month}-01`));
-    await expect(invoiceCard(accountant, number)).toBeVisible();
-    const bundle = await download(accountant, button(accountant, "Preuzmi sve s popisa"));
-    expect(bundle.name).toBe(`racuni-${month}.zip`);
-    expect(bundle.bytes.subarray(0, 2).toString()).toBe("PK");
-    // Nothing in the archive is compressed, so names and contents can be read as they are.
-    expect(bundle.bytes.includes(Buffer.from(`Racun-${number.replace("/", "-")}.pdf`))).toBe(true);
-    expect(bundle.bytes.includes(Buffer.from("Popis računa.xlsx"))).toBe(true);
-    expect(bundle.bytes.includes(saved.bytes)).toBe(true);
-    await expect(statusWith(accountant, "Preuzet je 1 račun.")).toBeVisible();
-
-    await page.context().close();
-    await accountant.context().close();
-  });
-
-  // The owner's words of 2026-12-29: for one job the dentist wants an invoice (R1), which
-  // the accountant sees; another is paid in cash without one, and the owner still makes a
-  // document for it, for the owner alone, on which the cash is recorded.
-  test("R1 or cash: the owner makes a record of a job paid in cash; the clinic always sees it, the accountant never", async ({
-    browser,
-  }, testInfo) => {
-    test.setTimeout(300_000);
-    const owner = await ownerApi();
-    await invoiceSettings(owner);
-    const clinic = await newClinicWithDentist(owner, testInfo);
-    const withInvoice = await doneJob(owner, testInfo, clinic, 180);
-    const inCash = await doneJob(owner, testInfo, clinic, 120);
-    // The owner has switched off showing this clinic its invoices.
-    await owner.rpc("set_clinic_invoice_sharing", {
-      p_clinic_id: clinic.clinicId,
-      p_shared: false,
+    // "Poslovi na računu": the two jobs with their prices and whose they are.
+    await ownerCard
+      .getByRole("button", { name: `Poslovi na računu račun ${invoiceNumber}` })
+      .click();
+    const invoiceJobs = ownerCard.getByRole("region", {
+      name: `Poslovi na dokumentu ${invoiceNumber}`,
     });
-    // Job 1: an invoice, as before.
-    const invoice = await newMadeInvoice(owner, clinic.clinicId, [withInvoice.id]);
+    await expect(invoiceJobs).toContainText(`Pacijent: ${PATIENT}`);
+    await expect(invoiceJobs.getByRole("listitem")).toHaveCount(2);
+    await expect(invoiceJobs).toContainText("Ukupno: 720,50 €");
+    await ownerCard.getByRole("button", { name: `Sakrij poslove račun ${invoiceNumber}` }).click();
 
-    // Job 2: the same page, the other kind.
-    const page = await ownerWindow(browser);
-    await page.goto("/vlasnik/racuni/izradi");
-    await choice(page, "Ordinacija").selectOption({ label: clinic.clinicName });
-    await button(page, "Prikaži poslove za račun").click();
-    // The job that has its invoice is not offered again.
+    // One job is left on the obračun. Its row says so, and what stands where.
+    await expect(row).toContainText("3 posla, još 1 posao za naplatu");
+    await row.getByRole("button", { name: `Poslovi na obračunu obračun ${number}` }).click();
+    await expect(jobsOf.getByText(`Na računu ${invoiceNumber}`)).toHaveCount(2);
+    await expect(jobsOf.getByText("Bez računa")).toHaveCount(1);
+    // A job on an invoice cannot be taken off; the one that is still untouched can.
+    await expect(jobsOf.getByRole("button", { name: /^Ukloni/ })).toHaveCount(1);
     await expect(
-      page.getByRole("checkbox", { name: new RegExp(`^${inCash.number} `) }),
+      jobsOf.getByRole("button", { name: `Ukloni posao ${third.number} s obračuna` }),
     ).toBeVisible();
-    await expect(
-      page.getByRole("checkbox", { name: new RegExp(`^${withInvoice.number} `) }),
-    ).toHaveCount(0);
-    // It opens on the invoice; the other kind says who will see it.
-    await expect(page.getByRole("radio", { name: "R1 račun" })).toBeChecked();
-    await page.getByRole("radio", { name: "Gotovina" }).check();
-    await expect(
-      shown(page, /Vidite ga vi i ordinacija, a računovodstvo ga nikad ne vidi\./),
-    ).toBeVisible();
-    await page.getByRole("checkbox", { name: new RegExp(`^${inCash.number} `) }).check();
-    await button(page, "Izradi obračun").click();
-    await expect(
-      page.getByRole("status").filter({ hasText: /Obračun G-\d+\/\d{4} je izrađen\./ }),
-    ).toBeVisible({ timeout: 60_000 });
+    await expect(row.getByRole("button", { name: /^Poništi obračun/ })).toHaveCount(0);
+    const kept = await owner.rpc("remove_statement_job", {
+      p_statement_id: statement?.id as string,
+      p_job_id: first.id,
+    });
+    expect(kept.error?.message).toBe("statement_job_invoiced");
+    await row.getByRole("button", { name: `Sakrij poslove obračun ${number}` }).click();
 
-    const rows = await owner
-      .from("invoices")
-      .select("id, number, kind, status, source, amount, storage_path, bucket")
-      .eq("clinic_id", clinic.clinicId)
-      .eq("kind", "cash");
-    expect(rows.error).toBeNull();
-    expect(rows.data).toHaveLength(1);
-    const record = rows.data?.[0];
-    expect(record).toMatchObject({ status: "ready", source: "created", amount: 120 });
-    const number = record?.number as string;
-    expect(number).toMatch(/^G-\d+\/\d{4}$/);
-    // The invoice kept the invoices' own numbers.
-    expect(invoice.number).toMatch(/^\d+\/\d{4}$/);
-
-    // Its PDF says that it is not an invoice, and carries no sentence about VAT.
-    const saved = await download(page, button(page, "Preuzmi PDF"));
-    expect(saved.name).toBe(`Obracun-${number.replace("/", "-")}.pdf`);
-    const text = await pdfText(saved.bytes);
-    for (const expected of [
-      `Obračun br. ${number}`,
-      "Ovo nije račun.",
-      clinic.clinicName,
-      inCash.number,
-      "120,00",
-    ]) {
-      expect(text, expected).toContain(expected);
-    }
-    expect(text).not.toContain("Račun br.");
-    expect(text).not.toContain(INVOICE_ISSUER.footer);
-    expect(text).not.toContain(PATIENT);
-
-    // The owner's list holds both, each named for what it is.
-    await page.goto(`/vlasnik/racuni?ordinacija=${clinic.clinicId}`);
-    const recordRow = recordCard(page, number);
-    await expect(recordRow).toBeVisible();
-    await expect(recordRow).toContainText("Gotovina");
-    await expect(invoiceCard(page, invoice.number)).toContainText("R1");
-    await expect(invoiceCard(page, invoice.number)).not.toContainText("Gotovina");
     // On a phone nothing is wider than the screen.
     const width = await page.evaluate(() => ({
       page: document.documentElement.scrollWidth,
@@ -388,24 +354,23 @@ test.describe("invoices made from jobs (Phase 12)", () => {
     }));
     expect(width.page).toBeLessThanOrEqual(width.screen);
 
-    // The cash arrives: "Upiši uplatu" on the record opens the form of a payment with what
-    // the record says. Nothing of money was on the page before the button was pressed.
-    await expect(page.getByRole("main")).not.toContainText("120,00");
-    await recordRow.getByRole("button", { name: `Upiši uplatu račun ${number}` }).click();
-    const dialog = dialogNamed(page, `Uplata za ${number}`);
-    await expect(field(dialog, "Iznos (€)")).toHaveValue("120,00");
-    await expect(choice(dialog, "Način plaćanja")).toHaveValue("cash");
-    await expect(field(dialog, "Broj računa")).toHaveValue(number);
-    // Only the record's own job is offered, and it is ticked.
+    // The cash for the third job: "Upiši uplatu" opens the form of a payment with the
+    // job that is on no invoice, what it owes, the obračun's number and "Gotovina".
+    await expect(page.getByRole("main")).not.toContainText("99,00");
+    await row.getByRole("button", { name: `Upiši uplatu obračun ${number}` }).click();
+    const paying = dialogNamed(page, `Uplata za obračun ${number}`);
+    await expect(field(paying, "Iznos (€)")).toHaveValue("99,00");
+    await expect(choice(paying, "Način plaćanja")).toHaveValue("cash");
+    await expect(field(paying, "Broj računa")).toHaveValue(number);
     await expect(
-      dialog.getByRole("checkbox", { name: new RegExp(`^${inCash.number} `) }),
+      paying.getByRole("checkbox", { name: new RegExp(`^${third.number} `) }),
     ).toBeChecked();
     await expect(
-      dialog.getByRole("checkbox", { name: new RegExp(`^${withInvoice.number} `) }),
+      paying.getByRole("checkbox", { name: new RegExp(`^${first.number} `) }),
     ).toHaveCount(0);
-    await button(dialog, "Spremi uplatu").click();
+    await button(paying, "Spremi uplatu").click();
     await expect(statusWith(page, "Uplata je zabilježena.")).toBeVisible();
-    await expect(dialog).toHaveCount(0);
+    await expect(paying).toHaveCount(0);
     const paid = await owner
       .from("payments")
       .select("amount, method, invoice_number, payment_allocations(job_id, amount)")
@@ -413,124 +378,337 @@ test.describe("invoices made from jobs (Phase 12)", () => {
     expect(paid.error).toBeNull();
     expect(paid.data).toEqual([
       {
-        amount: 120,
+        amount: 99,
         method: "cash",
         invoice_number: number,
-        payment_allocations: [{ job_id: inCash.id, amount: 120 }],
+        payment_allocations: [{ job_id: third.id, amount: 99 }],
       },
     ]);
-    // Every payment of the clinic is one press away, also from an invoice.
-    await expect(
-      recordRow.getByRole("link", { name: `Uplate ordinacije ${clinic.clinicName}` }),
-    ).toHaveAttribute("href", `/vlasnik/ordinacije/${clinic.clinicId}/financije`);
 
-    await button(page, "Prikaži iznose").click();
-    await expect(recordRow).toContainText("Plaćeno 120,00 € · preostalo 0,00 €");
-    await expect(invoiceCard(page, invoice.number)).toContainText(
-      "Plaćeno 0,00 € · preostalo 180,00 €",
-    );
-    // Paid in full: the button says so and opens no form.
-    await recordRow.getByRole("button", { name: `Upiši uplatu račun ${number}` }).click();
-    await expect(statusWith(page, "Sve s ovog dokumenta je već plaćeno.")).toBeVisible();
-    await expect(page.getByRole("dialog")).toHaveCount(0);
-    // The invoice's form opens on the invoice: no way of payment chosen for the owner.
-    await invoiceCard(page, invoice.number)
-      .getByRole("button", { name: `Upiši uplatu račun ${invoice.number}` })
+    // Every job is on an invoice or paid: the obračun is closed. It leaves the list of
+    // open ones and stays among all of them, with no button that would change it.
+    await expect(row).toHaveCount(0);
+    await page.getByRole("link", { name: "Prikaži sve obračune" }).click();
+    await expect(page).toHaveURL(/obracuni=svi/);
+    await expect(page).toHaveURL(new RegExp(`ordinacija=${clinic.clinicId}`));
+    await expect(row).toContainText("Zatvoren");
+    await expect(row).toContainText("3 posla");
+    await expect(row).not.toContainText("za naplatu");
+    await expect(row.getByRole("button", { name: /^(Izradi R1|Upiši uplatu)/ })).toHaveCount(0);
+    // The invoice keeps its own "Upiši uplatu", with no way of payment chosen.
+    await invoiceCard(page, invoiceNumber)
+      .getByRole("button", { name: `Upiši uplatu račun ${invoiceNumber}` })
       .click();
-    const forInvoice = dialogNamed(page, `Uplata za ${invoice.number}`);
-    await expect(field(forInvoice, "Iznos (€)")).toHaveValue("180,00");
+    const forInvoice = dialogNamed(page, `Uplata za ${invoiceNumber}`);
+    await expect(field(forInvoice, "Iznos (€)")).toHaveValue("720,50");
     await expect(choice(forInvoice, "Način plaćanja")).toHaveValue("");
     await button(forInvoice, "Odustani").click();
 
-    // The accountant: the invoice, and nothing of the record, on screen or with a script.
+    // The accountant: the invoice, with its amount, read only; nothing of the obračun, on
+    // screen or with a script.
     const accountant = await accountantWindow(browser);
     await accountant.goto("/racunovodstvo");
     await choice(accountant, "Ordinacija").selectOption({ label: clinic.clinicName });
     await button(accountant, "Traži").click();
-    await expect(invoiceCard(accountant, invoice.number)).toBeVisible();
-    await expect(accountant.getByRole("main")).not.toContainText("Obračun G-");
+    const card = invoiceCard(accountant, invoiceNumber);
+    await expect(card).toBeVisible();
+    await expect(card).toContainText("720,50 €");
+    await expect(card).not.toContainText("Plaćeno");
+    await expect(accountant.getByRole("main")).not.toContainText("Obračun");
     await expect(accountant.getByRole("main")).not.toContainText(number);
+    await expect(accountant.getByRole("link", { name: "Novi obračun" })).toHaveCount(0);
+    await expect(accountant.getByRole("button", { name: /^Storniraj/ })).toHaveCount(0);
     const books = await accountantApi();
-    const seen = await books.from("invoices").select("number").eq("clinic_id", clinic.clinicId);
-    expect(seen.data).toEqual([{ number: invoice.number }]);
-    const bytes = await books.storage
-      .from(record?.bucket as string)
-      .download(record?.storage_path as string);
-    expect(bytes.data, "the accountant downloads the record's PDF").toBeNull();
-    expect(bytes.error).not.toBeNull();
+    for (const table of ["statements", "statement_jobs"] as const) {
+      expect((await books.from(table).select("*")).data ?? [], `accountant: ${table}`).toEqual([]);
+    }
+    expect((await books.rpc("owner_statements", { p_scope: "all" })).error).not.toBeNull();
+    const one = await download(
+      accountant,
+      card.getByRole("button", { name: `Preuzmi PDF račun ${invoiceNumber}` }),
+    );
+    expect(one.bytes.equals(saved.bytes)).toBe(true);
 
-    // The clinic always sees its record of cash, also while its invoices are not shown
-    // to it: on the dentist's page, with its PDF, and nothing of the invoice.
+    // The month: one choice, one button, one file with the PDFs and a list for Excel.
+    const month = thisMonth();
+    await choice(accountant, "Mjesec izdavanja").selectOption(month);
+    await expect(accountant).toHaveURL(new RegExp(`od=${month}-01`));
+    await expect(invoiceCard(accountant, invoiceNumber)).toBeVisible();
+    const bundle = await download(accountant, button(accountant, "Preuzmi sve s popisa"));
+    expect(bundle.name).toBe(`racuni-${month}.zip`);
+    expect(bundle.bytes.subarray(0, 2).toString()).toBe("PK");
+    // Nothing in the archive is compressed, so names and contents can be read as they are.
+    expect(bundle.bytes.includes(Buffer.from(`Racun-${invoiceNumber.replace("/", "-")}.pdf`))).toBe(
+      true,
+    );
+    expect(bundle.bytes.includes(Buffer.from("Popis računa.xlsx"))).toBe(true);
+    expect(bundle.bytes.includes(saved.bytes)).toBe(true);
+    await expect(statusWith(accountant, "Preuzet je 1 račun.")).toBeVisible();
+
+    // The clinic sees its obračun on "Ordinacija": the patient, each job with its price,
+    // which is on the invoice and which was paid without one, and what is left to pay.
     const dentistPage = await freshWindow(browser);
     await signInDentist(dentistPage, clinic);
     await dentistPage.goto("/doktor/ordinacija");
-    const documents = dentistPage.getByRole("region", { name: "Računi" });
-    await expect(documents).toContainText(`Obračun ${number}`);
-    await expect(documents).toContainText("Gotovina");
-    await expect(documents).not.toContainText(`Račun ${invoice.number}`);
-    // The clinic sees the amount and what has been paid of it (the owner's words of
-    // 2026-12-29): the cash was collected, so the record is paid.
-    await expect(documents).toContainText("Iznos 120,00 €");
-    await expect(documents).toContainText("Plaćeno 120,00 € · preostalo 0,00 €");
-    // And what it still owes, in total and job by job: the job of the invoice, which
-    // nobody has paid. The paid job is not on that list.
-    const debt = dentistPage.getByRole("region", { name: "Dugovanje prema laboratoriju" });
-    await expect(debt).toContainText("Ukupno za platiti: 180,00 €");
+    const theirs = dentistPage.getByRole("region", { name: "Obračuni" });
+    await expect(theirs).toContainText(`Obračun ${number}`);
+    await expect(theirs).toContainText("Zatvoren");
+    await expect(theirs).toContainText(`Pacijent: ${PATIENT}`);
+    await expect(theirs.getByText(`Na računu ${invoiceNumber}`)).toHaveCount(2);
+    await expect(theirs.getByText("Bez računa", { exact: true })).toHaveCount(1);
+    await expect(theirs).toContainText("Cijena 99,00 €, plaćeno 99,00 €");
+    await expect(theirs).toContainText("Ukupno: 819,50 €");
+    await expect(theirs).toContainText("Plaćeno: 99,00 €");
+    await expect(theirs).toContainText("Za platiti: 720,50 €");
     await expect(
-      debt.getByRole("link", { name: new RegExp(`^${withInvoice.number} `) }),
-    ).toBeVisible();
-    await expect(debt).toContainText("Za platiti 180,00 €");
-    await expect(debt).not.toContainText(inCash.number);
-    const owed = await clinic.api.rpc("clinic_debt");
-    expect(owed.error).toBeNull();
+      theirs.getByRole("link", { name: new RegExp(`^${third.number} `) }),
+    ).toHaveAttribute("href", `/doktor/poslovi/${third.id}`);
+    // The invoice is among the clinic's invoices. The debt is the invoice's two jobs and
+    // the other patient's job, which is on no obračun yet; the job paid in cash is not owed.
+    await expect(dentistPage.getByRole("region", { name: "Računi", exact: true })).toContainText(
+      `Račun ${invoiceNumber}`,
+    );
+    const debt = dentistPage.getByRole("region", { name: "Dugovanje prema laboratoriju" });
+    await expect(debt).toContainText("Ukupno za platiti: 795,50 €");
+    await expect(debt).not.toContainText(third.number);
+    // Nothing of the tables themselves, and nothing of the payment, is the clinic's to read.
+    for (const table of ["statements", "statement_jobs", "payments", "job_financials"] as const) {
+      expect((await clinic.api.from(table).select("*")).data ?? [], `dentist: ${table}`).toEqual(
+        [],
+      );
+    }
+    const own = await clinic.api.rpc("clinic_statements");
+    expect(own.error).toBeNull();
     expect(
-      (owed.data as { job_id: string; outstanding: number }[]).map((row) => [
-        row.job_id,
-        row.outstanding,
-      ]),
-    ).toEqual([[withInvoice.id, 180]]);
-    // Nothing of the payments themselves is the clinic's to read.
-    expect((await clinic.api.from("payments").select("id")).data ?? []).toEqual([]);
-    expect((await clinic.api.from("job_financials").select("job_id")).data ?? []).toEqual([]);
+      (own.data as { number: string; job_id: string; invoiced: boolean; paid: number }[])
+        .map((line) => [line.number, line.job_id, line.invoiced, line.paid])
+        .sort((a, b) => String(a[1]).localeCompare(String(b[1]))),
+    ).toEqual(
+      [
+        [number, first.id, true, 0],
+        [number, second.id, true, 0],
+        [number, third.id, false, 99],
+      ].sort((a, b) => String(a[1]).localeCompare(String(b[1]))),
+    );
     // On a phone nothing is wider than the screen.
     const dentistWidth = await dentistPage.evaluate(() => ({
       page: document.documentElement.scrollWidth,
       screen: window.innerWidth,
     }));
     expect(dentistWidth.page).toBeLessThanOrEqual(dentistWidth.screen);
-    const theirs = await download(
-      dentistPage,
-      documents.getByRole("button", { name: `Preuzmi PDF račun ${number}` }),
-    );
-    expect(theirs.bytes.equals(saved.bytes)).toBe(true);
-    const own = await clinic.api.rpc("clinic_invoices");
-    expect(own.error).toBeNull();
-    expect(
-      (own.data as { number: string; kind: string }[]).map((row) => [row.number, row.kind]),
-    ).toEqual([[number, "cash"]]);
-    const refused = await clinic.api.rpc("clinic_invoice_file", { p_invoice_id: invoice.id });
-    expect(refused.error?.message).toBe("invoice_not_found");
-    expect((await clinic.api.from("invoices").select("id")).data ?? []).toEqual([]);
     await dentistPage.context().close();
 
     await page.context().close();
     await accountant.context().close();
   });
 
-  test("an invoice is cancelled, never changed: it stays on both lists, its job keeps its price while invoiced and can be invoiced again", async ({
+  test("an obračun holds a job still in production; jobs are added and taken off, and the whole is cancelled while nothing was made of it", async ({
+    browser,
+  }, testInfo) => {
+    test.setTimeout(300_000);
+    const owner = await ownerApi();
+    await invoiceSettings(owner);
+    const clinic = await newClinicWithDentist(owner, testInfo);
+    const done = await doneJob(owner, testInfo, clinic, 100);
+    const spare = await doneJob(owner, testInfo, clinic, 40);
+    // Still in production, with a price: it can go on an obračun and be paid, not invoiced.
+    const inProduction = await newClinicJob(owner, testInfo, clinic, {
+      stageNames: ["Izrada"],
+      patientName: PATIENT,
+    });
+    const priced = await owner.rpc("set_job_price", { p_job_id: inProduction.id, p_price: 60 });
+    expect(priced.error, "set_job_price").toBeNull();
+    // Finished, without a price: listed, and it cannot be ticked.
+    const unpriced = await newClinicJob(owner, testInfo, clinic, {
+      stageNames: ["Izrada"],
+      patientName: PATIENT,
+    });
+    await finishJob(owner, unpriced);
+
+    // From the job's card: the clinic and the patient are chosen and the job is ticked.
+    const page = await ownerWindow(browser);
+    await page.goto(`/vlasnik/poslovi/${done.id}`);
+    const finance = section(page, "Financije posla");
+    await finance.getByRole("button", { name: "Prikaži financije" }).click();
+    await expect(finance.getByText("Posao nije ni na jednom obračunu.")).toBeVisible();
+    await finance.getByRole("link", { name: "Izradi obračun" }).click();
+    await expect(heading(page, "Novi obračun")).toBeVisible();
+    await expect(choice(page, "Ordinacija")).toHaveValue(clinic.clinicId);
+    await button(page, "Prikaži poslove").click();
+    const tick = (job: ClinicJob) =>
+      page.getByRole("checkbox", { name: new RegExp(`^${job.number} `) });
+    await expect(choice(page, "Pacijent")).not.toHaveValue("");
+    await expect(tick(done)).toBeChecked();
+    await expect(tick(spare)).not.toBeChecked();
+    await expect(
+      page.getByRole("checkbox", { name: new RegExp(`^${inProduction.number} .+\\(u izradi\\)$`) }),
+    ).toBeVisible();
+    await expect(tick(unpriced)).toBeDisabled();
+    await expect(shown(page, /^Nema cijenu, pa ne može na obračun\./)).toBeVisible();
+    await tick(inProduction).check();
+    await expect(shown(page, "Ukupno: 160,00 €")).toBeVisible();
+    await button(page, "Izradi obračun").click();
+    await expect(
+      page.getByRole("status").filter({ hasText: /Obračun O-\d+\/\d{4} je izrađen\./ }),
+    ).toBeVisible({ timeout: 60_000 });
+
+    const made = await owner
+      .from("statements")
+      .select("id, number")
+      .eq("clinic_id", clinic.clinicId)
+      .single();
+    expect(made.error).toBeNull();
+    const number = made.data?.number as string;
+    const statementId = made.data?.id as string;
+    // A job is on one obračun at a time.
+    const twice = await owner.rpc("create_statement", {
+      p_job_ids: [done.id],
+      p_request_key: crypto.randomUUID(),
+    });
+    expect(twice.error?.message).toBe("job_on_statement");
+
+    // The job's card names its obračun.
+    await page.goto(`/vlasnik/poslovi/${done.id}`);
+    await section(page, "Financije posla")
+      .getByRole("button", { name: "Prikaži financije" })
+      .click();
+    await expect(
+      section(page, "Financije posla").getByText(`Posao je na obračunu ${number}.`),
+    ).toBeVisible();
+    await expect(
+      section(page, "Financije posla").getByRole("link", { name: "Izradi obračun" }),
+    ).toHaveCount(0);
+    await section(page, "Financije posla").getByRole("link", { name: "Otvori obračune" }).click();
+    await expect(page).toHaveURL(new RegExp(`/vlasnik/racuni\\?ordinacija=${clinic.clinicId}`));
+
+    const row = statementCard(page, number);
+    await expect(row).toContainText("2 posla, još 2 posla za naplatu");
+    await row.getByRole("button", { name: `Poslovi na obračunu obračun ${number}` }).click();
+    const jobsOf = row.getByRole("region", { name: `Poslovi na obračunu ${number}` });
+    await expect(jobsOf.getByRole("listitem")).toHaveCount(2);
+    await expect(jobsOf.getByText("U izradi")).toHaveCount(1);
+
+    // "Dodaj posao": the patient's other jobs that have a price. One, so it is ticked.
+    await jobsOf.getByRole("button", { name: `Dodaj posao obračun ${number}` }).click();
+    const adding = dialogNamed(page, `Dodaj posao na obračun ${number}`);
+    await expect(adding.getByRole("checkbox")).toHaveCount(1);
+    await expect(
+      adding.getByRole("checkbox", { name: new RegExp(`^${spare.number} `) }),
+    ).toBeChecked();
+    await button(adding, "Dodaj na obračun").click();
+    await expect(statusWith(page, "Poslovi su dodani na obračun.")).toBeVisible();
+    await expect(jobsOf.getByRole("listitem")).toHaveCount(3);
+    await expect(jobsOf).toContainText("Ukupno: 200,00 €");
+    await expect(row).toContainText("3 posla, još 3 posla za naplatu");
+
+    // "Ukloni": taken off again, and free for another obračun.
+    await jobsOf.getByRole("button", { name: `Ukloni posao ${spare.number} s obračuna` }).click();
+    await expect(statusWith(page, "Posao je uklonjen s obračuna.")).toBeVisible();
+    await expect(jobsOf.getByRole("listitem")).toHaveCount(2);
+    const lines = await owner
+      .from("statement_jobs")
+      .select("job_id, removed_at")
+      .eq("statement_id", statementId);
+    expect(
+      lines.data
+        ?.filter((line) => line.removed_at === null)
+        .map((line) => line.job_id)
+        .sort(),
+    ).toEqual([done.id, inProduction.id].sort());
+    // What was taken off stays in the records.
+    expect(lines.data?.find((line) => line.job_id === spare.id)?.removed_at).not.toBeNull();
+
+    // An invoice is made for a finished job only: the one in production is not offered,
+    // and the database refuses it whatever is sent.
+    await row.getByRole("button", { name: `Izradi R1 obračun ${number}` }).click();
+    const making = dialogNamed(page, `R1 račun iz obračuna ${number}`);
+    await expect(making.getByRole("checkbox")).toHaveCount(1);
+    await expect(
+      making.getByRole("checkbox", { name: new RegExp(`^${done.number} `) }),
+    ).toBeChecked();
+    await expect(
+      making.getByText(/^Poslovi u izradi i poslovi za koje je već nešto plaćeno/),
+    ).toBeVisible();
+    await button(making, "Odustani").click();
+    const early = await owner.rpc("create_invoice", {
+      p_statement_id: statementId,
+      p_job_ids: [inProduction.id],
+      p_request_key: crypto.randomUUID(),
+    });
+    expect(early.error?.message).toBe("job_not_done");
+    const foreign = await owner.rpc("create_invoice", {
+      p_statement_id: statementId,
+      p_job_ids: [spare.id],
+      p_request_key: crypto.randomUUID(),
+    });
+    expect(foreign.error?.message).toBe("job_not_on_statement");
+
+    // Nothing was made of it: the whole obračun can be cancelled, after a question.
+    await jobsOf.getByRole("button", { name: `Poništi obračun obračun ${number}` }).click();
+    const asking = dialogNamed(page, `Poništiti obračun ${number}?`);
+    await button(asking, "Poništi obračun").click();
+    await expect(statusWith(page, "Obračun je poništen.")).toBeVisible();
+    await expect(row).toHaveCount(0);
+    await page.getByRole("link", { name: "Prikaži sve obračune" }).click();
+    await expect(row).toContainText("Poništen");
+    await expect(row.getByRole("button")).toHaveCount(0);
+    // A cancellation is not taken back: nothing can be added to it any more, and the
+    // number is not used again.
+    const late = await owner.rpc("add_statement_jobs", {
+      p_statement_id: statementId,
+      p_job_ids: [spare.id],
+    });
+    expect(late.error).not.toBeNull();
+    const next = await owner.rpc("create_statement", {
+      p_job_ids: [done.id, inProduction.id, spare.id],
+      p_request_key: crypto.randomUUID(),
+    });
+    expect(next.error, "the jobs are free for a new obračun").toBeNull();
+    const numbers = await owner
+      .from("statements")
+      .select("number, cancelled_at")
+      .eq("clinic_id", clinic.clinicId)
+      .order("created_at");
+    expect(numbers.data).toHaveLength(2);
+    expect(numbers.data?.[0]?.number).toBe(number);
+    expect(numbers.data?.[1]?.number).not.toBe(number);
+    expect(numbers.data?.[1]?.cancelled_at).toBeNull();
+
+    // On a phone nothing is wider than the screen.
+    const width = await page.evaluate(() => ({
+      page: document.documentElement.scrollWidth,
+      screen: window.innerWidth,
+    }));
+    expect(width.page).toBeLessThanOrEqual(width.screen);
+
+    await page.context().close();
+  });
+
+  test("an invoice is cancelled, never changed: it stays on both lists, its job keeps its price while invoiced and goes back to its obračun", async ({
     browser,
   }, testInfo) => {
     test.setTimeout(240_000);
     const owner = await ownerApi();
     const clinic = await newClinicWithDentist(owner, testInfo);
     const job = await doneJob(owner, testInfo, clinic, 200);
-    const invoice = await newMadeInvoice(owner, clinic.clinicId, [job.id]);
+    const statement = await newStatement(owner, [job.id]);
+    const invoice = await newMadeInvoice(owner, clinic.clinicId, [job.id], {
+      statementId: statement.id,
+    });
 
-    // While the job is on an invoice its price cannot change, and it is offered for no other.
+    // While the job is on an invoice its price cannot change, and it is offered for no
+    // other obračun.
     const locked = await owner.rpc("set_job_price", { p_job_id: job.id, p_price: 250 });
     expect(locked.error?.message).toBe("job_invoiced");
-    const offered = await owner.rpc("invoiceable_jobs", { p_clinic_id: clinic.clinicId });
+    const offered = await owner.rpc("statement_candidates", { p_clinic_id: clinic.clinicId });
     expect(offered.data).toEqual([]);
+    // The same job cannot be invoiced twice.
+    const twice = await owner.rpc("create_invoice", {
+      p_statement_id: statement.id,
+      p_job_ids: [job.id],
+      p_request_key: crypto.randomUUID(),
+    });
+    expect(twice.error?.message).toBe("job_already_invoiced");
     // Nothing of it can be written directly, by the owner either.
     const direct = await owner
       .from("invoices")
@@ -546,17 +724,22 @@ test.describe("invoices made from jobs (Phase 12)", () => {
     });
     expect(corrected.error?.message).toBe("invoice_issued");
 
-    // The job's card says which invoice it is on, inside the closed section.
+    // The job's card says which invoice and which obračun it is on, inside the closed
+    // section.
     const page = await ownerWindow(browser);
     await page.goto(`/vlasnik/poslovi/${job.id}`);
     const finance = section(page, "Financije posla");
     await expect(finance).not.toContainText(invoice.number);
     await finance.getByRole("button", { name: "Prikaži financije" }).click();
     await expect(finance.getByText(new RegExp(`^Račun ${invoice.number} · `))).toBeVisible();
-    await expect(finance.getByRole("link", { name: "Izradi račun" })).toHaveCount(0);
+    await expect(finance.getByText(`Posao je na obračunu ${statement.number}.`)).toBeVisible();
+    await expect(finance.getByRole("link", { name: "Izradi obračun" })).toHaveCount(0);
+
+    // Its obračun is closed: every job of it is on an invoice.
+    await page.goto(`/vlasnik/racuni?ordinacija=${clinic.clinicId}`);
+    await expect(statementCard(page, statement.number)).toHaveCount(0);
 
     // "Storniraj" asks for a reason.
-    await page.goto(`/vlasnik/racuni?ordinacija=${clinic.clinicId}`);
     const card = invoiceCard(page, invoice.number);
     await card.getByRole("button", { name: `Storniraj račun ${invoice.number}` }).click();
     const dialog = dialogNamed(page, `Storniranje računa ${invoice.number}`);
@@ -579,26 +762,25 @@ test.describe("invoices made from jobs (Phase 12)", () => {
     await expect(invoiceCard(accountant, invoice.number)).toContainText("Stornirano");
     await accountant.context().close();
 
-    // The job is free again: its card offers a new invoice, with the job ticked.
-    await page.goto(`/vlasnik/poslovi/${job.id}`);
-    await section(page, "Financije posla")
-      .getByRole("button", { name: "Prikaži financije" })
-      .click();
-    await section(page, "Financije posla").getByRole("link", { name: "Izradi račun" }).click();
-    await expect(heading(page, "Izradi račun")).toBeVisible();
-    await expect(choice(page, "Ordinacija")).toHaveValue(clinic.clinicId);
-    await button(page, "Prikaži poslove za račun").click();
-    await expect(page.getByRole("checkbox", { name: new RegExp(`^${job.number} `) })).toBeChecked();
-    await button(page, "Izradi račun").click();
+    // The job waits on its obračun again, which is open: a new invoice is made from it,
+    // with the job ticked.
+    const row = statementCard(page, statement.number);
+    await expect(row).toContainText("Otvoren");
+    await expect(row).toContainText("1 posao, još 1 posao za naplatu");
+    await row.getByRole("button", { name: `Izradi R1 obračun ${statement.number}` }).click();
+    const making = dialogNamed(page, `R1 račun iz obračuna ${statement.number}`);
+    await expect(
+      making.getByRole("checkbox", { name: new RegExp(`^${job.number} `) }),
+    ).toBeChecked();
+    await button(making, "Izradi R1 račun").click();
     await expect(page.getByRole("status").filter({ hasText: /Račun .+ je izrađen\./ })).toBeVisible(
-      {
-        timeout: 60_000,
-      },
+      { timeout: 60_000 },
     );
     const invoices = await invoiceOf(owner, clinic.clinicId);
     expect(invoices).toHaveLength(2);
     // The cancelled number is not used again.
     expect(invoices[0]?.number).not.toBe(invoice.number);
+    expect(invoices[0]?.statement_id).toBe(statement.id);
 
     await page.context().close();
   });
@@ -661,7 +843,7 @@ test.describe("invoices made from jobs (Phase 12)", () => {
     const dentistPage = await freshWindow(browser);
     await signInDentist(dentistPage, clinic);
     await dentistPage.goto("/doktor/ordinacija");
-    const list = dentistPage.getByRole("region", { name: "Računi" });
+    const list = dentistPage.getByRole("region", { name: "Računi", exact: true });
     await expect(list).toContainText(`Račun ${invoice.number}`);
     await expect(list).toContainText("Iznos 150,00 €");
     await expect(list).toContainText("Plaćeno 0,00 € · preostalo 150,00 €");
@@ -729,7 +911,7 @@ test.describe("invoices made from jobs (Phase 12)", () => {
     await expect(statusWith(page, "Ordinacija više ne vidi račune.")).toBeVisible();
     await dentistPage.reload();
     await expect(heading(dentistPage, clinic.clinicName)).toBeVisible();
-    await expect(dentistPage.getByRole("region", { name: "Računi" })).toHaveCount(0);
+    await expect(dentistPage.getByRole("region", { name: "Računi", exact: true })).toHaveCount(0);
     expect((await clinic.api.rpc("clinic_invoices")).data).toEqual([]);
     const refused = await clinic.api.rpc("clinic_invoice_file", { p_invoice_id: invoice.id });
     expect(refused.error?.message).toBe("invoice_not_found");
@@ -738,7 +920,7 @@ test.describe("invoices made from jobs (Phase 12)", () => {
     await button(sharing, "Dopusti ordinaciji da vidi račune").click();
     await expect(statusWith(page, "Ordinacija sada vidi svoje račune.")).toBeVisible();
     await dentistPage.reload();
-    await expect(dentistPage.getByRole("region", { name: "Računi" })).toContainText(
+    await expect(dentistPage.getByRole("region", { name: "Računi", exact: true })).toContainText(
       `Račun ${invoice.number}`,
     );
 
@@ -846,59 +1028,113 @@ test.describe("invoices made from jobs (Phase 12)", () => {
     await page.context().close();
   });
 
-  test("nobody but the owner makes or cancels an invoice or reads its lines", async ({
+  test("nobody but the owner makes or changes an obračun, makes or cancels an invoice or reads its lines", async ({
     browser,
   }, testInfo) => {
     test.skip(testInfo.project.name === "mobile", NO_SCREEN);
     test.setTimeout(240_000);
     const owner = await ownerApi();
     const clinic = await newClinicWithDentist(owner, testInfo);
+    const stranger = await newClinicWithDentist(owner, testInfo);
     const job = await doneJob(owner, testInfo, clinic, 60);
     const spare = await doneJob(owner, testInfo, clinic, 70);
-    const invoice = await newMadeInvoice(owner, clinic.clinicId, [job.id]);
+    const free = await doneJob(owner, testInfo, clinic, 80);
+    const statement = await newStatement(owner, [job.id, spare.id]);
+    const invoice = await newMadeInvoice(owner, clinic.clinicId, [job.id], {
+      statementId: statement.id,
+    });
     const employee = await newEmployee(owner, testInfo, "Ena");
 
     const others: [string, SupabaseClient][] = [
       ["accountant", await accountantApi()],
       ["employee", employee.api],
       ["dentist", clinic.api],
+      ["another clinic's dentist", stranger.api],
     ];
     for (const [who, api] of others) {
-      const made = await api.rpc("create_invoice", {
-        p_clinic_id: clinic.clinicId,
-        p_job_ids: [spare.id],
-        p_request_key: crypto.randomUUID(),
-      });
-      expect(made.error, `${who}: create_invoice`).not.toBeNull();
-      const cancelled = await api.rpc("void_invoice", {
-        p_invoice_id: invoice.id,
-        p_reason: "Ne smije.",
-      });
-      expect(cancelled.error, `${who}: void_invoice`).not.toBeNull();
-      const settings = await api.rpc("set_invoice_settings", {
-        p_issuer_name: "Netko drugi",
-        p_issuer_address: "Negdje",
-        p_issuer_oib: INVOICE_ISSUER.oib,
-      });
-      expect(settings.error, `${who}: set_invoice_settings`).not.toBeNull();
-      for (const table of ["invoice_items", "invoice_settings"] as const) {
+      const attempts = {
+        create_statement: await api.rpc("create_statement", {
+          p_job_ids: [free.id],
+          p_request_key: crypto.randomUUID(),
+        }),
+        add_statement_jobs: await api.rpc("add_statement_jobs", {
+          p_statement_id: statement.id,
+          p_job_ids: [free.id],
+        }),
+        remove_statement_job: await api.rpc("remove_statement_job", {
+          p_statement_id: statement.id,
+          p_job_id: spare.id,
+        }),
+        cancel_statement: await api.rpc("cancel_statement", { p_statement_id: statement.id }),
+        create_invoice: await api.rpc("create_invoice", {
+          p_statement_id: statement.id,
+          p_job_ids: [spare.id],
+          p_request_key: crypto.randomUUID(),
+        }),
+        void_invoice: await api.rpc("void_invoice", {
+          p_invoice_id: invoice.id,
+          p_reason: "Ne smije.",
+        }),
+        set_invoice_settings: await api.rpc("set_invoice_settings", {
+          p_issuer_name: "Netko drugi",
+          p_issuer_address: "Negdje",
+          p_issuer_oib: INVOICE_ISSUER.oib,
+        }),
+        invoice_document: await api.rpc("invoice_document", { p_invoice_id: invoice.id }),
+        statement_candidates: await api.rpc("statement_candidates", {
+          p_clinic_id: clinic.clinicId,
+        }),
+        owner_statements: await api.rpc("owner_statements", { p_scope: "all" }),
+        statement_detail: await api.rpc("statement_detail", { p_statement_id: statement.id }),
+      };
+      for (const [what, attempt] of Object.entries(attempts)) {
+        expect(attempt.error, `${who}: ${what}`).not.toBeNull();
+      }
+      for (const table of [
+        "invoice_items",
+        "invoice_settings",
+        "statements",
+        "statement_jobs",
+      ] as const) {
         const rows = await api.from(table).select("*");
         expect(rows.data ?? [], `${who}: ${table}`).toEqual([]);
       }
-      const document = await api.rpc("invoice_document", { p_invoice_id: invoice.id });
-      expect(document.error, `${who}: invoice_document`).not.toBeNull();
-      const offered = await api.rpc("invoiceable_jobs", { p_clinic_id: clinic.clinicId });
-      expect(offered.error, `${who}: invoiceable_jobs`).not.toBeNull();
     }
-    // Nothing was made or cancelled by any of them.
+    // A dentist reads the obračuni of the dentist's own clinic, and of no other.
+    const own = await clinic.api.rpc("clinic_statements");
+    expect((own.data as { number: string }[]).map((line) => line.number)).toEqual([
+      statement.number,
+      statement.number,
+    ]);
+    expect((await stranger.api.rpc("clinic_statements")).data).toEqual([]);
+    for (const [who, api] of others.slice(0, 2)) {
+      expect(
+        (await api.rpc("clinic_statements")).error,
+        `${who}: clinic_statements`,
+      ).not.toBeNull();
+    }
+
+    // Nothing was made, changed or cancelled by any of them.
     const invoices = await invoiceOf(owner, clinic.clinicId);
     expect(invoices).toHaveLength(1);
     const state = await owner.from("invoices").select("voided_at").eq("id", invoice.id).single();
     expect(state.data?.voided_at).toBeNull();
     const kept = await owner.from("invoice_settings").select("issuer_name").single();
     expect(kept.data?.issuer_name).toBe(INVOICE_ISSUER.name);
+    const standing = await owner
+      .from("statements")
+      .select("cancelled_at, statement_jobs(job_id, removed_at)")
+      .eq("clinic_id", clinic.clinicId);
+    expect(standing.data).toHaveLength(1);
+    expect(standing.data?.[0]?.cancelled_at).toBeNull();
+    expect(
+      standing.data?.[0]?.statement_jobs
+        .filter((line) => line.removed_at === null)
+        .map((line) => line.job_id)
+        .sort(),
+    ).toEqual([job.id, spare.id].sort());
 
-    // The accountant has no page for making an invoice.
+    // The accountant has no page for making an obračun.
     const accountant = await accountantWindow(browser);
     await accountant.goto("/vlasnik/racuni/izradi");
     await expect(accountant).toHaveURL(/\/racunovodstvo$/);

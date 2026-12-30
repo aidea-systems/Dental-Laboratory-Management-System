@@ -1,5 +1,5 @@
 // The demo laboratory (BUILD_PHASES Phase 9): 1 owner, 5 employees, 3 clinics, 5 dentists,
-// 1 accountant and 25 jobs in varied states, with materials, files, invoices, prices and
+// 1 accountant and 31 jobs in varied states, with materials, files, invoices, prices and
 // payments.
 //
 // EVERYTHING HERE IS INVENTED. No person, clinic, patient, supplier, file or invoice in
@@ -248,7 +248,7 @@ export const DEMO_PROMISE = {
   accountants: 1,
   clinics: 3,
   dentists: 5,
-  jobs: 25,
+  jobs: 31,
 };
 
 /**
@@ -854,6 +854,100 @@ export async function seedDemo({ url, publishableKey, secretKey, log = () => {} 
     archived[dentistKey] = item;
   }
 
+  // 26-31: two patients with three jobs each, for the obračun (the owner, 2026-12-30).
+  // Ivan's three are finished; of Marija's, one is still in production.
+  const ivan = [];
+  for (const [work, description] of [
+    ["Krunica", "Krunica na 14."],
+    ["Krunica", "Krunica na 15."],
+    ["Most", "Most 24 do 26."],
+  ]) {
+    ivan.push(await finished("doktor", { work, due: -1, patient: "Ivan Primjer", description }));
+  }
+  const marija = [
+    await finished("doktor", { due: -4, patient: "Marija Probna", description: "Krunica na 36." }),
+    await finished("doktor", { due: -4, patient: "Marija Probna", description: "Krunica na 37." }),
+    await job("doktor", {
+      work: "Krunica",
+      due: 6,
+      patient: "Marija Probna",
+      description: "Krunica na 46.",
+    }),
+  ];
+  await advance(marija[2], 2);
+
+  // Obračuni and the invoices made from them. An obračun is the jobs of one patient of one
+  // dentist, put together before anything is invoiced or paid; an R1 invoice is made from
+  // some of its jobs, and what stays on it is paid without an invoice. Made before the
+  // payments below: an invoice is made only for a job nothing was paid of yet. Nothing is
+  // fiscalised or sent anywhere.
+  log("Obračuni and invoices");
+  await call(owner, "set_invoice_settings", {
+    p_issuer_name: DEMO_ISSUER.name,
+    p_issuer_address: DEMO_ISSUER.address,
+    p_issuer_oib: DEMO_ISSUER.oib,
+    p_issuer_iban: DEMO_ISSUER.iban,
+    p_issuer_contact: DEMO_ISSUER.contact,
+    p_footer_note: DEMO_ISSUER.footer,
+    p_payment_days: 15,
+    p_number_format: "{n}/{y}",
+  });
+  const statementOf = async (items) => {
+    const id = await call(owner, "create_statement", {
+      p_job_ids: items.map((item) => item.id),
+      p_request_key: randomUUID(),
+    });
+    const row = await owner.from("statements").select("number").eq("id", id).single();
+    if (row.error) throw fail("Could not read the obračun", row.error);
+    return { id, number: row.data.number };
+  };
+  const invoiceFrom = async (statement, items, dueIn, note) => {
+    const id = await call(owner, "create_invoice", {
+      p_statement_id: statement.id,
+      p_job_ids: items.map((item) => item.id),
+      p_request_key: randomUUID(),
+      p_due_date: dueIn === null ? undefined : day(dueIn),
+      p_note: note,
+    });
+    const document = await call(owner, "invoice_document", { p_invoice_id: id });
+    const stored = await owner.storage
+      .from(document.bucket)
+      .upload(document.storage_path, await demoInvoicePdf(document), {
+        contentType: "application/pdf",
+      });
+    if (stored.error) throw fail(`Could not store the invoice ${document.number}`, stored.error);
+    await call(owner, "finish_invoice", { p_invoice_id: id });
+    return id;
+  };
+  // Finished: every job of the obračun went on an invoice.
+  const ordered = await invoiceFrom(
+    await statementOf([delivered.doktor]),
+    [delivered.doktor],
+    15,
+    "Rad isporučen ovaj mjesec (demo).",
+  );
+  await invoiceFrom(await statementOf([archived.maja]), [archived.maja], 15);
+  // The clinic's purchase order for the first invoice, made by its dentist; the second
+  // invoice is left for "Kreiraj narudžbenicu" to be tried.
+  await call(dentists.doktor.api, "create_clinic_order", { p_invoice_id: ordered });
+  // An invoice that was cancelled and made again from the same obračun.
+  const corrected = await statementOf([archived.tin]);
+  const withWrongDate = await invoiceFrom(corrected, [archived.tin], 15);
+  await call(owner, "void_invoice", {
+    p_invoice_id: withWrongDate,
+    p_reason: "Pogrešan rok plaćanja (demo).",
+  });
+  await invoiceFrom(corrected, [archived.tin], 30);
+  // Untouched, to try the whole story on: three finished jobs of one patient. "Izradi R1"
+  // for some of them, "Upiši uplatu" for the rest.
+  await statementOf(ivan);
+  // Half way: an invoice for the first job, cash for a part of the second (below), and the
+  // third still in production.
+  const halfWay = await statementOf(marija);
+  await invoiceFrom(halfWay, [marija[0]], 15);
+  // One job that will be paid in cash when it is collected: no invoice, no payment yet.
+  await statementOf([collect]);
+
   // Money, entered by the owner. Every job above has the price of its clinic's list; what
   // follows is one of each thing the owner's financial screens can show.
   log("Payments and costs");
@@ -895,6 +989,11 @@ export async function seedDemo({ url, publishableKey, secretKey, log = () => {} 
   // More than was owed: the rest stays as the clinic's credit.
   await pay(clinicOf.uzorak, "400.00", "bank_transfer", -4, [[archived.tin, "180.00"]], {
     p_note: "Uplata unaprijed za sljedeće radove.",
+  });
+  // Cash for a job that stays on its obračun, written on the obračun's number: a part of
+  // it, so the obračun shows what is still owed.
+  await pay(clinicOf.demo, "100.00", "cash", 0, [[marija[1], "100.00"]], {
+    p_invoice_number: halfWay.number,
   });
   // A cost paid to somebody outside the laboratory for one job.
   await call(owner, "add_external_cost", {
@@ -971,65 +1070,6 @@ export async function seedDemo({ url, publishableKey, secretKey, log = () => {} 
     if (stored.error) throw fail(`Could not store the invoice ${number}`, stored.error);
     await call(owner, "finish_invoice", { p_invoice_id: started[0].invoice_id });
   }
-
-  // 9b. Invoices made here from finished jobs (Phase 12): the laboratory's details, an
-  //     invoice for two jobs, one that was cancelled and made again, and one clinic that
-  //     may see its own invoices. Nothing is fiscalised or sent anywhere.
-  await call(owner, "set_invoice_settings", {
-    p_issuer_name: DEMO_ISSUER.name,
-    p_issuer_address: DEMO_ISSUER.address,
-    p_issuer_oib: DEMO_ISSUER.oib,
-    p_issuer_iban: DEMO_ISSUER.iban,
-    p_issuer_contact: DEMO_ISSUER.contact,
-    p_footer_note: DEMO_ISSUER.footer,
-    p_payment_days: 15,
-    p_number_format: "{n}/{y}",
-  });
-  const invoiceFor = async (clinicId, items, dueIn, note, kind = "r1") => {
-    const id = await call(owner, "create_invoice", {
-      p_clinic_id: clinicId,
-      p_job_ids: items.map((item) => item.id),
-      p_request_key: randomUUID(),
-      p_due_date: dueIn === null ? undefined : day(dueIn),
-      p_note: note,
-      p_kind: kind,
-    });
-    const document = await call(owner, "invoice_document", { p_invoice_id: id });
-    const stored = await owner.storage
-      .from(document.bucket)
-      .upload(document.storage_path, await demoInvoicePdf(document), {
-        contentType: "application/pdf",
-      });
-    if (stored.error) throw fail(`Could not store the invoice ${document.number}`, stored.error);
-    await call(owner, "finish_invoice", { p_invoice_id: id });
-    return id;
-  };
-  // One invoice is one patient's, so two patients of one clinic are two invoices.
-  const ordered = await invoiceFor(
-    clinicOf.demo,
-    [delivered.doktor],
-    15,
-    "Rad isporučen ovaj mjesec (demo).",
-  );
-  await invoiceFor(clinicOf.demo, [archived.maja], 15);
-  // The clinic's purchase order for the first invoice, made by its dentist; the second
-  // invoice is left for "Kreiraj narudžbenicu" to be tried.
-  await call(dentists.doktor.api, "create_clinic_order", { p_invoice_id: ordered });
-  const withWrongDate = await invoiceFor(clinicOf.uzorak, [archived.tin], 15);
-  await call(owner, "void_invoice", {
-    p_invoice_id: withWrongDate,
-    p_reason: "Pogrešan rok plaćanja (demo).",
-  });
-  await invoiceFor(clinicOf.uzorak, [archived.tin], 30);
-  // A record of a job that will be paid in cash and needs no invoice: the owner and the
-  // clinic see it, the accountant never, in a number series of its own. No payment yet, for the owner to record.
-  await invoiceFor(
-    clinicOf.demo,
-    [collect],
-    null,
-    "Plaća se gotovinom pri preuzimanju (demo).",
-    "cash",
-  );
 
   // 9c. Salaries (Phase 14): what the owner typed for last month and for this one. Last
   //     month is paid out in full; this month two employees have had an advance. Every

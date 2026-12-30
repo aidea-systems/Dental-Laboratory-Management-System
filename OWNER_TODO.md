@@ -23,8 +23,16 @@ Do the steps in this order. Each one says how you know it worked.
 > data go in a separate project (Phase 10 section below).
 >
 > **R1 and cash, and the regrouped menu (2026-12-29)** are on GitHub, and the migration
-> is applied to the Supabase project. The demo there has no internal record yet: make
-> one with "Izradi račun", "Gotovina (interno)".
+> is applied to the Supabase project.
+>
+> **The "obračun" before invoicing and the mandatory patient (2026-12-30)** are built and
+> tested on this computer and committed. **Not on the live site yet.** Three things wait
+> for your yes, each on its own: pushing to GitHub, applying the migration
+> `20270116100000_statements.sql` to the Supabase project, and making the demo there
+> again (`npm run demo:reset`: it deletes the demo's data and makes the new demo, with 31
+> jobs and six obračuni to try the feature on). Until the migration is applied the live
+> site must stay on the old code: the new code asks for functions that do not exist
+> there yet.
 >
 > **The owner's second step (two-step sign-in) is switched off for the MVP**, as you
 > decided on 2026-12-29: the owner signs in with the password alone. The code stays; when
@@ -398,18 +406,40 @@ first three are the expensive ones (BUILD_PHASES section 7).
       a PDF is "very likely not a valid invoice by itself". Claude cannot judge that, and
       nothing in the application makes it one. Until the accountant has said in writing
       how invoices are to be issued, use "Izradi račun" on the demo only.
-- [ ] **New on 2026-12-29: a job paid in cash without an invoice ("Gotovina").** As you
-      asked, "Izradi račun" has a switch: "R1 račun" or "Gotovina". The second makes a
-      record ("Obračun G-1/2027") that you and the clinic's dentists see, always; the
-      accountant never does. It says on its face "Ovo nije račun", and it is counted in
-      "Fakturirano" of the monthly result. **Ask the accountant whether a job paid in
-      cash may go without an invoice at all**, and how such cash is to be shown in the
-      books. The application only keeps the record; it does not make the sale right for
-      the tax office, and Claude cannot judge that.
+- [ ] **New on 2026-12-29, changed on 2026-12-30: a job paid in cash without an
+      invoice.** The switch "R1 račun" / "Gotovina" is gone. A job paid in cash stays on
+      its obračun and you record the cash with "Upiši uplatu" there; no document is made
+      for it. You and the clinic's dentists see the obračun, always; the accountant never
+      does. **Ask the accountant whether a job paid in cash may go without an invoice at
+      all**, and how such cash is to be shown in the books. The application only keeps
+      the record; it does not make the sale right for the tax office, and Claude cannot
+      judge that.
+- [ ] **New on 2026-12-30: look at the "obračun" and say what to change.** Built as you
+      described: "Novi obračun" (clinic, then patient, then that patient's jobs), the list
+      of obračuni above the invoices with "Izradi R1" and "Upiši uplatu", the clinic sees
+      its obračuni on "Ordinacija", every job needs a patient. Claude decided these by
+      itself; each is easy to change, say so:
+  - **An R1 is made only for a finished job.** A job still in production can be on an
+    obračun and can be paid, but gets its invoice when it is done.
+  - **A job needs a price to go on an obračun.** One without is listed, greyed, with a
+    link to the job where the price is typed.
+  - **A job that is already paid in full is not offered** for an obračun.
+  - **Your list of obračuni shows the patient's name** as the page opens (you look for
+    "the obračun with Ivan"). Every other list in the application shows no patient. Say
+    if the name should be hidden until you open the row.
+  - **Two spellings of a name are two patients**: "Ivan Horvat" and "Ivan Horvath" do
+    not meet on one obračun. Capitals, č/ć/š/ž/đ and extra spaces do not matter.
+  - **"Fakturirano" in the monthly result no longer includes cash jobs**: they have no
+    document any more, so they are in "Naplaćeno" only.
+  - **An obračun cannot be opened again by hand**: it opens by itself when an invoice
+    of it is cancelled, and closes when everything is invoiced or paid.
+  - **Jobs that existed before without a patient** (on a real database) keep working,
+    but cannot be corrected or put on an obračun until a patient is typed. The demo has
+    none.
 - [ ] **New on 2026-12-29: a clinic sees what it owes.** As you asked, a dentist's page
       "Ordinacija" shows "Dugovanje prema laboratoriju": the total, each unpaid job with
-      its day of payment, and every invoice and cash record with its amount and what is
-      paid. Two things to decide when you look at it: a job counts as owed as soon as it
+      its day of payment, every invoice with its amount and what is paid, and (since
+      2026-12-30) every obračun with its jobs. Two things to decide when you look at it: a job counts as owed as soon as it
       has a price, also while it is still being made (the same as on your own page of
       the clinic); and money a clinic paid in advance is not shown to it.
 - [ ] **New in Phase 12: show the accountant two or three invoices from the demo.** Run

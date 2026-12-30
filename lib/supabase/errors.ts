@@ -170,6 +170,22 @@ const DATABASE_MESSAGES: Record<string, MessageKey> = {
   job_invoiced: "invoices.errors.jobInvoiced",
   iban_invalid: "invoices.errors.ibanInvalid",
   invoice_format_invalid: "invoices.errors.formatInvalid",
+  // The obračun (20270116100000) and "a job always has a patient".
+  patient_required: "jobs.errors.patientRequired",
+  statement_not_found: "statements.errors.notFound",
+  statement_jobs_invalid: "statements.errors.jobsInvalid",
+  statement_one_dentist: "statements.errors.oneDentist",
+  statement_one_patient: "statements.errors.onePatient",
+  statement_job_invoiced: "statements.errors.jobInvoiced",
+  statement_job_paid: "statements.errors.jobPaid",
+  statement_last_job: "statements.errors.lastJob",
+  statement_in_use: "statements.errors.inUse",
+  job_on_statement: "statements.errors.jobOnStatement",
+  job_not_on_statement: "statements.errors.jobNotOnStatement",
+  job_not_for_statement: "statements.errors.jobNotForStatement",
+  job_no_patient: "statements.errors.jobNoPatient",
+  job_paid_in_full: "statements.errors.jobPaidInFull",
+  job_already_paid: "statements.errors.jobAlreadyPaid",
   salary_month_invalid: "salaries.errors.monthInvalid",
   salary_rows_invalid: "salaries.errors.rowsInvalid",
   salary_employee_invalid: "salaries.errors.employeeInvalid",
@@ -216,6 +232,21 @@ const DETAILED_MESSAGES: Record<string, (details: Record<string, unknown>) => st
     typeof number === "string" ? t("invoices.errors.jobAlreadyInvoicedNamed", { number }) : null,
   job_invoiced: ({ invoice }) =>
     typeof invoice === "string" ? t("invoices.errors.jobInvoicedNamed", { invoice }) : null,
+  // The obračun: the sentence names the job that stands in the way.
+  job_on_statement: ({ number }) =>
+    typeof number === "string" ? t("statements.errors.jobOnStatementNamed", { number }) : null,
+  job_not_for_statement: ({ number }) =>
+    typeof number === "string" ? t("statements.errors.jobNotForStatementNamed", { number }) : null,
+  job_no_patient: ({ number }) =>
+    typeof number === "string" ? t("statements.errors.jobNoPatientNamed", { number }) : null,
+  job_paid_in_full: ({ number }) =>
+    typeof number === "string" ? t("statements.errors.jobPaidInFullNamed", { number }) : null,
+  job_already_paid: ({ number }) =>
+    typeof number === "string" ? t("statements.errors.jobAlreadyPaidNamed", { number }) : null,
+  statement_job_invoiced: ({ number }) =>
+    typeof number === "string" ? t("statements.errors.jobInvoicedNamed", { number }) : null,
+  statement_job_paid: ({ number }) =>
+    typeof number === "string" ? t("statements.errors.jobPaidNamed", { number }) : null,
 };
 
 function detailedMessage(error: ErrorLike): string | null {

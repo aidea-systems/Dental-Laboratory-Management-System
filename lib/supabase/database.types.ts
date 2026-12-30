@@ -1141,6 +1141,7 @@ export type Database = {
           request_key: string | null;
           size_bytes: number;
           source: string;
+          statement_id: string | null;
           status: Database["public"]["Enums"]["file_upload_status"];
           storage_path: string;
           updated_at: string;
@@ -1177,6 +1178,7 @@ export type Database = {
           request_key?: string | null;
           size_bytes: number;
           source?: string;
+          statement_id?: string | null;
           status?: Database["public"]["Enums"]["file_upload_status"];
           storage_path: string;
           updated_at?: string;
@@ -1212,6 +1214,7 @@ export type Database = {
           request_key?: string | null;
           size_bytes?: number;
           source?: string;
+          statement_id?: string | null;
           status?: Database["public"]["Enums"]["file_upload_status"];
           storage_path?: string;
           updated_at?: string;
@@ -1226,6 +1229,13 @@ export type Database = {
             columns: ["clinic_id"];
             isOneToOne: false;
             referencedRelation: "clinics";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "invoices_statement_id_fkey";
+            columns: ["statement_id"];
+            isOneToOne: false;
+            referencedRelation: "statements";
             referencedColumns: ["id"];
           },
           {
@@ -2804,6 +2814,132 @@ export type Database = {
           },
         ];
       };
+      statement_jobs: {
+        Row: {
+          added_at: string;
+          added_by: string | null;
+          id: string;
+          job_id: string;
+          removed_at: string | null;
+          removed_by: string | null;
+          statement_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          added_at?: string;
+          added_by?: string | null;
+          id?: string;
+          job_id: string;
+          removed_at?: string | null;
+          removed_by?: string | null;
+          statement_id: string;
+        };
+        Update: {
+          added_at?: string;
+          added_by?: string | null;
+          id?: string;
+          job_id?: string;
+          removed_at?: string | null;
+          removed_by?: string | null;
+          statement_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "statement_jobs_added_by_fkey";
+            columns: ["added_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "statement_jobs_job_id_fkey";
+            columns: ["job_id"];
+            isOneToOne: false;
+            referencedRelation: "jobs";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "statement_jobs_removed_by_fkey";
+            columns: ["removed_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "statement_jobs_statement_id_fkey";
+            columns: ["statement_id"];
+            isOneToOne: false;
+            referencedRelation: "statements";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      statements: {
+        Row: {
+          cancelled_at: string | null;
+          cancelled_by: string | null;
+          clinic_id: string;
+          created_at: string;
+          created_by: string | null;
+          dentist_id: string;
+          id: string;
+          number: string;
+          request_key: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          cancelled_at?: string | null;
+          cancelled_by?: string | null;
+          clinic_id: string;
+          created_at?: string;
+          created_by?: string | null;
+          dentist_id: string;
+          id?: string;
+          number: string;
+          request_key: string;
+        };
+        Update: {
+          cancelled_at?: string | null;
+          cancelled_by?: string | null;
+          clinic_id?: string;
+          created_at?: string;
+          created_by?: string | null;
+          dentist_id?: string;
+          id?: string;
+          number?: string;
+          request_key?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "statements_cancelled_by_fkey";
+            columns: ["cancelled_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "statements_clinic_id_fkey";
+            columns: ["clinic_id"];
+            isOneToOne: false;
+            referencedRelation: "clinics";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "statements_created_by_fkey";
+            columns: ["created_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "statements_dentist_in_clinic";
+            columns: ["dentist_id", "clinic_id"];
+            isOneToOne: false;
+            referencedRelation: "dentists";
+            referencedColumns: ["id", "clinic_id"];
+          },
+        ];
+      };
       template_stages: {
         Row: {
           created_at: string;
@@ -2917,6 +3053,10 @@ export type Database = {
         Args: { p_lot_id: string; p_quantity: number; p_stage_id: string };
         Returns: undefined;
       };
+      add_statement_jobs: {
+        Args: { p_job_ids: string[]; p_statement_id: string };
+        Returns: undefined;
+      };
       adjust_stock: {
         Args: {
           p_allow_negative?: boolean;
@@ -2973,6 +3113,7 @@ export type Database = {
         Args: { p_document_id: string };
         Returns: undefined;
       };
+      cancel_statement: { Args: { p_statement_id: string }; Returns: undefined };
       cash_without_invoice: {
         Args: Record<PropertyKey, never>;
         Returns: {
@@ -3072,6 +3213,24 @@ export type Database = {
           unallocated: number;
         }[];
       };
+      clinic_statements: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          created_on: string;
+          dentist_name: string;
+          invoice_number: string;
+          invoiced: boolean;
+          job_id: string;
+          job_number: string;
+          job_status: Database["public"]["Enums"]["job_status"];
+          number: string;
+          paid: number;
+          patient_name: string;
+          price: number;
+          statement_id: string;
+          work_type: string;
+        }[];
+      };
       complete_stage: {
         Args: {
           p_materials?: Json;
@@ -3097,13 +3256,12 @@ export type Database = {
       };
       create_invoice: {
         Args: {
-          p_clinic_id: string;
           p_delivery_date?: string;
           p_due_date?: string;
           p_job_ids: string[];
-          p_kind?: string;
           p_note?: string;
           p_request_key: string;
+          p_statement_id: string;
         };
         Returns: string;
       };
@@ -3133,6 +3291,10 @@ export type Database = {
           p_name: string;
           p_unit: string;
         };
+        Returns: string;
+      };
+      create_statement: {
+        Args: { p_job_ids: string[]; p_request_key: string };
         Returns: string;
       };
       delete_expired_job_files: {
@@ -3218,19 +3380,6 @@ export type Database = {
           overdue: boolean;
           paid: number;
           payment_status: string;
-        }[];
-      };
-      invoiceable_jobs: {
-        Args: { p_clinic_id: string };
-        Returns: {
-          dentist_name: string;
-          job_id: string;
-          job_number: string;
-          patient_key: string;
-          patient_name: string;
-          patient_reference: string;
-          price: number;
-          work_type: string;
         }[];
       };
       job_finance: {
@@ -3406,6 +3555,23 @@ export type Database = {
           work_type_name: string;
         }[];
       };
+      owner_statements: {
+        Args: { p_clinic_id?: string; p_scope?: string };
+        Returns: {
+          cancelled: boolean;
+          clinic_id: string;
+          clinic_name: string;
+          created_on: string;
+          dentist_name: string;
+          invoiceable_count: number;
+          job_count: number;
+          number: string;
+          open_count: number;
+          patient_name: string;
+          payable_count: number;
+          statement_id: string;
+        }[];
+      };
       production_staff: {
         Args: Record<PropertyKey, never>;
         Returns: {
@@ -3486,6 +3652,10 @@ export type Database = {
       reject_dentist: { Args: { p_profile_id: string }; Returns: undefined };
       reject_inquiry: {
         Args: { p_job_id: string; p_reason: string };
+        Returns: undefined;
+      };
+      remove_statement_job: {
+        Args: { p_job_id: string; p_statement_id: string };
         Returns: undefined;
       };
       renew_invitation: {
@@ -3714,6 +3884,36 @@ export type Database = {
           bucket_name: string;
           document_id: string;
           object_path: string;
+        }[];
+      };
+      statement_candidates: {
+        Args: { p_clinic_id: string };
+        Returns: {
+          dentist_id: string;
+          dentist_name: string;
+          job_id: string;
+          job_number: string;
+          job_status: Database["public"]["Enums"]["job_status"];
+          paid: number;
+          patient_key: string;
+          patient_name: string;
+          price: number;
+          work_type: string;
+        }[];
+      };
+      statement_detail: {
+        Args: { p_statement_id: string };
+        Returns: {
+          invoice_id: string;
+          invoice_number: string;
+          job_id: string;
+          job_number: string;
+          job_status: Database["public"]["Enums"]["job_status"];
+          paid: number;
+          patient_key: string;
+          patient_name: string;
+          price: number;
+          work_type: string;
         }[];
       };
       submit_inquiry: {

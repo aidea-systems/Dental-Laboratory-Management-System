@@ -7,7 +7,7 @@
 
 begin;
 
-select plan(135);
+select plan(131);
 
 create schema tests;
 grant usage on schema tests to anon, authenticated, service_role;
@@ -125,7 +125,8 @@ declare
 begin
   v_id := public.create_job(
     '00000000-0000-0000-0000-0000000000c1', '00000000-0000-0000-0000-0000000000d1',
-    '00000000-0000-0000-0000-0000000000e1', '00000000-0000-0000-0000-0000000000f1'
+    '00000000-0000-0000-0000-0000000000e1', '00000000-0000-0000-0000-0000000000f1',
+    p_patient_name => 'Pacijent Test'
   );
   insert into tests.ids (label, id) values (p_label, v_id);
   perform public.complete_stage(
@@ -133,6 +134,47 @@ begin
     'Gotovo.', gen_random_uuid(), p_materials => jsonb_build_array()
   );
   perform public.set_job_price(v_id, 100);
+end
+$$;
+
+-- An invoice is made from an obračun (20270116100000): one of the job alone, then the
+-- invoice for it.
+create function tests.invoice(p_job text) returns uuid
+language plpgsql
+as $$
+declare
+  v_statement uuid;
+begin
+  v_statement := public.create_statement(array[tests.id(p_job)], gen_random_uuid());
+  return public.create_invoice(v_statement, array[tests.id(p_job)], gen_random_uuid());
+end
+$$;
+
+-- A record of cash (kind 'cash', 20270111100000) as the ones made before the obračun
+-- replaced them: nothing makes one any more, and the ones that exist must stay hidden from
+-- the accountant. Called as the database's owner; the triggers that keep an invoice's
+-- facts are switched off for the change.
+create function tests.old_cash_record(p_label text, p_job text, p_number text) returns void
+language plpgsql
+as $$
+declare
+  v_id uuid;
+  v_statement uuid;
+begin
+  perform tests.login_as('00000000-0000-0000-0000-0000000000a1');
+  v_id := tests.invoice(p_job);
+  reset role;
+  select i.statement_id into v_statement from public.invoices i where i.id = v_id;
+  set local session_replication_role = replica;
+  update public.invoices i
+  set kind = 'cash', number = p_number, statement_id = null,
+      original_name = 'Obracun-' || replace(p_number, '/', '-') || '.pdf'
+  where i.id = v_id;
+  delete from public.statement_jobs sj where sj.statement_id = v_statement;
+  delete from public.statements s where s.id = v_statement;
+  set local session_replication_role = origin;
+  insert into tests.ids (label, id) values (p_label, v_id);
+  perform tests.login_as('00000000-0000-0000-0000-0000000000a1');
 end
 $$;
 
@@ -145,17 +187,13 @@ select tests.job('j2');
 select tests.job('j3');
 select tests.job('free');
 insert into tests.ids
-select 'listed', public.create_invoice(
-  '00000000-0000-0000-0000-0000000000c1', array[tests.id('j1')], gen_random_uuid()
-);
+select 'listed', tests.invoice('j1');
 insert into tests.ids
-select 'cancelled', public.create_invoice(
-  '00000000-0000-0000-0000-0000000000c1', array[tests.id('j2')], gen_random_uuid()
-);
+select 'cancelled', tests.invoice('j2');
 insert into tests.ids
-select 'waiting', public.create_invoice(
-  '00000000-0000-0000-0000-0000000000c1', array[tests.id('j3')], gen_random_uuid()
-);
+select 'waiting', tests.invoice('j3');
+insert into tests.ids
+select 'free_statement', public.create_statement(array[tests.id('free')], gen_random_uuid());
 select tests.arrive('listed');
 select tests.arrive('cancelled');
 select public.finish_invoice(tests.id('listed'));
@@ -172,12 +210,10 @@ create table tests.calls (fn text primary key, sql text not null);
 insert into tests.calls values
   ('set_invoice_settings',
    $$select public.set_invoice_settings('Drugi', 'Adresa 1', '11111111111')$$),
-  ('invoiceable_jobs',
-   $$select * from public.invoiceable_jobs('00000000-0000-0000-0000-0000000000c1')$$),
   ('create_invoice',
    format(
-     $c$select public.create_invoice('00000000-0000-0000-0000-0000000000c1', %L::uuid[], %L)$c$,
-     array[tests.id('free')], gen_random_uuid()
+     'select public.create_invoice(%L, %L::uuid[], %L)',
+     tests.id('free_statement'), array[tests.id('free')], gen_random_uuid()
    )),
   ('invoice_document', format('select public.invoice_document(%L)', tests.id('listed'))),
   ('finish_invoice', format('select public.finish_invoice(%L)', tests.id('waiting'))),
@@ -382,16 +418,9 @@ select tests.login_as('00000000-0000-0000-0000-0000000000a1');
 select tests.job('j5');
 select tests.job('j6');
 select tests.job('j7');
-select is(
-  tests.code(format(
-    $c$select public.create_invoice('00000000-0000-0000-0000-0000000000c1', %L::uuid[], %L, p_kind => 'gotovina')$c$,
-    array[tests.id('j5')], gen_random_uuid()
-  )),
-  'invoice_kind_invalid', 'a kind that does not exist is refused'
-);
-insert into tests.ids
-select 'cash', public.create_invoice(
-  '00000000-0000-0000-0000-0000000000c1', array[tests.id('j5')], gen_random_uuid(), p_kind => 'cash'
+reset role;
+select tests.old_cash_record(
+  'cash', 'j5', 'G-1/' || to_char((now() at time zone 'Europe/Zagreb')::date, 'YYYY')
 );
 select tests.arrive('cash');
 select public.finish_invoice(tests.id('cash'));
@@ -406,7 +435,7 @@ select is(
    from public.invoices i where i.id = tests.id('cash')),
   row('cash', 'G-1/' || to_char((now() at time zone 'Europe/Zagreb')::date, 'YYYY'), 'ready', 100.00,
       'Obracun-G-1-' || to_char((now() at time zone 'Europe/Zagreb')::date, 'YYYY') || '.pdf')::text,
-  'the owner makes an internal record: its own number, listed, with the job''s price'
+  'a record made before the obračun: its own number, listed, with the job''s price'
 );
 select is(
   public.invoice_document(tests.id('cash')) ->> 'kind', 'cash',
@@ -417,36 +446,30 @@ select is(
   'and an invoice says that it is an invoice'
 );
 select is(
-  (select count(*) from public.invoiceable_jobs('00000000-0000-0000-0000-0000000000c1') j
+  (select count(*) from public.statement_candidates('00000000-0000-0000-0000-0000000000c1') j
    where j.job_id = tests.id('j5')),
-  0::bigint, 'its job is not offered for another invoice'
+  0::bigint, 'its job is not offered for an obračun'
 );
 select is(
   tests.code(format(
-    $c$select public.create_invoice('00000000-0000-0000-0000-0000000000c1', %L::uuid[], %L)$c$,
-    array[tests.id('j5')], gen_random_uuid()
+    'select public.create_statement(%L::uuid[], %L)', array[tests.id('j5')], gen_random_uuid()
   )),
-  'job_already_invoiced', 'and cannot be put on an invoice while the record stands'
-);
--- The invoices' own series goes on as if the record were not there: listed, cancelled and
--- waiting took 1, 2 and 3.
-insert into tests.ids
-select 'after', public.create_invoice(
-  '00000000-0000-0000-0000-0000000000c1', array[tests.id('j6')], gen_random_uuid()
+  'job_already_invoiced', 'and cannot be put on one while the record stands'
 );
 select is(
-  (select i.kind || ' ' || i.number from public.invoices i where i.id = tests.id('after')),
-  'r1 4/' || to_char((now() at time zone 'Europe/Zagreb')::date, 'YYYY'),
-  'the next invoice gets the next number of the invoices: the record took none'
+  (select count(*) from pg_proc p
+   where p.pronamespace = 'public'::regnamespace and p.proname = 'create_invoice'
+     and 'p_kind' = any (p.proargnames)),
+  0::bigint, 'nothing makes a record of cash any more: an invoice has no kind to choose'
 );
-insert into tests.ids
-select 'cash2', public.create_invoice(
-  '00000000-0000-0000-0000-0000000000c1', array[tests.id('j7')], gen_random_uuid(), p_kind => 'cash'
-);
+insert into tests.ids select 'after', tests.invoice('j6');
 select is(
-  (select i.number from public.invoices i where i.id = tests.id('cash2')),
-  'G-2/' || to_char((now() at time zone 'Europe/Zagreb')::date, 'YYYY'),
-  'the second record gets the second number of the records'
+  (select i.kind from public.invoices i where i.id = tests.id('after')), 'r1',
+  'what is made from an obračun is an invoice'
+);
+reset role;
+select tests.old_cash_record(
+  'cash2', 'j7', 'G-2/' || to_char((now() at time zone 'Europe/Zagreb')::date, 'YYYY')
 );
 select is(
   tests.code(format($c$update public.invoices set kind = 'r1' where id = %L$c$, tests.id('cash'))),

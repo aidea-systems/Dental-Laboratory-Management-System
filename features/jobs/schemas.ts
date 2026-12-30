@@ -1,5 +1,10 @@
 import { z } from "@/lib/validation/zod";
-import { optionalDateField, optionalText, uuidField } from "@/lib/validation/fields";
+import {
+  optionalDateField,
+  optionalText,
+  patientNameField,
+  uuidField,
+} from "@/lib/validation/fields";
 
 // The limits match the columns of jobs, job_patient_data and job_lab_instructions.
 
@@ -10,12 +15,12 @@ const details = {
   expectedDate: optionalDateField,
   description: optionalText(4000),
   labInstruction: optionalText(4000),
-  patientName: optionalText(160),
+  patientName: patientNameField,
   patientReference: optionalText(80),
   caseDescription: optionalText(4000),
 };
 
-/** Method B: only the first four are required (BUILD_PHASES Phase 2). */
+/** Method B: the first four and the patient's name are required. */
 export const createJobSchema = z.object({
   clinicId: uuidField,
   dentistId: uuidField,

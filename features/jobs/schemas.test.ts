@@ -11,20 +11,20 @@ const ids = {
   templateId: "44444444-4444-4444-8444-444444444444",
 };
 
-/** What the form sends when nothing optional is filled in. */
+/** What the form sends when nothing optional is filled in: the patient is invented. */
 const emptyDetails = {
   priority: "normal",
   requestedDate: "",
   expectedDate: "",
   description: "",
   labInstruction: "",
-  patientName: "",
+  patientName: "Pacijent Probni",
   patientReference: "",
   caseDescription: "",
 };
 
 describe("createJobSchema", () => {
-  it("needs only clinic, dentist, work type and template", () => {
+  it("needs only clinic, dentist, work type, template and the name of the patient", () => {
     const parsed = createJobSchema.safeParse({ ...ids, ...emptyDetails });
     expect(parsed.success).toBe(true);
     expect(parsed.data).toEqual({
@@ -34,15 +34,16 @@ describe("createJobSchema", () => {
       expectedDate: null,
       description: null,
       labInstruction: null,
-      patientName: null,
+      patientName: "Pacijent Probni",
       patientReference: null,
       caseDescription: null,
     });
   });
 
-  it("names each of the four when it is missing", () => {
+  it("names each of the five when it is missing", () => {
     const parsed = createJobSchema.safeParse({
       ...emptyDetails,
+      patientName: "  ",
       clinicId: "",
       dentistId: "",
       workTypeId: "",
@@ -55,6 +56,7 @@ describe("createJobSchema", () => {
       dentistId: t("validation.required"),
       workTypeId: t("validation.required"),
       templateId: t("validation.required"),
+      patientName: "Upišite ime i prezime pacijenta. Svaki posao ima pacijenta.",
     });
   });
 

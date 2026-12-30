@@ -47,7 +47,7 @@
 | `npm run db:types`                | Regenerate `lib/supabase/database.types.ts` from local Supabase. Needs Docker                                               |
 | `npm run db:types:remote`         | The same, from the linked hosted project. No Docker                                                                         |
 | `npm run setup:owner`             | Create the laboratory owner (the only way to get one)                                                                       |
-| `npm run demo`                    | The local stack with the demo laboratory (25 invented jobs, every role). Every start is a clean demo                        |
+| `npm run demo`                    | The local stack with the demo laboratory (31 invented jobs, every role). Every start is a clean demo                        |
 | `npm run demo:reset`              | Empties a HOSTED demo project and makes the demo again. Refuses a project with a login that is not `@lab.test`              |
 | `npm run assets`                  | Draws the icons and writes `public/offline.html` from `messages/hr.json`. Run it after changing either                      |
 | `npm run backup`                  | Backs up the database and every stored file, encrypted. Needs the variables in `docs/backup-and-restore.md`                 |
@@ -305,7 +305,7 @@ wait for one another, so they are kept few.
 - Money (prices, payments, balances, external costs: `features/finance`) is on a page
   only inside a section that loads closed. The section reads through
   `useFigures(load, failed, seconds)` (`features/finance/components/use-figures.ts`;
-  the jobs and prices on "Izradi račun" come the same way):
+  the jobs and prices on "Novi obračun" and the jobs of an obračun come the same way):
   the figures come from an "open…" action when the button is pressed, and are dropped
   when the section is closed, when the page is hidden, and after `seconds` without a
   touch or a key (`DASHBOARD_CLOSE_SECONDS`, `SECTION_CLOSE_SECONDS`). A new financial
@@ -317,7 +317,10 @@ wait for one another, so they are kept few.
   address: `features/overview/filters.ts` for jobs, `features/invoices/filters.ts`
   (`invoiceListPath`) for invoices. The month of "Zaposlenici" and the year of
   "Mjesečni rezultat" are in the address as well (`features/salaries/months.ts`:
-  `salaryPath`, `resultPath`); a new month or year is a new, closed section.
+  `salaryPath`, `resultPath`); a new month or year is a new, closed section. On
+  "Računi" the obračuni are the open ones unless the address says `?obracuni=svi`
+  (`features/statements/queries.ts`), and the clinic chosen among the filters of the
+  invoices narrows the obračuni too.
 - A form that shows many people's rows and saves them together sends only the rows
   that were touched (`salary-month.tsx`: an untouched field has no `name`), so a second
   window is not written over with what the first one read when it opened.
@@ -367,6 +370,13 @@ wait for one another, so they are kept few.
   and an inquiry by `submit_inquiry`, `update_inquiry`, `answer_inquiry_info` (dentist)
   and `accept_inquiry`, `reject_inquiry`, `request_inquiry_info` (owner). Each writes to
   `job_events`; an entry names what changed, never the values.
+- **Every job has a patient** (the owner's decision of 2026-12-30: "job ALWAYS has a
+  patient and make that field mandatory"). The name is required in the forms
+  (`patientNameField` in `lib/validation/fields.ts`) and by the database: the trigger
+  `job_patient_data_require_patient` raises `patient_required` for a job or an inquiry
+  without one, and for a name taken off later. Only the retention functions empty it. A
+  test, a pgTAP file or the demo gives every job an invented name (`TEST_PATIENT` in
+  `tests/e2e/support/jobs.ts`).
 - An inquiry is a row of `jobs` with status `inquiry` and no stages. Employees cannot read
   it until it is accepted. What the laboratory and the clinic say to each other about it
   (a question, an answer, the reason of a rejection) is in `job_inquiry_messages`, which
@@ -419,17 +429,38 @@ wait for one another, so they are kept few.
   finished ones and writes nothing, employees and dentists read none. It keeps the
   clinic's name as text, so the accountant needs no right to `clinics`; the list of
   clinics for the filter is `invoice_clinics()`.
+- **An "obračun"** (`statements`, `statement_jobs`; the owner's decisions of 2026-12-30)
+  is the jobs of one patient with one dentist, put together before they are invoiced or
+  paid. It is a number (`O-1/2027`, `private.next_statement_number`) and a list of jobs,
+  on screen only: no PDF, no amount stored, nothing fiscal. It changes only through
+  `create_statement` (a request key: twice makes one), `add_statement_jobs`,
+  `remove_statement_job` and `cancel_statement`, and is read through
+  `statement_candidates`, `owner_statements`, `statement_detail` (owner) and
+  `clinic_statements` (the dentists of its clinic, always). **The accountant and the
+  employees read nothing of it**; dentists have no policy on either table. A job goes on
+  one while it is in production or finished, with a price, not paid in full, and is on
+  one obračun at a time. A job on an invoice that stands or with a payment cannot be
+  taken off, and an obračun with either cannot be cancelled; a cancelled one keeps its
+  number. Whether it is "Zatvoren" is never stored: it is closed when every job of it is
+  on an invoice that stands or paid in full. Never call it an invoice ("račun") on
+  screen. The owner's list names the patient (the owner looks for "the obračun with
+  Ivan"); amounts come only when a row or one of its forms is opened.
 - An invoice made from jobs (Phase 12, `source = 'created'`) comes from `create_invoice`
-  alone: finished, priced jobs of one clinic that are on no invoice that stands. The
+  alone, **and only from an obračun** (`invoices.statement_id`): some or all of its jobs
+  that are finished, priced, on no invoice that stands and with nothing paid yet. Several
+  invoices can come from one obračun. It is always `r1`. The
   database gives it its number (`private.next_invoice_number`, the shape from
   `invoice_settings.number_format`), today's date, and copies of the laboratory's and
   the clinic's details as of that day; its lines are `invoice_items` (work type, job
   number, dentist: never a patient). **Nothing is fiscalised or sent anywhere** (the
   owner's decision of 2026-12-28), and no VAT is calculated. It takes a request key: the
   same key twice makes one invoice.
-- A made invoice has a kind (`invoices.kind`, the owner's decisions of 2026-12-29): `r1`,
-  an invoice, or `cash`, a record ("Obračun") of a job paid in cash for which the clinic
-  wants no invoice. **The accountant never reads a record** (the policy,
+- **Nothing makes a record of cash any more** (2026-12-30): a job paid without an invoice
+  stays on its obračun and "Upiši uplatu" there records the cash. The kind `cash`
+  (`invoices.kind`, the owner's decisions of 2026-12-29: a record `G-1/2027` of a job
+  paid in cash) stays in the database and in the code that reads, for records made
+  before; `tests.old_cash_record` in `270` makes one for the tests. What follows still
+  holds for them. **The accountant never reads a record** (the policy,
   `private.can_read_document` and the month's ZIP, `listInvoiceFiles`, each say
   `kind = 'r1'`); **the dentists of its clinic always do**, through `clinic_invoices()`
   and `clinic_invoice_file()`, whether or not the clinic's invoices are shown to it
@@ -443,11 +474,12 @@ wait for one another, so they are kept few.
   `started` or `correction`): a finished job is gone from every list of theirs before it
   is invoiced, and nothing of an invoice, a record, a price or a payment is theirs to
   read. Keep it so: never give employees a list of finished jobs.
-- "Upiši uplatu" on a made invoice or record (`openInvoicePaymentAction`) opens the
-  ordinary form of a payment (`PaymentDialog` with `start`) filled in from the document:
-  its jobs that are still owed, their sum, its number, and "Gotovina" for a record. The
-  payment is an ordinary `record_payment` of the clinic; nothing ties a payment to an
-  invoice but the jobs on it.
+- "Upiši uplatu" on a made invoice (`openInvoicePaymentAction`) and on an obračun
+  (`openStatementPaymentAction`) opens the ordinary form of a payment (`PaymentDialog`
+  with `start`) filled in from the document: for an invoice its jobs that are still
+  owed, their sum and its number; for an obračun its jobs that are on no invoice, their
+  sum, the obračun's number and "Gotovina". The payment is an ordinary `record_payment`
+  of the clinic; nothing ties a payment to an invoice or an obračun but the jobs on it.
 - A made invoice is never edited or deleted (`invoices_keep_facts`,
   `invoice_items_keep_facts`; `update_invoice` and `cancel_invoice` raise
   `invoice_issued`). It is only cancelled: `void_invoice(id, reason)` marks it and its
@@ -470,14 +502,16 @@ wait for one another, so they are kept few.
   only while `clinics.shares_invoices` is on (`set_clinic_invoice_sharing`); it is on
   from the start (the owner's words of 2026-12-29) and the owner can switch it off for a
   clinic. Never give dentists a policy on `invoices`.
-- One made document is one patient's (the owner's words of 2026-12-29): `create_invoice`
-  refuses jobs of two patients (`invoice_one_patient`), and a job with no patient
-  entered goes on a document alone. Whose a job is comes from
-  `private.job_patient_key` (the name, folded; without a name the clinic's reference).
-  The patient is shown to the owner on "Izradi račun" and under "Poslovi na računu"
-  (`getInvoiceLinesAction`, read when the section is opened); it is still never stored
-  on an invoice, its lines or its PDF, and nobody else is told. A test or the demo that
-  puts several jobs on one document gives them one invented patient.
+- One obračun, and so one made invoice, is one patient's with one dentist (the owner's
+  words of 2026-12-29 and 2026-12-30): `create_statement` and `add_statement_jobs`
+  refuse jobs of two patients (`statement_one_patient`) or two dentists
+  (`statement_one_dentist`). Whose a job is comes from `private.job_patient_key` (the
+  name, folded, runs of spaces counted as one). The patient is shown to the owner on
+  "Novi obračun", on the list of obračuni and under "Poslovi na računu"
+  (`getInvoiceLinesAction`, read when the section is opened), and to the clinic on its
+  own obračuni; it is still never stored on an obračun, an invoice, its lines or its
+  PDF. A test or the demo that puts several jobs on one obračun gives them one invented
+  patient.
 - A clinic's purchase order ("narudžbenica", `purchase_orders`) is made by a dentist of
   the clinic with `create_clinic_order(invoice)`: once per invoice, only for an R1 made
   from jobs that stands and is shown to the clinic, numbered in the clinic's own series
@@ -683,7 +717,9 @@ wait for one another, so they are kept few.
   `140_correction_functions`, `160_delivery_functions`; invoices: `180_invoice_permissions`
   and `190_invoice_functions` (the two kinds of a made invoice are at the end of `270`); Phase 10: `200_second_step`, `210_backup_log`,
   `220_export_log`, `230_retention`, `240_login_limits`; Phase 12:
-  `270_job_invoice_permissions`, `280_job_invoice_functions`; Phase 14:
+  `270_job_invoice_permissions`, `280_job_invoice_functions`; the obračun:
+  `320_statement_permissions`, `330_statement_functions` (the owner's story of Ivan's
+  three jobs, step by step); Phase 14:
   `290_salary_permissions`, `300_salary_functions` (two months calculated by hand in
   its comments: change the comment and the expectation together); Phase 11:
   `250_finance_permissions`, `260_finance_functions`, whose `tests.books_agree()`
@@ -721,7 +757,12 @@ wait for one another, so they are kept few.
   totals are shared by every test: assert on the test's own clinic and jobs only. The
   automatic closing is tested with Playwright's clock (`page.clock`), not by waiting.
 - An invoice of a test's own comes from `newInvoice` (uploaded) or `newMadeInvoice`
-  (made from jobs; read the number it got); the accountant's list is shared, so find the
+  (made from jobs: it puts them on a new obračun first, or on the one named with
+  `statementId`; read the number it got), an obračun from `newStatement`. The jobs of
+  one obračun share a patient: `TEST_PATIENT` unless the test names another. The
+  owner's list of obračuni is shared by every test and names patients: narrow the page
+  to the test's own clinic (`/vlasnik/racuni?ordinacija=${clinicId}`, which narrows
+  both lists) and find the row by its number. The accountant's list is shared, so find the
   invoice by its number or narrow the list to the test's own clinic. The laboratory's
   details for invoices and the counter of numbers are shared by every test: enter them
   with `invoiceSettings(owner)` (the same values every time) and never assert on a

@@ -47,7 +47,7 @@ test.describe("scenario 5: the owner creates a job directly", () => {
     // 4. The owner selects a template.
     await chooseContaining(choice(page, "Predložak izrade"), templateName);
     await field(page, "Opis posla (neobavezno)").fill("Most 14-16, prema e-pošti doktora");
-    await field(page, "Ime pacijenta (neobavezno)").fill(patient);
+    await field(page, "Ime pacijenta").fill(patient);
     await page.getByRole("button", { name: "Izradi posao" }).click();
 
     // 5. The job is ZAPOČETO immediately: it has a number and its first stage is open.

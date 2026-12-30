@@ -522,13 +522,18 @@ select public.cancel_external_cost(tests.id('cancelled'), 'Unesen dvaput.');
 -- one whose PDF never arrived (999.00, does not count: it is not an invoice yet) and an
 -- invoice made from j3 and cancelled (180.00, does not count).            total 820.50
 select public.set_invoice_settings('Laboratorij Test', 'Izmišljena 2, Zagreb', '11111111111');
+-- An invoice is made from an obračun: one of the three jobs, two invoices from it.
+insert into tests.ids
+select 'statement', public.create_statement(
+  array[tests.id('j1'), tests.id('j2'), tests.id('j3')], gen_random_uuid()
+);
 insert into tests.ids
 select 'made', public.create_invoice(
-  '00000000-0000-0000-0000-0000000000c1', array[tests.id('j1'), tests.id('j2')], gen_random_uuid()
+  tests.id('statement'), array[tests.id('j1'), tests.id('j2')], gen_random_uuid()
 );
 insert into tests.ids
 select 'voided', public.create_invoice(
-  '00000000-0000-0000-0000-0000000000c1', array[tests.id('j3')], gen_random_uuid()
+  tests.id('statement'), array[tests.id('j3')], gen_random_uuid()
 );
 select tests.arrive('voided');
 select public.void_invoice(tests.id('voided'), 'Pogrešan posao.');

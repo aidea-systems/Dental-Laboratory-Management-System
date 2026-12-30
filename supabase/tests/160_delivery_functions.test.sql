@@ -155,7 +155,7 @@ select tests.login_as('00000000-0000-0000-0000-0000000000a1');
 insert into tests.ids (label, id)
 select v.label, public.create_job(
   '00000000-0000-0000-0000-0000000000c1', '00000000-0000-0000-0000-0000000000d1',
-  '00000000-0000-0000-0000-0000000000e1', '00000000-0000-0000-0000-0000000000f1'
+  '00000000-0000-0000-0000-0000000000e1', '00000000-0000-0000-0000-0000000000f1', p_patient_name => $p$Pacijent Test$p$
 )
 from (values ('ship'), ('courier'), ('again'), ('declined')) as v (label);
 
@@ -391,9 +391,9 @@ select is(
 -- An inquiry: not archived while open, archived once it is rejected.
 select tests.login_as('00000000-0000-0000-0000-0000000000a4');
 insert into tests.ids
-select 'rejected', public.submit_inquiry('00000000-0000-0000-0000-0000000000e1', 'Upit jedan');
+select 'rejected', public.submit_inquiry('00000000-0000-0000-0000-0000000000e1', 'Upit jedan', p_patient_name => $p$Pacijent Test$p$);
 insert into tests.ids
-select 'inquiry', public.submit_inquiry('00000000-0000-0000-0000-0000000000e1', 'Upit dva');
+select 'inquiry', public.submit_inquiry('00000000-0000-0000-0000-0000000000e1', 'Upit dva', p_patient_name => $p$Pacijent Test$p$);
 
 select tests.login_as('00000000-0000-0000-0000-0000000000a1');
 select public.reject_inquiry(tests.id('rejected'), 'Ne radimo taj rad.');
@@ -503,7 +503,7 @@ insert into tests.ids (label, id)
 select v.label, public.create_job(
   '00000000-0000-0000-0000-0000000000c1', '00000000-0000-0000-0000-0000000000d1',
   '00000000-0000-0000-0000-0000000000e2', '00000000-0000-0000-0000-0000000000f1',
-  p_expected_date => tests.today() + v.days
+  p_expected_date => tests.today() + v.days, p_patient_name => $p$Pacijent Test$p$
 )
 from (values ('near', 1), ('far', 10), ('late', 0), ('finished late', 0), ('no date', null))
   as v (label, days);
@@ -544,7 +544,7 @@ select is(
 -- The owner moves the deadline: the check starts again for that job.
 select public.update_job(
   tests.id('near'), '00000000-0000-0000-0000-0000000000d1',
-  '00000000-0000-0000-0000-0000000000e2', p_expected_date => tests.today() + 2, p_priority => 'normal'
+  '00000000-0000-0000-0000-0000000000e2', p_expected_date => tests.today() + 2, p_priority => 'normal', p_patient_name => $p$Pacijent Test$p$
 );
 select is(public.run_deadline_check(), 1, 'a changed deadline is checked from the start');
 select is(
@@ -554,7 +554,7 @@ select is(
 select public.update_job(
   tests.id('near'), '00000000-0000-0000-0000-0000000000d1',
   '00000000-0000-0000-0000-0000000000e2', p_expected_date => tests.today() + 2, p_priority => 'normal',
-  p_description => 'Udlaga, gornja'
+  p_description => 'Udlaga, gornja', p_patient_name => $p$Pacijent Test$p$
 );
 select is(public.run_deadline_check(), 0, 'a change that leaves the deadline alone does not');
 
@@ -606,7 +606,7 @@ insert into tests.ids
 select 'caps', public.create_job(
   '00000000-0000-0000-0000-0000000000c2', '00000000-0000-0000-0000-0000000000d2',
   '00000000-0000-0000-0000-0000000000e1', '00000000-0000-0000-0000-0000000000f3',
-  p_expected_date => tests.today() + 5, p_priority => 'high'
+  p_expected_date => tests.today() + 5, p_priority => 'high', p_patient_name => $p$Pacijent Test$p$
 );
 
 insert into tests.ids select 'material', public.create_material('Cirkonij blok', 'g');

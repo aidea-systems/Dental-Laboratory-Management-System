@@ -334,6 +334,11 @@ export function describeJobEvent(type: string, details: Json): string {
       return t("jobs.history.invoiceCreated");
     case "finance.invoice_voided":
       return t("jobs.history.invoiceVoided");
+    // The job went on an obračun, or came off one (also when the obračun was cancelled).
+    case "finance.statement_added":
+      return t("jobs.history.statementAdded");
+    case "finance.statement_removed":
+      return t("jobs.history.statementRemoved");
     // A file entry says what kind of file it was, never its name: a file name can hold
     // the name of a patient.
     case "file.added":

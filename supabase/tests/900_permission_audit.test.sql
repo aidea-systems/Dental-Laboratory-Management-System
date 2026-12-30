@@ -543,7 +543,7 @@ select public.reassign_stage(
 -- The dentists: an inquiry each, a message, a read mark, a request for a correction each.
 select tests.login_as('00000000-0000-0000-0000-0000000000a4');
 insert into tests.ids
-select 'a_inquiry', public.submit_inquiry('00000000-0000-0000-0000-0000000000e1', 'Upit A');
+select 'a_inquiry', public.submit_inquiry('00000000-0000-0000-0000-0000000000e1', 'Upit A', p_patient_name => $p$Pacijent Test$p$);
 select public.send_external_comment(tests.id('a_live'), 'Doktor A: u petak.');
 select public.mark_external_comments_read(tests.id('a_live'));
 insert into tests.ids
@@ -553,7 +553,7 @@ select 'correction a', public.request_correction(
 
 select tests.login_as('00000000-0000-0000-0000-0000000000a5');
 insert into tests.ids
-select 'b_inquiry', public.submit_inquiry('00000000-0000-0000-0000-0000000000e1', 'Upit B');
+select 'b_inquiry', public.submit_inquiry('00000000-0000-0000-0000-0000000000e1', 'Upit B', p_patient_name => $p$Pacijent Test$p$);
 insert into tests.ids
 select 'correction b', public.request_correction(
   tests.id('b_corr'), 'Ordinacija B: rub smeta.', gen_random_uuid()
@@ -595,8 +595,10 @@ select public.record_payment(
 -- so that the lines of invoices are not empty.
 select public.set_invoice_settings('Laboratorij Proba', 'Nepostojeća 5, Zagreb', '98765432109');
 select public.set_job_price(tests.id('a_done'), 80);
+-- An invoice is made from an obračun (20270116100000), so those two tables hold rows too.
 select public.create_invoice(
-  '00000000-0000-0000-0000-0000000000c1', array[tests.id('a_done')], gen_random_uuid()
+  public.create_statement(array[tests.id('a_done')], gen_random_uuid()),
+  array[tests.id('a_done')], gen_random_uuid()
 );
 -- Phase 14: the salary of the employee who is asked below, so that "reads nothing" is
 -- said about a table that holds that very person's record.
@@ -829,6 +831,11 @@ insert into tests.matrix values
   -- A clinic's purchase order for an invoice: the owner sees that it was made; the
   -- dentists make and read it through two functions, never the table.
   ('purchase_orders', 'Invoices', 'all', 'none', 'none', 'none'),
+  -- An obračun (the jobs of one patient, before they are invoiced or paid) and its jobs:
+  -- the owner's; the dentists read their clinic's through a function, never the tables;
+  -- the accountant and the employees nothing.
+  ('statements', 'Invoices', 'all', 'none', 'none', 'none'),
+  ('statement_jobs', 'Invoices', 'all', 'none', 'none', 'none'),
   -- "Users, audit log, settings": owner all; everybody else no. Of the accounts, everybody
   -- reads one row, their own ("nothing except its own status").
   ('profiles', 'Users, audit log, settings', 'all', 'some', 'some', 'some'),
@@ -1034,7 +1041,10 @@ from unnest(array[
   'job_finance', 'job_payments', 'clinic_finance', 'clinic_open_jobs', 'clinic_payments',
   'finance_overview', 'finance_clinics', 'cash_without_invoice', 'jobs_without_price',
   -- Phase 12: making, cancelling and reading invoices and their money.
-  'set_invoice_settings', 'invoiceable_jobs', 'create_invoice', 'invoice_document',
+  'set_invoice_settings', 'create_invoice', 'invoice_document',
+  -- The obračun: made, changed, cancelled and read by the owner.
+  'create_statement', 'add_statement_jobs', 'remove_statement_job', 'cancel_statement',
+  'statement_candidates', 'owner_statements', 'statement_detail',
   'void_invoice', 'job_invoices', 'invoice_payment_states', 'overdue_invoices',
   'set_clinic_invoice_sharing',
   -- Phase 14: salaries and the monthly result.
@@ -1066,6 +1076,8 @@ insert into tests.doors values
   ('clinic_debt', 'dentist', 'role'),
   ('clinic_invoice_file', 'dentist', 'role'),
   -- and makes the clinic's purchase order for an invoice, and reads it back.
+  -- and the clinic's own obračuni.
+  ('clinic_statements', 'dentist', 'role'),
   ('create_clinic_order', 'dentist', 'role'),
   ('clinic_order_document', 'dentist', 'role'),
   -- The server's own key only (invitations and the first owner).

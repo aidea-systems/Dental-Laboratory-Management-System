@@ -9,6 +9,7 @@ import {
   ownerApi,
   type ClinicAndDentist,
   type ClinicJob,
+  TEST_PATIENT,
 } from "./support/jobs";
 import { button, choice, dialogNamed, field, section, statusWith } from "./support/screen";
 
@@ -138,6 +139,7 @@ test.describe("the owner", () => {
       p_dentist_id: clinic.dentistId,
       p_work_type_id: workTypeId,
       p_template_id: templateId,
+      p_patient_name: TEST_PATIENT,
     });
     expect(created.error, "create_job").toBeNull();
     const jobId = created.data as string;

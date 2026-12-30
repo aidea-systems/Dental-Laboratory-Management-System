@@ -181,34 +181,14 @@ export function readJobIds(raw: string): string[] | null {
   return ids.length === parsed.length && new Set(ids).size === ids.length ? ids : null;
 }
 
-/** "Izradi račun": the clinic, the two dates and the note. The day of issue is today. */
 /**
- * The two kinds of invoice made from jobs. `r1`: an invoice, read by the accountant (and
- * by the clinic, if the owner shares). `cash`: a record of a cash sale, which
- * the owner and the dentists of its clinic read, and the accountant never.
+ * The two kinds of a document made from jobs. `r1`: an invoice, read by the accountant
+ * (and by the clinic, if the owner shares). `cash`: a record of a cash sale as they were
+ * made until 2026-12-30, which the owner and the dentists of its clinic read, and the
+ * accountant never. None is made any more: what is paid without an invoice stays on the
+ * obračun (`features/statements`).
  */
-export const INVOICE_KINDS = ["r1", "cash"] as const;
-export type InvoiceKind = (typeof INVOICE_KINDS)[number];
-
-export const madeInvoiceSchema = z.object({
-  kind: z
-    .string()
-    .refine(
-      (value): value is InvoiceKind => value === "r1" || value === "cash",
-      t("invoices.errors.kindRequired"),
-    ),
-  clinicId: z.string().refine((value) => UUID.test(value), t("invoices.errors.clinicRequired")),
-  requestKey: z.string().refine((value) => UUID.test(value), t("errors.formInvalid")),
-  dueDate: optionalDateField.refine(
-    (value) => value === null || value >= todayInZagreb(),
-    t("invoices.errors.dueBeforeToday"),
-  ),
-  deliveryDate: optionalDateField.refine(
-    (value) => value === null || value <= todayInZagreb(),
-    t("invoices.errors.deliveryInFuture"),
-  ),
-  note: optionalText(INVOICE_NOTE_MAX),
-});
+export type InvoiceKind = "r1" | "cash";
 
 export const voidInvoiceSchema = z.object({
   reason: z
@@ -217,20 +197,6 @@ export const voidInvoiceSchema = z.object({
     .min(1, t("invoices.errors.reasonRequired"))
     .max(500, t("validation.tooLong")),
 });
-
-/** A job that can go on an invoice. */
-export interface InvoiceableJob {
-  id: string;
-  number: string;
-  workType: string;
-  dentistName: string;
-  /** Text as the database keeps it: "180.00". */
-  price: string;
-  /** Whose the job is, as the owner reads it; null when no patient is entered. */
-  patient: string | null;
-  /** The same for every job of one patient; null when the patient cannot be recognised. */
-  patientKey: string | null;
-}
 
 /** A line of a made document, as the owner's list shows it on request. */
 export interface InvoiceLine {
@@ -246,14 +212,6 @@ export interface InvoiceLines {
   patient: string | null;
   lines: InvoiceLine[];
   total: string;
-}
-
-/** What the form of a new invoice shows once the owner asks for the clinic's jobs. */
-export interface InvoiceableJobs {
-  jobs: InvoiceableJob[];
-  /** The day of payment the settings suggest, or null when they suggest none. */
-  suggestedDueDate: string | null;
-  today: string;
 }
 
 /** What a made invoice says: everything its PDF is drawn from. */

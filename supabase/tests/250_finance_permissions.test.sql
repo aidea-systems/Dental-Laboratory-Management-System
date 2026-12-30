@@ -93,7 +93,7 @@ select public.save_clinic_prices(
 insert into tests.ids
 select 'job', public.create_job(
   '00000000-0000-0000-0000-0000000000c1', '00000000-0000-0000-0000-0000000000d1',
-  '00000000-0000-0000-0000-0000000000e1', '00000000-0000-0000-0000-0000000000f1'
+  '00000000-0000-0000-0000-0000000000e1', '00000000-0000-0000-0000-0000000000f1', p_patient_name => $p$Pacijent Test$p$
 );
 insert into tests.ids
 select 'cost', public.add_external_cost(tests.id('job'), 'Vanjska usluga', 20);

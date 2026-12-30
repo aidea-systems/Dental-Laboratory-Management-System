@@ -5,7 +5,7 @@
 
 begin;
 
-select plan(118);
+select plan(116);
 
 -- ---------------------------------------------------------------------------------------
 -- Helpers and fixtures (rolled back at the end)
@@ -70,20 +70,41 @@ exception when others then
 end
 $$;
 
--- create_invoice for clinic A (or another) with these jobs, as text to run.
+-- An invoice is made from an obračun (20270116100000). The obračun the first of these jobs
+-- is on, or a new one of all of them.
+create function tests.statement_for(p_key text, p_jobs text[]) returns uuid
+language plpgsql
+as $$
+declare
+  v_id uuid;
+begin
+  select sj.statement_id into v_id
+  from public.statement_jobs sj
+  where sj.job_id = tests.id(p_jobs[1]) and sj.removed_at is null;
+  if v_id is null then
+    v_id := public.create_statement(
+      (select array_agg(tests.id(x)) from unnest(p_jobs) x), md5('statement ' || p_key)::uuid
+    );
+  end if;
+  return v_id;
+end
+$$;
+
+-- create_invoice with these jobs, as text to run. `p_on`: the jobs of the obračun, when
+-- they are not the jobs of the invoice.
 create function tests.invoice_sql(
   p_key text,
   p_jobs text[],
   p_due date default null,
   p_delivery date default null,
-  p_clinic uuid default '00000000-0000-0000-0000-0000000000c1'
+  p_on text[] default null
 ) returns text
 language sql stable
 as $$
   select format(
-    'select public.create_invoice(%L, %L::uuid[], %L, %L, %L)',
-    p_clinic,
-    (select array_agg(tests.id(x)) from unnest(p_jobs) x),
+    'select public.create_invoice(tests.statement_for(%L, %L::text[]), %L::uuid[], %L, %L, %L)',
+    p_key, coalesce(p_on, p_jobs),
+    (select coalesce(array_agg(tests.id(x)), '{}') from unnest(p_jobs) x),
     md5(p_key)::uuid, p_due, p_delivery
   )
 $$;
@@ -96,7 +117,7 @@ declare
   v_id uuid;
 begin
   v_id := public.create_invoice(
-    '00000000-0000-0000-0000-0000000000c1',
+    tests.statement_for(p_key, p_jobs),
     (select array_agg(tests.id(x)) from unnest(p_jobs) x),
     md5(p_key)::uuid, p_due
   );
@@ -149,12 +170,23 @@ as $$
   where i.id = tests.id(p_label)
 $$;
 
--- The jobs the owner can put on an invoice of clinic A, by their labels.
+-- The jobs of clinic A an invoice can be made for, by their labels: finished, with a
+-- price, on no invoice that stands; either still free or already on an obračun.
 create function tests.free() returns text
 language sql
 as $$
   select coalesce(string_agg(i.label, ', ' order by i.label), '')
-  from public.invoiceable_jobs('00000000-0000-0000-0000-0000000000c1') j
+  from (
+    select c.job_id
+    from public.statement_candidates('00000000-0000-0000-0000-0000000000c1') c
+    where c.job_status = 'done' and c.price is not null
+    union
+    select d.job_id
+    from public.statements s
+    cross join lateral public.statement_detail(s.id) d
+    where s.cancelled_at is null and d.invoice_id is null and d.job_status = 'done'
+      and d.price is not null and d.paid = 0
+  ) j
   join tests.ids i on i.id = j.job_id
 $$;
 
@@ -324,17 +356,25 @@ select is(
 select is(
   tests.code(format(
     'select public.create_invoice(%L, %L::uuid[], %L)',
-    '00000000-0000-0000-0000-0000000000c1', array[]::uuid[], gen_random_uuid()
+    gen_random_uuid(), array[tests.id('j1')], gen_random_uuid()
   )),
+  'statement_not_found', 'an invoice is made from an obračun that exists'
+);
+select is(
+  tests.code(tests.invoice_sql('none', array[]::text[], p_on => array['j1'])),
   'invoice_jobs_invalid', 'an invoice needs a job'
 );
 select is(
-  tests.code(tests.invoice_sql('twice', array['j1', 'j1'])), 'invoice_jobs_invalid',
-  'a job is on an invoice once'
+  tests.code(tests.invoice_sql('twice', array['j1', 'j1'], p_on => array['j1'])),
+  'invoice_jobs_invalid', 'a job is on an invoice once'
 );
 select is(
-  tests.code(tests.invoice_sql('other clinic', array['j1', 'jb'])), 'job_not_in_clinic',
-  'every job must belong to the clinic of the invoice'
+  tests.code(tests.invoice_sql('other clinic', array['j1', 'jb'], p_on => array['j1'])),
+  'job_not_on_statement', 'every job must be on the obračun the invoice is made from'
+);
+select is(
+  tests.code(tests.invoice_sql('not on it', array['j1', 'j2'], p_on => array['j1'])),
+  'job_not_on_statement', 'also a job of the same clinic and patient'
 );
 -- One invoice is one patient's (the owner, 2026-12-29). The name is compared without
 -- regard to capitals, diacritics and spaces around it; without a name, the reference.
@@ -344,42 +384,18 @@ update public.job_patient_data set patient_name = 'Đuro Drugi' where job_id = t
 select tests.login_as('00000000-0000-0000-0000-0000000000a1');
 select is(
   (select count(distinct j.patient_key)
-   from public.invoiceable_jobs('00000000-0000-0000-0000-0000000000c1') j
+   from public.statement_candidates('00000000-0000-0000-0000-0000000000c1') j
    where j.job_id in (tests.id('j1'), tests.id('j8'))),
   1::bigint, 'the same name in other letters is the same patient'
 );
 select is(
-  (select j.patient_name from public.invoiceable_jobs('00000000-0000-0000-0000-0000000000c1') j
+  (select j.patient_name from public.statement_candidates('00000000-0000-0000-0000-0000000000c1') j
    where j.job_id = tests.id('j9')),
   'Đuro Drugi', 'the owner is told whose a job is'
 );
 select is(
-  tests.code(tests.invoice_sql('two patients', array['j1', 'j9'])), 'invoice_one_patient',
-  'jobs of two patients are refused on one invoice'
-);
-reset role;
-update public.job_patient_data set patient_name = null, patient_reference = 'K-77'
-  where job_id = tests.id('j9');
-update public.job_patient_data set patient_name = null, patient_reference = ' k-77 '
-  where job_id = tests.id('j8');
-select tests.login_as('00000000-0000-0000-0000-0000000000a1');
-select is(
-  (select count(distinct j.patient_key)
-   from public.invoiceable_jobs('00000000-0000-0000-0000-0000000000c1') j
-   where j.job_id in (tests.id('j8'), tests.id('j9'))),
-  1::bigint, 'without a name the clinic''s reference says whose a job is'
-);
-reset role;
-update public.job_patient_data set patient_name = null, patient_reference = null
-  where job_id in (tests.id('j8'), tests.id('j9'));
-select tests.login_as('00000000-0000-0000-0000-0000000000a1');
-select is(
-  tests.code(tests.invoice_sql('nobody twice', array['j8', 'j9'])), 'invoice_one_patient',
-  'two jobs without a patient are not taken to be one patient''s'
-);
-select is(
-  tests.code(tests.invoice_sql('nobody and somebody', array['j1', 'j9'])), 'invoice_one_patient',
-  'a job without a patient goes on an invoice alone'
+  tests.code(tests.invoice_sql('two patients', array['j1', 'j9'])), 'statement_one_patient',
+  'jobs of two patients are refused on one obračun, and so on one invoice'
 );
 -- As they were, for what follows.
 reset role;
@@ -409,10 +425,9 @@ select is(
   'invoice_delivery_in_future', 'the day of delivery is not in the future'
 );
 select is(
-  tests.code(tests.invoice_sql('nowhere', array['j1'], null, null, gen_random_uuid())),
-  'clinic_not_found', 'the clinic must exist'
+  tests.count('invoices') + tests.count('statements'), 0::bigint,
+  'a refused invoice leaves nothing behind, no obračun either'
 );
-select is(tests.count('invoices'), 0::bigint, 'a refused invoice leaves nothing behind');
 
 -- ---------------------------------------------------------------------------------------
 -- An invoice from two jobs

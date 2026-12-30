@@ -177,7 +177,7 @@ select tests.start('pending', tests.id('open'), 'photo', 'druga.jpg');
 
 select tests.login_as('00000000-0000-0000-0000-0000000000a5');
 insert into tests.ids (label, id)
-select 'b_open', public.submit_inquiry('00000000-0000-0000-0000-0000000000e1', 'Opis rada B');
+select 'b_open', public.submit_inquiry('00000000-0000-0000-0000-0000000000e1', 'Opis rada B', p_patient_name => $p$Pacijent Test$p$);
 
 select tests.login_as('00000000-0000-0000-0000-0000000000a1');
 select public.request_inquiry_info(tests.id('asked'), 'Koja boja zuba?');
@@ -206,11 +206,11 @@ select throws_ok(
   'anon: job_inquiry_messages denied'
 );
 select throws_ok(
-  $$select public.submit_inquiry('00000000-0000-0000-0000-0000000000e1')$$,
+  $$select public.submit_inquiry('00000000-0000-0000-0000-0000000000e1', p_patient_name => $p$Pacijent Test$p$)$$,
   '42501', null, 'anon: cannot send an inquiry'
 );
 select throws_ok(
-  format('select public.update_inquiry(%L, %L)', tests.id('open'), '00000000-0000-0000-0000-0000000000e1'),
+  format('select public.update_inquiry(%L, %L, p_patient_name => $p$Pacijent Test$p$)', tests.id('open'), '00000000-0000-0000-0000-0000000000e1'),
   '42501', null, 'anon: cannot correct an inquiry'
 );
 select throws_ok(
@@ -243,11 +243,11 @@ select tests.login_as('00000000-0000-0000-0000-0000000000a1');
 select is(tests.visible('jobs'), 5::bigint, 'owner: sees every inquiry and job');
 select is(tests.visible('job_inquiry_messages'), 5::bigint, 'owner: sees every message');
 select throws_ok(
-  $$select public.submit_inquiry('00000000-0000-0000-0000-0000000000e1')$$,
+  $$select public.submit_inquiry('00000000-0000-0000-0000-0000000000e1', p_patient_name => $p$Pacijent Test$p$)$$,
   '42501', 'not_allowed', 'owner: cannot send an inquiry (registers a job instead)'
 );
 select throws_ok(
-  format('select public.update_inquiry(%L, %L)', tests.id('open'), '00000000-0000-0000-0000-0000000000e1'),
+  format('select public.update_inquiry(%L, %L, p_patient_name => $p$Pacijent Test$p$)', tests.id('open'), '00000000-0000-0000-0000-0000000000e1'),
   '42501', 'not_allowed', 'owner: cannot correct an inquiry as the clinic'
 );
 select throws_ok(
@@ -339,7 +339,7 @@ select is(
   'employee: the dentist''s view of the history gives nothing'
 );
 select throws_ok(
-  $$select public.submit_inquiry('00000000-0000-0000-0000-0000000000e1')$$,
+  $$select public.submit_inquiry('00000000-0000-0000-0000-0000000000e1', p_patient_name => $p$Pacijent Test$p$)$$,
   '42501', 'not_allowed', 'employee: cannot send an inquiry'
 );
 select throws_ok(
@@ -359,7 +359,7 @@ select throws_ok(
   '42501', 'not_allowed', 'employee: cannot answer'
 );
 select throws_ok(
-  format('select public.update_inquiry(%L, %L)', tests.id('open'), '00000000-0000-0000-0000-0000000000e1'),
+  format('select public.update_inquiry(%L, %L, p_patient_name => $p$Pacijent Test$p$)', tests.id('open'), '00000000-0000-0000-0000-0000000000e1'),
   '42501', 'not_allowed', 'employee: cannot correct an inquiry'
 );
 select throws_ok(
@@ -384,7 +384,7 @@ select tests.login_as('00000000-0000-0000-0000-0000000000a3');
 select is(tests.visible('jobs'), 0::bigint, 'accountant: sees no inquiry and no job');
 select is(tests.visible('job_inquiry_messages'), 0::bigint, 'accountant: sees no message');
 select throws_ok(
-  $$select public.submit_inquiry('00000000-0000-0000-0000-0000000000e1')$$,
+  $$select public.submit_inquiry('00000000-0000-0000-0000-0000000000e1', p_patient_name => $p$Pacijent Test$p$)$$,
   '42501', 'not_allowed', 'accountant: cannot send an inquiry'
 );
 select throws_ok(
@@ -496,7 +496,7 @@ select throws_ok(
 
 -- Another clinic's inquiry is as good as not there.
 select throws_ok(
-  format('select public.update_inquiry(%L, %L)', tests.id('b_open'), '00000000-0000-0000-0000-0000000000e1'),
+  format('select public.update_inquiry(%L, %L, p_patient_name => $p$Pacijent Test$p$)', tests.id('b_open'), '00000000-0000-0000-0000-0000000000e1'),
   'P0001', 'job_not_found', 'dentist A: cannot correct the inquiry of clinic B'
 );
 select throws_ok(
@@ -552,7 +552,7 @@ select is(
   'dentist B: no history of clinic A'
 );
 select throws_ok(
-  format('select public.update_inquiry(%L, %L)', tests.id('open'), '00000000-0000-0000-0000-0000000000e1'),
+  format('select public.update_inquiry(%L, %L, p_patient_name => $p$Pacijent Test$p$)', tests.id('open'), '00000000-0000-0000-0000-0000000000e1'),
   'P0001', 'job_not_found', 'dentist B: cannot correct an inquiry of clinic A'
 );
 select throws_ok(
@@ -585,11 +585,11 @@ select is(
   'dentist who left: reads no history'
 );
 select throws_ok(
-  $$select public.submit_inquiry('00000000-0000-0000-0000-0000000000e1')$$,
+  $$select public.submit_inquiry('00000000-0000-0000-0000-0000000000e1', p_patient_name => $p$Pacijent Test$p$)$$,
   'P0001', 'clinic_missing', 'dentist who left: cannot send an inquiry'
 );
 select throws_ok(
-  format('select public.update_inquiry(%L, %L)', tests.id('open'), '00000000-0000-0000-0000-0000000000e1'),
+  format('select public.update_inquiry(%L, %L, p_patient_name => $p$Pacijent Test$p$)', tests.id('open'), '00000000-0000-0000-0000-0000000000e1'),
   'P0001', 'job_not_found', 'dentist who left: cannot correct an inquiry of the former clinic'
 );
 select throws_ok(
@@ -602,7 +602,7 @@ select tests.login_as('00000000-0000-0000-0000-0000000000a6');
 select is(tests.visible('jobs'), 0::bigint, 'pending dentist: sees no inquiry');
 select is(tests.visible('job_inquiry_messages'), 0::bigint, 'pending dentist: sees no message');
 select throws_ok(
-  $$select public.submit_inquiry('00000000-0000-0000-0000-0000000000e1')$$,
+  $$select public.submit_inquiry('00000000-0000-0000-0000-0000000000e1', p_patient_name => $p$Pacijent Test$p$)$$,
   '42501', 'not_allowed', 'pending dentist: cannot send an inquiry before approval'
 );
 select throws_ok(

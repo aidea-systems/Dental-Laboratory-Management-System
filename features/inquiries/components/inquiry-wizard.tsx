@@ -156,6 +156,10 @@ function WizardForm({
   /** What can be checked without the server, so that a mistake is shown on its own step. */
   function problemsOfStep(index: number): Partial<Record<InquiryField, string>> {
     const problems: Partial<Record<InquiryField, string>> = {};
+    // A job always has a patient: the name is asked for on its own step.
+    if (index === 1 && values.patientName.trim() === "") {
+      problems.patientName = t("jobs.errors.patientRequired");
+    }
     if (index !== 0) return problems;
     if (!values.workTypeId) problems.workTypeId = t("inquiries.form.workTypeRequired");
     if (values.requestedDate.trim() !== "") {
@@ -274,7 +278,6 @@ function WizardForm({
           <Input
             label={t("jobs.fields.patientName")}
             name="patientName"
-            optional
             maxLength={160}
             autoComplete="off"
             value={values.patientName}

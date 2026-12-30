@@ -80,6 +80,13 @@ export interface NewJob {
   clinicId: string;
 }
 
+/**
+ * Every job has a patient (the owner's decision of 2026-12-30). A test that does not care
+ * whose its job is gets this invented one; jobs of one clinic that share it can go on one
+ * "obračun".
+ */
+export const TEST_PATIENT = "Izmišljeni Pacijent";
+
 /** A started job of this test's own, in the demo clinic unless another one is given. */
 export async function newJob(
   owner: SupabaseClient,
@@ -95,6 +102,7 @@ export async function newJob(
     p_dentist_id: place.dentistId,
     p_work_type_id: catalogue.workTypeId,
     p_template_id: catalogue.templateId,
+    p_patient_name: TEST_PATIENT,
   });
   expect(created.error, "create_job").toBeNull();
   return { id: created.data as string, clinicId: place.clinicId };
@@ -124,7 +132,7 @@ export async function newProductionJob(
     p_work_type_id: catalogue.workTypeId,
     p_template_id: catalogue.templateId,
     p_priority: "urgent",
-    p_patient_name: details.patientName,
+    p_patient_name: details.patientName ?? TEST_PATIENT,
     p_lab_instruction: details.labInstruction,
   });
   expect(created.error, "create_job").toBeNull();
@@ -336,7 +344,7 @@ export async function newInquiry(
     p_work_type_id: workTypeId,
     p_description: details.description,
     p_requested_date: details.requestedDate,
-    p_patient_name: details.patientName,
+    p_patient_name: details.patientName ?? TEST_PATIENT,
     p_patient_reference: details.patientReference,
     p_case_description: details.caseDescription,
   });
@@ -442,25 +450,54 @@ export interface MadeInvoice {
   number: string;
 }
 
+export interface MadeStatement {
+  id: string;
+  number: string;
+}
+
 /**
- * An invoice made from finished, priced jobs (Phase 12), over the API, with invented
- * bytes as its PDF. Its number comes from the laboratory's counter: read it here.
+ * An "obračun" of priced jobs of one dentist and one patient, over the API. Its number
+ * comes from the laboratory's counter: read it here.
+ */
+export async function newStatement(
+  owner: SupabaseClient,
+  jobIds: string[],
+): Promise<MadeStatement> {
+  const made = await owner.rpc("create_statement", {
+    p_job_ids: jobIds,
+    p_request_key: crypto.randomUUID(),
+  });
+  expect(made.error, "create_statement").toBeNull();
+  const id = made.data as string;
+  const row = await owner.from("statements").select("number").eq("id", id).single();
+  expect(row.error, "the statement just made").toBeNull();
+  return { id, number: row.data?.number as string };
+}
+
+/**
+ * An R1 invoice of finished, priced jobs, over the API, with invented bytes as its PDF.
+ * An invoice is made only from an "obračun": the jobs go on a new one first, unless
+ * `statementId` names the one they are on. Its number comes from the laboratory's
+ * counter: read it here.
  */
 export async function newMadeInvoice(
   owner: SupabaseClient,
   clinicId: string,
   jobIds: string[],
-  details: { dueDate?: string; withPdf?: boolean } = {},
+  details: { dueDate?: string; withPdf?: boolean; statementId?: string } = {},
 ): Promise<MadeInvoice> {
   await invoiceSettings(owner);
+  const statementId = details.statementId ?? (await newStatement(owner, jobIds)).id;
   const made = await owner.rpc("create_invoice", {
-    p_clinic_id: clinicId,
+    p_statement_id: statementId,
     p_job_ids: jobIds,
     p_request_key: crypto.randomUUID(),
     p_due_date: details.dueDate,
   });
   expect(made.error, "create_invoice").toBeNull();
   const id = made.data as string;
+  const placed = await owner.from("invoices").select("clinic_id").eq("id", id).single();
+  expect(placed.data?.clinic_id, "the clinic of the invoice").toBe(clinicId);
   const row = await owner
     .from("invoices")
     .select("number, storage_path, bucket")
@@ -541,7 +578,7 @@ export async function newClinicJob(
     p_work_type_id: workTypeId,
     p_template_id: template.data as string,
     p_priority: details.priority ?? "urgent",
-    p_patient_name: details.patientName,
+    p_patient_name: details.patientName ?? TEST_PATIENT,
     p_lab_instruction: details.labInstruction,
     p_expected_date: details.expectedDate,
     p_description: details.description,

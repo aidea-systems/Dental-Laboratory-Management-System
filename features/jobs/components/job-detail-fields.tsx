@@ -95,14 +95,16 @@ export function DescriptionFields({ state, initial }: FieldGroupProps) {
   );
 }
 
-/** Patient data. All optional (D30); never shown to employees (D1). */
+/**
+ * Patient data; never shown to employees (D1). The name is required: a job always has a
+ * patient (the owner, 2026-12-30). The rest is optional.
+ */
 export function PatientFields({ state, initial }: FieldGroupProps) {
   return (
     <>
       <Input
         label={t("jobs.fields.patientName")}
         name="patientName"
-        optional
         maxLength={160}
         autoComplete="off"
         defaultValue={state.values?.patientName ?? initial?.patientName ?? ""}

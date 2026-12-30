@@ -173,6 +173,8 @@ export interface JobFinanceData {
   costs: ExternalCost[];
   /** The invoices the job is or was on (Phase 12), oldest first. */
   invoices: JobInvoice[];
+  /** The number of the obračun the job is on now, or null. */
+  statementNumber: string | null;
 }
 
 export interface JobInvoice {

@@ -228,7 +228,7 @@ select tests.login_as('00000000-0000-0000-0000-0000000000a1');
 
 insert into tests.ids (label, id)
 select v.label, public.create_job(
-  v.clinic::uuid, v.dentist::uuid, '00000000-0000-0000-0000-0000000000e1', v.template::uuid
+  v.clinic::uuid, v.dentist::uuid, '00000000-0000-0000-0000-0000000000e1', v.template::uuid, p_patient_name => $p$Pacijent Test$p$
 )
 from (values
   ('live', '00000000-0000-0000-0000-0000000000c1', '00000000-0000-0000-0000-0000000000d1',

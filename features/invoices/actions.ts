@@ -5,7 +5,6 @@ import { isUuid } from "@/features/clinics/queries";
 import { baseName } from "@/features/files/rules";
 import { getClinicFinance } from "@/features/finance/queries";
 import { getSessionUser, requireAnyRole, requireRole } from "@/lib/auth/session";
-import { todayInZagreb } from "@/lib/format";
 import { t } from "@/lib/i18n";
 import { databaseErrorMessage } from "@/lib/supabase/errors";
 import { numericParam } from "@/lib/supabase/numeric";
@@ -20,16 +19,14 @@ import {
   type FormState,
 } from "@/lib/validation/form-state";
 import { parseInvoiceFilters } from "./filters";
-import { getInvoiceSettings, listInvoiceFiles } from "./queries";
+import { listInvoiceFiles } from "./queries";
 import { invoiceFileProblem } from "./rules";
 import {
   invoiceCorrectionSchema,
   invoiceSettingsSchema,
-  madeInvoiceSchema,
   newInvoiceSchema,
   readClinicOrder,
   readInvoiceDocument,
-  readJobIds,
   voidInvoiceSchema,
   type InvoiceAmounts,
   type InvoiceDetails,
@@ -39,7 +36,6 @@ import {
   type InvoiceLines,
   type InvoiceLink,
   type InvoicePayment,
-  type InvoiceableJobs,
   type InvoicePaymentState,
   type StartedInvoice,
 } from "./schemas";
@@ -52,10 +48,12 @@ import {
 // is about to arrive, the browser sends the bytes straight to Storage, `finishInvoiceAction`
 // confirms. An invoice is listed only after the third step.
 //
-// Phase 12: the owner also makes an invoice here, from finished jobs. The database gives
-// it its number and keeps what it says; the browser draws the PDF from exactly that and
-// sends it the same way. Nothing is fiscalised and nothing is sent anywhere (the owner's
-// decision of 2026-12-28): the accountant enters the invoice in a program of their own.
+// Phase 12: the owner also makes an invoice from finished jobs. Since 2026-12-30 that
+// starts from an obračun (`features/statements`: `createStatementInvoiceAction`). The
+// database gives the invoice its number and keeps what it says; the browser draws the PDF
+// from exactly that and sends it the same way. Nothing is fiscalised and nothing is sent
+// anywhere (the owner's decision of 2026-12-28): the accountant enters the invoice in a
+// program of their own.
 
 /** How long a download link works: long enough for the browser to start the download. */
 const DOWNLOAD_SECONDS = 60;
@@ -269,46 +267,6 @@ export async function getInvoiceUrlAction(invoiceId: string): Promise<FormState<
   return successState(undefined, { url: link.data.signedUrl });
 }
 
-/** `2027-01-30` and 15 give `2027-02-14`. */
-function daysAfter(day: string, days: number): string {
-  const [year, month, date] = day.split("-").map(Number);
-  const moved = new Date(Date.UTC(year ?? 0, (month ?? 1) - 1, (date ?? 1) + days));
-  return moved.toISOString().slice(0, 10);
-}
-
-/**
- * The jobs of a clinic that can go on an invoice: finished, with a price, on no invoice.
- * Their prices come only when the owner asks ("Prikaži poslove za račun").
- */
-export async function openInvoiceableJobsAction(
-  clinicId: string,
-): Promise<FormState<InvoiceableJobs>> {
-  await requireRole("owner");
-  if (!isUuid(clinicId)) return errorState(t("invoices.errors.clinicRequired"));
-
-  const supabase = await createClient();
-  const [jobs, settings] = await Promise.all([
-    supabase.rpc("invoiceable_jobs", { p_clinic_id: clinicId }),
-    getInvoiceSettings(),
-  ]);
-  if (jobs.error) return errorState(databaseErrorMessage(jobs.error));
-
-  const today = todayInZagreb();
-  return successState(undefined, {
-    jobs: jobs.data.map((row) => ({
-      id: row.job_id,
-      number: row.job_number,
-      workType: row.work_type,
-      dentistName: row.dentist_name,
-      price: String(row.price),
-      patient: row.patient_name || row.patient_reference || null,
-      patientKey: row.patient_key ?? null,
-    })),
-    suggestedDueDate: settings.paymentDays === null ? null : daysAfter(today, settings.paymentDays),
-    today,
-  });
-}
-
 async function readDocument(
   supabase: Awaited<ReturnType<typeof createClient>>,
   invoiceId: string,
@@ -317,41 +275,6 @@ async function readDocument(
   if (error) return errorState(databaseErrorMessage(error));
   const document = readInvoiceDocument(data);
   return document ? successState(undefined, document) : errorState(t("invoices.errors.notFound"));
-}
-
-/**
- * "Izradi račun": the invoice gets its number and keeps what it says. What comes back is
- * everything its PDF is drawn from; the browser draws it, sends it and then calls
- * `finishInvoiceAction`. The same request key twice makes one invoice.
- */
-export async function createInvoiceAction(formData: FormData): Promise<FormState<InvoiceDocument>> {
-  await requireRole("owner");
-  const parsed = madeInvoiceSchema.safeParse({
-    kind: text(formData, "kind"),
-    clinicId: text(formData, "clinicId"),
-    requestKey: text(formData, "requestKey"),
-    dueDate: text(formData, "dueDate"),
-    deliveryDate: text(formData, "deliveryDate"),
-    note: text(formData, "note"),
-  });
-  if (!parsed.success) return invalidState(parsed.error);
-  const jobIds = readJobIds(text(formData, "jobs"));
-  if (!jobIds) return errorState(t("invoices.errors.jobsInvalid"));
-  if (jobIds.length === 0) return errorState(t("invoices.make.noJobsChosen"));
-
-  const supabase = await createClient();
-  const { data, error } = await supabase.rpc("create_invoice", {
-    p_clinic_id: parsed.data.clinicId,
-    p_job_ids: jobIds,
-    p_request_key: parsed.data.requestKey,
-    p_due_date: parsed.data.dueDate ?? undefined,
-    p_delivery_date: parsed.data.deliveryDate ?? undefined,
-    p_note: parsed.data.note ?? undefined,
-    p_kind: parsed.data.kind,
-  });
-  if (error) return errorState(databaseErrorMessage(error));
-
-  return readDocument(supabase, data);
 }
 
 /** What a made invoice says, to draw its PDF again ("Dovrši"). */

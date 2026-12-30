@@ -96,7 +96,7 @@ select tests.login_as('00000000-0000-0000-0000-0000000000a1');
 insert into tests.ids (label, id)
 select v.label, public.create_job(
   '00000000-0000-0000-0000-0000000000c1', '00000000-0000-0000-0000-0000000000d1',
-  '00000000-0000-0000-0000-0000000000e1', '00000000-0000-0000-0000-0000000000f1'
+  '00000000-0000-0000-0000-0000000000e1', '00000000-0000-0000-0000-0000000000f1', p_patient_name => $p$Pacijent Test$p$
 )
 from (values ('job'), ('other_job'), ('archived_job')) as v (label);
 

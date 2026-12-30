@@ -1,17 +1,22 @@
 import { z } from "@/lib/validation/zod";
 import { t } from "@/lib/i18n";
-import { optionalDateField, optionalText, requiredText } from "@/lib/validation/fields";
+import {
+  optionalDateField,
+  optionalText,
+  patientNameField,
+  requiredText,
+} from "@/lib/validation/fields";
 
 // The limits match the columns of jobs, job_patient_data, job_lab_instructions and
 // job_inquiry_messages. The clinic and the dentist are not here: the database reads them
 // from the account of the person who is signed in.
 
-/** What a dentist sends (SRS 4.1, Method A). Only the kind of work is required. */
+/** What a dentist sends (SRS 4.1, Method A). The kind of work and the patient's name are required. */
 export const inquirySchema = z.object({
   workTypeId: z.uuid({ error: t("inquiries.form.workTypeRequired") }),
   requestedDate: optionalDateField,
   description: optionalText(4000),
-  patientName: optionalText(160),
+  patientName: patientNameField,
   patientReference: optionalText(80),
   caseDescription: optionalText(4000),
 });
