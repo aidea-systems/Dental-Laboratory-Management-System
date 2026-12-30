@@ -40,7 +40,9 @@ Do the steps in this order. Each one says how you know it worked.
 > računima" (your laboratory's logo, drawn on every invoice you make from then on), and
 > a dentist has "Logo na narudžbenicama" on "Ordinacija" (the clinic's logo, drawn on its
 > purchase orders). A PNG picture; a logo on a transparent or white background looks best.
-> Nothing to set up.
+> Nothing to set up: the database part is on the hosted demo project. The demo there has
+> no logo yet (it was made before this existed), so upload one yourself to see it on an
+> invoice; `npm run local` starts with both logos in place.
 >
 > **To try it on your computer now: `npm run local`** (one window; stop any `npm run dev`
 > and `npm run demo` first), then open http://localhost:3000. `npm run dev` by itself

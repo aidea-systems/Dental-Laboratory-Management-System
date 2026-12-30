@@ -219,6 +219,14 @@ and the two cards on a desktop and at 375 px. **Not verified:** a real phone; a 
 with unusual PNG features is covered by the browser writing it out again, which was
 tried with Chromium only.
 
+**On the hosted demo project (2026-12-30, late evening):** `20270120100000_logos.sql`
+applied to `gkbahrrcbdfhziwlznpr` on that yes (the dry run named this project and this
+one file), and `npm run db:types:remote` gave the file that was already committed, to
+the letter. The demo there was made before this feature and was not made again (a new
+reset needs a new yes), so it has **no logo yet**: the owner's and the dentist's cards
+there say "Logo još nije učitan." until somebody uploads one. Nothing of logos was tried
+on the hosted project by hand or by a test.
+
 Also open from the same day: invite codes ("Dentist can have 6 digit invite code … that is
 how laboratory connects with him and vice versa"): raised, no questions answered yet.
 
