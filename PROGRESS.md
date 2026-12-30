@@ -41,6 +41,58 @@ SRS and over BUILD_PHASES where the two differ.
   month, three values typed by hand (salary, working time, amount paid out). Nothing is
   calculated from the production data, and employees see none of it (SRS 7.3, D2).
 
+## Ordered by the owner on 2026-12-30, not built yet
+
+Two features, asked for while the obračun was being built. The owner's words and answers
+are below; nothing of either exists in the code. Build them in this order, each with its
+own migration, after the obračun is on the hosted project.
+
+**1. A profile for partner laboratories.** "Add another profile (beside Dentist,
+Accounting, Zaposlenik and Owner) that has generally everything same as dentist with
+different names for buttons. That profile will be given to another laboratories so they
+can order work from each other … (that one will have no patient mandatory) … They also
+need to have Poslovi, Novi upit (without patient), Poruke, Ordinacija (just change name to
+laboratory and there they should see all work amounts (money)), and Profile. They should
+also have button called Demo, when they click demo they are forwarded to Owner page (with
+dummy data, they cannot delete, edit or create anything) … so they see what this platform
+could offer to them and they might convert to paying customer."
+
+Answers to the questions asked:
+
+- A partner laboratory is stored like a clinic that is marked as a laboratory, so
+  inquiries, files, messages, prices, obračun and R1 work for it unchanged: **"ok"**.
+- Names: "Ordinacija" becomes "Laboratorij", and "Doktor" becomes "Kontakt osoba":
+  **"yes that one"**.
+- The patient: **"optional but it will be extremely rare that they insert patient"**. So
+  the field is shown as optional for a partner laboratory, and an obračun of a partner
+  laboratory may hold any of its jobs (proposed with the question; not contradicted).
+- What they see of money: **"same as dentist"** (the page with the debt per job, the
+  obračuni and the invoices).
+- They get an account by the owner's invitation, as dentists do: **"yes"**.
+- The "Demo" button: **"your recommendation"**, which was: it opens the separate demo site
+  signed in as a view-only owner, and the database refuses every change that account
+  tries. The dummy data never share a database with a real laboratory's data.
+
+**2. Sending invoices by e-mail from "Računi".** "In owner-finances-racuni you need to add
+button that lets them select invoices and then pdf of those invoices is sent to email
+address of their choosing."
+
+- The e-mail service: **"we will connect resend later"**. Until its key exists the button
+  is not shown (working rule 9).
+- The PDFs go as attachments: **"pdf as attachments yes"**.
+- **"only r1 invoices"**: never an obračun.
+- The address: **"no suggestions (or add button that lets you add email so its quick
+  autofil if its going to be used a lot similar to add brza napomena"**: saved addresses
+  the owner manages, like the quick notes.
+- A fixed Croatian text with the invoice numbers and an optional note of the owner's:
+  **"yes"**.
+- A record of who sent which invoice where: **"sure (would be useful to see which invoice
+  was already sent so that owner doesnt select duplicates)"**: each invoice shows that it
+  was sent, when and to which address.
+
+Also open from the same day: invite codes ("Dentist can have 6 digit invite code … that is
+how laboratory connects with him and vice versa"): raised, no questions answered yet.
+
 ## Hosted set-up (2026-12-27, after Phase 2)
 
 - **GitHub:** private repository `aidea-systems/Dental-Laboratory-Management-System`, `main`
