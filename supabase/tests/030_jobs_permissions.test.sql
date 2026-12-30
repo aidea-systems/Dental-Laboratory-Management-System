@@ -586,13 +586,17 @@ select throws_ok(
   '23503', null, 'a job cannot name a dentist of another clinic, whatever code tries it'
 );
 
-select is_empty(
+-- One exception, which is not a function anybody calls: the Data API itself runs
+-- before_request() at the start of every request, a visitor's included
+-- (20270118100000_demo_viewer.sql). It does nothing for a visitor.
+select set_eq(
   $$ select p.oid::regprocedure::text
      from pg_catalog.pg_proc p
      join pg_catalog.pg_namespace n on n.oid = p.pronamespace
      where n.nspname in ('public', 'private')
        and has_function_privilege('anon', p.oid, 'execute') $$,
-  'no function of ours can be run without signing in'
+  $$ values ('before_request()') $$,
+  'no function of ours can be run without signing in, but the one the Data API runs before every request'
 );
 
 select * from finish();
