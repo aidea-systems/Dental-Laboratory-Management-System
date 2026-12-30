@@ -1996,6 +1996,61 @@ export type Database = {
         };
         Relationships: [];
       };
+      logos: {
+        Row: {
+          bucket: string;
+          clinic_id: string | null;
+          completed_at: string | null;
+          created_at: string;
+          id: string;
+          is_current: boolean;
+          size_bytes: number;
+          status: Database["public"]["Enums"]["file_upload_status"];
+          storage_path: string;
+          uploaded_by: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          bucket?: string;
+          clinic_id?: string | null;
+          completed_at?: string | null;
+          created_at?: string;
+          id?: string;
+          is_current?: boolean;
+          size_bytes: number;
+          status?: Database["public"]["Enums"]["file_upload_status"];
+          storage_path: string;
+          uploaded_by: string;
+        };
+        Update: {
+          bucket?: string;
+          clinic_id?: string | null;
+          completed_at?: string | null;
+          created_at?: string;
+          id?: string;
+          is_current?: boolean;
+          size_bytes?: number;
+          status?: Database["public"]["Enums"]["file_upload_status"];
+          storage_path?: string;
+          uploaded_by?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "logos_clinic_id_fkey";
+            columns: ["clinic_id"];
+            isOneToOne: false;
+            referencedRelation: "clinics";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "logos_uploaded_by_fkey";
+            columns: ["uploaded_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       lot_costs: {
         Row: {
           from_purchases: boolean;
@@ -3416,6 +3471,14 @@ export type Database = {
         Args: { p_job_ids: string[]; p_request_key: string };
         Returns: string;
       };
+      current_logo: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          bucket_name: string;
+          logo_id: string;
+          object_path: string;
+        }[];
+      };
       delete_expired_job_files: {
         Args: { p_confirm: string; p_job_id: string };
         Returns: {
@@ -3476,6 +3539,7 @@ export type Database = {
         Args: { p_email_id: string; p_provider_id?: string };
         Returns: undefined;
       };
+      finish_logo: { Args: { p_logo_id: string }; Returns: undefined };
       finish_purchase_document: {
         Args: { p_document_id: string };
         Returns: undefined;
@@ -3796,6 +3860,7 @@ export type Database = {
         Args: { p_address_id: string };
         Returns: undefined;
       };
+      remove_logo: { Args: Record<PropertyKey, never>; Returns: undefined };
       remove_statement_job: {
         Args: { p_job_id: string; p_statement_id: string };
         Returns: undefined;
@@ -4031,6 +4096,14 @@ export type Database = {
           id: string;
           made: boolean;
           status: string;
+        }[];
+      };
+      start_logo: {
+        Args: { p_size_bytes: number };
+        Returns: {
+          bucket_name: string;
+          logo_id: string;
+          object_path: string;
         }[];
       };
       start_purchase_document: {

@@ -187,6 +187,38 @@ migrations: 17 checks passed, 55 tables backed up and restored identical.
 follows Resend's documentation of `POST /emails` as read on 2026-12-30, and is tested
 only against the stand-in); anything on the hosted project; a real phone.
 
+**3. Logos (asked for in the evening of 2026-12-30).** "In owner-postavke-podaci za racun
+add png so user can input Logo of their company do the same in settings for narudzbenice
+(so dentist can create them from R1 invoice provided)." Built on the owner's standing
+yes of that evening ("Yes, push and apply it too", asked for this feature by name).
+
+- **The laboratory's logo**: on "Postavke", "Podaci za račun" a second card, "Logo na
+  računima", with "Učitaj logo" / "Zamijeni logo" and "Ukloni logo". It is drawn at the
+  top right of every invoice made in the application from then on; the name and address
+  beside it break their lines to keep clear of it. Invoices that exist keep their PDF.
+- **A clinic's logo**: on the dentist's "Ordinacija" (and a partner laboratory's
+  "Laboratorij"), above the list of invoices, the card "Logo na narudžbenicama". It is
+  drawn at the top right of the purchase orders the clinic makes with "Kreiraj
+  narudžbenicu", and of the ones made before when they are downloaded again.
+- A PNG up to 5 MB is taken; the browser makes it no larger than 600 × 240 pixels and
+  stores that (1 MB at most, a fourth private bucket, `logos`).
+- The demo has both: the application's own icon as the laboratory's logo (on its
+  invoices) and as the logo of "Ordinacija Demo".
+
+Decisions P374 to P378 are in the same table. Tests: `npm run check` pass (698 unit
+tests: the limits against the migration, the logo on the PDF, a broken picture left
+out); `npm run test:db:lite` **39 files, 3,135 tests** (new: `370_logos`, 52; the audit
+`900` has the table, the four functions and the fourth bucket); browser tests, the whole
+suite on desktop and phone: **323 passed, 40 skipped** (new: `logos.spec.ts`: the owner
+puts a logo in place and the invoice made next has one picture on its page; a file that
+is no PNG is refused; a dentist's logo is on the purchase order and gone from it after
+"Ukloni logo"; other clinics and roles read none); `npm run backup:rehearse` 17 checks,
+56 tables and 13 files (the two logos among them) restored identical.
+Looked at: an invoice with a square logo, one with a wide logo and a very long name,
+and the two cards on a desktop and at 375 px. **Not verified:** a real phone; a logo
+with unusual PNG features is covered by the browser writing it out again, which was
+tried with Chromium only.
+
 Also open from the same day: invite codes ("Dentist can have 6 digit invite code … that is
 how laboratory connects with him and vice versa"): raised, no questions answered yet.
 
@@ -3084,6 +3116,11 @@ instruction. P301 and P302 are the two to answer first: both are guesses.
 | P371 | Saved addresses (the owner: "add button that lets you add email so its quick autofil … similar to add brza napomena"): "Spremi adresu" in the form keeps the typed address, "Ukloni" takes one off, 50 at most, kept in small letters. An address is never proposed from a clinic's or a dentist's data ("no suggestions").                                                                                                                                                                                                                                                                                                                                                                                                               |
 | P372 | The record is the owner's alone: beside each invoice the last sending and how many before, from `invoice_email_history()` (sent ones only; failed tries are in the table and the audit log, not on screen). The accountant, who reads invoices, reads nothing of it. The tables are append-only, so **an address a message went to stays in the record for good**; if a recipient ever asks for it to be removed, that needs a function like the retention ones.                                                                                                                                                                                                                                                                          |
 | P373 | The local stack stands in for Resend (`/__lite/resend/emails`, read back at `/__lite/sent-emails`): the same request, the same key rule, nothing sent, attachments kept as name and size only. `npm run local` and the browser tests point `RESEND_API_URL` at it. In production that variable is not set and the address is Resend's.                                                                                                                                                                                                                                                                                                                                                                                                    |
+| P374 | A logo is a PNG ("add png"), one kind of picture and no other. **Claude's reading of "settings for narudzbenice":** a purchase order is the clinic's document (the clinic is at its top), so its logo is the clinic's own, put in place by a dentist of the clinic on "Ordinacija", where the orders are made; the owner's "Podaci za račun" holds the laboratory's logo, for invoices. There is no separate settings page for dentists.                                                                                                                                                                                                                                                                                                  |
+| P375 | One table, `logos`, for both kinds, and four functions that take whose logo it is from the account (the owner: the laboratory's; a dentist: the own clinic's), never from a parameter. The picture is in a fourth private bucket in the three steps of every file. One logo at a time per owner of a logo; a new one takes the old one's place, the old picture stays stored (nothing stored is ever deleted through the API). Two windows that change a logo at the same moment wait for each other (`private.lock_logo`): found by the browser tests, where desktop and phone did exactly that.                                                                                                                                         |
+| P376 | The browser makes the chosen picture ready (`features/logos/prepare.ts`): it must begin as a PNG whatever it is called, is drawn no larger than 600 × 240 pixels and written out again as a plain PNG. So a 5 MB file from a design program becomes a small picture the PDF code can always read, and an invoice's PDF does not grow by megabytes (which matters for e-mailed invoices: 25 MB a message). The server never sees the bytes and cannot check them: a logo that cannot be read when a document is drawn is left out.                                                                                                                                                                                                         |
+| P377 | A logo is how a document looks, not what it says: nothing of it is copied onto an invoice or an order. An invoice's PDF is stored once and keeps the logo of its day (so the rule that a made invoice is never changed holds); a purchase order is drawn at every download with the clinic's logo of that moment, also orders made before there was a logo.                                                                                                                                                                                                                                                                                                                                                                               |
+| P378 | The laboratory's logo is drawn on invoices only. It is NOT on the purchase orders (those carry the clinic's), not in the e-mail's text, not in the application's header and not on the Excel exports: none of that was asked for.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
 | P356 | "Novi obračun" needs no details of the laboratory; "Izradi R1" does (`invoice_settings_missing`). The old address `/vlasnik/racuni/izradi` is kept for "Novi obračun".                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
 
 ## Known issues and risks

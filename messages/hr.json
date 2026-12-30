@@ -3263,5 +3263,26 @@
     "failed": "Demo se trenutačno ne može otvoriti. Pokušajte ponovno malo kasnije.",
     "off": "Demo nije uključen.",
     "notice": "Demo: podaci su izmišljeni i ništa se ne može mijenjati."
+  },
+  "logos": {
+    "invoiceTitle": "Logo na računima",
+    "invoiceDescription": "Logo se ispisuje u zaglavlju svakog računa koji izradite u aplikaciji. Računi koji su već izrađeni ostaju kakvi jesu.",
+    "orderTitle": "Logo na narudžbenicama",
+    "orderDescription": "Logo se ispisuje u zaglavlju narudžbenica koje izradite iz računa, i onih koje ste već izradili kad ih ponovno preuzmete.",
+    "none": "Logo još nije učitan.",
+    "alt": "Trenutačni logo",
+    "upload": "Učitaj logo",
+    "replace": "Zamijeni logo",
+    "remove": "Ukloni logo",
+    "hint": "PNG slika, najviše {max} MB. Najbolje izgleda logo na prozirnoj ili bijeloj pozadini.",
+    "saved": "Logo je spremljen.",
+    "removed": "Logo je uklonjen.",
+    "errors": {
+      "type": "Odaberite sliku u PNG formatu.",
+      "tooLarge": "Slika je prevelika. Odaberite PNG sliku do {max} MB.",
+      "unreadable": "Slika se nije mogla pročitati. Pokušajte s drugom PNG slikom.",
+      "failed": "Logo nije spremljen. Provjerite internetsku vezu i pokušajte ponovno.",
+      "notFound": "Taj logo više ne postoji. Osvježite stranicu i učitajte ga ponovno."
+    }
   }
 }

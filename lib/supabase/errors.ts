@@ -174,6 +174,7 @@ const DATABASE_MESSAGES: Record<string, MessageKey> = {
   invoice_email_not_pending: "invoices.email.errors.notPending",
   too_many_addresses: "invoices.email.errors.tooManyAddresses",
   address_not_found: "invoices.email.errors.addressNotFound",
+  logo_not_found: "logos.errors.notFound",
   invoice_already_voided: "invoices.errors.alreadyVoided",
   job_invoiced: "invoices.errors.jobInvoiced",
   iban_invalid: "invoices.errors.ibanInvalid",

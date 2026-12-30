@@ -638,6 +638,18 @@ with message as (
 )
 insert into public.invoice_email_items (email_id, invoice_id)
 select m.id, i.id from message m, public.invoices i where i.source = 'created';
+-- Logos, each with its stored picture: the laboratory's and one of every clinic, so that
+-- a dentist has one to read and others not to.
+with made as (
+  insert into public.logos
+    (clinic_id, size_bytes, storage_path, status, is_current, uploaded_by, completed_at)
+  select c.id, 1000, gen_random_uuid()::text, 'ready', true,
+         '00000000-0000-0000-0000-0000000000a1', now()
+  from (select id from public.clinics union all select null) as c
+  returning storage_path
+)
+insert into storage.objects (bucket_id, name, metadata)
+select 'logos', m.storage_path, '{"size": 1000}' from made m;
 -- Phase 10: a backup that reported back, so the log is not empty.
 select public.record_backup_run(now(), 'ok', 40, 100, 6, 4096, 'audit');
 -- Phase 10: an attempt to sign in, so the counter is not empty.
@@ -860,6 +872,9 @@ insert into tests.matrix values
   -- A clinic's purchase order for an invoice: the owner sees that it was made; the
   -- dentists make and read it through two functions, never the table.
   ('purchase_orders', 'Invoices', 'all', 'none', 'none', 'none'),
+  -- Logos (20270120100000): the laboratory's for its invoices, a clinic's for its
+  -- purchase orders. The owner all; a dentist the own clinic's.
+  ('logos', 'Invoices', 'all', 'none', 'some', 'none'),
   -- An obračun (the jobs of one patient, before they are invoiced or paid) and its jobs:
   -- the owner's; the dentists read their clinic's through a function, never the tables;
   -- the accountant and the employees nothing.
@@ -1117,6 +1132,11 @@ insert into tests.doors values
   ('clinic_statements', 'dentist', 'role'),
   ('create_clinic_order', 'dentist', 'role'),
   ('clinic_order_document', 'dentist', 'role'),
+  -- A logo: the owner's call is about the laboratory's, a dentist's about the clinic's.
+  ('start_logo', 'owner,dentist', 'role'),
+  ('finish_logo', 'owner,dentist', 'role'),
+  ('remove_logo', 'owner,dentist', 'role'),
+  ('current_logo', 'owner,dentist', 'role'),
   -- The server's own key only (invitations and the first owner).
   ('bootstrap_owner', '', 'role'),
   ('get_invitation', '', 'role'),
@@ -1274,8 +1294,9 @@ select is(
 
 select set_eq(
   'select id::text, public from storage.buckets',
-  $$values ('clinic-files', false), ('internal-files', false), ('documents', false)$$,
-  'three buckets, all private'
+  $$values ('clinic-files', false), ('internal-files', false), ('documents', false),
+           ('logos', false)$$,
+  'four buckets, all private'
 );
 
 select set_eq(
@@ -1288,8 +1309,11 @@ select set_eq(
     ('dentist', 'clinic-files', 'some'),
     -- A clinic is shown its own invoices unless the owner switches that off (2026-12-29).
     ('dentist', 'documents', 'some'),
-    ('accountant', 'documents', 'some')$$,
-  'stored files: the owner all; an employee the laboratory''s own files of jobs in production; a dentist the shared files and the invoices of the clinic; the accountant the invoices; nobody else anything'
+    ('accountant', 'documents', 'some'),
+    -- Logos: the owner all, a dentist the own clinic's.
+    ('owner', 'logos', 'all'),
+    ('dentist', 'logos', 'some')$$,
+  'stored files: the owner all; an employee the laboratory''s own files of jobs in production; a dentist the shared files, the invoices and the logo of the clinic; the accountant the invoices; nobody else anything'
 );
 select is(
   (select count(*) from tests.buckets_seen where wrote <> ''), 0::bigint,

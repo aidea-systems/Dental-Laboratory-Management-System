@@ -9,7 +9,7 @@
 //   2. lists every login of the project and REFUSES if one of them is not a demo address
 //      (guard.mjs). A project with a real account is a laboratory, not a demo;
 //   3. asks a person to type the project's id. There is no flag that skips this;
-//   4. removes the files of the three private buckets through the Storage API;
+//   4. removes the files of the private buckets through the Storage API;
 //   5. runs `npx supabase db reset --remote`, which empties the database and applies the
 //      migrations again. The CLI names its target and asks once more;
 //   6. removes the demo logins that are left;
@@ -28,7 +28,7 @@ import { ask } from "../lib/prompt.mjs";
 import { notDemoLogins, projectRefOf, refusal } from "./guard.mjs";
 import { seedDemo } from "./seed.mjs";
 
-const BUCKETS = ["clinic-files", "documents", "internal-files"];
+const BUCKETS = ["clinic-files", "documents", "internal-files", "logos"];
 const projectRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 
 /** A reason to stop that is the user's to read, shown without a stack trace. */

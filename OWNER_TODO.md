@@ -36,6 +36,12 @@ Do the steps in this order. Each one says how you know it worked.
 >   it can be tried now; nothing is really sent there, and what would have gone out is
 >   listed at http://127.0.0.1:54421/__lite/sent-emails.
 >
+> **Logos (2026-12-30)**: on "Postavke", "Podaci za račun" there is a card "Logo na
+> računima" (your laboratory's logo, drawn on every invoice you make from then on), and
+> a dentist has "Logo na narudžbenicama" on "Ordinacija" (the clinic's logo, drawn on its
+> purchase orders). A PNG picture; a logo on a transparent or white background looks best.
+> Nothing to set up.
+>
 > **To try it on your computer now: `npm run local`** (one window; stop any `npm run dev`
 > and `npm run demo` first), then open http://localhost:3000. `npm run dev` by itself
 > uses the hosted demo database.

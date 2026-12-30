@@ -175,3 +175,49 @@ describe("the PDF of a clinic's purchase order", () => {
     expect(JSON.stringify(Object.keys(order))).not.toMatch(/patient/i);
   });
 });
+
+describe("a logo on a document", () => {
+  // A picture of one pixel: enough for the code that reads a PNG.
+  const pixel = new Uint8Array(
+    Buffer.from(
+      "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==",
+      "base64",
+    ),
+  );
+
+  /** How many pictures the first page of a PDF draws. */
+  async function picturesOf(bytes: Uint8Array): Promise<number> {
+    const pdfjs = await import("pdfjs-dist/legacy/build/pdf.mjs");
+    const document = await pdfjs.getDocument({ data: bytes.slice(), disableFontFace: true })
+      .promise;
+    const list = await (await document.getPage(1)).getOperatorList();
+    return list.fnArray.filter((operator) => operator === pdfjs.OPS.paintImageXObject).length;
+  }
+
+  it("is drawn once, on the first page, and the words stay", async () => {
+    const without = await drawInvoicePdf(invoicePage(invoice(3)), fonts);
+    const withLogo = await drawInvoicePdf(invoicePage(invoice(3)), fonts, pixel);
+    expect(await picturesOf(without)).toBe(0);
+    expect(await picturesOf(withLogo)).toBe(1);
+    const { pages, text } = await textOf(withLogo);
+    expect(pages).toBe(1);
+    expect(text).toContain("Zubotehnički laboratorij Šćepić");
+    expect(text).toContain("Račun br. 7/2027");
+  });
+
+  it("keeps a long name clear of it by breaking the line", async () => {
+    const long = invoice(1);
+    long.issuer.name =
+      "Zubotehnički laboratorij s vrlo dugačkim izmišljenim nazivom društva d.o.o.";
+    const { text } = await textOf(await drawInvoicePdf(invoicePage(long), fonts, pixel));
+    // Every word is still there, on two lines now.
+    for (const word of long.issuer.name.split(" ")) expect(text).toContain(word);
+  });
+
+  it("never holds a document up: bytes that are no picture are left out", async () => {
+    const broken = new TextEncoder().encode("this is not a PNG");
+    const bytes = await drawInvoicePdf(invoicePage(invoice(2)), fonts, broken);
+    expect(await picturesOf(bytes)).toBe(0);
+    expect((await textOf(bytes)).text).toContain("Račun br. 7/2027");
+  });
+});

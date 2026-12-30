@@ -8,6 +8,8 @@ import { getOwnClinic } from "@/features/clinics/queries";
 import { ClinicDebt } from "@/features/invoices/components/clinic-debt";
 import { ClinicInvoices } from "@/features/invoices/components/clinic-invoices";
 import { listClinicDebt, listClinicInvoices } from "@/features/invoices/queries";
+import { LogoCard } from "@/features/logos/components/logo-card";
+import { getLogoPreview } from "@/features/logos/queries";
 import { ClinicStatements } from "@/features/statements/components/clinic-statements";
 import { listClinicStatements } from "@/features/statements/queries";
 import { begin, requireRole } from "@/lib/auth/session";
@@ -25,7 +27,12 @@ export default async function OwnClinicPage() {
   // for with the clinic; a dentist without a clinic is refused both, and they are then
   // never looked at.
   const money = begin(() =>
-    Promise.all([listClinicInvoices(), listClinicDebt(), listClinicStatements()]),
+    Promise.all([
+      listClinicInvoices(),
+      listClinicDebt(),
+      listClinicStatements(),
+      getLogoPreview("dentist"),
+    ]),
   );
   const kind = (await requireRole("dentist")).clinicKind;
   const clinic = await reading;
@@ -42,7 +49,7 @@ export default async function OwnClinicPage() {
   }
 
   const colleagues = clinic.dentists.filter((dentist) => dentist.isActive);
-  const [invoices, debt, statements] = await money;
+  const [invoices, debt, statements, logo] = await money;
 
   return (
     <>
@@ -85,6 +92,13 @@ export default async function OwnClinicPage() {
           <section aria-label={t("invoices.clinic.title")}>
             <SectionTitle>{t("invoices.clinic.title")}</SectionTitle>
             <p className="-mt-1 mb-3 text-slate-700">{tk(kind, "invoices.clinic.description")}</p>
+            {/* The clinic's own logo for the purchase orders made here ("Kreiraj
+                narudžbenicu"): where there are no invoices there are no orders. Above the
+                list, so that it is found however many invoices there are. */}
+            <Card className="mb-4">
+              <CardTitle>{t("logos.orderTitle")}</CardTitle>
+              <LogoCard preview={logo} description={t("logos.orderDescription")} />
+            </Card>
             <ClinicInvoices invoices={invoices} kind={kind} />
           </section>
         ) : null}

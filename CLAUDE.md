@@ -694,6 +694,26 @@ wait for one another, so they are kept few.
   whatever `cacheControl` says). Never promise that withdrawing access takes a file back;
   a test of "no access any more" signs in again first. A signed link works until it
   expires, so keep links short (60 seconds for a download).
+- **A logo** (the owner, 2026-12-30; `features/logos`, the table `logos`) is a PNG in a
+  fourth private bucket, `logos`, at `{logo}`, 1 MB at most, put in place in the same
+  three steps (`start_logo`, the bytes, `finish_logo`; `remove_logo` takes it off;
+  `current_logo` reads it). There are two kinds in the one table: the laboratory's
+  (`clinic_id` null), which the owner puts in place on "Podaci za račun" and which is
+  drawn at the top of invoices made here, and a clinic's, which a dentist of that clinic
+  puts in place on "Ordinacija" and which is drawn at the top of the purchase orders the
+  clinic makes. **Whose logo a call is about comes from the account** (the owner's is
+  the laboratory's, a dentist's the own clinic's): no function or action takes a
+  parameter for it, and never add one. The owner reads every logo, a dentist the own
+  clinic's, the accountant and the employees none. The browser makes the chosen picture
+  ready before it is sent (`prepare.ts`: really a PNG by its first bytes, drawn no
+  larger than 600 × 240 pixels and written out again), so what is stored is always small
+  and always readable by the PDF code. A document is drawn with the logo of the moment
+  (`loadLogo`, then `drawInvoicePdf(page, fonts, logo)`), and a logo that cannot be
+  fetched or read is left out: a document is never held up by its logo. An invoice's PDF
+  is stored once, so it keeps the logo of its day; a purchase order is drawn at every
+  download, with the clinic's logo of that moment. Nothing about a logo is copied onto
+  an invoice or an order. The old picture of a replaced logo stays stored and is shown
+  nowhere.
 - This Supabase project refuses files over 50 MB (free plan), whatever the setting says.
 
 **Installed application (PWA).**
@@ -790,6 +810,11 @@ wait for one another, so they are kept few.
   `tests.matrix`, a new function a row in `tests.doors` (who may call it), and a fixture
   row so that "reads nothing" is not true only because the table is empty. Until then the
   audit fails, which is its purpose. Run it after every migration.
+- `370_logos` covers the logos (whose a logo is, the three steps, who reads which, the
+  bucket). In the browser tests (`logos.spec.ts`) the laboratory's logo is one setting
+  for the whole laboratory, shared by every test: a test puts one in place and never
+  takes it off; taking one off is tried with the test's own clinic. `picturesIn` there
+  counts the pictures a PDF's first page draws.
 - `360_invoice_emails` covers the invoices sent by e-mail (what can be sent, the request
   key, the record that cannot be changed, who reads it). In the browser tests
   (`invoice-email.spec.ts`) and in `npm run local` the local stack stands in for the

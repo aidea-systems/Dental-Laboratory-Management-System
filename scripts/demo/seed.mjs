@@ -193,7 +193,7 @@ export const DEMO_ISSUER = {
  * The PDF of an invoice made from jobs (Phase 12), drawn with the application's own code
  * from what `invoice_document` says, with the application's own words and letters.
  */
-export async function demoInvoicePdf(document) {
+export async function demoInvoicePdf(document, logo = null) {
   const root = new URL("../../", import.meta.url);
   const [{ drawInvoicePdf }, { buildInvoicePage }, messages, regular, bold] = await Promise.all([
     import("../../features/invoices/pdf/layout.ts"),
@@ -245,7 +245,15 @@ export async function demoInvoicePdf(document) {
       formatMoney: money,
     },
   );
-  return Buffer.from(await drawInvoicePdf(page, { regular, bold }));
+  return Buffer.from(await drawInvoicePdf(page, { regular, bold }, logo));
+}
+
+/**
+ * The demo's logos are the application's own icon, in its two drawings: a picture that is
+ * nobody's trademark and is already part of the repository.
+ */
+export function demoLogo(file) {
+  return readFile(new URL(`../../public/icons/${file}`, import.meta.url));
 }
 
 /** What Phase 9 asks the demo to hold. `demoSummary` is compared with it. */
@@ -914,6 +922,20 @@ export async function seedDemo({ url, publishableKey, secretKey, log = () => {} 
     p_payment_days: 15,
     p_number_format: "{n}/{y}",
   });
+  // Logos (the owner, 2026-12-30), each put in place by whoever it belongs to, in the
+  // three steps of the screen: the laboratory's is drawn on the invoices made below, the
+  // clinic's on the purchase orders "Doktor Demo" makes.
+  const putLogo = async (api, bytes) => {
+    const [started] = await call(api, "start_logo", { p_size_bytes: bytes.length });
+    const stored = await api.storage
+      .from(started.bucket_name)
+      .upload(started.object_path, bytes, { contentType: "image/png" });
+    if (stored.error) throw fail("Could not store a logo", stored.error);
+    await call(api, "finish_logo", { p_logo_id: started.logo_id });
+  };
+  const laboratoryLogo = await demoLogo("icon-192.png");
+  await putLogo(owner, laboratoryLogo);
+  await putLogo(dentists.doktor.api, await demoLogo("maskable-512.png"));
   const statementOf = async (items) => {
     const id = await call(owner, "create_statement", {
       p_job_ids: items.map((item) => item.id),
@@ -934,7 +956,7 @@ export async function seedDemo({ url, publishableKey, secretKey, log = () => {} 
     const document = await call(owner, "invoice_document", { p_invoice_id: id });
     const stored = await owner.storage
       .from(document.bucket)
-      .upload(document.storage_path, await demoInvoicePdf(document), {
+      .upload(document.storage_path, await demoInvoicePdf(document, laboratoryLogo), {
         contentType: "application/pdf",
       });
     if (stored.error) throw fail(`Could not store the invoice ${document.number}`, stored.error);

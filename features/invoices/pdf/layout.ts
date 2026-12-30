@@ -84,9 +84,18 @@ export function wrapText(text: string, width: number, measure: (text: string) =>
   return lines;
 }
 
+/** The most room a logo takes at the top right of the first page, in points. */
+const LOGO_BOX = { width: 170, height: 68 };
+
+/**
+ * @param logo The bytes of a PNG drawn at the top right, beside whoever issues the
+ *   document. A picture that cannot be read is left out: a document is never held up by
+ *   its logo.
+ */
 export async function drawInvoicePdf(
   invoice: InvoicePage,
   fonts: InvoiceFonts,
+  logo?: Uint8Array | ArrayBuffer | null,
 ): Promise<Uint8Array> {
   const pdf = await PDFDocument.create();
   pdf.registerFontkit(fontkit);
@@ -142,11 +151,28 @@ export async function drawInvoicePdf(
     y -= options.gap ?? 0;
   }
 
+  // The logo, at the top right; the name and address beside it keep clear of it.
+  let issuerWidth = contentWidth;
+  let logoEnd = y;
+  if (logo) {
+    try {
+      const picture = await pdf.embedPng(logo);
+      const scale = Math.min(LOGO_BOX.width / picture.width, LOGO_BOX.height / picture.height);
+      const width = picture.width * scale;
+      const height = picture.height * scale;
+      page.drawImage(picture, { x: A4.width - MARGIN - width, y: y - height, width, height });
+      issuerWidth = contentWidth - width - 20;
+      logoEnd = y - height;
+    } catch {
+      // Not a picture this can read: the document goes without it.
+    }
+  }
+
   // The laboratory.
   const [issuerName, ...issuerLines] = invoice.issuer;
-  write(issuerName ?? "", { font: bold, size: 13, gap: 2 });
-  for (const line of issuerLines) write(line, { color: SOFT, size: 9 });
-  y -= 22;
+  write(issuerName ?? "", { font: bold, size: 13, gap: 2, width: issuerWidth });
+  for (const line of issuerLines) write(line, { color: SOFT, size: 9, width: issuerWidth });
+  y = Math.min(y, logoEnd) - 22;
 
   // The title.
   write(invoice.title, { font: bold, size: 18 });

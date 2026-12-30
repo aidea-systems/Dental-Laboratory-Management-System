@@ -1,4 +1,5 @@
 import { createFileTransfer } from "@/features/files/send-file";
+import { loadLogo } from "@/features/logos/load-logo";
 import { finishInvoiceAction } from "./actions";
 import { invoicePage } from "./pdf/document";
 import type { InvoiceDocument } from "./schemas";
@@ -36,12 +37,14 @@ export async function loadPdfFonts(): Promise<{ regular: Uint8Array; bold: Uint8
 /** The bytes of the invoice's PDF, or null when the letters could not be loaded. */
 export async function drawInvoice(invoice: InvoiceDocument): Promise<Uint8Array | null> {
   try {
-    const [fonts, { drawInvoicePdf }] = await Promise.all([
+    const [fonts, { drawInvoicePdf }, logo] = await Promise.all([
       loadPdfFonts(),
       // The drawing library is large and only this needs it: loaded when an invoice is made.
       import("./pdf/layout"),
+      // The laboratory's logo of this moment, when it has one (the owner draws invoices).
+      loadLogo(),
     ]);
-    return await drawInvoicePdf(invoicePage(invoice), fonts);
+    return await drawInvoicePdf(invoicePage(invoice), fonts, logo);
   } catch {
     return null;
   }
