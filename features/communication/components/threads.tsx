@@ -2,6 +2,7 @@ import { Lock, MessagesSquare } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardDescription, CardTitle } from "@/components/ui/card";
 import { formatDate, formatDateTime } from "@/lib/format";
+import { beginAs } from "@/lib/auth/session";
 import { t } from "@/lib/i18n";
 import { cn } from "@/lib/utils/cn";
 import { getExternalThread, getInternalThread, type ThreadComment } from "../queries";
@@ -56,6 +57,19 @@ function CommentList({
       ))}
     </ol>
   );
+}
+
+/**
+ * Starts reading the conversation with the clinic, beside the page's role check. The
+ * person is the one in the session, the same the page later gives `ExternalThread`.
+ */
+export function preloadExternalThread(jobId: string, viewer: "owner" | "dentist") {
+  void beginAs((me) => getExternalThread(jobId, viewer, me));
+}
+
+/** Starts reading the laboratory's own notes, beside the page's role check. */
+export function preloadInternalThread(jobId: string) {
+  void beginAs((me) => getInternalThread(jobId, me));
 }
 
 /**

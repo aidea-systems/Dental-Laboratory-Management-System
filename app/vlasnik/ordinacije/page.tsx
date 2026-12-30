@@ -7,14 +7,15 @@ import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { NewClinicButton } from "@/features/clinics/components/clinic-buttons";
 import { listClinics } from "@/features/clinics/queries";
-import { requireRole } from "@/lib/auth/session";
+import { begin, requireRole } from "@/lib/auth/session";
 import { t, tPlural } from "@/lib/i18n";
 
 export const metadata: Metadata = { title: t("clinics.title") };
 
 export default async function ClinicsPage() {
+  const reading = begin(() => listClinics());
   await requireRole("owner");
-  const clinics = await listClinics();
+  const clinics = await reading;
 
   return (
     <>

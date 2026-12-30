@@ -4,6 +4,7 @@ import { FolderDown } from "lucide-react";
 import type { Route } from "next";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
+import { navigateWithProgress } from "@/components/layout/navigation-progress";
 import { Button } from "@/components/ui/button";
 import { Select } from "@/components/ui/select";
 import { todayInZagreb } from "@/lib/format";
@@ -47,7 +48,10 @@ export function InvoiceMonth({ base, filters }: { base: string; filters: Invoice
   function choose(month: string) {
     const range = month === "" ? { from: null, to: null } : monthRange(month);
     if (!range) return;
-    router.push(invoiceListPath(base, { ...filters, ...range, page: 1 }) as Route);
+    navigateWithProgress(
+      (address) => router.push(address as Route),
+      invoiceListPath(base, { ...filters, ...range, page: 1 }),
+    );
   }
 
   function download() {

@@ -4,7 +4,7 @@ import { PageHeader } from "@/components/layout/page-header";
 import { Card, CardDescription } from "@/components/ui/card";
 import { InvoiceSettingsForm } from "@/features/invoices/components/invoice-settings-form";
 import { getInvoiceSettings } from "@/features/invoices/queries";
-import { requireRole } from "@/lib/auth/session";
+import { begin, requireRole } from "@/lib/auth/session";
 import { t } from "@/lib/i18n";
 
 export const metadata: Metadata = { title: t("invoices.settings.title") };
@@ -12,8 +12,9 @@ export const metadata: Metadata = { title: t("invoices.settings.title") };
 // What every invoice made here says about the laboratory, when it is to be paid and how
 // its number looks (Phase 12). An invoice that exists keeps what it said on its day.
 export default async function InvoiceSettingsPage() {
+  const reading = begin(() => getInvoiceSettings());
   await requireRole("owner");
-  const settings = await getInvoiceSettings();
+  const settings = await reading;
 
   return (
     <>

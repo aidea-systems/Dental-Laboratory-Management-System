@@ -1,3 +1,4 @@
+import { cache } from "react";
 import { isUuid } from "@/features/clinics/queries";
 import { createClient } from "@/lib/supabase/server";
 import type { DeliveryMethod, DeliveryStatus } from "./labels";
@@ -24,7 +25,7 @@ export interface ClinicDelivery {
  * correction was accepted after it had been finished (BUILD_PHASES 4.4). Row Level
  * Security decides who gets them: the owner, and the dentists of the job's clinic.
  */
-export async function listDeliveries(jobId: string): Promise<DeliveryRecord[]> {
+export const listDeliveries = cache(async (jobId: string): Promise<DeliveryRecord[]> => {
   if (!isUuid(jobId)) return [];
   const supabase = await createClient();
   const { data, error } = await supabase
@@ -43,7 +44,7 @@ export async function listDeliveries(jobId: string): Promise<DeliveryRecord[]> {
     deliveredAt: row.delivered_at,
     confirmedBy: row.confirmed_by,
   }));
-}
+});
 
 /** The current delivery of a job as its clinic sees it; null while there is none. */
 export async function getClinicDelivery(jobId: string): Promise<ClinicDelivery | null> {

@@ -12,15 +12,16 @@ import { ClinicFacts } from "@/features/clinics/components/clinic-facts";
 import { DentistsManager } from "@/features/clinics/components/dentists-manager";
 import { getClinic } from "@/features/clinics/queries";
 import { InvoiceSharing } from "@/features/invoices/components/invoice-sharing";
-import { requireRole } from "@/lib/auth/session";
+import { begin, requireRole } from "@/lib/auth/session";
 import { t } from "@/lib/i18n";
 
 export const metadata: Metadata = { title: t("clinics.details") };
 
 export default async function ClinicPage({ params }: PageProps<"/vlasnik/ordinacije/[id]">) {
-  await requireRole("owner");
   const { id } = await params;
-  const [clinic, clinics] = await Promise.all([getClinic(id), listClinicOptions()]);
+  const reading = begin(() => Promise.all([getClinic(id), listClinicOptions()]));
+  await requireRole("owner");
+  const [clinic, clinics] = await reading;
   if (!clinic) notFound();
 
   // Money has pages of its own, and each of them is closed until the owner opens it.

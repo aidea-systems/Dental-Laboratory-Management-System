@@ -1,5 +1,6 @@
 import { Card, CardDescription, CardTitle } from "@/components/ui/card";
 import { formatDate, formatFileSize } from "@/lib/format";
+import { begin } from "@/lib/auth/session";
 import { t } from "@/lib/i18n";
 import { listInternalFiles } from "../queries";
 import { AddInternalFileButton, InternalFileDownloadButton } from "./internal-file-buttons";
@@ -9,6 +10,11 @@ import { AddInternalFileButton, InternalFileDownloadButton } from "./internal-fi
  * own, for the owner and the employees. They live in a bucket of their own that no dentist
  * can read. Only the day is shown: the same list is on an employee's screen.
  */
+/** Starts reading what `InternalFiles` shows, beside the page's role check. */
+export function preloadInternalFiles(jobId: string) {
+  void begin(() => listInternalFiles(jobId));
+}
+
 export async function InternalFiles({ jobId, canAdd }: { jobId: string; canAdd: boolean }) {
   const files = await listInternalFiles(jobId);
 

@@ -11,7 +11,7 @@ import {
   listMaterials,
   listMaterialSuggestions,
 } from "@/features/materials/queries";
-import { requireRole } from "@/lib/auth/session";
+import { begin, requireRole } from "@/lib/auth/session";
 import { formatQuantity } from "@/lib/format";
 import { t, tPlural } from "@/lib/i18n";
 
@@ -22,12 +22,11 @@ export const metadata: Metadata = { title: t("materials.title") };
 // left, an entry by an employee that waits for review. No price appears on this list
 // (BUILD_PHASES 3.4).
 export default async function MaterialsPage() {
+  const reading = begin(() =>
+    Promise.all([listMaterials(), listMaterialSuggestions(), countReviewItems()]),
+  );
   await requireRole("owner");
-  const [materials, suggestions, toReview] = await Promise.all([
-    listMaterials(),
-    listMaterialSuggestions(),
-    countReviewItems(),
-  ]);
+  const [materials, suggestions, toReview] = await reading;
 
   return (
     <>

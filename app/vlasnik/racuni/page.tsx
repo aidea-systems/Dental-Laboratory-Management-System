@@ -5,7 +5,7 @@ import { FinanceTabs } from "@/components/layout/owner-sections";
 import { PageHeader } from "@/components/layout/page-header";
 import { Wide } from "@/components/layout/wide";
 import { buttonClasses } from "@/components/ui/button";
-import { InvoiceList } from "@/features/invoices/components/invoice-list";
+import { InvoiceList, readInvoiceList } from "@/features/invoices/components/invoice-list";
 import { parseInvoiceFilters } from "@/features/invoices/filters";
 import { requireRole } from "@/lib/auth/session";
 import { t } from "@/lib/i18n";
@@ -32,15 +32,16 @@ function InvoiceLinks() {
 // accountant sees the same list. The amounts are not part of the page: the owner asks for
 // them with a button (BUILD_PHASES 3.4).
 export default async function OwnerInvoicesPage({ searchParams }: PageProps<"/vlasnik/racuni">) {
-  await requireRole("owner");
   const filters = parseInvoiceFilters(await searchParams);
+  const reading = readInvoiceList(filters, "owner");
+  await requireRole("owner");
 
   return (
     <Wide>
       <FinanceTabs current="/vlasnik/racuni" />
       <PageHeader title={t("invoices.title")} action={<InvoiceLinks />} />
       <p className="-mt-2 mb-6 text-slate-700">{t("invoices.ownerDescription")}</p>
-      <InvoiceList base="/vlasnik/racuni" filters={filters} reader="owner" />
+      <InvoiceList base="/vlasnik/racuni" filters={filters} reader="owner" reading={reading} />
     </Wide>
   );
 }

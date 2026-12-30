@@ -8,7 +8,7 @@ import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { ProductionJobList } from "@/features/production/components/job-card";
 import { countAvailableStages, listProductionJobs } from "@/features/production/queries";
-import { requireRole } from "@/lib/auth/session";
+import { beginAs, requireRole } from "@/lib/auth/session";
 import { t, tPlural } from "@/lib/i18n";
 
 export const metadata: Metadata = { title: t("production.mine.title") };
@@ -44,11 +44,11 @@ function PageLink({
 // "Moji poslovi" (SRS 3.2, 7.1): the first thing an employee sees is the work that is
 // theirs. A job stays here until its stage is completed, also overnight (SRS 7.6).
 export default async function MyJobsPage() {
+  const reading = beginAs((me) =>
+    Promise.all([listProductionJobs({ kind: "mine", userId: me }), countAvailableStages()]),
+  );
   const user = await requireRole("employee");
-  const [{ jobs: mine }, waiting] = await Promise.all([
-    listProductionJobs({ kind: "mine", userId: user.id }),
-    countAvailableStages(),
-  ]);
+  const [{ jobs: mine }, waiting] = await reading;
   const icon = "size-6 shrink-0 text-slate-600";
 
   return (

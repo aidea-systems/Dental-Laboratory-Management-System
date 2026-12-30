@@ -4,6 +4,7 @@ import { Card, CardDescription, CardTitle } from "@/components/ui/card";
 import type { JobClosedReason, JobStatus } from "@/features/jobs/labels";
 import { listStaff } from "@/features/production/queries";
 import { formatDateTime } from "@/lib/format";
+import { begin } from "@/lib/auth/session";
 import { t } from "@/lib/i18n";
 import {
   DELIVERY_STATUS_TONE,
@@ -68,6 +69,12 @@ export function ArchiveClosedCard({ jobId }: { jobId: string }) {
  * isporučeno" and, once delivered, the archive. The status follows the job by itself until
  * production is finished; after that the owner moves it by hand.
  */
+/** Starts reading what `DeliveryCard` shows, beside the page's role check. */
+export function preloadDeliveryCard(jobId: string) {
+  void begin(() => listDeliveries(jobId));
+  void begin(() => listStaff());
+}
+
 export async function DeliveryCard({ job }: { job: CardJob }) {
   const [deliveries, staff] = await Promise.all([listDeliveries(job.id), listStaff()]);
   const current = deliveries.find((delivery) => delivery.isCurrent) ?? null;

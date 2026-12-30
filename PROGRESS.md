@@ -122,7 +122,46 @@ SRS and over BUILD_PHASES where the two differ.
     screenshot: the owner's list with "Poslovi na računu" open and the employees' menu on
     a phone; not looked at: the form grouped by patient and the dentist's button (the
     browser tests press both).
-- **2026-12-29, the demo on the hosted project (the owner asked: "make me demo account
+- **2026-12-30, speed** (the owner: "everything is slow … when i click on navigations
+  everything is really slow … test everything and speed up, functionalities should be
+  intact"). **Not pushed yet, so the live site is as slow as it was**; no change to the
+  database.
+  - What was measured on the live site, as the demo owner, clicking through the menu
+    (reading only): after a click nothing changed on screen for 0.35 to 1.1 s (median
+    0.69 s, 24 clicks), then the page appeared at once. Two causes. The server's code ran
+    in Washington (Vercel's default; the answer's header said `iad1`) while the database
+    is in Frankfurt, so each request to the database crossed the ocean and back, and a
+    page makes two to seven of them one after another. And nothing on screen said that
+    the click had worked.
+  - `vercel.json` moves the server's code to Frankfurt (P341). This is the large part,
+    and it **cannot be seen before it is deployed**.
+  - A click is answered at once: a bar along the top, the old page faded, the pressed
+    item of the menu drawn as current (P343).
+  - A page asks for its data beside the role check, not after it (P342); the pages of a
+    job ask for the whole card at once (P344); a clinic and its dentists, a file's
+    uploaders and its picture links, a dentist's jobs and their approvals each travel
+    together now.
+  - Measured locally, with 100 ms added to every request to stand for distance (the
+    stand-in Auth costs two steps per page that the real one does not, so these are
+    upper bounds): the time until anything shows that a click worked went from the
+    whole wait (owner: median 628 ms, slowest 1.5 s; every one of 43 clicks over 300 ms)
+    to about 10 ms on every click. The page itself: owner, median 628 → 466 ms, slowest
+    1784 → 882 ms (a job's page: 8 steps of requests → 4); employee 858 → 472 ms; dentist
+    911 → 509 ms; accountant 816 → 565 ms.
+    Tests: `npm run check` pass (649 unit tests; the guard of pages has two new rules:
+    nothing is waited for before the check but the address, and no clock is read there
+    without `await io()`), `npm run test:db:lite` 2,743 passed in 33 files (the database
+    did not change), browser tests 306 passed and 37 skipped on the whole suite, then
+    `navigation.spec.ts` (new: a held click shows the bar, the faded page and the
+    highlighted item, and all three go away) and `overview.spec.ts` again after the last
+    three edits: 17 passed; `npm run backup:rehearse` 17 checks. Looked at on
+    screenshots, desktop and phone: a held click. **Not verified:** the speed of the
+    live site after the move to Frankfurt, which exists only once this is deployed.
+  - Found on the way: with the reads started before the check, a page that reads the
+    clock above its check (the calendar) was refused by Next.js while it prepared the
+    page ahead of a click, and a read with a clock in its default argument
+    (`listInvitations`) stopped the build. Hence P345 and `await io()` in the calendar.
+
   for all roles … push and commit everything so i can see it live on vercel").** The
   fourteen waiting migrations were applied (`supabase db push --remote`). Making the demo
   then failed: Supabase runs API requests with **pg-safeupdate**, which refuses an UPDATE
@@ -136,6 +175,7 @@ SRS and over BUILD_PHASES where the two differ.
   (`npm run db:types:remote`); `npm run check` and `npm run build` pass with them. **This
   project is now the demo project**: every login ends in `@lab.test`; the laboratory's
   real data belong in a separate project (OWNER_TODO, Phase 10 section).
+
 - **2026-12-29, a TEMPORARY "Uloga" menu** (the owner asked for a profile dropdown to switch
   between the demo accounts without logging out, "that will be deleted when we finish
   everything in few weeks"): `features/demo-switch`, at the top right of every role's
@@ -2825,6 +2865,11 @@ instruction. P301 and P302 are the two to answer first: both are guesses.
 | P338 | A purchase order exists only for an R1 invoice made here that stands and is shown to the clinic: an uploaded invoice has no lines, a record of cash is not an invoice. One per invoice, made by any dentist of the clinic, never changed or deleted; it stays downloadable if the invoice is cancelled later.                                                                                                                                                              | The owner asked for it for invoices; the rest follows from what an order needs to say.                                                                                                                                                                                                           |
 | P339 | The order's number is a series of the clinic's own per year (`N-1/2027`), its date is the day the first of the invoice's jobs was received (never after the invoice's date), and it lists the invoice's lines and total with a reference to the invoice. Its PDF is drawn from kept facts each time and stored nowhere.                                                                                                                                                    | An order comes before an invoice. **Claude's choice: have the dentist's accountant confirm that this is what they need** (OWNER_TODO).                                                                                                                                                           |
 | P340 | A clinic is shown its R1 invoices from the start; the owner can switch it off per clinic. Every clinic that was off was switched on by the migration.                                                                                                                                                                                                                                                                                                                      | The owner: the invoice "needs to be … downloadable from Dentist profile". This reverses "off until the owner allows it" of Phase 12.                                                                                                                                                             |
+| P341 | The server's code runs in Frankfurt (`vercel.json`, `fra1`), beside the database. Vercel's default is Washington; the owner's plan allows one region.                                                                                                                                                                                                                                                                                                                      |
+| P342 | A page starts its reads beside its role check (`begin`, `beginAs`) and looks at them after it. The reads run with the visitor's own session, so Row Level Security gives a visitor without the role nothing. A Server Action is unchanged: it starts with its check. A test fails when a page waits for anything but its address before the check.                                                                                                                         |
+| P343 | A click is answered by a bar, a faded page and the menu's highlight, not by a loading screen per page (`loading.tsx`): React keeps a loading screen up for 300 ms at least, so every page would arrive later, and it was tried and measured so. The old page stays readable until the new one is there.                                                                                                                                                                    |
+| P344 | The pages of a job ask for everything the card can show at once, also what an inquiry does not show (those reads come back empty). A few small reads more per page, three to four steps fewer.                                                                                                                                                                                                                                                                             |
+| P345 | `begin` takes a function and waits for `io()`: nothing of a read runs while the build prepares a page. Found by the build: a read that looks at the clock (`listInvitations`) stopped it.                                                                                                                                                                                                                                                                                  |
 
 ## Known issues and risks
 

@@ -5,6 +5,7 @@ import type { Route } from "next";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
+import { navigateWithProgress } from "@/components/layout/navigation-progress";
 import { Button } from "@/components/ui/button";
 import { DateInput } from "@/components/ui/date-input";
 import { Input } from "@/components/ui/input";
@@ -50,14 +51,15 @@ export function InvoiceFilters({
     setDateError(errors);
     if (errors.from || errors.to) return;
 
-    router.push(
+    navigateWithProgress(
+      (address) => router.push(address as Route),
       invoiceListPath(base, {
         number: typed("broj"),
         clinicId: clinicId || null,
         from: readFilterDate(from),
         to: readFilterDate(to),
         overdue: filters.overdue,
-      }) as Route,
+      }),
     );
   }
 

@@ -9,7 +9,7 @@ import { countInquiriesToDecide } from "@/features/inquiries/queries";
 import { BoardCard, BoardColumn } from "@/features/overview/components/board";
 import { groupByStage } from "@/features/overview/stages";
 import { listJobsInProduction, OVERVIEW_LIMIT } from "@/features/overview/queries";
-import { requireRole } from "@/lib/auth/session";
+import { begin, requireRole } from "@/lib/auth/session";
 import { todayInZagreb } from "@/lib/format";
 import { t } from "@/lib/i18n";
 
@@ -20,11 +20,9 @@ export const metadata: Metadata = { title: t("overview.stages.title") };
 // case, extra spaces and marks. Read-only, because completing a stage requires a note and
 // the material that was used.
 export default async function StageBoardPage() {
+  const reading = begin(() => Promise.all([listJobsInProduction(), countInquiriesToDecide()]));
   await requireRole("owner");
-  const [{ jobs, total }, toDecide] = await Promise.all([
-    listJobsInProduction(),
-    countInquiriesToDecide(),
-  ]);
+  const [{ jobs, total }, toDecide] = await reading;
   const columns = groupByStage(jobs, t("overview.stages.none"));
   const today = todayInZagreb();
 

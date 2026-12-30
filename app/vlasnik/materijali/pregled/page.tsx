@@ -10,7 +10,7 @@ import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { confirmLotAction, confirmMaterialAction } from "@/features/materials/actions";
 import { listReviewItems } from "@/features/materials/queries";
-import { requireRole } from "@/lib/auth/session";
+import { begin, requireRole } from "@/lib/auth/session";
 import { formatDate, formatQuantity } from "@/lib/format";
 import { t } from "@/lib/i18n";
 
@@ -21,8 +21,9 @@ export const metadata: Metadata = { title: t("materials.review.title") };
 // corrects it on the material's page (where the price of a LOT is entered too), or marks
 // it as looked at.
 export default async function MaterialReviewPage() {
+  const reading = begin(() => listReviewItems());
   await requireRole("owner");
-  const items = await listReviewItems();
+  const items = await reading;
 
   return (
     <>

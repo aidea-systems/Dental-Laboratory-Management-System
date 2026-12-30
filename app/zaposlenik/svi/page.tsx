@@ -5,7 +5,7 @@ import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { ProductionJobList } from "@/features/production/components/job-card";
 import { listProductionJobs } from "@/features/production/queries";
-import { requireRole } from "@/lib/auth/session";
+import { begin, requireRole } from "@/lib/auth/session";
 import { t } from "@/lib/i18n";
 
 export const metadata: Metadata = { title: t("production.all.title") };
@@ -14,8 +14,9 @@ export const metadata: Metadata = { title: t("production.all.title") };
 // whoever works on it, urgent ones and near deadlines first (SRS 14.3). Finished and
 // archived jobs are not here; the database does not give them to an employee at all.
 export default async function AllJobsPage() {
+  const reading = begin(() => listProductionJobs({ kind: "all" }));
   const user = await requireRole("employee");
-  const { jobs, total } = await listProductionJobs({ kind: "all" });
+  const { jobs, total } = await reading;
 
   return (
     <>

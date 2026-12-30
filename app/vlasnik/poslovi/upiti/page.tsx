@@ -11,7 +11,7 @@ import {
   listOpenInquiries,
   listRejectedInquiries,
 } from "@/features/inquiries/queries";
-import { requireRole } from "@/lib/auth/session";
+import { begin, requireRole } from "@/lib/auth/session";
 import { t } from "@/lib/i18n";
 
 export const metadata: Metadata = { title: t("inquiries.title") };
@@ -20,8 +20,9 @@ export const metadata: Metadata = { title: t("inquiries.title") };
 // waited longest first, and below them the ones rejected most recently. An inquiry that is
 // accepted leaves this list and appears among the jobs in production.
 export default async function InquiriesPage() {
+  const reading = begin(() => Promise.all([listOpenInquiries(), listRejectedInquiries()]));
   await requireRole("owner");
-  const [open, rejected] = await Promise.all([listOpenInquiries(), listRejectedInquiries()]);
+  const [open, rejected] = await reading;
   const toDecide = open.filter((inquiry) => !inquiry.needsInfo).length;
 
   return (

@@ -1,5 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Inter } from "next/font/google";
+import { Suspense } from "react";
+import { NavigationProgress } from "@/components/layout/navigation-progress";
 import { ClientErrors } from "@/components/monitoring/client-errors";
 import { AppUpdates } from "@/components/pwa/app-updates";
 import { ToastProvider } from "@/components/ui/toast";
@@ -37,6 +39,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     <html lang="hr" className={`${inter.variable} h-full antialiased`}>
       <body className="flex min-h-full flex-col bg-slate-50 text-slate-900">
         <ToastProvider>
+          {/* Reads the address, which is not known while a page is prepared ahead. */}
+          <Suspense fallback={null}>
+            <NavigationProgress />
+          </Suspense>
           <AppUpdates />
           <ClientErrors />
           {children}

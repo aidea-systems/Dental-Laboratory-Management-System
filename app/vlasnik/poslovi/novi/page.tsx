@@ -5,14 +5,15 @@ import { PageHeader } from "@/components/layout/page-header";
 import { Card, CardDescription, CardTitle } from "@/components/ui/card";
 import { NewJobForm } from "@/features/jobs/components/new-job-form";
 import { getJobFormOptions } from "@/features/jobs/queries";
-import { requireRole } from "@/lib/auth/session";
+import { begin, requireRole } from "@/lib/auth/session";
 import { t } from "@/lib/i18n";
 
 export const metadata: Metadata = { title: t("jobs.new") };
 
 export default async function NewJobPage() {
+  const reading = begin(() => getJobFormOptions());
   await requireRole("owner");
-  const options = await getJobFormOptions();
+  const options = await reading;
 
   // A job needs a dentist of a clinic, a work type and a template. Until all three exist,
   // the page says what is missing and where to add it, instead of a form that cannot work.

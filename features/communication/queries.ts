@@ -1,5 +1,6 @@
 import "server-only";
 
+import { cache } from "react";
 import { isUuid } from "@/features/clinics/queries";
 import { listStaff } from "@/features/production/queries";
 import { createClient } from "@/lib/supabase/server";
@@ -76,69 +77,67 @@ async function lastReadSeq(
  * decides whose names are looked up: the owner reads every profile, a dentist only the
  * dentists of the own clinic, so the laboratory's people stay unnamed to a dentist.
  */
-export async function getExternalThread(
-  jobId: string,
-  viewer: "owner" | "dentist",
-  userId: string,
-): Promise<Thread> {
-  if (!isUuid(jobId)) return EMPTY_THREAD;
-  const supabase = await createClient();
-  const [comments, readSeq] = await Promise.all([
-    supabase
-      .from("external_comments")
-      .select("id, seq, body, from_laboratory, author_id, created_at")
-      .eq("job_id", jobId)
-      .order("seq"),
-    lastReadSeq(jobId, userId, "external"),
-  ]);
-  if (comments.error) throw new Error(`Could not load the messages: ${comments.error.message}`);
+export const getExternalThread = cache(
+  async (jobId: string, viewer: "owner" | "dentist", userId: string): Promise<Thread> => {
+    if (!isUuid(jobId)) return EMPTY_THREAD;
+    const supabase = await createClient();
+    const [comments, readSeq] = await Promise.all([
+      supabase
+        .from("external_comments")
+        .select("id, seq, body, from_laboratory, author_id, created_at")
+        .eq("job_id", jobId)
+        .order("seq"),
+      lastReadSeq(jobId, userId, "external"),
+    ]);
+    if (comments.error) throw new Error(`Could not load the messages: ${comments.error.message}`);
 
-  const authorIds = [
-    ...new Set(
-      comments.data
-        .filter((comment) => viewer === "owner" || !comment.from_laboratory)
-        .map((comment) => comment.author_id),
-    ),
-  ];
-  const names = new Map<string, string>();
-  if (authorIds.length > 0 && viewer === "owner") {
-    const people = await supabase.from("profiles").select("id, full_name").in("id", authorIds);
-    if (people.error) throw new Error(`Could not load names: ${people.error.message}`);
-    for (const person of people.data) names.set(person.id, person.full_name);
-  }
-  if (authorIds.length > 0 && viewer === "dentist") {
-    const colleagues = await supabase
-      .from("dentists")
-      .select("profile_id, full_name")
-      .in("profile_id", authorIds);
-    if (colleagues.error) throw new Error(`Could not load names: ${colleagues.error.message}`);
-    for (const colleague of colleagues.data) {
-      if (colleague.profile_id) names.set(colleague.profile_id, colleague.full_name);
+    const authorIds = [
+      ...new Set(
+        comments.data
+          .filter((comment) => viewer === "owner" || !comment.from_laboratory)
+          .map((comment) => comment.author_id),
+      ),
+    ];
+    const names = new Map<string, string>();
+    if (authorIds.length > 0 && viewer === "owner") {
+      const people = await supabase.from("profiles").select("id, full_name").in("id", authorIds);
+      if (people.error) throw new Error(`Could not load names: ${people.error.message}`);
+      for (const person of people.data) names.set(person.id, person.full_name);
     }
-  }
+    if (authorIds.length > 0 && viewer === "dentist") {
+      const colleagues = await supabase
+        .from("dentists")
+        .select("profile_id, full_name")
+        .in("profile_id", authorIds);
+      if (colleagues.error) throw new Error(`Could not load names: ${colleagues.error.message}`);
+      for (const colleague of colleagues.data) {
+        if (colleague.profile_id) names.set(colleague.profile_id, colleague.full_name);
+      }
+    }
 
-  const list = comments.data.map((comment) => ({
-    id: comment.id,
-    body: comment.body,
-    authorName: names.get(comment.author_id) ?? null,
-    fromLaboratory: comment.from_laboratory,
-    mine: comment.author_id === userId,
-    unread: comment.author_id !== userId && comment.seq > readSeq,
-    createdAt: comment.created_at,
-  }));
-  return {
-    comments: list,
-    unreadCount: list.filter((comment) => comment.unread).length,
-    lastSeq: comments.data.at(-1)?.seq ?? 0,
-  };
-}
+    const list = comments.data.map((comment) => ({
+      id: comment.id,
+      body: comment.body,
+      authorName: names.get(comment.author_id) ?? null,
+      fromLaboratory: comment.from_laboratory,
+      mine: comment.author_id === userId,
+      unread: comment.author_id !== userId && comment.seq > readSeq,
+      createdAt: comment.created_at,
+    }));
+    return {
+      comments: list,
+      unreadCount: list.filter((comment) => comment.unread).length,
+      lastSeq: comments.data.at(-1)?.seq ?? 0,
+    };
+  },
+);
 
 /**
  * The notes inside the laboratory about one job, oldest first: for the owner, and for an
  * employee while the job is in production. Names come from `production_staff()`, which
  * both may call.
  */
-export async function getInternalThread(jobId: string, userId: string): Promise<Thread> {
+export const getInternalThread = cache(async (jobId: string, userId: string): Promise<Thread> => {
   if (!isUuid(jobId)) return EMPTY_THREAD;
   const supabase = await createClient();
   const [comments, readSeq, staff] = await Promise.all([
@@ -167,7 +166,7 @@ export async function getInternalThread(jobId: string, userId: string): Promise<
     unreadCount: list.filter((comment) => comment.unread).length,
     lastSeq: comments.data.at(-1)?.seq ?? 0,
   };
-}
+});
 
 /**
  * "Poruke" of a dentist: every job of the clinic that has messages, the one with the
@@ -189,7 +188,7 @@ export async function listConversations(): Promise<Conversation[]> {
 }
 
 /** The laboratory's own files of a job that have arrived, oldest first. */
-export async function listInternalFiles(jobId: string): Promise<InternalFile[]> {
+export const listInternalFiles = cache(async (jobId: string): Promise<InternalFile[]> => {
   if (!isUuid(jobId)) return [];
   const supabase = await createClient();
   const [files, staff] = await Promise.all([
@@ -211,4 +210,4 @@ export async function listInternalFiles(jobId: string): Promise<InternalFile[]> 
     uploaderName: names.get(file.uploaded_by) ?? null,
     uploadedAt: file.completed_at ?? file.created_at,
   }));
-}
+});

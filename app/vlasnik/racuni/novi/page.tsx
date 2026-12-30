@@ -8,7 +8,7 @@ import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { listClinics } from "@/features/clinics/queries";
 import { NewInvoiceForm } from "@/features/invoices/components/new-invoice-form";
-import { requireRole } from "@/lib/auth/session";
+import { begin, requireRole } from "@/lib/auth/session";
 import { t } from "@/lib/i18n";
 
 export const metadata: Metadata = { title: t("invoices.upload.title") };
@@ -16,8 +16,9 @@ export const metadata: Metadata = { title: t("invoices.upload.title") };
 // "Učitaj račun" (D27): the owner uploads the PDF of an invoice that already exists and
 // types its data beside it. The accountant sees it once the PDF has arrived.
 export default async function NewInvoicePage() {
+  const reading = begin(() => listClinics());
   await requireRole("owner");
-  const clinics = (await listClinics()).map((clinic) => ({ id: clinic.id, name: clinic.name }));
+  const clinics = (await reading).map((clinic) => ({ id: clinic.id, name: clinic.name }));
 
   return (
     <>

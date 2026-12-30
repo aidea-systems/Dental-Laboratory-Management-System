@@ -7,8 +7,11 @@ import { Badge } from "@/components/ui/badge";
 import { buttonClasses } from "@/components/ui/button";
 import { Card, CardTitle } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
-import { InternalFiles } from "@/features/communication/components/internal-files";
-import { InternalThread } from "@/features/communication/components/threads";
+import {
+  InternalFiles,
+  preloadInternalFiles,
+} from "@/features/communication/components/internal-files";
+import { InternalThread, preloadInternalThread } from "@/features/communication/components/threads";
 import { listCorrectionInstructions } from "@/features/corrections/queries";
 import {
   JobStatusBadge,
@@ -26,7 +29,7 @@ import {
   listStageAssignments,
   type ProductionStage,
 } from "@/features/production/queries";
-import { requireRole } from "@/lib/auth/session";
+import { begin, requireRole } from "@/lib/auth/session";
 import { EMPTY_VALUE, formatDate, formatDateTime } from "@/lib/format";
 import { t } from "@/lib/i18n";
 
@@ -122,14 +125,20 @@ function CurrentStage({
 // internal notes and its internal files. The messages with the clinic are not here, and
 // the database gives an employee none of them.
 export default async function EmployeeJobPage({ params }: PageProps<"/zaposlenik/poslovi/[id]">) {
-  const user = await requireRole("employee");
   const { id } = await params;
-  const [job, assignments, usedMaterials, instructions] = await Promise.all([
-    getProductionJob(id),
-    listStageAssignments(id),
-    listJobMaterials(id),
-    listCorrectionInstructions(id),
-  ]);
+  const reading = begin(() =>
+    Promise.all([
+      getProductionJob(id),
+      listStageAssignments(id),
+      listJobMaterials(id),
+      listCorrectionInstructions(id),
+    ]),
+  );
+  // The two parts of the page that read by themselves.
+  preloadInternalThread(id);
+  preloadInternalFiles(id);
+  const user = await requireRole("employee");
+  const [job, assignments, usedMaterials, instructions] = await reading;
 
   // A finished job, or one reached through an old notification: said plainly, with the way
   // back, instead of a "page not found".

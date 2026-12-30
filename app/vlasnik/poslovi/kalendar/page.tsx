@@ -1,5 +1,6 @@
 import { CalendarDays, ChevronLeft, ChevronRight } from "lucide-react";
 import type { Metadata, Route } from "next";
+import { io } from "next/cache";
 import Link from "next/link";
 import { PageHeader } from "@/components/layout/page-header";
 import { Wide } from "@/components/layout/wide";
@@ -22,7 +23,7 @@ import {
 } from "@/features/overview/calendar";
 import { jobListPath } from "@/features/overview/filters";
 import { listJobsDue, OVERVIEW_LIMIT, type OwnerJob } from "@/features/overview/queries";
-import { requireRole } from "@/lib/auth/session";
+import { begin, requireRole } from "@/lib/auth/session";
 import { formatDate, todayInZagreb } from "@/lib/format";
 import { t } from "@/lib/i18n";
 import { cn } from "@/lib/utils/cn";
@@ -83,16 +84,17 @@ function DayJob({ job, today }: { job: OwnerJob; today: string }) {
 export default async function CalendarPage({
   searchParams,
 }: PageProps<"/vlasnik/poslovi/kalendar">) {
-  await requireRole("owner");
   const params = await searchParams;
+  // The month shown depends on today: the clock is read only once somebody asks for the
+  // page, never while it is prepared ahead of a click.
+  await io();
   const today = todayInZagreb();
   const asked = Array.isArray(params.mjesec) ? params.mjesec[0] : params.mjesec;
   const month = parseMonth(asked, today);
   const { from, to } = monthRange(month);
-  const [{ jobs, total }, toDecide] = await Promise.all([
-    listJobsDue(from, to),
-    countInquiriesToDecide(),
-  ]);
+  const reading = begin(() => Promise.all([listJobsDue(from, to), countInquiriesToDecide()]));
+  await requireRole("owner");
+  const [{ jobs, total }, toDecide] = await reading;
 
   const days = byDay(jobs);
   const parts = monthParts(month);

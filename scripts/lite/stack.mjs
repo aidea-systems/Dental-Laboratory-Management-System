@@ -95,6 +95,12 @@ export async function startLiteStack({
   let pool;
   /** What the application sent to "error monitoring" (`/__lite/reports`). */
   const reports = [];
+  // For measuring how fast a page is (`/__lite/delay`, `/__lite/requests`): this stack
+  // answers in a millisecond, a hosted database in tens. With a delay every answer of
+  // Auth, the API and Storage waits that long, so a page that asks five things one after
+  // another is five times slower than one that asks them together, as it is for real.
+  let delayMs = Number(process.env.LITE_DELAY_MS ?? 0) || 0;
+  const asked = [];
   let server;
 
   async function stop() {
@@ -294,11 +300,36 @@ export async function startLiteStack({
           response.end(JSON.stringify(reports));
           return;
         }
+        // How far away the database is: `/__lite/delay?ms=100`. Local stack only.
+        if (url.pathname === "/__lite/delay") {
+          const given = url.searchParams.get("ms");
+          const ms = Number(given);
+          if (given !== null && Number.isFinite(ms) && ms >= 0 && ms <= 5000) delayMs = ms;
+          response.writeHead(200, { "content-type": "application/json" });
+          response.end(JSON.stringify({ ms: delayMs }));
+          return;
+        }
+        // What was asked of Auth, the API and Storage, in order (`?clear=1` empties it):
+        // the method, the path and when it came and went. Nothing of what was sent.
+        if (url.pathname === "/__lite/requests") {
+          response.writeHead(200, { "content-type": "application/json" });
+          response.end(JSON.stringify(asked));
+          if (url.searchParams.get("clear")) asked.length = 0;
+          return;
+        }
         if (url.pathname === "/__lite/outbox") {
           response.writeHead(200, { "content-type": "application/json" });
           response.end(JSON.stringify(auth.outbox));
           return;
         }
+
+        const entry = { method: request.method, path: url.pathname, from: Date.now(), to: null };
+        asked.push(entry);
+        if (asked.length > 5000) asked.shift();
+        response.once("finish", () => {
+          entry.to = Date.now();
+        });
+        if (delayMs > 0) await new Promise((resolve) => setTimeout(resolve, delayMs));
 
         // Files can be large: Storage reads its own request bodies.
         if (url.pathname.startsWith("/storage/v1/")) {

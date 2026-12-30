@@ -4,12 +4,21 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
+import { begin } from "@/lib/auth/session";
 import { t } from "@/lib/i18n";
 import { hasInvoiceFilters, invoiceListPath, type InvoiceFilters as Filters } from "../filters";
 import { listInvoiceClinics, listInvoices } from "../queries";
 import { InvoiceFilters } from "./invoice-filters";
 import { InvoiceMonth } from "./invoice-month";
 import { InvoiceRows } from "./invoice-rows";
+
+/**
+ * Starts reading what the list shows. The page calls it beside its role check and gives
+ * the result to `InvoiceList` as `reading`.
+ */
+export function readInvoiceList(filters: Filters, reader: "owner" | "accountant") {
+  return begin(() => Promise.all([listInvoices(filters, { reader }), listInvoiceClinics()]));
+}
 
 /**
  * The list of invoices with its filters (SRS 2.4), for the owner and for the accountant.
@@ -21,19 +30,19 @@ export async function InvoiceList({
   base,
   filters,
   reader,
+  reading,
   emptyAction,
 }: {
   /** The address of the page the list is on. */
   base: string;
   filters: Filters;
   reader: "owner" | "accountant";
+  /** The list's reads, already on their way: `readInvoiceList(filters, reader)`. */
+  reading: ReturnType<typeof readInvoiceList>;
   /** What to do when there is no invoice at all (the owner's "Izradi račun"). */
   emptyAction?: ReactNode;
 }) {
-  const [{ invoices, total }, clinics] = await Promise.all([
-    listInvoices(filters, { reader }),
-    listInvoiceClinics(),
-  ]);
+  const [{ invoices, total }, clinics] = await reading;
   // "Overdue" is the owner's filter; on the accountant's list the word in the address
   // changes nothing.
   const shown: Filters = reader === "owner" ? filters : { ...filters, overdue: false };

@@ -10,7 +10,7 @@ import { getOwnClinic } from "@/features/clinics/queries";
 import { CLINIC_JOB_LIST_LIMIT, listClinicJobs } from "@/features/jobs/clinic-queries";
 import { ClinicJobRow } from "@/features/jobs/components/clinic-job-row";
 import { clinicJobState, isWaitingForClinic } from "@/features/jobs/labels";
-import { requireRole } from "@/lib/auth/session";
+import { beginAs, requireRole } from "@/lib/auth/session";
 import { t } from "@/lib/i18n";
 import { cn } from "@/lib/utils/cn";
 
@@ -36,12 +36,10 @@ const filterClasses = (active: boolean) =>
 // for at the top. A dentist sees the jobs of colleagues in the same clinic too (D4);
 // "Samo moji" narrows the list to their own. Patient data is not shown in the list.
 export default async function DentistHomePage({ searchParams }: PageProps<"/doktor">) {
-  const user = await requireRole("dentist");
-  const [{ moji }, clinic, allJobs] = await Promise.all([
-    searchParams,
-    getOwnClinic(),
-    listClinicJobs(user.id),
-  ]);
+  const { moji } = await searchParams;
+  const reading = beginAs((me) => Promise.all([getOwnClinic(), listClinicJobs(me)]));
+  await requireRole("dentist");
+  const [clinic, allJobs] = await reading;
   const onlyMine = moji === "1";
   const jobs = onlyMine ? allJobs.filter((job) => job.isMine) : allJobs;
 

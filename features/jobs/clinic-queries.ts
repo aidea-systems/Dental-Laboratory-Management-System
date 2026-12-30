@@ -70,18 +70,20 @@ async function jobsAwaitingApproval(jobId?: string): Promise<Set<string>> {
 /** The jobs of the clinic that are not archived, the newest first. */
 export async function listClinicJobs(userId: string): Promise<ClinicJobListItem[]> {
   const supabase = await createClient();
-  const awaiting = await jobsAwaitingApproval();
-  const { data, error } = await supabase
-    .from("jobs")
-    .select(
-      `id, number, status, closed_reason, needs_info, received_date, requested_date,
-       expected_date, current_stage_name,
-       dentist:dentists!jobs_dentist_in_clinic(full_name, profile_id),
-       work_type:work_types!jobs_work_type_id_fkey(name)`,
-    )
-    .is("archived_at", null)
-    .order("created_at", { ascending: false })
-    .limit(CLINIC_JOB_LIST_LIMIT);
+  const [awaiting, { data, error }] = await Promise.all([
+    jobsAwaitingApproval(),
+    supabase
+      .from("jobs")
+      .select(
+        `id, number, status, closed_reason, needs_info, received_date, requested_date,
+         expected_date, current_stage_name,
+         dentist:dentists!jobs_dentist_in_clinic(full_name, profile_id),
+         work_type:work_types!jobs_work_type_id_fkey(name)`,
+      )
+      .is("archived_at", null)
+      .order("created_at", { ascending: false })
+      .limit(CLINIC_JOB_LIST_LIMIT),
+  ]);
   if (error) throw new Error(`Could not load the clinic's jobs: ${error.message}`);
   // Only a finished job has a delivery worth showing.
   const deliveries = await clinicDeliveryStatuses(

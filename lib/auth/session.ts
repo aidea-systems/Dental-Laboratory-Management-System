@@ -1,5 +1,6 @@
 import "server-only";
 
+import { io } from "next/cache";
 import { redirect } from "next/navigation";
 import { cache } from "react";
 import { createClient } from "@/lib/supabase/server";
@@ -30,6 +31,19 @@ export interface SessionUser {
 }
 
 /**
+ * Whose session this is, from the verified token alone (`getClaims`, never `getSession`).
+ * It says who is asking and nothing about what they may do: role and status are read from
+ * `profiles` by `getSessionUser`. Shared by everything that renders the same request.
+ */
+const sessionClaims = cache(async (): Promise<{ userId: string; secondStep: boolean } | null> => {
+  const supabase = await createClient();
+  const { data } = await supabase.auth.getClaims();
+  const userId = data?.claims?.sub;
+  if (!userId) return null;
+  return { userId, secondStep: data?.claims?.aal === "aal2" };
+});
+
+/**
  * The signed-in user, or null.
  *
  * Identity comes from a verified token (`getClaims`, never `getSession`). Role and status
@@ -40,13 +54,11 @@ export interface SessionUser {
  * `cache` only shares the result between components rendering the same request.
  */
 export const getSessionUser = cache(async (): Promise<SessionUser | null> => {
+  const claims = await sessionClaims();
+  if (!claims) return null;
+  const { userId, secondStep } = claims;
+
   const supabase = await createClient();
-
-  const { data } = await supabase.auth.getClaims();
-  const userId = data?.claims?.sub;
-  if (!userId) return null;
-  const secondStep = data?.claims?.aal === "aal2";
-
   const { data: profile, error } = await supabase
     .from("profiles")
     .select("id, email, full_name, phone, role, status, requested_clinic_name")
@@ -137,4 +149,58 @@ export async function requireActiveUser(): Promise<SessionUser> {
   const user = await requireUser();
   if (user.status !== "active" || needsSecondStep(user)) redirect(homePathFor(user));
   return user;
+}
+
+/**
+ * Starts a page's reads at once, to be awaited after the role check, so that the check
+ * and the reads travel to the database together and not one after the other:
+ *
+ *   const reading = begin(() => listClinics());
+ *   await requireRole("owner");
+ *   const clinics = await reading;
+ *
+ * The reads run with the visitor's own session, so the database gives a visitor without
+ * the role nothing (Row Level Security), and nothing of what was read is used: the check
+ * leaves the page first. A read that fails is reported where it is awaited, not here.
+ *
+ * For reads only, and only in a page (or a route handler that does nothing but read, as
+ * the number on the bell): a Server Action still starts with its check.
+ * `lib/auth/guards.test.ts` fails when a page awaits anything but its address before
+ * the check.
+ *
+ * A part of a page that reads by itself (the files of a job, a conversation) is started
+ * the same way: its read is wrapped in React's `cache`, the page calls its `preload…`
+ * function, and the part gets the read that is already on its way.
+ */
+export function begin<T>(read: () => Promise<T>): Promise<T> {
+  // `io()` first: nothing of the read runs while a page is prepared ahead of a request,
+  // not even the part before its first `await` (a read that looks at the clock).
+  const reading = io().then(read);
+  reading.catch(() => {
+    // Reported by whoever awaits it. Without this, a read that fails while the check is
+    // sending the visitor away would count as an error nobody handled.
+  });
+  return reading;
+}
+
+/**
+ * `begin` for a read that needs to know who is asking: which jobs are the person's own,
+ * which messages they have read.
+ *
+ *   const reading = beginAs((me) => listClinicJobs(me));
+ *   const user = await requireRole("dentist");
+ *   const jobs = await reading;
+ *
+ * The id is the one in the verified token, the same that `requireRole` returns. It marks
+ * rows as the person's own and is no right to anything: the check and the database decide
+ * what may be read.
+ */
+export function beginAs<T>(read: (userId: string) => Promise<T>): Promise<T> {
+  return begin(async () => {
+    const claims = await sessionClaims();
+    // Nobody is signed in: the check sends the visitor to the login page, and nothing
+    // awaits this.
+    if (!claims) throw new Error("Nobody is signed in");
+    return read(claims.userId);
+  });
 }

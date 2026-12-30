@@ -8,7 +8,7 @@ import type { JobStatus } from "@/features/jobs/labels";
 import { BoardCard, BoardColumn } from "@/features/overview/components/board";
 import { jobListPath, type StatusFilter } from "@/features/overview/filters";
 import { listBoardColumn } from "@/features/overview/queries";
-import { requireRole } from "@/lib/auth/session";
+import { begin, requireRole } from "@/lib/auth/session";
 import { todayInZagreb } from "@/lib/format";
 import { t } from "@/lib/i18n";
 
@@ -28,11 +28,14 @@ const COLUMNS: { status: JobStatus; all: string }[] = [
 // (D10). It is read-only: BUILD_PHASES Phase 8 leaves drag and drop out, because each move
 // has its own required data.
 export default async function StatusBoardPage() {
+  const reading = begin(() =>
+    Promise.all([
+      Promise.all(COLUMNS.map((column) => listBoardColumn(column.status))),
+      countInquiriesToDecide(),
+    ]),
+  );
   await requireRole("owner");
-  const [columns, toDecide] = await Promise.all([
-    Promise.all(COLUMNS.map((column) => listBoardColumn(column.status))),
-    countInquiriesToDecide(),
-  ]);
+  const [columns, toDecide] = await reading;
   const today = todayInZagreb();
 
   return (

@@ -2,6 +2,7 @@ import { CircleCheck } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardDescription, CardTitle } from "@/components/ui/card";
 import { formatDateTime, formatFileSize } from "@/lib/format";
+import { begin } from "@/lib/auth/session";
 import { t } from "@/lib/i18n";
 import { getMaxFileSizeBytes, listJobFiles, type JobFile, type JobFileVersion } from "../queries";
 import { FILE_CATEGORIES, type FileCategory } from "../rules";
@@ -167,6 +168,12 @@ function Section({
 }
 
 /** The files of one job as its clinic sees them. */
+/** Starts reading what `ClinicJobFiles` shows, beside the page's role check. */
+export function preloadClinicJobFiles(jobId: string) {
+  void begin(() => listJobFiles(jobId, "dentist"));
+  void begin(() => getMaxFileSizeBytes());
+}
+
 export async function ClinicJobFiles({
   jobId,
   canAdd,

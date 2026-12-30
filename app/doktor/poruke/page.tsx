@@ -5,7 +5,7 @@ import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { ConversationList } from "@/features/communication/components/conversation-list";
 import { listConversations } from "@/features/communication/queries";
-import { requireRole } from "@/lib/auth/session";
+import { begin, requireRole } from "@/lib/auth/session";
 import { t } from "@/lib/i18n";
 
 export const metadata: Metadata = { title: t("comments.inbox.title") };
@@ -14,8 +14,9 @@ export const metadata: Metadata = { title: t("comments.inbox.title") };
 // job, the one with the newest message first, with what the dentist has not read yet. A
 // conversation is opened on the page of its job, where it is also marked as read.
 export default async function MessagesPage() {
+  const reading = begin(() => listConversations());
   await requireRole("dentist");
-  const conversations = await listConversations();
+  const conversations = await reading;
 
   return (
     <>

@@ -14,7 +14,7 @@ import {
   listStaff,
   nextStageOf,
 } from "@/features/production/queries";
-import { requireRole } from "@/lib/auth/session";
+import { beginAs, requireRole } from "@/lib/auth/session";
 import { t } from "@/lib/i18n";
 
 export const metadata: Metadata = { title: t("production.complete.title") };
@@ -25,14 +25,12 @@ export const metadata: Metadata = { title: t("production.complete.title") };
 export default async function CompleteStagePage({
   params,
 }: PageProps<"/zaposlenik/poslovi/[id]/zavrsi">) {
-  const user = await requireRole("employee");
   const { id } = await params;
-  const [job, staff, phrases, materials] = await Promise.all([
-    getProductionJob(id),
-    listStaff(),
-    listActivePhrases(),
-    listMaterialOptions(user.id),
-  ]);
+  const reading = beginAs((me) =>
+    Promise.all([getProductionJob(id), listStaff(), listActivePhrases(), listMaterialOptions(me)]),
+  );
+  const user = await requireRole("employee");
+  const [job, staff, phrases, materials] = await reading;
 
   const current = job ? currentStageOf(job.stages) : null;
   const mine =

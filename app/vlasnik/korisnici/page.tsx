@@ -7,18 +7,15 @@ import { InvitationsList } from "@/features/accounts/components/invitations-list
 import { InviteButton } from "@/features/accounts/components/invite-button";
 import { UsersList } from "@/features/accounts/components/users-list";
 import { listClinicOptions, listInvitations, listUsers } from "@/features/accounts/queries";
-import { requireRole } from "@/lib/auth/session";
+import { begin, requireRole } from "@/lib/auth/session";
 import { t } from "@/lib/i18n";
 
 export const metadata: Metadata = { title: t("users.title") };
 
 export default async function UsersPage() {
+  const reading = begin(() => Promise.all([listUsers(), listInvitations(), listClinicOptions()]));
   const owner = await requireRole("owner");
-  const [users, invitations, clinics] = await Promise.all([
-    listUsers(),
-    listInvitations(),
-    listClinicOptions(),
-  ]);
+  const [users, invitations, clinics] = await reading;
 
   return (
     <>

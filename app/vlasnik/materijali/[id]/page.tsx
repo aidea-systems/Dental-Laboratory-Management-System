@@ -26,7 +26,7 @@ import {
   TRANSACTION_LIST_LIMIT,
 } from "@/features/materials/queries";
 import { unitName } from "@/features/materials/rules";
-import { requireRole } from "@/lib/auth/session";
+import { begin, requireRole } from "@/lib/auth/session";
 import {
   formatDate,
   formatDateTime,
@@ -60,9 +60,10 @@ function signed(value: number, unit: string): string {
 // quantity, each linked to the job and the stage that used it. A wrong entry is taken back
 // with "Storniraj"; nothing here is edited or deleted.
 export default async function MaterialPage({ params }: PageProps<"/vlasnik/materijali/[id]">) {
-  await requireRole("owner");
   const { id } = await params;
-  const [detail, suggestions] = await Promise.all([getMaterial(id), listMaterialSuggestions()]);
+  const reading = begin(() => Promise.all([getMaterial(id), listMaterialSuggestions()]));
+  await requireRole("owner");
+  const [detail, suggestions] = await reading;
   if (!detail) notFound();
   const { material, lots, purchases, transactions } = detail;
   const unit = material.unit;

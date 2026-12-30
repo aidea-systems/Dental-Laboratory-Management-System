@@ -5,7 +5,7 @@ import { PageHeader } from "@/components/layout/page-header";
 import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { listMyActivity } from "@/features/production/queries";
-import { requireRole } from "@/lib/auth/session";
+import { begin, requireRole } from "@/lib/auth/session";
 import { formatDate, formatQuantity } from "@/lib/format";
 import { t } from "@/lib/i18n";
 
@@ -16,8 +16,9 @@ export const metadata: Metadata = { title: t("production.activity.title") };
 // Also of jobs that are finished or archived, which the person can no longer open, so an
 // entry is text only and leads nowhere.
 export default async function ActivityPage() {
+  const reading = begin(() => listMyActivity());
   await requireRole("employee");
-  const activity = await listMyActivity();
+  const activity = await reading;
 
   return (
     <>

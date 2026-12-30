@@ -4,14 +4,17 @@ import { Suspense, type ReactNode } from "react";
 import { BackLink } from "@/components/layout/back-link";
 import { Card, CardDescription, CardTitle } from "@/components/ui/card";
 import { LoadingState } from "@/components/ui/spinner";
-import { ExternalThread } from "@/features/communication/components/threads";
+import { ExternalThread, preloadExternalThread } from "@/features/communication/components/threads";
 import {
   ApprovePrototypeButton,
   RequestCorrectionButton,
 } from "@/features/corrections/components/review-actions";
 import { ReviewHistory } from "@/features/corrections/components/review-history";
 import { listCorrections, listReviews } from "@/features/corrections/queries";
-import { ClinicJobFiles } from "@/features/files/components/clinic-job-files";
+import {
+  ClinicJobFiles,
+  preloadClinicJobFiles,
+} from "@/features/files/components/clinic-job-files";
 import {
   AnswerInquiryButton,
   EditInquiryButton,
@@ -28,7 +31,7 @@ import {
   isFinishedForClinic,
   isOpenInquiry,
 } from "@/features/jobs/labels";
-import { requireRole } from "@/lib/auth/session";
+import { begin, beginAs, requireRole } from "@/lib/auth/session";
 import { EMPTY_VALUE, formatDate, formatDateTime } from "@/lib/format";
 import { t } from "@/lib/i18n";
 import { cn } from "@/lib/utils/cn";
@@ -53,9 +56,23 @@ function Fact({ label, children, wide }: { label: string; children: ReactNode; w
 // writes with the laboratory about the job. The laboratory's internal notes are not on
 // this page, and the database gives a dentist none of them.
 export default async function ClinicJobPage({ params }: PageProps<"/doktor/poslovi/[id]">) {
-  const user = await requireRole("dentist");
   const { id } = await params;
-  const job = await getClinicJob(id, user.id);
+  // Everything the page shows is asked for at once, beside the role check: none of it
+  // needs the job first, only its number in the address. For an inquiry there are no
+  // reviews and no corrections, so those two come back empty.
+  const reading = beginAs((me) => getClinicJob(id, me));
+  const beside = begin(() =>
+    Promise.all([
+      listInquiryMessages(id, "dentist"),
+      listReviews(id, "dentist"),
+      listCorrections(id, "dentist"),
+    ]),
+  );
+  preloadClinicJobFiles(id);
+  preloadExternalThread(id, "dentist");
+
+  const user = await requireRole("dentist");
+  const job = await reading;
   if (!job) notFound();
 
   const state = clinicJobState(job);
@@ -64,12 +81,12 @@ export default async function ClinicJobPage({ params }: PageProps<"/doktor/poslo
   // Past the inquiry, and neither closed nor archived: the clinic can write to the
   // laboratory and ask for a correction, also after the work is done (D18).
   const active = job.status !== "inquiry" && job.closedReason === null && !job.isArchived;
-  const [messages, workTypes, reviews, corrections] = await Promise.all([
-    listInquiryMessages(job.id, "dentist"),
+  const [[messages, allReviews, allCorrections], workTypes] = await Promise.all([
+    beside,
     open ? listWorkTypeOptions(job.workTypeId) : null,
-    job.status === "inquiry" ? [] : listReviews(job.id, "dentist"),
-    job.status === "inquiry" ? [] : listCorrections(job.id, "dentist"),
   ]);
+  const reviews = job.status === "inquiry" ? [] : allReviews;
+  const corrections = job.status === "inquiry" ? [] : allCorrections;
   const pendingReview = reviews.find((review) => review.result === "pending");
   // The question the clinic is asked to answer: the last one the laboratory sent.
   const question = job.needsInfo

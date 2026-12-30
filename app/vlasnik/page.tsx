@@ -18,7 +18,7 @@ import { listOpenInquiries } from "@/features/inquiries/queries";
 import { describeJobEvent } from "@/features/jobs/labels";
 import { jobListPath, type JobFilters } from "@/features/overview/filters";
 import { getDashboard, listRecentActivity } from "@/features/overview/queries";
-import { requireRole } from "@/lib/auth/session";
+import { begin, requireRole } from "@/lib/auth/session";
 import { formatDateTime } from "@/lib/format";
 import { t, tPlural } from "@/lib/i18n";
 import { cn } from "@/lib/utils/cn";
@@ -107,9 +107,8 @@ const sectionLink = cn(
 // open on a monitor in the office. For the same reason it shows no patient and no text of
 // a message.
 export default async function OwnerHomePage() {
-  const user = await requireRole("owner");
-  const [dashboard, activity, pending, clinics, inquiries, backups, retention, overdueInvoices] =
-    await Promise.all([
+  const reading = begin(() =>
+    Promise.all([
       getDashboard(),
       listRecentActivity(),
       listPendingDentists(),
@@ -118,7 +117,11 @@ export default async function OwnerHomePage() {
       getBackupStatus(),
       getRetentionOverview(),
       countOverdueInvoices(),
-    ]);
+    ]),
+  );
+  const user = await requireRole("owner");
+  const [dashboard, activity, pending, clinics, inquiries, backups, retention, overdueInvoices] =
+    await reading;
   // The ones the owner has to answer; those waiting for a clinic's answer are not shown.
   const toDecide = inquiries.filter((inquiry) => !inquiry.needsInfo);
   const HOME_INQUIRIES = 5;

@@ -96,7 +96,16 @@ no account needed.
       shows the "Uloga" menu at the top right that switches between the demo accounts
       without logging out. Never set it for the laboratory's real project; the menu is
       removed from the code before real use.
-- [ ] Choose a European region for the functions, close to the database.
+- [x] Choose a European region for the functions, close to the database. **Done in the
+      code on 2026-12-30** (`vercel.json` says Frankfurt, where the database is); it
+      takes effect with the first deploy after that. It was the main reason the
+      application felt slow: the server's code ran in Washington, and every question to
+      the database crossed the ocean.
+- [ ] **After that deploy, check the speed** (2026-12-30). Sign in on the Vercel address
+      and click through the menu. **Worked if:** a thin bar runs along the top the
+      moment you click, and the page is there well within half a second. To see where
+      the code runs: Vercel, the project, Settings, Functions: "Function Region" should
+      say Frankfurt (fra1). If it is still slow, say which page and on which device.
 - [ ] Deploy. Put the address Vercel gives you into Supabase as the Site URL (step 3).
 - [ ] **Worked if:** you can sign in on the Vercel address, and "Zaboravili ste lozinku?"
       sends an e-mail whose link opens the app.

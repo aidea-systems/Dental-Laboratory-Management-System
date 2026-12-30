@@ -6,15 +6,16 @@ import { Badge } from "@/components/ui/badge";
 import { TemplateActions } from "@/features/templates/components/template-actions";
 import { TemplateEditor } from "@/features/templates/components/template-editor";
 import { getTemplate, listStageNames } from "@/features/templates/queries";
-import { requireRole } from "@/lib/auth/session";
+import { begin, requireRole } from "@/lib/auth/session";
 import { t } from "@/lib/i18n";
 
 export const metadata: Metadata = { title: t("templates.edit") };
 
 export default async function TemplatePage({ params }: PageProps<"/vlasnik/predlosci/[id]">) {
-  await requireRole("owner");
   const { id } = await params;
-  const [template, suggestions] = await Promise.all([getTemplate(id), listStageNames()]);
+  const reading = begin(() => Promise.all([getTemplate(id), listStageNames()]));
+  await requireRole("owner");
+  const [template, suggestions] = await reading;
   if (!template) notFound();
 
   return (

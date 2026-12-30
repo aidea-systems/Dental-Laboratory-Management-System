@@ -14,7 +14,7 @@ import {
   type JobFilters as Filters,
 } from "@/features/overview/filters";
 import { listFilterOptions, listOwnerJobs } from "@/features/overview/queries";
-import { requireRole } from "@/lib/auth/session";
+import { begin, requireRole } from "@/lib/auth/session";
 import { todayInZagreb } from "@/lib/format";
 import { t, tPlural } from "@/lib/i18n";
 
@@ -31,13 +31,16 @@ function archiveOrder(filters: Filters): Filters {
 // A job opens from here with everything it had: stages, notes, materials, files and both
 // conversations. Nothing in the archive can be changed until the job is restored (D18).
 export default async function ArchivePage({ searchParams }: PageProps<"/vlasnik/poslovi/arhiva">) {
-  await requireRole("owner");
   const filters = parseJobFilters(await searchParams);
-  const [{ jobs, total }, options, toDecide] = await Promise.all([
-    listOwnerJobs(archiveOrder(filters), "archived"),
-    listFilterOptions(),
-    countInquiriesToDecide(),
-  ]);
+  const reading = begin(() =>
+    Promise.all([
+      listOwnerJobs(archiveOrder(filters), "archived"),
+      listFilterOptions(),
+      countInquiriesToDecide(),
+    ]),
+  );
+  await requireRole("owner");
+  const [{ jobs, total }, options, toDecide] = await reading;
 
   return (
     <Wide>

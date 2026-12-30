@@ -5,7 +5,7 @@ import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { ProductionJobList } from "@/features/production/components/job-card";
 import { listProductionJobs } from "@/features/production/queries";
-import { requireRole } from "@/lib/auth/session";
+import { begin, requireRole } from "@/lib/auth/session";
 import { t } from "@/lib/i18n";
 
 export const metadata: Metadata = { title: t("production.available.title") };
@@ -14,8 +14,9 @@ export const metadata: Metadata = { title: t("production.available.title") };
 // carries its own "Preuzmi", so taking a job is two taps from the home screen: this page,
 // then the button.
 export default async function AvailableJobsPage() {
+  const reading = begin(() => listProductionJobs({ kind: "available" }));
   const user = await requireRole("employee");
-  const { jobs: available, total } = await listProductionJobs({ kind: "available" });
+  const { jobs: available, total } = await reading;
 
   return (
     <>

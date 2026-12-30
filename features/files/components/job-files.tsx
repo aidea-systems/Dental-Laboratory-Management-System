@@ -3,6 +3,7 @@ import { ActionButton } from "@/components/ui/action-button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardDescription, CardTitle } from "@/components/ui/card";
 import { formatDateTime, formatFileSize } from "@/lib/format";
+import { begin } from "@/lib/auth/session";
 import { t } from "@/lib/i18n";
 import { setFileSharedAction, setFinalVersionAction } from "../actions";
 import { getMaxFileSizeBytes, listJobFiles, type JobFile, type JobFileVersion } from "../queries";
@@ -216,6 +217,15 @@ function Section({
 }
 
 /** The files of one job. `canAdd` is false once the job is archived. */
+/**
+ * Starts reading what `JobFiles` shows. The page calls it beside its role check, so the
+ * files are on their way before the job itself has arrived.
+ */
+export function preloadJobFiles(jobId: string) {
+  void begin(() => listJobFiles(jobId));
+  void begin(() => getMaxFileSizeBytes());
+}
+
 export async function JobFiles({ jobId, canAdd }: { jobId: string; canAdd: boolean }) {
   const [files, maxBytes] = await Promise.all([listJobFiles(jobId), getMaxFileSizeBytes()]);
 

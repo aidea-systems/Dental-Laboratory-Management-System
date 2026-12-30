@@ -7,6 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { formatDateTime } from "@/lib/format";
+import { begin } from "@/lib/auth/session";
 import { t } from "@/lib/i18n";
 import { markAllNotificationsReadAction } from "../actions";
 import { describeNotification, materialNotificationPath } from "../describe";
@@ -37,6 +38,11 @@ function NotificationText({ notification }: { notification: NotificationItem }) 
  * The notification list, the same for every role that receives notifications. A
  * notification about a job is a link to that job, in the area of the role that reads it.
  */
+/** Starts reading the notifications, beside the page's role check. */
+export function preloadNotifications() {
+  void begin(() => listNotifications());
+}
+
 export async function NotificationsScreen({ role }: { role: keyof typeof JOB_PATH }) {
   const notifications = await listNotifications();
   const jobPath = JOB_PATH[role];

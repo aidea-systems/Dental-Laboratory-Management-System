@@ -9,7 +9,7 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { isUuid, listClinics } from "@/features/clinics/queries";
 import { MakeInvoiceForm } from "@/features/invoices/components/make-invoice-form";
 import { getInvoiceSettings } from "@/features/invoices/queries";
-import { requireRole } from "@/lib/auth/session";
+import { begin, requireRole } from "@/lib/auth/session";
 import { t } from "@/lib/i18n";
 
 export const metadata: Metadata = { title: t("invoices.make.title") };
@@ -24,12 +24,9 @@ function one(value: string | string[] | undefined): string | null {
 export default async function MakeInvoicePage({
   searchParams,
 }: PageProps<"/vlasnik/racuni/izradi">) {
+  const reading = begin(() => Promise.all([searchParams, listClinics(), getInvoiceSettings()]));
   await requireRole("owner");
-  const [params, clinics, settings] = await Promise.all([
-    searchParams,
-    listClinics(),
-    getInvoiceSettings(),
-  ]);
+  const [params, clinics, settings] = await reading;
   const options = clinics.map((clinic) => ({ id: clinic.id, name: clinic.name }));
   const clinicId = one(params.ordinacija);
 

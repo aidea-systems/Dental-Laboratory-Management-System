@@ -5,8 +5,16 @@ import { BackLink } from "@/components/layout/back-link";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardDescription, CardTitle } from "@/components/ui/card";
 import { LoadingState } from "@/components/ui/spinner";
-import { InternalFiles } from "@/features/communication/components/internal-files";
-import { ExternalThread, InternalThread } from "@/features/communication/components/threads";
+import {
+  InternalFiles,
+  preloadInternalFiles,
+} from "@/features/communication/components/internal-files";
+import {
+  ExternalThread,
+  InternalThread,
+  preloadExternalThread,
+  preloadInternalThread,
+} from "@/features/communication/components/threads";
 import {
   DeclineCorrectionButton,
   MarkPrototypeReadyButton,
@@ -19,10 +27,11 @@ import {
   ArchiveClosedCard,
   ArchivedBanner,
   DeliveryCard,
+  preloadDeliveryCard,
 } from "@/features/delivery/components/delivery-card";
 import { planStagesOf } from "@/features/corrections/plan";
 import { listCorrections, listReviews } from "@/features/corrections/queries";
-import { JobFiles } from "@/features/files/components/job-files";
+import { JobFiles, preloadJobFiles } from "@/features/files/components/job-files";
 import { InquiryDecision } from "@/features/inquiries/components/inquiry-decision";
 import { InquiryMessages } from "@/features/inquiries/components/inquiry-messages";
 import { listInquiryMessages, listTemplateOptions } from "@/features/inquiries/queries";
@@ -51,7 +60,7 @@ import {
   type StaffMember,
 } from "@/features/production/queries";
 import { listStageNames } from "@/features/templates/queries";
-import { requireRole } from "@/lib/auth/session";
+import { begin, beginAs, requireRole } from "@/lib/auth/session";
 import { EMPTY_VALUE, formatDate, formatDateTime } from "@/lib/format";
 import { t } from "@/lib/i18n";
 
@@ -96,39 +105,67 @@ function Fact({ label, children, wide }: { label: string; children: ReactNode; w
 // correction a dentist asked for waits at the top of the card until the owner returns the
 // job to production or declines it (BUILD_PHASES 4.4).
 export default async function JobPage({ params }: PageProps<"/vlasnik/poslovi/[id]">) {
-  const owner = await requireRole("owner");
   const { id } = await params;
-  const job = await getJob(id);
+  // The card is asked for as a whole, beside the role check: none of this needs the job
+  // first, only its number in the address. For an inquiry, and for an address that is no
+  // job, each of these comes back empty.
+  const reading = begin(() => getJob(id));
+  const beside = begin(() =>
+    Promise.all([
+      listInquiryMessages(id, "owner"),
+      listStageAssignments(id),
+      listJobMaterials(id),
+      listReviews(id, "owner"),
+      listCorrections(id, "owner"),
+      listStageNames(),
+      listStaff(),
+      listActivePhrases(),
+    ]),
+  );
+  const options = beginAs((me) => listMaterialOptions(me));
+  // The parts of the card that read by themselves.
+  preloadJobFiles(id);
+  preloadInternalFiles(id);
+  preloadDeliveryCard(id);
+  preloadExternalThread(id, "owner");
+  preloadInternalThread(id);
+
+  const owner = await requireRole("owner");
+  const job = await reading;
   if (!job) notFound();
 
   const isInquiry = job.status === "inquiry";
   const toDecide = isInquiry && job.canEdit;
   const [
+    [
+      messages,
+      allAssignments,
+      allUsedMaterials,
+      allReviews,
+      allCorrections,
+      allStageNames,
+      allStaff,
+      allPhrases,
+    ],
+    allMaterialOptions,
     editOptions,
-    stageNames,
-    messages,
     templates,
-    staff,
-    phrases,
-    assignments,
-    usedMaterials,
-    materialOptions,
-    reviews,
-    corrections,
   ] = await Promise.all([
+    beside,
+    options,
     // An inquiry is the clinic's to correct until it is accepted; then the owner's.
     job.canEdit && !isInquiry ? getJobEditOptions(job) : null,
-    job.canEditStages ? listStageNames() : null,
-    listInquiryMessages(job.id, "owner"),
     toDecide ? listTemplateOptions() : null,
-    job.canEditStages ? listStaff() : null,
-    job.canEditStages ? listActivePhrases() : null,
-    isInquiry ? null : listStageAssignments(job.id),
-    isInquiry ? null : listJobMaterials(job.id),
-    isInquiry ? null : listMaterialOptions(owner.id),
-    isInquiry ? [] : listReviews(job.id, "owner"),
-    isInquiry ? [] : listCorrections(job.id, "owner"),
   ]);
+  // What the card uses of it depends on where the job stands.
+  const stageNames = job.canEditStages ? allStageNames : null;
+  const staff = job.canEditStages ? allStaff : null;
+  const phrases = job.canEditStages ? allPhrases : null;
+  const assignments = isInquiry ? null : allAssignments;
+  const usedMaterials = isInquiry ? null : allUsedMaterials;
+  const materialOptions = isInquiry ? null : allMaterialOptions;
+  const reviews = isInquiry ? [] : allReviews;
+  const corrections = isInquiry ? [] : allCorrections;
   const openCorrections = corrections.filter((correction) => correction.status === "open");
   const pendingReview = reviews.find((review) => review.result === "pending");
   const plan = planStagesOf(job.stages);

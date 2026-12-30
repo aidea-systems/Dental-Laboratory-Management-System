@@ -39,6 +39,33 @@ describe("role areas", () => {
       }
     });
 
+    it(`no page under ${ROLE_HOME[role]} waits for anything but its address before the check`, () => {
+      // A page may start its reads before the check (`begin`, `beginAs`, a `preload…`),
+      // so that they travel together. It may not wait for one: what was read is looked
+      // at only after the role is known. `io()` reads nothing: it says "not before
+      // somebody asks for the page", for a page that looks at the clock.
+      for (const page of filesUnder(area, (name) => name === "page.tsx")) {
+        const source = readFileSync(page, "utf8");
+        const body = source.slice(source.indexOf("export default async function"));
+        const check = body.indexOf("await requireRole(");
+        expect(check, relative(page)).toBeGreaterThan(-1);
+        const awaited = [...body.slice(0, check).matchAll(/\bawait\s+([\w$.]+)/g)].map(
+          (match) => match[1],
+        );
+        expect(
+          awaited.filter((name) => name !== "params" && name !== "searchParams" && name !== "io"),
+          relative(page),
+        ).toEqual([]);
+
+        // The check waits for the request (`io()`) before anything else. A page that
+        // looks at the clock above its check has to say so itself, or Next.js stops
+        // preparing the page ahead of a click with an error.
+        const head = body.slice(0, check);
+        const clock = head.search(/todayInZagreb\(|new Date\(\)|Date\.now\(/);
+        if (clock > -1) expect(head.slice(0, clock), relative(page)).toContain("await io()");
+      }
+    });
+
     it(`the layout of ${ROLE_HOME[role]} is the ${role} shell`, () => {
       const source = readFileSync(path.join(area, "layout.tsx"), "utf8");
       expect(source).toContain(`<RoleShell role="${role}">`);

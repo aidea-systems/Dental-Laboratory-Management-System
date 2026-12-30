@@ -7,7 +7,7 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { getOwnClinic } from "@/features/clinics/queries";
 import { InquiryWizard } from "@/features/inquiries/components/inquiry-wizard";
 import { listWorkTypeOptions } from "@/features/inquiries/queries";
-import { requireRole } from "@/lib/auth/session";
+import { begin, requireRole } from "@/lib/auth/session";
 import { t } from "@/lib/i18n";
 
 export const metadata: Metadata = { title: t("inquiries.form.title") };
@@ -15,8 +15,9 @@ export const metadata: Metadata = { title: t("inquiries.form.title") };
 // "Novi upit" (SRS 4.1, Method A). The clinic is shown, never asked for: the inquiry goes
 // in under the clinic of the account, whatever a browser sends.
 export default async function NewInquiryPage() {
+  const reading = begin(() => Promise.all([getOwnClinic(), listWorkTypeOptions()]));
   const user = await requireRole("dentist");
-  const [clinic, workTypes] = await Promise.all([getOwnClinic(), listWorkTypeOptions()]);
+  const [clinic, workTypes] = await reading;
 
   return (
     <>

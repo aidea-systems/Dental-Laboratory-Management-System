@@ -4,7 +4,7 @@ import { BackLink } from "@/components/layout/back-link";
 import { PageHeader } from "@/components/layout/page-header";
 import { getClinic } from "@/features/clinics/queries";
 import { ClinicFinance } from "@/features/finance/components/clinic-finance";
-import { requireRole } from "@/lib/auth/session";
+import { begin, requireRole } from "@/lib/auth/session";
 import { t } from "@/lib/i18n";
 
 export const metadata: Metadata = { title: t("finance.clinic.pageTitle") };
@@ -16,9 +16,10 @@ export const metadata: Metadata = { title: t("finance.clinic.pageTitle") };
 export default async function ClinicFinancePage({
   params,
 }: PageProps<"/vlasnik/ordinacije/[id]/financije">) {
-  await requireRole("owner");
   const { id } = await params;
-  const clinic = await getClinic(id);
+  const reading = begin(() => getClinic(id));
+  await requireRole("owner");
+  const clinic = await reading;
   if (!clinic) notFound();
 
   return (

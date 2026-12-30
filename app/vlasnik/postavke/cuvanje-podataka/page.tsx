@@ -3,7 +3,7 @@ import { BackLink } from "@/components/layout/back-link";
 import { PageHeader } from "@/components/layout/page-header";
 import { RetentionCategoryCard } from "@/features/retention/components/retention-category";
 import { getRetentionOverview, listRetentionJobs } from "@/features/retention/queries";
-import { requireRole } from "@/lib/auth/session";
+import { begin, requireRole } from "@/lib/auth/session";
 import { t } from "@/lib/i18n";
 
 export const metadata: Metadata = { title: t("retention.title") };
@@ -12,8 +12,9 @@ export const metadata: Metadata = { title: t("retention.title") };
 // period has ended or ends soon, and deletion by the owner, one job at a time. No period
 // is set until the owner enters one, and nothing is ever deleted by itself.
 export default async function RetentionPage() {
+  const reading = begin(() => getRetentionOverview());
   await requireRole("owner");
-  const states = await getRetentionOverview();
+  const states = await reading;
   const lists = await Promise.all(
     states.map((state) =>
       state.years === null ? Promise.resolve([]) : listRetentionJobs(state.category),

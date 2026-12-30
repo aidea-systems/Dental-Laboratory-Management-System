@@ -6,7 +6,7 @@ import { PageHeader } from "@/components/layout/page-header";
 import { Card, CardDescription, CardTitle } from "@/components/ui/card";
 import { WarningDaysForm } from "@/features/overview/components/warning-days-form";
 import { getWarningDays } from "@/features/overview/queries";
-import { requireRole } from "@/lib/auth/session";
+import { begin, requireRole } from "@/lib/auth/session";
 import { t } from "@/lib/i18n";
 
 export const metadata: Metadata = { title: t("overview.settings.title") };
@@ -47,8 +47,9 @@ const PAGES: { href: Route; title: string; description: string; icon: ReactNode 
 // The owner's settings: how many days before a deadline the warning comes (SRS 15.4:
 // "2 days by default, adjustable"), and the pages about the safety of the data.
 export default async function SettingsPage() {
+  const reading = begin(() => getWarningDays());
   await requireRole("owner");
-  const days = await getWarningDays();
+  const days = await reading;
 
   return (
     <>

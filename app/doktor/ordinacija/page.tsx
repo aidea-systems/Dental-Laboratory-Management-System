@@ -8,7 +8,7 @@ import { getOwnClinic } from "@/features/clinics/queries";
 import { ClinicDebt } from "@/features/invoices/components/clinic-debt";
 import { ClinicInvoices } from "@/features/invoices/components/clinic-invoices";
 import { listClinicDebt, listClinicInvoices } from "@/features/invoices/queries";
-import { requireRole } from "@/lib/auth/session";
+import { begin, requireRole } from "@/lib/auth/session";
 import { t } from "@/lib/i18n";
 
 export const metadata: Metadata = { title: t("dentist.clinic.title") };
@@ -17,8 +17,13 @@ export const metadata: Metadata = { title: t("dentist.clinic.title") };
 // and the colleagues in it; the database gives them no other clinic's rows. The clinic's
 // invoices are here only when the laboratory switched that on for the clinic (Phase 12).
 export default async function OwnClinicPage() {
+  const reading = begin(() => getOwnClinic());
+  // Records of cash are always shown; invoices while the laboratory shows them. Asked
+  // for with the clinic; a dentist without a clinic is refused both, and they are then
+  // never looked at.
+  const money = begin(() => Promise.all([listClinicInvoices(), listClinicDebt()]));
   await requireRole("dentist");
-  const clinic = await getOwnClinic();
+  const clinic = await reading;
 
   if (!clinic) {
     return (
@@ -32,8 +37,7 @@ export default async function OwnClinicPage() {
   }
 
   const colleagues = clinic.dentists.filter((dentist) => dentist.isActive);
-  // Records of cash are always shown; invoices while the laboratory shows them.
-  const [invoices, debt] = await Promise.all([listClinicInvoices(), listClinicDebt()]);
+  const [invoices, debt] = await money;
 
   return (
     <>

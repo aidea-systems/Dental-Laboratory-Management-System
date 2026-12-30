@@ -65,23 +65,51 @@ export async function listClinics(): Promise<ClinicSummary[]> {
   }));
 }
 
-async function dentistsOf(clinicId: string): Promise<DentistRecord[]> {
-  const supabase = await createClient();
-  const { data, error } = await supabase
-    .from("dentists")
-    .select("id, full_name, email, phone, is_active, profile_id")
-    .eq("clinic_id", clinicId)
-    .order("full_name");
-  if (error) throw new Error(`Could not load dentists: ${error.message}`);
+/**
+ * A clinic with its dentists by name, in one request. Row Level Security decides about
+ * the dentists as it does about the clinic: a dentist gets those of the own clinic.
+ */
+const CLINIC_WITH_DENTISTS = `id, name, address, oib, email, phone, is_active, shares_invoices,
+  dentists:dentists!dentists_clinic_id_fkey(id, full_name, email, phone, is_active, profile_id)`;
 
-  return data.map((dentist) => ({
-    id: dentist.id,
-    fullName: dentist.full_name,
-    email: dentist.email,
-    phone: dentist.phone,
-    isActive: dentist.is_active,
-    hasAccount: dentist.profile_id !== null,
-  }));
+interface ClinicRow {
+  id: string;
+  name: string;
+  address: string | null;
+  oib: string | null;
+  email: string | null;
+  phone: string | null;
+  is_active: boolean;
+  shares_invoices: boolean;
+  dentists: {
+    id: string;
+    full_name: string;
+    email: string | null;
+    phone: string | null;
+    is_active: boolean;
+    profile_id: string | null;
+  }[];
+}
+
+function toClinicDetail(data: ClinicRow): ClinicDetail {
+  return {
+    id: data.id,
+    name: data.name,
+    address: data.address,
+    oib: data.oib,
+    email: data.email,
+    phone: data.phone,
+    isActive: data.is_active,
+    sharesInvoices: data.shares_invoices,
+    dentists: data.dentists.map((dentist) => ({
+      id: dentist.id,
+      fullName: dentist.full_name,
+      email: dentist.email,
+      phone: dentist.phone,
+      isActive: dentist.is_active,
+      hasAccount: dentist.profile_id !== null,
+    })),
+  };
 }
 
 export async function getClinic(id: string): Promise<ClinicDetail | null> {
@@ -89,23 +117,12 @@ export async function getClinic(id: string): Promise<ClinicDetail | null> {
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("clinics")
-    .select("id, name, address, oib, email, phone, is_active, shares_invoices")
+    .select(CLINIC_WITH_DENTISTS)
     .eq("id", id)
+    .order("full_name", { referencedTable: "dentists" })
     .maybeSingle();
   if (error) throw new Error(`Could not load the clinic: ${error.message}`);
-  if (!data) return null;
-
-  return {
-    id: data.id,
-    name: data.name,
-    address: data.address,
-    oib: data.oib,
-    email: data.email,
-    phone: data.phone,
-    isActive: data.is_active,
-    sharesInvoices: data.shares_invoices,
-    dentists: await dentistsOf(data.id),
-  };
+  return data ? toClinicDetail(data) : null;
 }
 
 /** The signed-in dentist's own clinic: the only clinic row they can read. */
@@ -113,21 +130,10 @@ export async function getOwnClinic(): Promise<ClinicDetail | null> {
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("clinics")
-    .select("id, name, address, oib, email, phone, is_active, shares_invoices")
+    .select(CLINIC_WITH_DENTISTS)
+    .order("full_name", { referencedTable: "dentists" })
     .limit(1)
     .maybeSingle();
   if (error) throw new Error(`Could not load the clinic: ${error.message}`);
-  if (!data) return null;
-
-  return {
-    id: data.id,
-    name: data.name,
-    address: data.address,
-    oib: data.oib,
-    email: data.email,
-    phone: data.phone,
-    isActive: data.is_active,
-    sharesInvoices: data.shares_invoices,
-    dentists: await dentistsOf(data.id),
-  };
+  return data ? toClinicDetail(data) : null;
 }

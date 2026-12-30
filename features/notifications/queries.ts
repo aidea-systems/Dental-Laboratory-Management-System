@@ -1,5 +1,6 @@
 import "server-only";
 
+import { cache } from "react";
 import type { Json } from "@/lib/supabase/database.types";
 import { createClient } from "@/lib/supabase/server";
 
@@ -14,7 +15,7 @@ export interface NotificationItem {
 }
 
 /** The signed-in user's notifications, newest first. Row Level Security limits it to their own. */
-export async function listNotifications(limit = 50): Promise<NotificationItem[]> {
+export const listNotifications = cache(async (limit = 50): Promise<NotificationItem[]> => {
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("notifications")
@@ -31,7 +32,7 @@ export async function listNotifications(limit = 50): Promise<NotificationItem[]>
     readAt: row.read_at,
     createdAt: row.created_at,
   }));
-}
+});
 
 export async function unreadNotificationCount(): Promise<number> {
   const supabase = await createClient();

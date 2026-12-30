@@ -6,7 +6,7 @@ import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { BackupState } from "@/features/backups/components/backup-state";
 import { BACKUP_LOG_LENGTH, getBackupStatus, listBackupRuns } from "@/features/backups/queries";
-import { requireRole } from "@/lib/auth/session";
+import { begin, requireRole } from "@/lib/auth/session";
 import { formatDateTime, formatFileSize } from "@/lib/format";
 import { t } from "@/lib/i18n";
 
@@ -16,8 +16,9 @@ export const metadata: Metadata = { title: t("backups.title") };
 // and restores none: a script outside it does, and reports here. This page shows what was
 // reported, and whether the last report is a reason to worry.
 export default async function BackupsPage() {
+  const reading = begin(() => Promise.all([getBackupStatus(), listBackupRuns()]));
   await requireRole("owner");
-  const [status, runs] = await Promise.all([getBackupStatus(), listBackupRuns()]);
+  const [status, runs] = await reading;
 
   return (
     <>

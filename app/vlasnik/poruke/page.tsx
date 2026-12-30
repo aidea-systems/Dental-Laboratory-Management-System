@@ -5,7 +5,7 @@ import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { ConversationList } from "@/features/communication/components/conversation-list";
 import { listConversations } from "@/features/communication/queries";
-import { requireRole } from "@/lib/auth/session";
+import { begin, requireRole } from "@/lib/auth/session";
 import { t } from "@/lib/i18n";
 
 export const metadata: Metadata = { title: t("comments.inbox.title") };
@@ -16,8 +16,9 @@ export const metadata: Metadata = { title: t("comments.inbox.title") };
 // message can name a patient, so this page is reached on purpose and is not part of the
 // dashboard.
 export default async function OwnerMessagesPage() {
+  const reading = begin(() => listConversations());
   await requireRole("owner");
-  const conversations = await listConversations();
+  const conversations = await reading;
 
   return (
     <>

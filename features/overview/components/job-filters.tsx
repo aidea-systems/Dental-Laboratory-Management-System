@@ -5,6 +5,7 @@ import type { Route } from "next";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
+import { navigateWithProgress } from "@/components/layout/navigation-progress";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
@@ -100,7 +101,10 @@ export function JobFilters({
 
   /** Any change starts again from the first page. */
   function go(change: Partial<JobFilters>) {
-    router.push(jobListPath(base, { ...filters, ...change, page: 1 }) as Route);
+    navigateWithProgress(
+      (address) => router.push(address as Route),
+      jobListPath(base, { ...filters, ...change, page: 1 }),
+    );
   }
 
   // The usual order comes first: priority and deadline for the list, the newest first for

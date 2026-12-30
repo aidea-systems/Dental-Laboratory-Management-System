@@ -146,6 +146,50 @@ directly: the helpers give identical text on server and client.
   being re-created by it.
 - `error.tsx` receives `{ error, retry }`.
 
+**Speed (2026-12-30).** A page is as slow as the number of requests to the database that
+wait for one another, so they are kept few.
+
+- A page starts its reads beside its role check and waits for them after it
+  (`lib/auth/session.ts`): first `const reading = begin(() => listClinics());`, then
+  `await requireRole("owner");`, then `await reading`. `beginAs((me) => …)` is the same
+  for a read that needs to know who is asking (which jobs are "mine", what has been
+  read). The reads run with the visitor's own session, so the database gives a visitor
+  without the role nothing, and what was read is looked at only after the check. Before
+  the check a page waits for nothing but `params` and `searchParams`:
+  `lib/auth/guards.test.ts` fails otherwise. A Server Action still STARTS with its check;
+  `begin` is for reading only.
+- `begin` takes a function, not a promise: it waits for `io()` first, so nothing of the
+  read runs while the build, or Next.js ahead of a click, prepares the page (a read that
+  looks at the clock would stop the build). For the same reason a page that looks at
+  the clock itself before its check (`todayInZagreb()` in the calendar) says
+  `await io()` first: the check used to do that for it, and no longer comes first.
+- A part of a page that reads by itself (`JobFiles`, `InternalFiles`, `DeliveryCard`,
+  the two threads, `NotificationsScreen`) has a `preload…` function beside it, and its
+  query is wrapped in React's `cache`; the page calls the preload before its check and
+  the part gets the read that is already on its way. The preload and the part must call
+  the query with the same arguments. Wrap a query in `cache` only when no Server Action
+  calls it. Where the arguments are objects, the page starts the read and hands it over
+  (`readInvoiceList` and the `reading` of `InvoiceList`).
+- A read does not wait for another without need: `Promise.all`, or one request with the
+  related table in it (`getClinic` reads the clinic's dentists in the same request). The
+  pages of a job ask for the whole card at once, also for what an inquiry does not show.
+- A click is answered at once by `NavigationProgress` (root layout,
+  `components/layout/navigation-progress.tsx`): a bar along the top, the old page faded
+  (`html[data-navigating]` in `globals.css`), and the pressed item of the menu drawn as
+  current (`nav-links.tsx`; `aria-current` still follows the address). A control that
+  moves with `router.push` goes through `navigateWithProgress`. There is no
+  `loading.tsx`: React keeps such a screen up for 300 ms at least, so pages would arrive
+  later, and a page inside another would still wait without a sign.
+- `vercel.json` runs the server's code in Frankfurt (`fra1`), where the Supabase project
+  is. Left at Vercel's default (Washington) every request to the database crosses the
+  ocean; measured, that was 0.7 to 1.2 s per click. If the database ever moves, this
+  moves with it.
+- To measure: the local stack waits on every request when asked
+  (`/__lite/delay?ms=100`; always pass `ms`) and lists what was asked for
+  (`/__lite/requests`, `?clear=1` empties it). Count the steps of a page there before
+  and after a change to its reads. The stand-in Auth answers `getClaims` over the
+  network, the real one does not, so every page has two steps more locally.
+
 **Accounts and permissions.**
 
 - Every page and every Server Action starts with `await requireRole("<role>")`, or

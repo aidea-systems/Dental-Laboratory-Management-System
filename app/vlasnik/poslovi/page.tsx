@@ -12,7 +12,7 @@ import { JobFilters } from "@/features/overview/components/job-filters";
 import { JobRows } from "@/features/overview/components/job-rows";
 import { isFiltered, parseJobFilters } from "@/features/overview/filters";
 import { listFilterOptions, listOwnerJobs } from "@/features/overview/queries";
-import { requireRole } from "@/lib/auth/session";
+import { begin, requireRole } from "@/lib/auth/session";
 import { todayInZagreb } from "@/lib/format";
 import { t, tPlural } from "@/lib/i18n";
 
@@ -39,13 +39,12 @@ function NewJobLink() {
 // a tab of their own. No patient data is shown here: this screen is often open on a
 // monitor other people can see.
 export default async function JobsPage({ searchParams }: PageProps<"/vlasnik/poslovi">) {
-  await requireRole("owner");
   const filters = parseJobFilters(await searchParams);
-  const [{ jobs, total }, options, toDecide] = await Promise.all([
-    listOwnerJobs(filters, "active"),
-    listFilterOptions(),
-    countInquiriesToDecide(),
-  ]);
+  const reading = begin(() =>
+    Promise.all([listOwnerJobs(filters, "active"), listFilterOptions(), countInquiriesToDecide()]),
+  );
+  await requireRole("owner");
+  const [{ jobs, total }, options, toDecide] = await reading;
   const filtered = isFiltered(filters);
 
   return (
