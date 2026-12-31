@@ -10,6 +10,7 @@ import {
   DEMO_ADMIN,
   DEMO_CATALOGUE,
   DEMO_CLINIC,
+  DEMO_LABORATORY,
   DEMO_PASSWORD,
   DEMO_SECOND_LABORATORY,
 } from "../../../scripts/lite/config.mjs";
@@ -22,6 +23,8 @@ export { DEMO_ACCOUNTS, DEMO_ADMIN, DEMO_CATALOGUE, DEMO_CLINIC, DEMO_PASSWORD }
  * one it opens itself, as the administrator.
  */
 export { DEMO_SECOND_LABORATORY };
+/** The name of the laboratory every test works in, as the administrator gave it. */
+export { DEMO_LABORATORY };
 // On: after the password the owner types a code (lib/auth/second-step-switch.ts).
 export { OWNER_SECOND_STEP };
 

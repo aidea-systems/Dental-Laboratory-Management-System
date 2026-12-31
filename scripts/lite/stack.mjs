@@ -24,6 +24,7 @@ import { createAuth, signJwt } from "./auth.mjs";
 import {
   DEMO_ACCOUNTS,
   DEMO_ADMIN,
+  DEMO_LABORATORY,
   DEMO_SECOND_LABORATORY,
   DEMO_CATALOGUE,
   DEMO_CLINIC,
@@ -498,6 +499,7 @@ export async function startLiteStack({
         catalogue: DEMO_CATALOGUE,
         viewer: DEMO_VIEWER,
         sysAdmin: DEMO_ADMIN,
+        laboratoryName: DEMO_LABORATORY,
         secondLaboratory: DEMO_SECOND_LABORATORY,
       });
     }

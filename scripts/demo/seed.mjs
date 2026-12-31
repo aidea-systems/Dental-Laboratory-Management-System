@@ -26,6 +26,7 @@ import {
   DEMO_ACCOUNTS,
   DEMO_CATALOGUE,
   DEMO_CLINIC,
+  DEMO_LABORATORY,
   DEMO_PARTNER,
   DEMO_PASSWORD,
   DEMO_VIEWER,
@@ -181,7 +182,7 @@ export async function demoPhoto() {
 
 /** The laboratory as the demo's invoices name it. Invented: the OIB only passes the check. */
 export const DEMO_ISSUER = {
-  name: "Zubotehnički laboratorij Demo",
+  name: DEMO_LABORATORY,
   address: "Ulica lipa 5, 10000 Zagreb",
   oib: "12345678903",
   iban: "HR1210010051863000160",
@@ -403,6 +404,9 @@ export async function seedDemo({
     // The visitor who reads and changes nothing: the partner laboratory's button "Demo".
     viewer: DEMO_VIEWER,
     sysAdmin,
+    // On the local stack the invented administrator names the laboratory; a hosted
+    // demo has no such administrator, and its laboratory keeps the name it has.
+    laboratoryName: DEMO_LABORATORY,
     secondLaboratory,
     // Nothing is sent to an address that does not exist.
     sendNoEmail: true,

@@ -186,6 +186,9 @@ export async function inviteAndAccept({ admin, owner, email, password, fullName,
  * (`adminSecret`). For a stack on this computer and the tests only: on a hosted project
  * the administrator is a real person (`npm run setup:admin`).
  *
+ * With `laboratoryName` (and `sysAdmin`) that administrator gives the one laboratory
+ * there is its name, the way the page "Laboratoriji" renames one.
+ *
  * With `secondLaboratory` (and `sysAdmin`) that administrator makes a second, empty
  * laboratory the way the page "Laboratoriji" does, and its owner accepts the invitation
  * and gets a device. It is made after the demo's visitor and before the dentist who
@@ -203,6 +206,7 @@ export async function seedDemoAccounts({
   sendNoEmail = false,
   viewer = null,
   sysAdmin = /** @type {{ email: string, fullName: string } | null} */ (null),
+  laboratoryName = /** @type {string | null} */ (null),
   secondLaboratory = /** @type {{ name: string, owner: { email: string, fullName: string } } | null} */ (
     null
   ),
@@ -273,6 +277,17 @@ export async function seedDemoAccounts({
     if (entered.error) throw fail("The new administrator could not sign in", entered.error);
     if (OWNER_SECOND_STEP) {
       adminSecondStep = await setUpSecondStep(client, { deviceName: "Demo", issuer: clinicName });
+    }
+
+    // The first laboratory came from a migration, which had no name for it yet.
+    if (laboratoryName) {
+      const first = await client.from("laboratories").select("id").single();
+      if (first.error) throw fail("Could not read the laboratory", first.error);
+      const renamed = await client.rpc("rename_laboratory", {
+        p_laboratory_id: first.data.id,
+        p_name: laboratoryName,
+      });
+      if (renamed.error) throw fail("Could not name the laboratory", renamed.error);
     }
 
     // The second laboratory, made as the administrator's page makes one: the laboratory

@@ -45,6 +45,15 @@ export const DEMO_VIEWER = { email: "gost@lab.test", fullName: "Gost Demo" };
 export const DEMO_ADMIN = { email: "admin@lab.test", fullName: "Administrator Demo" };
 
 /**
+ * The name of the first laboratory. A hosted project that held its demo before the
+ * platform held laboratories got its laboratory from a migration, named as its invoices
+ * name it, which is this. A database made from nothing has no invoices yet, so the same
+ * migration calls the laboratory "Laboratorij": on the LOCAL stack the invented
+ * administrator renames it, so that both demos read the same.
+ */
+export const DEMO_LABORATORY = "Zubotehnički laboratorij Demo";
+
+/**
  * A second laboratory of the LOCAL stack and of the browser tests (the owner,
  * 2026-12-31: the platform holds many laboratories). It is empty, has an owner of its
  * own, and is there from the start, so that everything is tried in a platform with more

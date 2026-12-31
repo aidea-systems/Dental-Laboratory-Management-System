@@ -8,6 +8,7 @@ import {
   DEMO_ACCOUNTS,
   DEMO_ADMIN,
   DEMO_CLINIC,
+  DEMO_LABORATORY,
   DEMO_PASSWORD,
   DEMO_SECOND_LABORATORY,
   OWNER_SECOND_STEP,
@@ -97,7 +98,7 @@ test.describe("the administrator's own area", () => {
     ).toBeVisible();
     await expect(
       clinics.getByRole("listitem").filter({ hasText: DEMO_CLINIC }).first(),
-    ).toContainText("Radi s: Laboratorij");
+    ).toContainText(`Radi s: ${DEMO_LABORATORY}`);
     // The list is for reading: a clinic's details are the laboratory's to change.
     await expect(clinic.getByRole("link")).toHaveCount(0);
     await expect(clinic.getByRole("button")).toHaveCount(0);
@@ -358,8 +359,7 @@ test.describe("laboratories", () => {
     const mine = await api.from("laboratories").select("id, name");
     expect(mine.error).toBeNull();
     // One laboratory: the own. The second one is not there for this owner.
-    expect(mine.data ?? []).toHaveLength(1);
-    expect(mine.data?.[0]?.name).not.toBe(DEMO_SECOND_LABORATORY.name);
+    expect((mine.data ?? []).map((row) => row.name)).toEqual([DEMO_LABORATORY]);
 
     const made = await api.rpc("create_laboratory", {
       p_name: "Laboratorij Uljez",

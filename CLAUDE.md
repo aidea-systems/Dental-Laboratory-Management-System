@@ -619,7 +619,10 @@ private.current_laboratory_id() references laboratories`, the trigger
   to the hosted project: the test database starts empty, so an UPDATE in a migration
   touches nothing there. Apply every migration but the new one, fill the tables (the
   fixtures of `900_permission_audit` up to "The audit itself", committed), then apply
-  the new one.
+  the new one. A migration that changes who reads what is also rehearsed on the hosted
+  state itself (PROGRESS, "Step 5"): the tree that is on GitHub exported to a folder,
+  its own stack and demo, then the newer migrations, and each person's count of
+  readable rows per table compared before and after.
 - The types can be generated without Docker: start the throwaway database
   (`startLocalDatabase` in `scripts/db/local-database.mjs`) and run
   `npx supabase gen types typescript --remote=<its address> --schema public`. The
@@ -629,7 +632,10 @@ private.current_laboratory_id() references laboratories`, the trigger
 - **The local stack and the browser tests hold two laboratories**
   (`DEMO_SECOND_LABORATORY` in `scripts/lite/config.mjs`: "Laboratorij Drugi" with the
   owner `vlasnik2@lab.test`, made at the start by the invented administrator through
-  `create_laboratory`). It is empty and shared: a test never changes it or signs its
+  `create_laboratory`). The first one is `DEMO_LABORATORY` ("Zubotehnički laboratorij
+  Demo"), named by the same administrator: a database made from nothing gets its
+  laboratory from the migration as "Laboratorij", a hosted one that already had
+  invoices gets it named as they name it. It is empty and shared: a test never changes it or signs its
   owner out, and makes a laboratory of its own (`uniqueName`) when it needs one to
   change. So every browser test runs in the world of many laboratories, where nothing
   "belongs to the one laboratory": whatever works only with one fails there first (an

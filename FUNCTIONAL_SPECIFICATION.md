@@ -57,7 +57,9 @@ laboratory's materials, files, messages, prices, payments, invoices and salaries
   doctor sees it, and amounts that stay closed until they are asked for.
 - **Many laboratories, on this computer.** The platform holds many laboratories, with
   clinics that work with several of them and find them by code (section 4). The hosted
-  project still holds one: the migrations wait for the owner (section 26).
+  project still holds one: the migrations wait for the owner (section 26). When they
+  are applied, the demo there becomes the first laboratory, named as on its invoices,
+  and nothing of it changes for anybody who signs in to it.
 - Made for the phone first (375 px), with a side menu on wide screens. Touch targets are
   48 px or more. It can be installed on a phone or a computer.
 - Everything a person reads is in Croatian. Dates are written `27.12.2026.`, money

@@ -908,6 +908,85 @@ What this proof does not cover, said plainly:
   laboratory: the separation is between laboratories, not from the administrator's
   accounts page (which still shows no work).
 
+### Step 5: the existing demo becomes laboratory one (2026-12-31)
+
+**Rehearsed on this machine; on the hosted project it happens when the six migrations
+are applied, which waits for the owner's yes.** Nothing was built for it but a name:
+the work is what part 1's migration does to a database that already holds a
+laboratory's data. It makes the one laboratory, calls it what its invoices call it,
+and says of every row and every laboratory account that it is that laboratory's. This
+step was to find out whether that is true of the demo as it stands on the hosted
+project, before it is done there.
+
+**The rehearsal.** The commit that is on GitHub (`517fcc1`) holds exactly the 32
+migrations the hosted project has. Its tree was exported beside the project, its own
+local stack started with its own demo (so: the database of before, filled by the seed of
+before, through the functions of before), and then the six migrations of the current
+tree were applied to that database, in order, as `db push` will. Compared before and
+after, 23 checks, all passed:
+
+- one laboratory, named "Zubotehnički laboratorij Demo", as on the demo's invoices;
+- no table lost or gained a row (55 tables, 2,294 rows, 34 jobs); the four new tables
+  hold the laboratory, its four connections and five codes;
+- every row of the 45 tables that name a laboratory names that one; the owner, the
+  five employees, the accountant and the demo's visitor belong to it; the seven
+  doctors' accounts and the administrator belong to none;
+- every clinic is connected to it once, is kept by it, has a code, and its switch
+  about invoices is what it was;
+- the migrations wrote nothing into the audit log and touched no `updated_at`;
+- **each of eight people (owner, employee, accountant, doctor, the doctor who waits,
+  the demo's visitor, the partner laboratory's contact, the administrator) reads of
+  every one of the 55 tables exactly as many rows as before**, and the lists the owner
+  and a doctor ask for (`owner_jobs`, `owner_statements`, `finance_clinics`,
+  `clinic_invoices`, `clinic_statements`, `clinic_debt`) hold what they held;
+- the demo read by the current code is the demo the old code read, and keeps the
+  current seed's promise;
+- and it goes on working: the owner and a doctor each read a code; a doctor's
+  invoices name the laboratory; the next job is `JOB-0035` after `JOB-0034`; the
+  administrator opens a second laboratory, whose owner reads no row of the demo's
+  work, no clinic and no account but the own; the demo's doctor types that
+  laboratory's code and reads both; the second laboratory still reads none of the
+  demo's jobs.
+
+The six migrations took a quarter of a second together on that database.
+
+**What the rehearsal cannot know:** whatever was changed on the hosted project by hand
+since its demo was made (a job opened on screen, an obračun, an account), and the real
+Storage. The first is the same kinds of rows, which the migrations treat alike; the
+rehearsals of each part on the audit's fixture cover every table. To repeat it:
+`git archive <the commit on GitHub>` into a folder, link `node_modules` into it,
+start its `startLiteStack({ demo: true })` on a port of its own, apply the newer
+migration files to the `databaseUrl` it returns, and compare.
+
+**The local demo is named like the hosted one.** A database made from nothing has no
+invoices when part 1's migration runs, so that migration calls the laboratory
+"Laboratorij", and a doctor's job page said "Laboratorij: Laboratorij". On the local
+stack the invented administrator now renames it (`DEMO_LABORATORY` in
+`scripts/lite/config.mjs`, through `rename_laboratory`, as the page "Laboratoriji"
+does). A hosted demo has no invented administrator: there the name comes from the
+invoices, as above.
+
+**On the hosted project, in this order, once the owner says yes:**
+`npx supabase db push --remote --dry-run` and read its "Target:" line; the push; then
+`npm run db:types:remote`, which must leave `lib/supabase/database.types.ts` as it is;
+then the pages: a doctor's job says "Laboratorij: Zubotehnički laboratorij Demo",
+"Ordinacije" shows the laboratory's code. `npm run demo:reset` keeps working on that
+project only until the real administrator's login is made there
+(`npm run setup:admin`): from then on it holds an account that is not a demo's, and
+the reset refuses, as it is meant to.
+
+Tests after the rename: `npm run check` pass (716 unit tests); `npm run
+backup:rehearse` 18 checks (it makes the whole demo twice); the whole browser suite:
+**374 passed, 35 skipped**. (The run before it had one failure of 409:
+`navigation.spec.ts` on the phone size, where the bar at the top was gone before the
+test looked for it. It has nothing of this work in it, passed 16 times of 16 when run
+alone and passed in the whole runs before and after; it is a test that depends on
+timing, and is written down here so that the next failure of it is not a surprise.)
+
+**The five steps of the SaaS plan are built.** What is left is the owner's: the yes for
+the push and the migrations, the administrator's account, the questions of
+`OWNER_TODO.md` item 6, and Resend.
+
 ## Hosted set-up (2026-12-27, after Phase 2)
 
 - **GitHub:** private repository `aidea-systems/Dental-Laboratory-Management-System`, `main`
@@ -3866,6 +3945,8 @@ instruction. P301 and P302 are the two to answer first: both are guesses.
 | P435 | **A door of Storage asks two things: that the pending upload names the caller, and that the record is one the caller could hold.** For a table of a laboratory's work the view answers the second; `can_upload_logo` asks it itself, because a logo is a shared table (step 4). Changed in a migration of its own, though nothing reached it: the audit writes by hand the record no function writes.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
 | P436 | **The proof of separation has a part that goes through the application** (`separation.spec.ts`), not only through the database: PostgREST and the Storage stand-in sit between a script and the policies, and the screens between a person and the queries.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
 | P437 | **The fallbacks of "the one laboratory" stay** after being read again in step 4: each refuses or belongs to nobody once there are two. Replacing them would change what the hosted demo (one laboratory) does today for no gain.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| P438 | **Step 5 needed no code: the demo becomes laboratory one by part 1's migration.** It was rehearsed on the hosted project's state rebuilt here (the tree that is on GitHub, its migrations, its demo), not only on the audit's fixture: what is asked of the migrations is that every person reads after them what they read before, table by table.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| P439 | **The local stack's first laboratory carries the demo's name**, given by the invented administrator through `rename_laboratory`. Not by a new function for the server: only the administrator names a laboratory.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
 | P356 | "Novi obračun" needs no details of the laboratory; "Izradi R1" does (`invoice_settings_missing`). The old address `/vlasnik/racuni/izradi` is kept for "Novi obračun".                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
 
 ## Known issues and risks

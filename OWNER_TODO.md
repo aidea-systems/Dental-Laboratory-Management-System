@@ -129,6 +129,15 @@ Do the steps in this order. Each one says how you know it worked.
 >    `20270127100000_connections.sql`, `20270128100000_logo_upload_holder.sql`) to the
 >    Supabase project and to pushing the commits.** They delete nothing; the demo stays
 >    as it is, as one laboratory, and every clinic and the laboratory get a code.
+>    **This was rehearsed on a copy of the hosted state** (the same 32 migrations and
+>    the demo, rebuilt on this computer): after the six migrations the laboratory is
+>    called "Zubotehnički laboratorij Demo" (as on its invoices; you can rename it on
+>    "Laboratoriji"), no row is lost, and the owner, an employee, the accountant, a
+>    doctor, the partner laboratory's contact and the demo's visitor each read exactly
+>    what they read before.
+>    **`npm run demo:reset` stops working on that project once your administrator
+>    account exists there**: it refuses a project with a login that is not a demo's.
+>    That is on purpose; say so if you still need a way to remake the demo data.
 >    **After they are applied, once:** open a second, invented laboratory as
 >    administrator, sign in as its owner and paste the address of one of the demo
 >    laboratory's jobs: it must say "Stranica ne postoji". Everything else of the proof
