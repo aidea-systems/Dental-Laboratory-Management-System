@@ -28,17 +28,105 @@ test.describe("a visitor who is not signed in", () => {
     // The address is also written out, for somebody whose mail program does not open.
     await expect(page.getByText(`Račune otvaramo mi. Pišite nam na ${CONTACT}.`)).toBeVisible();
 
-    // What the page says the application does: the four steps of a job, in their order.
-    const steps = page
-      .getByRole("listitem")
-      .filter({ has: page.getByRole("heading", { level: 3 }) });
-    await expect(steps.filter({ hasText: /^01/ })).toContainText("Upit");
-    await expect(steps.filter({ hasText: /^04/ })).toContainText("Naplata");
+    // What the page says the application does: the four steps of a job, in their order,
+    // each with what the job's history says of it.
+    await expect(page.getByRole("heading", { level: 3 })).toHaveText([
+      "Upit",
+      "Izrada",
+      "Isporuka",
+      "Naplata",
+    ]);
+    await expect(page.getByText("Upit je prihvaćen. Posao je započet.")).toBeVisible();
     // The example is said to be one, and it names no patient.
     const example = page.getByRole("figure", { name: "Primjer posla u izradi" });
     await expect(example).toContainText("JOB-0142");
     await expect(example).toContainText("Primjer s izmišljenim podacima.");
     await expect(example).not.toContainText(/pacijent/i);
+  });
+
+  test("what a laboratory gets is on the first screen, before any scrolling", async ({ page }) => {
+    // The owner, 2026-12-31: a visitor is to see the advantages within five seconds.
+    await page.goto("/");
+    await expect(page.getByRole("heading", { level: 1, name: TITLE })).toBeInViewport({ ratio: 1 });
+    const advantages = page.getByRole("list", { name: "Što dobivate" }).getByRole("listitem");
+    await expect(advantages).toHaveText([
+      /Znate gdje je svaki posao\./,
+      /Doktor naručuje i prati sam\./,
+      /Materijal i LOT uz svaki posao\./,
+      /Računi i dugovanja po ordinaciji\./,
+    ]);
+    for (const advantage of await advantages.all()) {
+      await expect(advantage).toBeInViewport({ ratio: 1 });
+    }
+    await expect(
+      page.getByRole("navigation", { name: "Navigacija stranice" }).getByRole("link", {
+        name: "Registracija",
+      }),
+    ).toBeInViewport({ ratio: 1 });
+  });
+
+  test("one job is shown as each of the four roles sees it", async ({ page }) => {
+    await page.goto("/");
+    const roles = page.getByRole("tablist", { name: "Uloga" });
+    const role = (name: string) => roles.getByRole("tab", { name, exact: true });
+    const view = page.getByRole("figure", { name: "Primjer: što od posla vidi odabrana uloga" });
+    const hidden = view.getByText("Ne vidi", { exact: true });
+
+    // The owner, who is chosen when the page opens, reads every row.
+    await expect(role("Vlasnik")).toHaveAttribute("aria-selected", "true");
+    await expect(hidden).toHaveCount(0);
+    await expect(view).toContainText("Ana Primjer");
+    await expect(view).toContainText("420,00 €");
+
+    // An employee: no patient and no money. (The page was prepared ahead; a press that
+    // comes before it has come alive does nothing, so the first one is tried again.)
+    await expect(async () => {
+      await role("Zaposlenik").click();
+      await expect(role("Zaposlenik")).toHaveAttribute("aria-selected", "true", { timeout: 1000 });
+    }).toPass();
+    await expect(hidden).toHaveCount(3);
+    await expect(view).not.toContainText("Ana Primjer");
+    await expect(view).not.toContainText("420,00 €");
+    await expect(view).toContainText("Cirkonij, LOT ZR-0817");
+    await expect(page.getByText("Cijene, račune i podatke o pacijentu.")).toBeVisible();
+
+    // A doctor: the patient and what is owed, but nobody of the laboratory and no material.
+    await role("Doktor").click();
+    await expect(view).toContainText("Ana Primjer");
+    await expect(view).toContainText("U izradi");
+    await expect(view).not.toContainText("Marko T.");
+    await expect(view).not.toContainText("LOT ZR-0817");
+
+    // The accountant: the invoice and the clinic's name on it, nothing of the job.
+    await role("Računovodstvo").click();
+    await expect(hidden).toHaveCount(7);
+    await expect(view).toContainText("R1 12/2027, 420,00 €");
+    await expect(view).not.toContainText("JOB-0142");
+
+    // The roles are tabs: the arrow keys move between them, round and round.
+    await role("Računovodstvo").press("ArrowRight");
+    await expect(role("Vlasnik")).toHaveAttribute("aria-selected", "true");
+    await expect(role("Vlasnik")).toBeFocused();
+    await expect(hidden).toHaveCount(0);
+  });
+
+  test("the example of amounts is closed until its button is pressed", async ({ page }) => {
+    await page.goto("/");
+    const money = page.getByRole("figure", { name: "Primjer: financije jedne ordinacije" });
+    const show = money.getByRole("button", { name: "Prikaži iznose" });
+    await expect(show).toHaveAttribute("aria-expanded", "false");
+    await expect(money.getByText("Zatvoreno", { exact: true })).toHaveCount(3);
+    await expect(money).not.toContainText("220,00 €");
+
+    await expect(async () => {
+      if (await show.isVisible()) await show.click();
+      await expect(money.getByText("220,00 €")).toBeVisible({ timeout: 1000 });
+    }).toPass();
+    await expect(money.getByText("Zatvoreno", { exact: true })).toHaveCount(0);
+
+    await money.getByRole("button", { name: "Sakrij iznose" }).click();
+    await expect(money).not.toContainText("220,00 €");
+    await expect(money.getByText("Zatvoreno", { exact: true })).toHaveCount(3);
   });
 
   test("the page fits a phone and is the one page a search engine may list", async ({ page }) => {

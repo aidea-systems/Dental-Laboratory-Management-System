@@ -45,6 +45,16 @@ const eslintConfig = defineConfig([
     "playwright-report/**",
     "test-results/**",
     "supabase/.temp/**",
+    // Skills of the coding assistant (design guides with scripts of their own) and what
+    // they write while working. Not the application's code.
+    ".agents/**",
+    ".claude/**",
+    ".codex/**",
+    ".github/skills/**",
+    ".github/agents/**",
+    ".github/hooks/**",
+    ".impeccable/**",
+    ".taste-skill/**",
   ]),
 ]);
 

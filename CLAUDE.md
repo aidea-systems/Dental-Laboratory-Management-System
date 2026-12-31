@@ -270,8 +270,19 @@ wait for one another, so they are kept few.
   build time, that reads no session and nothing from the database and sets no cookie.
   Keep it so. Every sentence on it is about something the application does today; a new
   claim is checked against the code first. Its texts are under `site.*` in
-  `messages/hr.json`; its headings are in Newsreader (`features/site/font.ts`, loaded
-  by `next/font`, served from the application). It is the one page a search engine may
+  `messages/hr.json`; its typeface is Figtree (`features/site/font.ts`, loaded by
+  `next/font`, served from the application) and its colours are `site-*` and the
+  brand's teal (`globals.css`). **What a laboratory gets is on the first screen** (the
+  owner, 2026-12-31: "user needs to see advantages of this platform within 5s"): the
+  title, the four advantages and "Registracija" are visible before any scrolling, on a
+  phone too, and `site.spec.ts` fails when they are not. Below, each advantage is shown
+  with a piece of the application drawn in its own words with invented values (the
+  application's sentence for a history entry, its label for a button); such a piece is
+  a `figure` whose caption says it is an example, and what cannot be pressed in it is
+  text, never a `button`. Two pieces work (`RoleViews`: one job as each role reads it,
+  kept in step with matrix 4.8; `ClosedFigures`: amounts closed until asked for). No
+  picture, no numbered steps, no label above a heading, one moment of motion (the
+  example opening in the wall). It is the one page a search engine may
   list (`app/robots.ts`). **`/ulaz`** is where a signed-in person is sent on to the home
   of their role: redirect there (`ENTRY_PATH`), never to `/`. The proxy sends a
   signed-in visitor from `/` to `/ulaz`.

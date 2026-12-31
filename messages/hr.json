@@ -3282,14 +3282,31 @@
     },
     "registerSubject": "Zahtjev za pristup",
     "hero": {
-      "eyebrow": "Za dentalne laboratorije i ordinacije s kojima rade",
       "title": "Svaki posao laboratorija, od upita do računa.",
-      "text": "Ordinacija šalje upit, laboratorij vodi izradu po fazama, bilježi materijal i LOT, isporučuje i naplaćuje. Sve u jednoj aplikaciji, na računalu i na mobitelu.",
+      "text": "Aplikacija za dentalne laboratorije i ordinacije s kojima rade. Na računalu i na mobitelu.",
       "primary": "Zatražite pristup",
-      "secondary": "Prijava",
-      "note": "Račune otvaramo mi. Pišite nam na {email}."
+      "note": "Račune otvaramo mi. Pišite nam na {email}.",
+      "advantages": {
+        "label": "Što dobivate",
+        "where": {
+          "claim": "Znate gdje je svaki posao.",
+          "fact": "Faza, tko je radi i rok, na jednom popisu."
+        },
+        "dentist": {
+          "claim": "Doktor naručuje i prati sam.",
+          "fact": "Upit s datotekama, stanje rada i odobrenje prototipa."
+        },
+        "lot": {
+          "claim": "Materijal i LOT uz svaki posao.",
+          "fact": "Upisuje ih zaposlenik kad završi fazu."
+        },
+        "money": {
+          "claim": "Računi i dugovanja po ordinaciji.",
+          "fact": "Obračun, R1 račun u PDF-u i uplate."
+        }
+      }
     },
-    "ticket": {
+    "job": {
       "label": "Primjer posla u izradi",
       "caption": "Primjer s izmišljenim podacima.",
       "number": "JOB-0142",
@@ -3301,6 +3318,7 @@
       "stagesLabel": "Faze izrade",
       "active": "U radu",
       "waiting": "Na čekanju",
+      "doneOn": "Završena {day}",
       "stages": {
         "preparation": "Priprema slučaja",
         "design": "Dizajn",
@@ -3308,42 +3326,44 @@
         "finishing": "Završna obrada",
         "control": "Kontrola kvalitete"
       },
+      "preparationDay": "08.01.",
+      "designDay": "09.01.",
       "material": "Materijal",
       "materialName": "Cirkonijski disk 98 mm",
-      "doneOn": "Završena {day}",
-      "lotLine": "LOT ZR-0817, 1 kom",
-      "preparationDay": "08.01.2027.",
-      "designDay": "09.01.2027."
-    },
-    "path": {
-      "title": "Put jednog posla",
-      "intro": "Četiri koraka, istim redom za svaki rad. Svaki ostaje zapisan uz posao.",
-      "steps": {
-        "inquiry": {
-          "name": "Upit",
-          "text": "Ordinacija šalje upit sa skenovima, fotografijama i napomenama. Laboratorij ga prihvaća, traži dopunu ili odbija, a razgovor ostaje uz posao."
-        },
-        "production": {
-          "name": "Izrada",
-          "text": "Posao prolazi faze svoje vrste rada. Zaposlenik preuzima fazu, završava je i upisuje utrošeni materijal i LOT. Prototip odobrava doktor, a korekcija vraća posao na fazu od koje ga treba ponoviti."
-        },
-        "delivery": {
-          "name": "Isporuka",
-          "text": "Gotov rad čeka preuzimanje ili ide na dostavu. Uz posao je zapisano kada je isporučen."
-        },
-        "billing": {
-          "name": "Naplata",
-          "text": "Cijena dolazi iz cjenika ordinacije. Poslovi jednog pacijenta idu na obračun, iz njega nastaje R1 račun u PDF-u, a uplate i dugovanja vide se po ordinaciji."
-        }
-      }
+      "lotLine": "LOT ZR-0817, 1 kom"
     },
     "roles": {
-      "title": "Četiri uloge, četiri pogleda",
-      "intro": "Svatko vidi ono što mu treba za posao i ništa više.",
+      "title": "Isti posao, četiri pogleda.",
+      "intro": "Svatko vidi ono što mu treba za posao i ništa više. Odaberite ulogu.",
+      "tabs": "Uloga",
+      "label": "Primjer: što od posla vidi odabrana uloga",
       "sees": "Vidi",
       "hidden": "Ne vidi",
+      "rows": {
+        "work": "Posao",
+        "clinic": "Ordinacija",
+        "patient": "Pacijent",
+        "state": "Stanje",
+        "assignee": "Radi",
+        "due": "Rok",
+        "material": "Materijal",
+        "price": "Cijena",
+        "invoice": "Račun"
+      },
+      "values": {
+        "work": "JOB-0142, cirkonski most",
+        "clinic": "Ordinacija Primjer",
+        "patient": "Ana Primjer",
+        "state": "Faza „Izrada“, u radu",
+        "stateDentist": "U izradi",
+        "assignee": "Marko T.",
+        "due": "14.01.2027.",
+        "material": "Cirkonij, LOT ZR-0817",
+        "price": "420,00 €",
+        "invoice": "R1 12/2027, 420,00 €"
+      },
       "owner": {
-        "name": "Vlasnik laboratorija",
+        "name": "Vlasnik",
         "sees": "Sve poslove, ordinacije, zaposlenike, materijale i financije.",
         "hidden": "Ništa mu nije skriveno."
       },
@@ -3363,8 +3383,125 @@
         "hidden": "Poslove, pacijente, uplate i sve ostalo."
       }
     },
+    "path": {
+      "title": "Put jednog posla.",
+      "intro": "Četiri koraka, istim redom za svaki rad. Svaki ostaje zapisan u povijesti posla.",
+      "caption": "Zapisi su iz povijesti posla JOB-0142, s izmišljenim podacima.",
+      "steps": {
+        "inquiry": {
+          "name": "Upit",
+          "text": "Ordinacija šalje upit sa skenovima, fotografijama i napomenama. Laboratorij ga prihvaća, traži dopunu ili odbija, a razgovor ostaje uz posao."
+        },
+        "production": {
+          "name": "Izrada",
+          "text": "Posao prolazi faze svoje vrste rada. Zaposlenik preuzima fazu, završava je i upisuje utrošeni materijal i LOT. Prototip odobrava doktor, a korekcija vraća posao na fazu od koje ga treba ponoviti."
+        },
+        "delivery": {
+          "name": "Isporuka",
+          "text": "Gotov rad čeka preuzimanje ili ide na dostavu. Uz posao je zapisano kada je isporučen."
+        },
+        "billing": {
+          "name": "Naplata",
+          "text": "Cijena dolazi iz cjenika ordinacije. Poslovi jednog pacijenta idu na obračun, iz njega nastaje R1 račun u PDF-u, a uplate i dugovanja vide se po ordinaciji."
+        }
+      },
+      "log": {
+        "sent": {
+          "day": "05.01.",
+          "text": "Upit je poslan laboratoriju."
+        },
+        "accepted": {
+          "day": "05.01.",
+          "text": "Upit je prihvaćen. Posao je započet."
+        },
+        "preparation": {
+          "day": "08.01.",
+          "text": "Završena je faza „Priprema slučaja“."
+        },
+        "design": {
+          "day": "09.01.",
+          "text": "Završena je faza „Dizajn“."
+        },
+        "done": {
+          "day": "13.01.",
+          "text": "Posao je gotov."
+        },
+        "delivered": {
+          "day": "14.01.",
+          "text": "Posao je isporučen. Način isporuke: doktor preuzima u laboratoriju."
+        },
+        "statement": {
+          "day": "15.01.",
+          "text": "Posao je stavljen na obračun."
+        },
+        "invoice": {
+          "day": "15.01.",
+          "text": "Posao je stavljen na račun."
+        },
+        "payment": {
+          "day": "20.01.",
+          "text": "Zabilježena je uplata."
+        }
+      }
+    },
+    "phone": {
+      "title": "Faza se završava s mobitela.",
+      "text": "Zaposlenik preuzima fazu, završava je i upisuje utrošeni materijal i LOT. Aplikacija ne mjeri koliko dugo radi na fazi.",
+      "install": "Radi u pregledniku, a na mobitel se dodaje kao aplikacija.",
+      "label": "Primjer: završetak faze na mobitelu",
+      "caption": "Primjer s izmišljenim podacima.",
+      "screenTitle": "Završi fazu",
+      "forStage": "Posao JOB-0142, faza „Izrada“",
+      "materials": "Materijali",
+      "materialName": "Cirkonijski disk 98 mm",
+      "lot": "LOT ZR-0817 · preostalo 4 kom",
+      "quantityLabel": "Količina (kom)",
+      "quantity": "1",
+      "add": "Dodaj materijal",
+      "next": "Sljedeća je faza „Završna obrada“. Tko je radi?",
+      "toSelf": "Nastavljam ja",
+      "toQueue": "Ostavi među dostupnima",
+      "submit": "Završi fazu"
+    },
+    "clinic": {
+      "title": "Ordinacija sama šalje upit i prati svoj rad.",
+      "text": "Doktor šalje upit sa skenovima, fotografijama i napomenama, vidi u kojem je stanju rad i odobrava prototip ili traži korekciju. Razgovor s laboratorijem ostaje uz posao.",
+      "debt": "Na stranici ordinacije vidi svoje račune i koliko duguje laboratoriju.",
+      "label": "Primjer: posao kako ga vidi doktor",
+      "caption": "Primjer s izmišljenim podacima.",
+      "number": "JOB-0139",
+      "work": "Bezmetalna krunica",
+      "state": "Prototip čeka vaše odobrenje",
+      "expected": "Očekivani završetak",
+      "expectedDate": "19.01.2027.",
+      "approve": "Odobri prototip",
+      "correct": "Zatraži korekciju",
+      "debtTitle": "Dugovanje prema laboratoriju",
+      "debtTotal": "Ukupno za platiti: 220,00 €"
+    },
+    "money": {
+      "title": "Iznosi su zatvoreni dok ih ne otvorite.",
+      "text": "Cijena dolazi iz cjenika ordinacije. Poslovi jednog pacijenta idu na obračun, iz njega nastaje R1 račun u PDF-u, a uplate i dugovanja vide se po ordinaciji.",
+      "closed": "Financije laboratorija vidi samo vlasnik. Iznosi se pokažu tek kad ih otvori, a zatvore se sami kad ekran neko vrijeme miruje.",
+      "label": "Primjer: financije jedne ordinacije",
+      "caption": "Primjer s izmišljenim podacima. Pritisnite gumb da vidite kako se iznosi otvaraju.",
+      "clinic": "Ordinacija Primjer",
+      "show": "Prikaži iznose",
+      "hide": "Sakrij iznose",
+      "closedValue": "Zatvoreno",
+      "rows": {
+        "invoiced": "Fakturirano",
+        "paid": "Uplaćeno",
+        "left": "Preostalo za platiti"
+      },
+      "values": {
+        "invoiced": "420,00 €",
+        "paid": "200,00 €",
+        "left": "220,00 €"
+      }
+    },
     "facts": {
-      "title": "Što je ugrađeno",
+      "title": "Ugrađeno od prvog dana.",
       "intro": "Ništa od ovoga ne uključujete sami. Tako radi od prvog dana.",
       "items": {
         "files": {
@@ -3378,18 +3515,6 @@
         "trace": {
           "name": "Trag svake promjene",
           "text": "Uz svaki posao stoji povijest: tko je što napravio i kada."
-        },
-        "lot": {
-          "name": "Sljedivost materijala",
-          "text": "Za svaki posao zna se koji je materijal ugrađen i iz kojeg LOT-a."
-        },
-        "noTiming": {
-          "name": "Bez mjerenja vremena",
-          "text": "Aplikacija ne mjeri koliko dugo zaposlenik radi na fazi."
-        },
-        "phone": {
-          "name": "Računalo i mobitel",
-          "text": "Radi u pregledniku, a na mobitel se dodaje kao aplikacija."
         }
       }
     },

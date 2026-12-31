@@ -16,5 +16,16 @@ supabase/.temp/
 supabase/config.jsonc
 supabase/README.md
 
+# Skills of the coding assistant and what they write while working.
+.agents/
+.claude/
+.codex/
+.github/skills/
+.github/agents/
+.github/hooks/
+.impeccable/
+.taste-skill/
+skills-lock.json
+
 # Made by `npm run assets` from messages/hr.json.
 public/offline.html

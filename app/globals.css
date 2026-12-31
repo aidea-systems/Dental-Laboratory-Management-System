@@ -7,8 +7,8 @@
  */
 @theme inline {
   --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
-  /* The website's headings (features/site/font.ts). Only that page sets the variable. */
-  --font-display: var(--font-newsreader), ui-serif, Georgia, "Times New Roman", serif;
+  /* The website's typeface (features/site/font.ts). Only that page sets the variable. */
+  --font-display: var(--font-figtree), var(--font-inter), ui-sans-serif, system-ui, sans-serif;
 }
 
 @theme {
@@ -25,7 +25,21 @@
   --color-brand-900: #134e4a;
   --color-brand-950: #042f2e;
 
+  /* The website (features/site): the text on its light ground, tinted with the brand's
+     hue so that nothing on the page is a neutral grey, and the ground of its bands. */
+  --color-site-ink: #06201f;
+  --color-site-body: #37504d;
+  --color-site-muted: #5a6f6c;
+  --color-site-plaster: #f1f6f5;
+  --color-site-line: #d9e4e2;
+
+  /* A strong ease-out for something that enters or opens. */
+  --ease-out-strong: cubic-bezier(0.23, 1, 0.32, 1);
+
   --animate-sheet-up: sheet-up 220ms cubic-bezier(0.16, 1, 0.3, 1);
+  /* The website's one moment: the example opens in the wall like a window. "backwards"
+     keeps it a slit while the delay runs; afterwards nothing is clipped. */
+  --animate-window-open: window-open 800ms var(--ease-out-strong) 120ms backwards;
   --animate-pop-in: pop-in 150ms ease-out;
   --animate-fade-in: fade-in 150ms ease-out;
   --animate-nav-progress: nav-progress 1s ease-in-out infinite;
@@ -36,6 +50,16 @@
     }
     to {
       transform: translateY(0);
+    }
+  }
+
+  /* The end is wider than the box, so the shadow is never cut off. */
+  @keyframes window-open {
+    from {
+      clip-path: inset(47% 0 47% 0);
+    }
+    to {
+      clip-path: inset(-6rem);
     }
   }
 

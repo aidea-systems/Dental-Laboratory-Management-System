@@ -87,9 +87,12 @@ Do the steps in this order. Each one says how you know it worked.
 >    somebody who knows the project's address can still make a login that waits for
 >    approval (it can read nothing). Then invite somebody once and open the link, to see
 >    that an invitation still makes its account; tell Claude if it does not.
-> 4. **Read the website's texts** (`messages/hr.json`, the group `site`) and say what to
->    change: they describe what the application does today, in Claude's Croatian. The
->    name on it is "Dentalni laboratorij"; say if the product has another name.
+> 4. **Look at the new front page and read its texts.** It was made again on
+>    2026-12-31 with the design skills you installed (what a laboratory gets is on the
+>    first screen). The texts are in `messages/hr.json`, the group `site`: they
+>    describe what the application does today, in Claude's Croatian; say what to
+>    change. The name on it is "Dentalni laboratorij"; say if the product has another
+>    name. The examples on it are invented (JOB-0142, "Ordinacija Primjer").
 > 5. **Until laboratories are separated, invite no second real owner**: an owner you
 >    invite today sees the same laboratory as every other owner (the dialog says so).
 >    Separating them is the next piece of work, and its design waits for your answers.

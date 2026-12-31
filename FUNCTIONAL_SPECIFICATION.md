@@ -51,7 +51,10 @@ laboratory's materials, files, messages, prices, payments, invoices and salaries
   and manages accounts and reads nothing of a laboratory's work (section 3).
 - A **public website** at the site's address (`/`): one page that says what the platform
   is, with "Prijava" and "Registracija". Registering opens a message to
-  info@aidea-systems.com; nobody makes an account by themselves.
+  info@aidea-systems.com; nobody makes an account by themselves. Its first screen names
+  the four things a laboratory gets; below it, examples with invented values show one
+  job as each role sees it, the path of a job, a stage finished on a phone, a job as a
+  doctor sees it, and amounts that stay closed until they are asked for.
 - **One laboratory per database, still.** The platform is to hold many laboratories, with
   clinics that work with several of them; that is decided and not built (section 26).
 - Made for the phone first (375 px), with a side menu on wide screens. Touch targets are
