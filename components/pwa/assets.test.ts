@@ -22,7 +22,7 @@ describe("the installed application", () => {
   it("opens by itself, at the address that sends each role home", () => {
     const made = manifest();
     expect(made.display).toBe("standalone");
-    expect(made.start_url).toBe("/");
+    expect(made.start_url).toBe("/ulaz");
     expect(made.name).toBe("Dentalni laboratorij");
     expect(made.lang).toBe("hr");
   });

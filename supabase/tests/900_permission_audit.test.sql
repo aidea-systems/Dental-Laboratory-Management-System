@@ -6,8 +6,10 @@
 -- them: it takes its lists from the database's own catalog, so a table, a function, a
 -- bucket or a grant that somebody adds later and does not enter here FAILS the audit.
 --
--- How to read it. Nine identities try everything (the ninth is the owner before the second step):
+-- How to read it. Eleven identities try everything:
 --   owner, employee, dentist (of clinic A), accountant: active accounts
+--   admin: the system administrator, who is nobody of the laboratory
+--   owner_step1, admin_step1: the owner and the administrator before the second step
 --   pending, rejected, deactivated: accounts that are not in use
 --   anon: nobody signed in
 -- For each table the audit records how much of it an identity can read:
@@ -28,7 +30,7 @@
 
 begin;
 
-select plan(33);
+select plan(35);
 
 -- The owner's second step has a switch (on again since 20270121100000_second_step_on.sql).
 -- This file tests the rule as it works when switched on: it is switched on here, inside
@@ -100,7 +102,11 @@ insert into tests.who values
   ('anon', null, 8),
   -- The owner's own account with the password alone: the session has not passed the
   -- second step (Phase 10). It must be worth exactly as much as an account not in use.
-  ('owner_step1', '00000000-0000-0000-0000-0000000000a1', 9);
+  ('owner_step1', '00000000-0000-0000-0000-0000000000a1', 9),
+  -- The system administrator (20270122110000): accounts and nothing of the laboratory's
+  -- work. And the same account with the password alone, worth as little as the owner's.
+  ('admin', '00000000-0000-0000-0000-0000000000ad', 10),
+  ('admin_step1', '00000000-0000-0000-0000-0000000000ad', 11);
 
 create function tests.become(p_who text) returns void
 language plpgsql
@@ -110,7 +116,7 @@ declare
 begin
   if v_user is null then
     perform tests.login_role('anon');
-  elsif p_who = 'owner_step1' then
+  elsif p_who in ('owner_step1', 'admin_step1') then
     -- What Supabase Auth writes into the token after a password and nothing else.
     perform set_config(
       'request.jwt.claims',
@@ -371,7 +377,8 @@ insert into auth.users (id, email, raw_user_meta_data) values
   ('00000000-0000-0000-0000-0000000000a5', 'doktor.b@lab.test', '{"full_name": "Doktor B"}'),
   ('00000000-0000-0000-0000-0000000000a8', 'racuni@lab.test', '{"full_name": "Racunovodja Test"}'),
   ('00000000-0000-0000-0000-0000000000a9', 'ceka@lab.test', '{"full_name": "Doktor Ceka"}'),
-  ('00000000-0000-0000-0000-0000000000aa', 'odbijen@lab.test', '{"full_name": "Doktor Odbijen"}');
+  ('00000000-0000-0000-0000-0000000000aa', 'odbijen@lab.test', '{"full_name": "Doktor Odbijen"}'),
+  ('00000000-0000-0000-0000-0000000000ad', 'admin@lab.test', '{"full_name": "Administrator Test"}');
 
 update public.profiles set role = 'owner', status = 'active'
   where id = '00000000-0000-0000-0000-0000000000a1';
@@ -383,6 +390,8 @@ update public.profiles set role = 'accountant', status = 'active'
   where id = '00000000-0000-0000-0000-0000000000a8';
 update public.profiles set status = 'rejected'
   where id = '00000000-0000-0000-0000-0000000000aa';
+update public.profiles set role = 'admin', status = 'active'
+  where id = '00000000-0000-0000-0000-0000000000ad';
 
 insert into public.clinics (id, name, is_active) values
   ('00000000-0000-0000-0000-0000000000c1', 'Ordinacija A', true),
@@ -489,6 +498,18 @@ select public.mark_external_comments_read(tests.id('a_live'));
 
 -- An invitation that waits, and the setting.
 select public.create_invitation('nova@lab.test', 'employee', 'Nova Osoba', repeat('b', 64));
+-- And one that makes an owner, which only the administrator can make and read.
+select tests.login_as('00000000-0000-0000-0000-0000000000ad');
+select public.create_invitation('drugi.vlasnik@lab.test', 'owner', 'Drugi Vlasnik', repeat('c', 64));
+-- A notification of the administrator's own: the one it gets when an invitation of its
+-- is accepted. Written by hand, because accepting needs a login of the invited person.
+reset role;
+insert into public.notifications (recipient_id, type, payload)
+values (
+  '00000000-0000-0000-0000-0000000000ad', 'invitation_accepted',
+  '{"full_name": "Pozvana Osoba", "role": "employee"}'
+);
+select tests.login_as('00000000-0000-0000-0000-0000000000a1');
 select public.set_deadline_warning_days(3);
 
 -- Prototypes that wait for the two clinics.
@@ -794,6 +815,10 @@ select tests.become('anon');
 select tests.collect('anon');
 select tests.become('owner_step1');
 select tests.collect('owner_step1');
+select tests.become('admin');
+select tests.collect('admin');
+select tests.become('admin_step1');
+select tests.collect('admin_step1');
 reset role;
 
 -- ---------------------------------------------------------------------------------------
@@ -887,8 +912,10 @@ insert into tests.matrix values
   ('invoice_email_items', 'Invoices', 'all', 'none', 'none', 'none'),
   -- "Users, audit log, settings": owner all; everybody else no. Of the accounts, everybody
   -- reads one row, their own ("nothing except its own status").
-  ('profiles', 'Users, audit log, settings', 'all', 'some', 'some', 'some'),
-  ('invitations', 'Users, audit log, settings', 'all', 'none', 'none', 'none'),
+  -- The owner reads every account but the platform's administrators, and every
+  -- invitation but one that makes an owner (20270122110000).
+  ('profiles', 'Users, audit log, settings', 'some', 'some', 'some', 'some'),
+  ('invitations', 'Users, audit log, settings', 'some', 'none', 'none', 'none'),
   ('audit_log', 'Users, audit log, settings', 'all', 'none', 'none', 'none'),
   ('settings', 'Users, audit log, settings', 'all', 'none', 'none', 'none'),
   -- The log of backups (Phase 10): the owner; nobody else has a use for it.
@@ -907,10 +934,30 @@ insert into tests.matrix values
   ('counters', 'Internal bookkeeping', 'closed', 'closed', 'closed', 'closed'),
   ('deadline_notices', 'Internal bookkeeping', 'closed', 'closed', 'closed', 'closed');
 
+-- The system administrator is in no row of BUILD_PHASES 4.8: accounts, clinics, their
+-- dentists and invitations, whole, and nothing of a laboratory's work. A table nobody
+-- may ask is closed to it as to everybody.
+alter table tests.matrix add column admin text;
+update tests.matrix
+set admin = case
+  when tbl in ('profiles', 'clinics', 'dentists', 'invitations') then 'all'
+  -- Its own, as everybody's: an invitation of its was accepted.
+  when tbl = 'notifications' then 'some'
+  when owner = 'closed' then 'closed'
+  else 'none'
+end
+where true;
+
 select set_eq(
   'select tbl from tests.totals',
   'select tbl from tests.matrix',
   'every table of the application has a line in the matrix, and the matrix names no other'
+);
+
+select set_eq(
+  $$select tbl, class from tests.seen where who = 'admin'$$,
+  'select tbl, admin from tests.matrix',
+  'the administrator reads accounts, clinics, dentists, invitations and its own notifications, and nothing else'
 );
 
 select set_eq(
@@ -938,11 +985,12 @@ select set_eq(
 -- status. This is checked in the policies, not only at login."
 select set_eq(
   $$select who, tbl, class from tests.seen
-    where who in ('pending', 'rejected', 'deactivated', 'owner_step1')
+    where who in ('pending', 'rejected', 'deactivated', 'owner_step1', 'admin_step1')
       and class not in ('none', 'closed')$$,
   $$values ('pending', 'profiles', 'some'), ('rejected', 'profiles', 'some'),
-           ('deactivated', 'profiles', 'some'), ('owner_step1', 'profiles', 'some')$$,
-  'an account that is not in use, and the owner before the second step, read nothing except their own account'
+           ('deactivated', 'profiles', 'some'), ('owner_step1', 'profiles', 'some'),
+           ('admin_step1', 'profiles', 'some')$$,
+  'an account that is not in use, and the owner and the administrator before the second step, read nothing except their own account'
 );
 select is(
   (select count(*) from tests.seen where who = 'anon' and class <> 'closed'), 0::bigint,
@@ -970,10 +1018,12 @@ select tests.become('deactivated');
 insert into tests.own select 'deactivated', tests.own_profile_only();
 select tests.become('owner_step1');
 insert into tests.own select 'owner_step1', tests.own_profile_only();
+select tests.become('admin_step1');
+insert into tests.own select 'admin_step1', tests.own_profile_only();
 reset role;
 select is(
-  (select count(*) from tests.own where ok), 7::bigint,
-  'everybody but the owner reads exactly one account: their own'
+  (select count(*) from tests.own where ok), 8::bigint,
+  'everybody but the owner and the administrator reads exactly one account: their own'
 );
 
 -- ---------------------------------------------------------------------------------------
@@ -1000,7 +1050,12 @@ select set_eq(
     ('employee', 'notifications', 'update(read_at)'),
     ('dentist', 'profiles', 'update(full_name,phone)'),
     ('dentist', 'notifications', 'update(read_at)'),
-    ('accountant', 'profiles', 'update(full_name,phone)')$$,
+    ('accountant', 'profiles', 'update(full_name,phone)'),
+    -- The administrator adds a clinic for a dentist's account to belong to; changing one
+    -- stays the owner's.
+    ('admin', 'clinics', 'insert'),
+    ('admin', 'profiles', 'update(full_name,phone)'),
+    ('admin', 'notifications', 'update(read_at)')$$,
   'direct writes: exactly the listed ones, and none for an account that is not in use'
 );
 
@@ -1139,6 +1194,8 @@ insert into tests.doors values
   ('current_logo', 'owner,dentist', 'role'),
   -- The server's own key only (invitations and the first owner).
   ('bootstrap_owner', '', 'role'),
+  -- `npm run setup:admin`: the server's key alone, like the first owner.
+  ('bootstrap_admin', '', 'role'),
   ('get_invitation', '', 'role'),
   ('redeem_invitation', '', 'role'),
   -- The backup script reports a run with the same key (Phase 10: a scheduled job).
@@ -1189,9 +1246,20 @@ select set_eq(
 select is_empty(
   $$select c.who, c.fn, c.outcome from tests.called c
     join tests.doors d on d.fn = c.fn and d.door = 'role'
-    where c.who in ('pending', 'rejected', 'deactivated', 'owner_step1')
+    where c.who in ('pending', 'rejected', 'deactivated', 'owner_step1', 'admin_step1')
       and c.outcome <> 'refused'$$,
-  'an account that is not in use, and the owner before the second step, are refused by every function that has a door'
+  'an account that is not in use, and the owner and the administrator before the second step, are refused by every function that has a door'
+);
+-- The administrator: the six functions of accounts, and no other door of the application.
+-- (And, like every active account, the question whether its own request is read-only.)
+select set_eq(
+  $$select c.fn from tests.called c
+    join tests.doors d on d.fn = c.fn and d.door = 'role'
+    where c.who = 'admin' and c.outcome <> 'refused'$$,
+  $$values ('approve_dentist'), ('reject_dentist'), ('set_user_active'),
+           ('create_invitation'), ('renew_invitation'), ('revoke_invitation'),
+           ('request_is_read_only')$$,
+  'the administrator gets past the doors of the six functions of accounts, and of no other'
 );
 select is(
   (select count(*) from tests.called where who = 'anon' and outcome <> 'refused'), 0::bigint,
@@ -1277,9 +1345,10 @@ select is(
 select set_eq(
   $$select p.proname::text from pg_proc p join pg_namespace n on n.oid = p.pronamespace
     where n.nspname = 'public' and has_function_privilege('service_role', p.oid, 'execute')$$,
-  $$values ('bootstrap_owner'), ('get_invitation'), ('redeem_invitation'), ('record_backup_run'),
-    ('login_wait'), ('record_login_attempt'), ('make_demo_viewer'), ('before_request')$$,
-  'the server''s own key may call the three functions of invitations and of the first owner, report a backup, count sign-in attempts and make the demo''s view-only account (and, like every request, the Data API''s first call): no other'
+  $$values ('bootstrap_owner'), ('bootstrap_admin'), ('get_invitation'), ('redeem_invitation'),
+    ('record_backup_run'), ('login_wait'), ('record_login_attempt'), ('make_demo_viewer'),
+    ('before_request')$$,
+  'the server''s own key may call the functions of invitations, of the first owner and of an administrator, report a backup, count sign-in attempts and make the demo''s view-only account (and, like every request, the Data API''s first call): no other'
 );
 select is(
   (select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace

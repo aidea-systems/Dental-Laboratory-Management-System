@@ -17,6 +17,7 @@ const DATABASE_MESSAGES: Record<string, MessageKey> = {
   dentist_not_linkable: "owner.approve.dentistNotLinkable",
   cannot_change_self: "users.cannotChangeSelf",
   cannot_change_owner: "errors.notAllowed",
+  cannot_change_admin: "errors.notAllowed",
   profile_not_active: "users.stateChanged",
   profile_not_deactivated: "users.stateChanged",
   profile_not_found: "errors.notFoundRecord",
@@ -278,8 +279,8 @@ export const KNOWN_DATABASE_CODES = Object.keys(DATABASE_MESSAGES);
 const AUTH_MESSAGES: Record<string, MessageKey> = {
   invalid_credentials: "auth.login.invalid",
   email_not_confirmed: "auth.login.emailNotConfirmed",
-  user_already_exists: "auth.register.exists",
-  email_exists: "auth.register.exists",
+  user_already_exists: "auth.accountExists",
+  email_exists: "auth.accountExists",
   weak_password: "auth.password.weak",
   same_password: "auth.password.same",
   over_request_rate_limit: "errors.rateLimited",

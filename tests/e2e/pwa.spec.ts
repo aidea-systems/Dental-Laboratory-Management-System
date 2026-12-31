@@ -29,7 +29,8 @@ test.describe("the installed application", () => {
     };
     expect(made.name).toBe("Dentalni laboratorij");
     expect(made.short_name).toBe("Laboratorij");
-    expect(made.start_url).toBe("/");
+    // Where each account is sent on to its home: "/" itself is the public website.
+    expect(made.start_url).toBe("/ulaz");
     expect(made.display).toBe("standalone");
     expect(made.lang).toBe("hr");
     expect(made.icons.map((icon) => `${icon.sizes} ${icon.purpose}`)).toEqual([

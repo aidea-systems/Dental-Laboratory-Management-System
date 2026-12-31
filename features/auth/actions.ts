@@ -7,9 +7,9 @@ import { redirect } from "next/navigation";
 import { hashInvitationToken, looksLikeInvitationToken } from "@/lib/auth/invitation-token";
 import { loginGate, tooManyAttemptsMessage } from "@/lib/auth/login-limit";
 import {
+  ENTRY_PATH,
   needsSecondStep,
   NEW_PASSWORD_PATH,
-  PENDING_PATH,
   safeNextPath,
   SECOND_STEP_PATH,
 } from "@/lib/auth/routes";
@@ -33,7 +33,6 @@ import {
   loginSchema,
   newPasswordSchema,
   profileSchema,
-  registrationSchema,
 } from "./schemas";
 
 /**
@@ -81,61 +80,14 @@ export async function signInAction(_previous: FormState, formData: FormData): Pr
   const user = await getSessionUser();
   if (user && needsSecondStep(user)) redirect(secondStepPath(next));
 
-  // "/" sends the user to the home screen of their role, or to the waiting page.
-  redirect((next ?? "/") as Route);
+  // From there each account is sent to the home screen of its role, or to the waiting page.
+  redirect((next ?? ENTRY_PATH) as Route);
 }
 
 function secondStepPath(next: string | null): Route {
   return (
     next ? `${SECOND_STEP_PATH}?next=${encodeURIComponent(next)}` : SECOND_STEP_PATH
   ) as Route;
-}
-
-/**
- * Self-registration. Whatever this form (or a hand-made request) sends, the database
- * creates a PENDING DENTIST: role and status are set by a trigger, not read from here.
- */
-export async function registerAction(_previous: FormState, formData: FormData): Promise<FormState> {
-  const values = formValues(formData);
-  const parsed = registrationSchema.safeParse({
-    fullName: text(formData, "fullName"),
-    email: text(formData, "email"),
-    phone: text(formData, "phone"),
-    clinicName: text(formData, "clinicName"),
-    password: text(formData, "password"),
-    passwordConfirm: text(formData, "passwordConfirm"),
-  });
-  if (!parsed.success) return invalidState(parsed.error, values);
-
-  // Phase 10: every registration makes the system send an e-mail, so they are counted.
-  const gate = await loginGate("email", parsed.data.email);
-  if (gate.waitSeconds > 0) return errorState(tooManyAttemptsMessage(gate.waitSeconds), values);
-  await gate.record(false);
-
-  let signedIn = false;
-  const failure = await attempt(async () => {
-    const supabase = await createClient();
-    const { data, error } = await supabase.auth.signUp({
-      email: parsed.data.email,
-      password: parsed.data.password,
-      options: {
-        // Display text only. The trigger copies and cuts these; it never reads a role.
-        data: {
-          full_name: parsed.data.fullName,
-          phone: parsed.data.phone ?? "",
-          clinic_name: parsed.data.clinicName,
-        },
-      },
-    });
-    if (error) return authErrorMessage(error);
-    signedIn = Boolean(data.session);
-    return null;
-  });
-  if (failure) return errorState(failure, values);
-
-  if (signedIn) redirect(PENDING_PATH);
-  // E-mail confirmation is switched on: there is no session until the link is clicked.
-  return successState(t("auth.register.checkEmail"));
 }
 
 export async function forgotPasswordAction(
@@ -191,7 +143,7 @@ export async function confirmEmailLinkAction(
     const user = await getSessionUser();
     redirect(user && needsSecondStep(user) ? secondStepPath(NEW_PASSWORD_PATH) : NEW_PASSWORD_PATH);
   }
-  redirect("/");
+  redirect(ENTRY_PATH);
 }
 
 /** Sets a new password for the signed-in user (reached from the password-reset link). */
@@ -214,7 +166,7 @@ export async function setNewPasswordAction(
   });
   if (failure) return errorState(failure);
 
-  redirect("/");
+  redirect(ENTRY_PATH);
 }
 
 /**
@@ -295,7 +247,7 @@ export async function acceptInvitationAction(
   });
   if (failure) return errorState(failure, values);
 
-  redirect("/");
+  redirect(ENTRY_PATH);
 }
 
 function invitationStateMessage(state: string): string {

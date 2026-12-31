@@ -6,6 +6,7 @@ import { AuthCard, authLinkClasses } from "@/features/auth/components/auth-card"
 import { LoginForm } from "@/features/auth/components/login-form";
 import { safeNextPath } from "@/lib/auth/routes";
 import { t } from "@/lib/i18n";
+import { CONTACT_EMAIL, contactHref } from "@/lib/site";
 
 export const metadata: Metadata = { title: t("auth.login.title") };
 
@@ -19,9 +20,10 @@ export default function LoginPage({ searchParams }: PageProps<"/prijava">) {
           <Link href="/zaboravljena-lozinka" className={authLinkClasses}>
             {t("auth.login.forgot")}
           </Link>
-          <Link href="/registracija" className={authLinkClasses}>
-            {t("auth.login.register")}
-          </Link>
+          {/* Nobody registers by themselves: an account begins with an invitation. */}
+          <a href={contactHref(t("site.registerSubject"))} className={authLinkClasses}>
+            {t("auth.login.noAccount", { email: CONTACT_EMAIL })}
+          </a>
         </>
       }
     >

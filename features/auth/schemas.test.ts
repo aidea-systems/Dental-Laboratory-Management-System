@@ -1,52 +1,47 @@
 import { describe, expect, it } from "vitest";
 import { t } from "@/lib/i18n";
 import { fieldErrors } from "@/lib/validation/form-state";
-import { loginSchema, newPasswordSchema, registrationSchema } from "./schemas";
+import { acceptInvitationSchema, loginSchema, newPasswordSchema } from "./schemas";
 
-const registration = {
+// Nobody registers by themselves any more (2026-12-31): an account begins with an
+// invitation, and this is the form the invited person fills in.
+const accepting = {
   fullName: "Doktor Proba",
-  email: "Doktor.Proba@Lab.Test",
   phone: "",
-  clinicName: "Ordinacija Proba",
   password: "Probna-lozinka-1",
   passwordConfirm: "Probna-lozinka-1",
 };
 
-describe("registration form", () => {
+describe("the form of an invited person", () => {
   it("accepts a filled-in form and tidies the values", () => {
-    expect(registrationSchema.parse(registration)).toMatchObject({
-      email: "doktor.proba@lab.test",
+    expect(acceptInvitationSchema.parse(accepting)).toMatchObject({
+      fullName: "Doktor Proba",
       phone: null,
-      clinicName: "Ordinacija Proba",
     });
   });
 
   it("drops anything it does not know, such as a role sent by a hand-made request", () => {
-    const parsed = registrationSchema.parse({ ...registration, role: "owner", status: "active" });
+    const parsed = acceptInvitationSchema.parse({ ...accepting, role: "owner", status: "active" });
     expect(Object.keys(parsed).sort()).toEqual(
-      ["clinicName", "email", "fullName", "password", "passwordConfirm", "phone"].sort(),
+      ["fullName", "password", "passwordConfirm", "phone"].sort(),
     );
   });
 
   it("reports two different passwords on the repeated field", () => {
-    const result = registrationSchema.safeParse({ ...registration, passwordConfirm: "drugo" });
+    const result = acceptInvitationSchema.safeParse({ ...accepting, passwordConfirm: "drugo" });
     if (result.success) throw new Error("expected a failure");
     expect(fieldErrors(result.error)).toEqual({ passwordConfirm: t("auth.password.mismatch") });
   });
 
-  it("needs a name, a clinic, an e-mail address and a long enough password", () => {
-    const result = registrationSchema.safeParse({
+  it("needs a name and a long enough password", () => {
+    const result = acceptInvitationSchema.safeParse({
       fullName: " ",
-      email: "nije-eposta",
       phone: "",
-      clinicName: "",
       password: "kratka",
       passwordConfirm: "kratka",
     });
     if (result.success) throw new Error("expected a failure");
-    expect(Object.keys(fieldErrors(result.error)).sort()).toEqual(
-      ["clinicName", "email", "fullName", "password"].sort(),
-    );
+    expect(Object.keys(fieldErrors(result.error)).sort()).toEqual(["fullName", "password"].sort());
   });
 });
 

@@ -43,9 +43,10 @@ export function preloadNotifications() {
   void begin(() => listNotifications());
 }
 
-export async function NotificationsScreen({ role }: { role: keyof typeof JOB_PATH }) {
+export async function NotificationsScreen({ role }: { role: keyof typeof JOB_PATH | "admin" }) {
   const notifications = await listNotifications();
-  const jobPath = JOB_PATH[role];
+  // The system administrator's notifications are about accounts: none leads to a job.
+  const jobPath = role === "admin" ? null : JOB_PATH[role];
   const hasUnread = notifications.some((notification) => notification.readAt === null);
 
   return (

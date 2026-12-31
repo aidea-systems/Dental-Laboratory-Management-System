@@ -66,6 +66,34 @@ Do the steps in this order. Each one says how you know it worked.
 > **The "Uloga" menu is gone** (you asked on 2026-12-31): to look at another role, log out
 > and sign in as that account. `DEMO_SWITCHER` on Vercel does nothing any more and can
 > be deleted there.
+>
+> **The website, closed registration and the system administrator (2026-12-31)** are
+> built and tested on this computer. To see them: `npm run local`, then
+> http://localhost:3000 (the website; "Prijava" leads in). The invented administrator
+> there is `admin@lab.test` with the demo password, and the window prints the address
+> that shows its code. What is yours to do, in this order:
+>
+> 1. **Say yes to going live**: pushing to GitHub and applying two migrations to the
+>    Supabase project (`20270122100000_admin_role.sql`,
+>    `20270122110000_system_admin.sql`). Nothing of the demo is deleted by them.
+> 2. **Make your administrator account yourself**, after step 1, in a terminal in this
+>    folder: `npm run setup:admin`. It asks for your name, your e-mail address and a
+>    password (12 characters at least, not shown while you type). **Choose a new
+>    password: the one you wrote in the chat should be treated as known to others and
+>    used nowhere.** It makes the account on the project named in `.env.local`. At your
+>    first sign-in the site shows a QR picture: scan it with an authenticator
+>    application, and add a second device on "Profil" soon after.
+> 3. **Switch sign-ups off in Supabase**: Authentication, Sign In / Providers, "Allow new
+>    users to sign up" off. The registration page is gone, but until this switch is off
+>    somebody who knows the project's address can still make a login that waits for
+>    approval (it can read nothing). Then invite somebody once and open the link, to see
+>    that an invitation still makes its account; tell Claude if it does not.
+> 4. **Read the website's texts** (`messages/hr.json`, the group `site`) and say what to
+>    change: they describe what the application does today, in Claude's Croatian. The
+>    name on it is "Dentalni laboratorij"; say if the product has another name.
+> 5. **Until laboratories are separated, invite no second real owner**: an owner you
+>    invite today sees the same laboratory as every other owner (the dialog says so).
+>    Separating them is the next piece of work, and its design waits for your answers.
 
 ---
 

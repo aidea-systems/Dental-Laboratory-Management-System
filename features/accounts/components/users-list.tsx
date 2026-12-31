@@ -23,10 +23,13 @@ export function UsersList({
   users,
   clinics,
   currentUserId,
+  viewer = "owner",
 }: {
   users: UserAccount[];
   clinics: ClinicOption[];
   currentUserId: string;
+  /** The system administrator may deactivate an owner; an owner may not. */
+  viewer?: "owner" | "admin";
 }) {
   const [approving, setApproving] = useState<UserAccount | null>(null);
 
@@ -35,7 +38,8 @@ export function UsersList({
       <ul className="flex flex-col gap-3">
         {users.map((user) => {
           const isSelf = user.id === currentUserId;
-          const canToggle = !isSelf && user.role !== "owner";
+          const canToggle =
+            !isSelf && user.role !== "admin" && (viewer === "admin" || user.role !== "owner");
 
           return (
             <li key={user.id}>

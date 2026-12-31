@@ -400,8 +400,35 @@ test.describe("nobody can change their own role, status or clinic", () => {
   });
 });
 
-test.describe("self-registration and approval", () => {
-  test("a dentist registers, waits, is approved with a new clinic and gets in", async ({
+// Nobody registers on screen any more (the owner, 2026-12-31: accounts are opened by
+// the system administrator, by invitation). What is left of registration is the rule of
+// the database: a login that somebody makes at the Auth service itself is a dentist who
+// waits, whom the owner approves or rejects.
+async function waitingDentist(email: string, fullName: string, clinicName: string) {
+  const registered = await apiClient().auth.signUp({
+    email,
+    password: PASSWORD,
+    options: { data: { full_name: fullName, clinic_name: clinicName } },
+  });
+  expect(registered.error, "the login of a waiting dentist").toBeNull();
+}
+
+test.describe("registration is closed", () => {
+  test("there is no registration page, and the login page says whom to write to", async ({
+    page,
+  }) => {
+    // The address is like any other that needs a session: it leads to the login page.
+    await page.goto("/registracija");
+    await expect(page).toHaveURL(/\/prijava\?next=%2Fregistracija$/);
+    await expect(page.getByRole("link", { name: /Registrirajte se/ })).toHaveCount(0);
+
+    const contact = page.getByRole("link", { name: /Nemate račun\? Pišite nam na/ });
+    await expect(contact).toHaveAttribute("href", /^mailto:info@aidea-systems\.com\?subject=/);
+  });
+});
+
+test.describe("a dentist who waits for approval", () => {
+  test("a waiting dentist is approved with a new clinic and gets in", async ({
     browser,
     page,
   }, testInfo) => {
@@ -409,21 +436,8 @@ test.describe("self-registration and approval", () => {
     const name = `Doktor Novi ${testInfo.project.name} ${Date.now() % 100000}`;
     const clinicName = `Ordinacija Nova ${testInfo.project.name} ${Date.now() % 100000}`;
 
-    // The dentist registers.
-    await page.goto("/registracija");
-    await page.getByLabel("Ime i prezime").fill(name);
-    await page.getByLabel("Naziv ordinacije").fill(clinicName);
-    await page.getByLabel("E-pošta").fill(email);
-    await page.getByLabel("Lozinka", { exact: true }).fill(PASSWORD);
-    await page.getByLabel("Ponovite lozinku").fill("nije-ista-lozinka");
-    await page.getByRole("button", { name: "Registriraj se" }).click();
-    await expect(page.getByText("Lozinke nisu jednake")).toBeVisible();
-    // What was typed is still there.
-    await expect(page.getByLabel("Ime i prezime")).toHaveValue(name);
-
-    await page.getByLabel("Lozinka", { exact: true }).fill(PASSWORD);
-    await page.getByLabel("Ponovite lozinku").fill(PASSWORD);
-    await page.getByRole("button", { name: "Registriraj se" }).click();
+    await waitingDentist(email, name, clinicName);
+    await signIn(page, email, PASSWORD);
     await expect(page).toHaveURL(/\/ceka-odobrenje$/);
     await expect(page.getByText(clinicName)).toBeVisible();
 
@@ -459,13 +473,8 @@ test.describe("self-registration and approval", () => {
     const email = uniqueEmail("odbijeni", testInfo);
     const name = `Doktor Odbijeni ${testInfo.project.name} ${Date.now() % 100000}`;
 
-    await page.goto("/registracija");
-    await page.getByLabel("Ime i prezime").fill(name);
-    await page.getByLabel("Naziv ordinacije").fill("Ordinacija Nepoznata");
-    await page.getByLabel("E-pošta").fill(email);
-    await page.getByLabel("Lozinka", { exact: true }).fill(PASSWORD);
-    await page.getByLabel("Ponovite lozinku").fill(PASSWORD);
-    await page.getByRole("button", { name: "Registriraj se" }).click();
+    await waitingDentist(email, name, "Ordinacija Nepoznata");
+    await signIn(page, email, PASSWORD);
     await expect(page).toHaveURL(/\/ceka-odobrenje$/);
 
     const ownerContext = await browser.newContext({ storageState: authFile("owner") });

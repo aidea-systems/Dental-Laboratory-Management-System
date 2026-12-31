@@ -101,9 +101,21 @@ npm run setup:owner
 
 Asks for a name, an e-mail address and a password (at least 12 characters, not shown while
 typing) and creates the laboratory owner on the project named in `.env.local`. This is the
-only way to become an owner: registration always creates a dentist who waits for approval,
-and nobody can be invited as owner. A second owner is refused. Everyone else is added by
-the owner inside the app (Korisnici > Pozovi korisnika).
+only way to become the first owner: nobody registers by themselves, and an owner cannot
+invite an owner. A second owner is refused by this command. Everyone else is added by the
+owner inside the app (Korisnici > Pozovi korisnika).
+
+## The system administrator
+
+```bash
+npm run setup:admin
+```
+
+Creates the account that opens accounts for laboratories and manages all of them (it
+reads nothing of a laboratory's work). It asks for a name, an e-mail address and a
+password at the keyboard; the first sign-in sets up the code from a phone. The
+administrator can invite the owner of a laboratory (Korisnici > Pozovi korisnika >
+Vlasnik).
 
 ## Tests
 

@@ -1,7 +1,7 @@
 "use server";
 
 import { refresh } from "next/cache";
-import { requireRole } from "@/lib/auth/session";
+import { requireAnyRole, requireRole } from "@/lib/auth/session";
 import { t, tk } from "@/lib/i18n";
 import { databaseErrorMessage } from "@/lib/supabase/errors";
 import { createClient } from "@/lib/supabase/server";
@@ -40,11 +40,13 @@ function dentistInput(formData: FormData) {
   });
 }
 
+// The system administrator adds a clinic too, so that a dentist's account it makes has
+// one to belong to (2026-12-31). Everything else about a clinic is the owner's.
 export async function createClinicAction(
   _previous: FormState,
   formData: FormData,
 ): Promise<FormState> {
-  await requireRole("owner");
+  await requireAnyRole("owner", "admin");
   const values = formValues(formData);
   const parsed = clinicInput(formData);
   if (!parsed.success) return invalidState(parsed.error, values);

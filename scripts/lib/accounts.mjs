@@ -72,6 +72,36 @@ export async function createOwner({ url, secretKey, email, password, fullName })
 }
 
 /**
+ * Creates a system administrator: the account that manages accounts and reads nothing of
+ * a laboratory's work (20270122110000_system_admin.sql). There is no other way to become
+ * one: nobody is invited as an administrator. If the second step fails, the half-made
+ * login is removed again.
+ */
+export async function createAdmin({ url, secretKey, email, password, fullName }) {
+  const admin = adminClient(url, secretKey);
+
+  const created = await admin.auth.admin.createUser({
+    email,
+    password,
+    email_confirm: true,
+    user_metadata: { full_name: fullName },
+    app_metadata: { onboarding: "setup" },
+  });
+  if (created.error) throw fail("Could not create the login", created.error);
+
+  const userId = created.data.user.id;
+  const promoted = await admin.rpc("bootstrap_admin", { p_user_id: userId });
+  if (promoted.error) {
+    const leftover = await removeHalfMadeLogin(admin, userId, email);
+    const error = fail("Could not make the account a system administrator", promoted.error);
+    error.message += leftover;
+    error.leftover = leftover !== "";
+    throw error;
+  }
+  return userId;
+}
+
+/**
  * Creates the visitor of the demo: an owner that reads what an owner reads and whose every
  * change the database refuses (20270118100000_demo_viewer.sql). For a database of invented
  * data only: whoever has this login reads everything in it.
@@ -151,6 +181,10 @@ export async function inviteAndAccept({ admin, owner, email, password, fullName,
  * admin API instead (the demo on a hosted project: its addresses do not exist).
  *
  * With `viewer` the demo's view-only visitor is made as well (`createDemoViewer`).
+ *
+ * With `sysAdmin` an invented system administrator is made too, with a device of its own
+ * (`adminSecret`). For a stack on this computer and the tests only: on a hosted project
+ * the administrator is a real person (`npm run setup:admin`).
  */
 export async function seedDemoAccounts({
   url,
@@ -162,6 +196,7 @@ export async function seedDemoAccounts({
   catalogue,
   sendNoEmail = false,
   viewer = null,
+  sysAdmin = /** @type {{ email: string, fullName: string } | null} */ (null),
 }) {
   const owner = publicClient(url, publishableKey);
 
@@ -213,6 +248,25 @@ export async function seedDemoAccounts({
     });
   }
 
+  // The invented system administrator, where one is asked for: it signs in in two steps
+  // as the owner does, so it gets a device here as well.
+  let adminSecondStep = null;
+  if (sysAdmin) {
+    await createAdmin({
+      url,
+      secretKey,
+      password,
+      email: sysAdmin.email,
+      fullName: sysAdmin.fullName,
+    });
+    if (OWNER_SECOND_STEP) {
+      const client = publicClient(url, publishableKey);
+      const entered = await client.auth.signInWithPassword({ email: sysAdmin.email, password });
+      if (entered.error) throw fail("The new administrator could not sign in", entered.error);
+      adminSecondStep = await setUpSecondStep(client, { deviceName: "Demo", issuer: clinicName });
+    }
+  }
+
   const waiting = {
     full_name: accounts.pending.fullName,
     clinic_name: accounts.pending.clinicName,
@@ -251,5 +305,6 @@ export async function seedDemoAccounts({
     owner,
     ownerSecret: secondStep?.secret ?? null,
     ownerSecretUri: secondStep?.uri ?? null,
+    adminSecret: adminSecondStep?.secret ?? null,
   };
 }

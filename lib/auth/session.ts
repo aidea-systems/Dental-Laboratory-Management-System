@@ -146,13 +146,16 @@ export async function requireRole(role: UserRole): Promise<SessionUser> {
 }
 
 /**
- * The owner, signed in with the password, whether or not the second step is passed. ONLY
- * for the page and the actions of the second step itself: they are what an owner can
- * reach before it. Everything else asks `requireRole("owner")`, which insists on it.
+ * An account that signs in in two steps (the owner, the system administrator), signed in
+ * with the password, whether or not the second step is passed. ONLY for the page and the
+ * actions of the second step itself: they are what such an account can reach before it.
+ * Everything else asks `requireRole(...)`, which insists on the second step.
  */
 export async function requireOwnerBeforeSecondStep(): Promise<SessionUser> {
   const user = await requireUser();
-  if (user.status !== "active" || user.role !== "owner") redirect(homePathFor(user));
+  if (user.status !== "active" || (user.role !== "owner" && user.role !== "admin")) {
+    redirect(homePathFor(user));
+  }
   return user;
 }
 

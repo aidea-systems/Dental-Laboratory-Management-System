@@ -73,8 +73,8 @@ async function loginByEmail(admin, email) {
  * the secret key. The owner's sessions end, and the next sign-in asks them to set a device
  * up again. The password is not touched, and nothing of the laboratory is.
  *
- * Only the owner has a second step, so for any other account there is nothing to remove
- * and the answer is 0.
+ * Only the owner and the system administrator have a second step, so for any other
+ * account there is nothing to remove and the answer is 0.
  *
  * @returns {Promise<{ removed: number, email: string }>}
  */

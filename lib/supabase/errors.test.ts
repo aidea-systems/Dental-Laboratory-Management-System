@@ -137,7 +137,7 @@ describe("authErrorMessage", () => {
   });
 
   it("explains known situations", () => {
-    expect(authErrorMessage({ code: "user_already_exists" })).toBe(t("auth.register.exists"));
+    expect(authErrorMessage({ code: "user_already_exists" })).toBe(t("auth.accountExists"));
     expect(authErrorMessage({ code: "weak_password" })).toBe(t("auth.password.weak"));
     expect(authErrorMessage({ code: "same_password" })).toBe(t("auth.password.same"));
     expect(authErrorMessage({ code: "over_email_send_rate_limit" })).toBe(t("errors.rateLimited"));

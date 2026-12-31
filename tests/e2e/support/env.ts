@@ -7,12 +7,13 @@ import { passSecondStep } from "../../../scripts/lib/second-step.mjs";
 import { totpCode } from "../../../scripts/lite/totp.mjs";
 import {
   DEMO_ACCOUNTS,
+  DEMO_ADMIN,
   DEMO_CATALOGUE,
   DEMO_CLINIC,
   DEMO_PASSWORD,
 } from "../../../scripts/lite/config.mjs";
 
-export { DEMO_ACCOUNTS, DEMO_CATALOGUE, DEMO_CLINIC, DEMO_PASSWORD };
+export { DEMO_ACCOUNTS, DEMO_ADMIN, DEMO_CATALOGUE, DEMO_CLINIC, DEMO_PASSWORD };
 // On: after the password the owner types a code (lib/auth/second-step-switch.ts).
 export { OWNER_SECOND_STEP };
 
@@ -35,6 +36,10 @@ export const HOME: Record<DemoRole, string> = {
 
 export const authFile = (role: DemoRole) => `playwright/.auth/${role}.json`;
 
+/** The invented system administrator: where it lands, and its signed-in browser state. */
+export const ADMIN_HOME = "/admin";
+export const ADMIN_AUTH_FILE = "playwright/.auth/admin.json";
+
 /** An address that cannot exist (.test is reserved) and is different for every test run. */
 export function uniqueEmail(prefix: string, testInfo: TestInfo): string {
   const stamp = `${Date.now().toString(36)}${Math.floor(Math.random() * 1e6).toString(36)}`;
@@ -54,25 +59,37 @@ export function apiClient(): SupabaseClient {
   });
 }
 
-// The owner signs in in two steps (Phase 10). The set-up test gives the demo owner a
-// device on screen and keeps its key here, where every worker finds it; a code is made
-// from the key the way an authenticator app makes it.
-const OWNER_SECRET_FILE = path.join("playwright", ".auth", "owner-second-step.json");
+// The owner signs in in two steps (Phase 10), and so does the system administrator. The
+// set-up test gives each of the two invented accounts a device and keeps its key here,
+// by address, where every worker finds it; a code is made from the key the way an
+// authenticator app makes it.
+const SECRETS_FILE = path.join("playwright", ".auth", "second-step.json");
 
-export function rememberOwnerSecret(secret: string) {
-  mkdirSync(path.dirname(OWNER_SECRET_FILE), { recursive: true });
-  writeFileSync(OWNER_SECRET_FILE, JSON.stringify({ secret }));
+function secrets(): Record<string, string> {
+  if (!existsSync(SECRETS_FILE)) return {};
+  return JSON.parse(readFileSync(SECRETS_FILE, "utf8")) as Record<string, string>;
 }
 
-function ownerSecret(): string {
-  if (!existsSync(OWNER_SECRET_FILE)) {
-    throw new Error("The demo owner has no device yet: the set-up test has not run.");
-  }
-  return (JSON.parse(readFileSync(OWNER_SECRET_FILE, "utf8")) as { secret: string }).secret;
+/** Called by the set-up test only, which runs alone: nothing else writes this file. */
+export function rememberSecret(email: string, secret: string) {
+  mkdirSync(path.dirname(SECRETS_FILE), { recursive: true });
+  writeFileSync(SECRETS_FILE, JSON.stringify({ ...secrets(), [email]: secret }));
+}
+
+export const rememberOwnerSecret = (secret: string) =>
+  rememberSecret(DEMO_ACCOUNTS.owner.email, secret);
+
+function secretOf(email: string): string {
+  const secret = secrets()[email];
+  if (!secret) throw new Error(`${email} has no device yet: the set-up test has not run.`);
+  return secret;
 }
 
 /** The six digits the demo owner's authenticator app shows right now. */
-export const ownerCode = () => totpCode(ownerSecret());
+export const ownerCode = () => totpCode(secretOf(DEMO_ACCOUNTS.owner.email));
+
+/** The same for the invented system administrator. */
+export const adminCode = () => totpCode(secretOf(DEMO_ADMIN.email));
 
 /** A code that is certainly not the right one: the right one, plus one. */
 export const wrongOwnerCode = () => String((Number(ownerCode()) + 1) % 1_000_000).padStart(6, "0");
@@ -85,10 +102,18 @@ export async function apiSignIn(email: string, password: string): Promise<Supaba
   const client = apiClient();
   const { error } = await client.auth.signInWithPassword({ email, password });
   expect(error, `API sign-in for ${email}`).toBeNull();
-  if (OWNER_SECOND_STEP && email === DEMO_ACCOUNTS.owner.email) {
-    await passSecondStep(client, ownerSecret());
+  if (OWNER_SECOND_STEP && (email === DEMO_ACCOUNTS.owner.email || email === DEMO_ADMIN.email)) {
+    await passSecondStep(client, secretOf(email));
   }
   return client;
+}
+
+/** The administrator's second step on screen, after the password. */
+export async function typeAdminCode(page: Page) {
+  if (!OWNER_SECOND_STEP) return;
+  await expect(page).toHaveURL(/\/dva-koraka/);
+  await page.getByLabel("Kod iz aplikacije").fill(adminCode());
+  await page.getByRole("button", { name: "Potvrdi", exact: true }).click();
 }
 
 /** The owner's second step on screen, after the password: the code and "Potvrdi". */

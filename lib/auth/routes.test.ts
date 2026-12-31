@@ -15,7 +15,9 @@ import {
   type UserRole,
 } from "./routes";
 
-const ROLES: UserRole[] = ["owner", "employee", "dentist", "accountant"];
+const ROLES: UserRole[] = ["owner", "employee", "dentist", "accountant", "admin"];
+/** The accounts that sign in in two steps: the owner and the system administrator. */
+const TWO_STEP: UserRole[] = ["owner", "admin"];
 
 describe("homePathFor", () => {
   it("sends each active role to its own area", () => {
@@ -27,6 +29,7 @@ describe("homePathFor", () => {
     expect(homePathFor({ role: "accountant", status: "active", secondStep: false })).toBe(
       "/racunovodstvo",
     );
+    expect(homePathFor({ role: "admin", status: "active", secondStep: true })).toBe("/admin");
     expect(new Set(Object.values(ROLE_HOME)).size).toBe(ROLES.length);
   });
 
@@ -52,18 +55,16 @@ describe("homePathFor", () => {
   it("sends an owner who has only typed the password to the second step, and nobody else", () => {
     // The rule when the switch is on (lib/auth/second-step-switch.ts).
     if (!OWNER_SECOND_STEP) return;
-    expect(homePathFor({ role: "owner", status: "active", secondStep: false })).toBe(
-      SECOND_STEP_PATH,
-    );
-    for (const role of ROLES.filter((each) => each !== "owner")) {
+    for (const role of TWO_STEP) {
+      expect(homePathFor({ role, status: "active", secondStep: false })).toBe(SECOND_STEP_PATH);
+      // One who is not active is told so; the second step is not offered at all.
+      expect(needsSecondStep({ role, status: "deactivated", secondStep: false })).toBe(false);
+      expect(needsSecondStep({ role, status: "active", secondStep: true })).toBe(false);
+    }
+    for (const role of ROLES.filter((each) => !TWO_STEP.includes(each))) {
       expect(needsSecondStep({ role, status: "active", secondStep: false })).toBe(false);
       expect(homePathFor({ role, status: "active", secondStep: false })).toBe(ROLE_HOME[role]);
     }
-    // An owner who is not active is told so; the second step is not offered at all.
-    expect(needsSecondStep({ role: "owner", status: "deactivated", secondStep: false })).toBe(
-      false,
-    );
-    expect(needsSecondStep({ role: "owner", status: "active", secondStep: true })).toBe(false);
   });
 
   it("asks no second step of the demo's visitor, whose account everybody shares", () => {
@@ -78,10 +79,12 @@ describe("homePathFor", () => {
 });
 
 describe("isPublicPath", () => {
-  it("lets signed-out visitors reach only the sign-in pages", () => {
+  it("lets signed-out visitors reach only the website and the sign-in pages", () => {
     for (const path of [
+      // The public website, and what tells a search engine that it is the only page.
+      "/",
+      "/robots.txt",
       "/prijava",
-      "/registracija",
       "/zaboravljena-lozinka",
       "/pozivnica/abc",
       "/auth/confirm",
@@ -93,7 +96,14 @@ describe("isPublicPath", () => {
 
   it("treats everything else as needing a session", () => {
     for (const path of [
-      "/",
+      // Nobody registers by themselves any more: the page is gone, and its address is
+      // like any other that does not exist.
+      "/registracija",
+      // Where a signed-in person is sent on to their home.
+      "/ulaz",
+      "/admin",
+      "/admin/ordinacije",
+      "/robots.txt/x",
       "/vlasnik",
       "/vlasnik/korisnici",
       "/zaposlenik",
@@ -116,7 +126,7 @@ describe("isPublicPath", () => {
 describe("isSignedOutOnlyPath", () => {
   it("covers the pages a signed-in user has no use for", () => {
     expect(isSignedOutOnlyPath("/prijava")).toBe(true);
-    expect(isSignedOutOnlyPath("/registracija")).toBe(true);
+    expect(isSignedOutOnlyPath("/registracija")).toBe(false);
     expect(isSignedOutOnlyPath("/zaboravljena-lozinka")).toBe(true);
     // An invitation or a reset link must still open while someone else is signed in.
     expect(isSignedOutOnlyPath("/pozivnica/abc")).toBe(false);

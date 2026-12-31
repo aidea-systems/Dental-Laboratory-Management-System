@@ -7,7 +7,7 @@ import { Select } from "@/components/ui/select";
 import { t } from "@/lib/i18n";
 import { createInvitationAction } from "../actions";
 import type { ClinicOption } from "../queries";
-import { invitableRoles } from "../schemas";
+import { invitableRoles, type InvitableRole } from "../schemas";
 import type { InvitationLink } from "../types";
 
 /** Inviting an existing dentist record: role and clinic are already decided. */
@@ -22,15 +22,18 @@ export interface DentistPreset {
 export function InviteDialog({
   clinics,
   preset,
+  roles = invitableRoles,
   onClose,
   onCreated,
 }: {
   clinics: ClinicOption[];
   preset?: DentistPreset;
+  /** The roles offered: the owner's three, or the system administrator's four. */
+  roles?: readonly InvitableRole[];
   onClose: () => void;
   onCreated: (link: InvitationLink) => void;
 }) {
-  const [role, setRole] = useState<string>(preset ? "dentist" : "employee");
+  const [role, setRole] = useState<string>(preset ? "dentist" : (roles[0] ?? "employee"));
   const [clinicId, setClinicId] = useState<string>(preset?.clinicId ?? "");
 
   const isDentist = role === "dentist";
@@ -61,9 +64,10 @@ export function InviteDialog({
               name="role"
               value={role}
               onChange={(event) => setRole(event.target.value)}
+              hint={role === "owner" ? t("invitations.ownerHint") : undefined}
               error={state.fieldErrors?.role}
             >
-              {invitableRoles.map((option) => (
+              {roles.map((option) => (
                 <option key={option} value={option}>
                   {t(`roles.${option}`)}
                 </option>

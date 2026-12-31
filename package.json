@@ -27,6 +27,7 @@
     "db:types": "supabase gen types typescript --local > lib/supabase/database.types.ts",
     "db:types:remote": "supabase gen types typescript --remote --schema public > lib/supabase/database.types.ts && prettier --write lib/supabase/database.types.ts",
     "setup:owner": "node scripts/create-owner.mjs",
+    "setup:admin": "node scripts/create-admin.mjs",
     "owner:reset-second-step": "node scripts/reset-second-step.mjs",
     "assets": "node scripts/make-app-assets.mjs",
     "demo": "node scripts/lite/stack.mjs --demo",

@@ -11,6 +11,13 @@ password has no role in the database (`private.active_role()`): it reads its own
 row and nothing else, and the application sends it to `/dva-koraka`. A password-reset
 link is one step as well: the owner types a code before a new password can be set.
 
+**The system administrator signs in the same way** (2026-12-31), and everything in this
+document holds for that account too: `npm run owner:reset-second-step` takes an e-mail
+address, and removes the devices of an administrator as it does an owner's. An
+administrator who has lost every device is the one case where nobody inside the
+application can help: only whoever holds the server's secret key can run the command.
+So an administrator keeps two devices from the first day.
+
 The other roles are not asked for a second step.
 
 ## So that recovery is never needed

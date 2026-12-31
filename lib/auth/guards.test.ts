@@ -82,7 +82,6 @@ describe("server actions", () => {
   // Actions a signed-out visitor must be able to call, each with what protects it instead.
   const PUBLIC_ACTIONS: Record<string, string> = {
     signInAction: "checks e-mail and password",
-    registerAction: "always creates a pending dentist (database trigger)",
     forgotPasswordAction: "same answer whether or not the account exists",
     confirmEmailLinkAction: "needs the one-time code from the e-mail",
     setNewPasswordAction: "needs a verified session; changes only that user's own password",
@@ -137,6 +136,16 @@ describe("server actions", () => {
     getClinicInvoiceUrlAction: 'requireRole("dentist")',
     createClinicOrderAction: 'requireRole("dentist")',
     getClinicOrderAction: 'requireRole("dentist")',
+    // The system administrator manages accounts (2026-12-31), beside the owner: invites,
+    // approves, deactivates. The database decides what each of the two may do. It adds a
+    // clinic too, for a dentist's account to belong to.
+    approveDentistAction: 'requireAnyRole("owner", "admin")',
+    rejectDentistAction: 'requireAnyRole("owner", "admin")',
+    setUserActiveAction: 'requireAnyRole("owner", "admin")',
+    createInvitationAction: 'requireAnyRole("owner", "admin")',
+    renewInvitationAction: 'requireAnyRole("owner", "admin")',
+    revokeInvitationAction: 'requireAnyRole("owner", "admin")',
+    createClinicAction: 'requireAnyRole("owner", "admin")',
   };
 
   const actionFiles = [
@@ -205,7 +214,9 @@ describe("server actions", () => {
         ).toBe(BEFORE_SECOND_STEP.includes(name));
 
         if (OWNER_FEATURES.test(relative(file))) {
-          expect(firstLine.trim(), `${relative(file)}: ${name}`).toBe(
+          // The check itself, whole; the line may keep the account it returns
+          // ("const user = await ..."), which changes nothing about who gets through.
+          expect(firstLine.trim().replace(/^const \w+ = /, ""), `${relative(file)}: ${name}`).toBe(
             `await ${NOT_OWNER_ONLY[name] ?? 'requireRole("owner")'};`,
           );
         }

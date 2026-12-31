@@ -5,7 +5,7 @@ import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
 import { hasSecondStep, ROLE_HOME, safeNextPath } from "@/lib/auth/routes";
 import { loginGate, tooManyAttemptsMessage } from "@/lib/auth/login-limit";
-import { requireOwnerBeforeSecondStep, requireRole } from "@/lib/auth/session";
+import { requireAnyRole, requireOwnerBeforeSecondStep } from "@/lib/auth/session";
 import { t } from "@/lib/i18n";
 import { authErrorMessage } from "@/lib/supabase/errors";
 import { createClient } from "@/lib/supabase/server";
@@ -119,7 +119,7 @@ export async function confirmSetupAction(
     refresh();
     return successState(t("secondStep.devices.addedMessage"));
   }
-  redirect((safeNextPath(text(formData, "next")) ?? ROLE_HOME.owner) as Route);
+  redirect((safeNextPath(text(formData, "next")) ?? ROLE_HOME[user.role]) as Route);
 }
 
 /**
@@ -161,7 +161,7 @@ export async function verifyCodeAction(
   }
   await gate.record(true);
 
-  redirect((safeNextPath(text(formData, "next")) ?? ROLE_HOME.owner) as Route);
+  redirect((safeNextPath(text(formData, "next")) ?? ROLE_HOME[user.role]) as Route);
 }
 
 /**
@@ -170,7 +170,7 @@ export async function verifyCodeAction(
  * (`docs/second-step-recovery.md`), which is not something a session can do.
  */
 export async function removeDeviceAction(factorId: string): Promise<FormState> {
-  await requireRole("owner");
+  await requireAnyRole("owner", "admin");
 
   const failure = await attempt(async () => {
     const supabase = await createClient();

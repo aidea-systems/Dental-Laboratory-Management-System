@@ -37,6 +37,14 @@ export const DEMO_PARTNER = {
 export const DEMO_VIEWER = { email: "gost@lab.test", fullName: "Gost Demo" };
 
 /**
+ * The system administrator of the LOCAL stack and of the browser tests (the owner,
+ * 2026-12-31: a role that manages accounts and reads nothing of a laboratory). Never made
+ * on a hosted project: there the administrator is a real person, made by
+ * `npm run setup:admin` with a password nobody else knows.
+ */
+export const DEMO_ADMIN = { email: "admin@lab.test", fullName: "Administrator Demo" };
+
+/**
  * Invented work types and templates, so a job can be created right after `npm run lite`.
  * The stage lists are the two examples of SRS 6.1; a real laboratory enters its own.
  */

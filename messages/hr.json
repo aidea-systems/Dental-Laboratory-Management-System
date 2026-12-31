@@ -95,7 +95,8 @@
     "owner": "Vlasnik",
     "employee": "Zaposlenik",
     "dentist": "Doktor",
-    "accountant": "Računovodstvo"
+    "accountant": "Računovodstvo",
+    "admin": "Administrator sustava"
   },
   "status": {
     "pending": "Čeka odobrenje",
@@ -118,21 +119,10 @@
       "subtitle": "Upišite e-poštu i lozinku.",
       "submit": "Prijavi se",
       "forgot": "Zaboravili ste lozinku?",
-      "register": "Doktor ste i nemate račun? Registrirajte se",
       "invalid": "E-pošta ili lozinka nisu točni. Provjerite ih i pokušajte ponovno.",
       "emailNotConfirmed": "E-pošta još nije potvrđena. Otvorite poruku koju smo vam poslali i kliknite na poveznicu.",
-      "linkInvalid": "Poveznica više ne vrijedi. Zatražite novu."
-    },
-    "register": {
-      "title": "Registracija doktora",
-      "subtitle": "Nakon registracije laboratorij treba odobriti vaš račun.",
-      "clinicName": "Naziv ordinacije",
-      "clinicHint": "Upišite naziv ordinacije u kojoj radite.",
-      "submit": "Registriraj se",
-      "haveAccount": "Već imate račun? Prijavite se",
-      "exists": "Račun s ovom e-poštom već postoji. Prijavite se ili zatražite novu lozinku.",
-      "checkEmail": "Poslali smo vam poruku e-pošte. Kliknite na poveznicu u njoj da potvrdite adresu, a zatim se prijavite.",
-      "staffNote": "Zaposlenici laboratorija ne registriraju se ovdje. Pozivnicu dobivaju od vlasnika."
+      "linkInvalid": "Poveznica više ne vrijedi. Zatražite novu.",
+      "noAccount": "Nemate račun? Pišite nam na {email}"
     },
     "forgot": {
       "title": "Zaboravljena lozinka",
@@ -186,7 +176,8 @@
       "one": "Previše pokušaja. Pričekajte {count} minutu pa pokušajte ponovno.",
       "few": "Previše pokušaja. Pričekajte {count} minute pa pokušajte ponovno.",
       "other": "Previše pokušaja. Pričekajte {count} minuta pa pokušajte ponovno."
-    }
+    },
+    "accountExists": "Račun s ovom e-poštom već postoji. Prijavite se ili zatražite novu lozinku."
   },
   "nav": {
     "main": "Glavni izbornik",
@@ -364,7 +355,8 @@
     "renewed": "Nova poveznica je spremna. Stara više ne vrijedi.",
     "dentistRecord": "Doktor u evidenciji",
     "newDentistRecord": "Upiši kao novog doktora",
-    "done": "Gotovo"
+    "done": "Gotovo",
+    "ownerHint": "Vlasnik upravlja cijelim laboratorijem i kod prve prijave postavlja prijavu u dva koraka. Laboratoriji još nisu odvojeni: svaki vlasnik kojeg pozovete vidi podatke istog laboratorija."
   },
   "notifications": {
     "title": "Obavijesti",
@@ -2303,7 +2295,7 @@
     },
     "setup": {
       "title": "Postavite prijavu u dva koraka",
-      "description": "Vlasnik se prijavljuje lozinkom i kodom s mobitela. Tko sazna samo lozinku, ne može do podataka laboratorija. Treba vam aplikacija za kodove, na primjer Google Authenticator, Microsoft Authenticator ili 2FAS.",
+      "description": "Na ovaj se račun prijavljuje lozinkom i kodom s mobitela. Tko sazna samo lozinku, ne može do podataka. Treba vam aplikacija za kodove, na primjer Google Authenticator, Microsoft Authenticator ili 2FAS.",
       "deviceName": "Naziv uređaja",
       "deviceNameHint": "Na primjer „Moj mobitel“. Po nazivu ćete kasnije znati koji uređaj uklanjate.",
       "defaultDevice": "Mobitel",
@@ -3273,6 +3265,144 @@
       "unreadable": "Slika se nije mogla pročitati. Pokušajte s drugom PNG slikom.",
       "failed": "Logo nije spremljen. Provjerite internetsku vezu i pokušajte ponovno.",
       "notFound": "Taj logo više ne postoji. Osvježite stranicu i učitajte ga ponovno."
+    }
+  },
+  "admin": {
+    "accountsHint": "Ovdje otvarate račune i upravljate njima. Poslove, datoteke i financije laboratorija ne vidite.",
+    "clinicsHint": "Ordinaciju dodajte prije nego što pozovete njezinog doktora. Podatke ordinacije poslije uređuje vlasnik laboratorija.",
+    "clinicsList": "Popis ordinacija"
+  },
+  "site": {
+    "title": "Dentalni laboratorij: poslovi, izrada i naplata na jednom mjestu",
+    "description": "Aplikacija za dentalne laboratorije i ordinacije s kojima rade: upiti, faze izrade, materijali s LOT brojevima, isporuka, računi i uplate.",
+    "nav": {
+      "label": "Navigacija stranice",
+      "login": "Prijava",
+      "register": "Registracija"
+    },
+    "registerSubject": "Zahtjev za pristup",
+    "hero": {
+      "eyebrow": "Za dentalne laboratorije i ordinacije s kojima rade",
+      "title": "Svaki posao laboratorija, od upita do računa.",
+      "text": "Ordinacija šalje upit, laboratorij vodi izradu po fazama, bilježi materijal i LOT, isporučuje i naplaćuje. Sve u jednoj aplikaciji, na računalu i na mobitelu.",
+      "primary": "Zatražite pristup",
+      "secondary": "Prijava",
+      "note": "Račune otvaramo mi. Pišite nam na {email}."
+    },
+    "ticket": {
+      "label": "Primjer posla u izradi",
+      "caption": "Primjer s izmišljenim podacima.",
+      "number": "JOB-0142",
+      "status": "ZAPOČETO",
+      "work": "Cirkonski most, 3 člana",
+      "clinic": "Ordinacija Primjer",
+      "due": "Rok",
+      "dueDate": "14.01.2027.",
+      "stagesLabel": "Faze izrade",
+      "active": "U radu",
+      "waiting": "Na čekanju",
+      "stages": {
+        "preparation": "Priprema slučaja",
+        "design": "Dizajn",
+        "making": "Izrada",
+        "finishing": "Završna obrada",
+        "control": "Kontrola kvalitete"
+      },
+      "material": "Materijal",
+      "materialName": "Cirkonijski disk 98 mm",
+      "doneOn": "Završena {day}",
+      "lotLine": "LOT ZR-0817, 1 kom",
+      "preparationDay": "08.01.2027.",
+      "designDay": "09.01.2027."
+    },
+    "path": {
+      "title": "Put jednog posla",
+      "intro": "Četiri koraka, istim redom za svaki rad. Svaki ostaje zapisan uz posao.",
+      "steps": {
+        "inquiry": {
+          "name": "Upit",
+          "text": "Ordinacija šalje upit sa skenovima, fotografijama i napomenama. Laboratorij ga prihvaća, traži dopunu ili odbija, a razgovor ostaje uz posao."
+        },
+        "production": {
+          "name": "Izrada",
+          "text": "Posao prolazi faze svoje vrste rada. Zaposlenik preuzima fazu, završava je i upisuje utrošeni materijal i LOT. Prototip odobrava doktor, a korekcija vraća posao na fazu od koje ga treba ponoviti."
+        },
+        "delivery": {
+          "name": "Isporuka",
+          "text": "Gotov rad čeka preuzimanje ili ide na dostavu. Uz posao je zapisano kada je isporučen."
+        },
+        "billing": {
+          "name": "Naplata",
+          "text": "Cijena dolazi iz cjenika ordinacije. Poslovi jednog pacijenta idu na obračun, iz njega nastaje R1 račun u PDF-u, a uplate i dugovanja vide se po ordinaciji."
+        }
+      }
+    },
+    "roles": {
+      "title": "Četiri uloge, četiri pogleda",
+      "intro": "Svatko vidi ono što mu treba za posao i ništa više.",
+      "sees": "Vidi",
+      "hidden": "Ne vidi",
+      "owner": {
+        "name": "Vlasnik laboratorija",
+        "sees": "Sve poslove, ordinacije, zaposlenike, materijale i financije.",
+        "hidden": "Ništa mu nije skriveno."
+      },
+      "employee": {
+        "name": "Zaposlenik",
+        "sees": "Poslove u izradi, svoje faze, upute laboratorija i materijale.",
+        "hidden": "Cijene, račune i podatke o pacijentu."
+      },
+      "dentist": {
+        "name": "Doktor",
+        "sees": "Poslove svoje ordinacije, poruke s laboratorijem, račune i dugovanje.",
+        "hidden": "Druge ordinacije i interne napomene laboratorija."
+      },
+      "accountant": {
+        "name": "Računovodstvo",
+        "sees": "R1 račune i njihove PDF-ove.",
+        "hidden": "Poslove, pacijente, uplate i sve ostalo."
+      }
+    },
+    "facts": {
+      "title": "Što je ugrađeno",
+      "intro": "Ništa od ovoga ne uključujete sami. Tako radi od prvog dana.",
+      "items": {
+        "files": {
+          "name": "Privatne datoteke",
+          "text": "Skenovi i fotografije nisu javni. Svako preuzimanje ide poveznicom koja vrijedi 60 sekundi."
+        },
+        "twoStep": {
+          "name": "Prijava u dva koraka",
+          "text": "Vlasnik se prijavljuje lozinkom i kodom s mobitela."
+        },
+        "trace": {
+          "name": "Trag svake promjene",
+          "text": "Uz svaki posao stoji povijest: tko je što napravio i kada."
+        },
+        "lot": {
+          "name": "Sljedivost materijala",
+          "text": "Za svaki posao zna se koji je materijal ugrađen i iz kojeg LOT-a."
+        },
+        "noTiming": {
+          "name": "Bez mjerenja vremena",
+          "text": "Aplikacija ne mjeri koliko dugo zaposlenik radi na fazi."
+        },
+        "phone": {
+          "name": "Računalo i mobitel",
+          "text": "Radi u pregledniku, a na mobitel se dodaje kao aplikacija."
+        }
+      }
+    },
+    "access": {
+      "title": "Pristup otvaramo mi",
+      "text": "Samostalne registracije nema. Javite nam se, otvorit ćemo račun vašeg laboratorija i poslati vam pozivnicu na kojoj sami birate lozinku.",
+      "button": "Pišite na {email}",
+      "login": "Već imate račun? Prijavite se"
+    },
+    "footer": {
+      "label": "Podnožje",
+      "contact": "Kontakt",
+      "login": "Prijava"
     }
   }
 }

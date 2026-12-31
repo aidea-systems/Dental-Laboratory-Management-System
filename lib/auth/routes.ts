@@ -1,10 +1,23 @@
 import type { Route } from "next";
 import { OWNER_SECOND_STEP } from "./second-step-switch";
 
-export type UserRole = "owner" | "employee" | "dentist" | "accountant";
+/**
+ * The four roles of a laboratory, and the system administrator ("admin"): whoever runs
+ * the platform, not somebody of a laboratory. It manages accounts and reads nothing of a
+ * laboratory's work (20270122110000_system_admin.sql).
+ */
+export type UserRole = "owner" | "employee" | "dentist" | "accountant" | "admin";
 export type AccountStatus = "pending" | "active" | "rejected" | "deactivated";
 
 export const LOGIN_PATH = "/prijava";
+/**
+ * Where a signed-in person is sent to be sent on: to the home of their role, to the
+ * waiting page or to the second step. "/" itself is the public website; the proxy sends
+ * a signed-in visitor from there to here.
+ */
+export const ENTRY_PATH = "/ulaz";
+/** The public website: the one page that says what the platform is. */
+export const WEBSITE_PATH = "/";
 export const PENDING_PATH = "/ceka-odobrenje";
 export const BLOCKED_PATH = "/pristup-onemogucen";
 export const NEW_PASSWORD_PATH = "/nova-lozinka";
@@ -17,12 +30,12 @@ export const ROLE_HOME = {
   employee: "/zaposlenik",
   dentist: "/doktor",
   accountant: "/racunovodstvo",
+  admin: "/admin",
 } as const satisfies Record<UserRole, Route>;
 
 /** Reachable without being signed in. Everything else needs a session. */
 const PUBLIC_PATHS = [
   "/prijava",
-  "/registracija",
   "/zaboravljena-lozinka",
   "/pozivnica",
   "/auth/confirm",
@@ -34,14 +47,20 @@ const PUBLIC_PATHS = [
 ];
 
 /** Pages a signed-in user has no use for; they are sent to their home screen instead. */
-const SIGNED_OUT_ONLY_PATHS = ["/prijava", "/registracija", "/zaboravljena-lozinka"];
+const SIGNED_OUT_ONLY_PATHS = ["/prijava", "/zaboravljena-lozinka"];
+
+/**
+ * Public as exactly this address, with nothing below it: the website, and what tells a
+ * search engine which of the site's pages it may list (the website, and nothing else).
+ */
+const PUBLIC_EXACT_PATHS: readonly string[] = [WEBSITE_PATH, "/robots.txt"];
 
 function matches(pathname: string, prefixes: readonly string[]): boolean {
   return prefixes.some((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`));
 }
 
 export function isPublicPath(pathname: string): boolean {
-  return matches(pathname, PUBLIC_PATHS);
+  return PUBLIC_EXACT_PATHS.includes(pathname) || matches(pathname, PUBLIC_PATHS);
 }
 
 export function isSignedOutOnlyPath(pathname: string): boolean {
@@ -49,19 +68,22 @@ export function isSignedOutOnlyPath(pathname: string): boolean {
 }
 
 /**
- * Whether the second step is this account's business at all: an owner's, where it is
- * switched on (OWNER_SECOND_STEP). Never the demo's visitor's: that account is shared by
+ * Whether the second step is this account's business at all: an owner's and a system
+ * administrator's, where it is switched on (OWNER_SECOND_STEP). Never the demo's visitor's: that account is shared by
  * everybody who presses "Demo", so nobody could hold its device, and its requests can
  * change nothing whatever it is signed in with. The database says the same
  * (private.active_role, 20270121100000_second_step_on.sql).
  */
 export function hasSecondStep(account: { role: UserRole; viewOnly?: boolean }): boolean {
-  return OWNER_SECOND_STEP && account.role === "owner" && !account.viewOnly;
+  return (
+    OWNER_SECOND_STEP && (account.role === "owner" || account.role === "admin") && !account.viewOnly
+  );
 }
 
 /**
- * The owner signs in in two steps (BUILD_PHASES Phase 10). Until the second one is passed
- * the session opens nothing: the database gives such a session no role at all.
+ * The owner signs in in two steps (BUILD_PHASES Phase 10), and so does the system
+ * administrator. Until the second one is passed the session opens nothing: the database
+ * gives such a session no role at all.
  */
 export function needsSecondStep(account: {
   role: UserRole;

@@ -2,7 +2,7 @@
 
 import { refresh } from "next/cache";
 import { newInvitationToken } from "@/lib/auth/invitation-token";
-import { requireRole } from "@/lib/auth/session";
+import { requireAnyRole } from "@/lib/auth/session";
 import { t } from "@/lib/i18n";
 import { databaseErrorMessage } from "@/lib/supabase/errors";
 import { createClient } from "@/lib/supabase/server";
@@ -15,19 +15,26 @@ import {
   type FormState,
 } from "@/lib/validation/form-state";
 import { isUuid } from "@/features/clinics/queries";
-import { approveDentistSchema, invitationSchema, NEW_CLINIC } from "./schemas";
+import {
+  adminInvitationSchema,
+  approveDentistSchema,
+  invitationSchema,
+  NEW_CLINIC,
+} from "./schemas";
 import type { InvitationLink } from "./types";
 
-// Every action here calls a database function as the signed-in owner. The function checks
-// the role again, makes the change in one transaction and writes the audit entry
-// (BUILD_PHASES 4.1). The secret key is not used anywhere in this file.
+// Every action here calls a database function as the signed-in owner, or as the system
+// administrator (2026-12-31: accounts are the one thing that role manages). The function
+// checks the role again, decides what each of the two may do (only the administrator
+// invites an owner or deactivates one), makes the change in one transaction and writes
+// the audit entry (BUILD_PHASES 4.1). The secret key is not used anywhere in this file.
 
 export async function approveDentistAction(
   profileId: string,
   _previous: FormState,
   formData: FormData,
 ): Promise<FormState> {
-  await requireRole("owner");
+  await requireAnyRole("owner", "admin");
   const values = formValues(formData);
   if (!isUuid(profileId)) return errorState(t("errors.notFoundRecord"), values);
 
@@ -53,7 +60,7 @@ export async function approveDentistAction(
 }
 
 export async function rejectDentistAction(profileId: string): Promise<FormState> {
-  await requireRole("owner");
+  await requireAnyRole("owner", "admin");
   if (!isUuid(profileId)) return errorState(t("errors.notFoundRecord"));
 
   const supabase = await createClient();
@@ -70,7 +77,7 @@ export async function rejectDentistAction(profileId: string): Promise<FormState>
  * their next request without waiting for a token to expire.
  */
 export async function setUserActiveAction(profileId: string, active: boolean): Promise<FormState> {
-  await requireRole("owner");
+  await requireAnyRole("owner", "admin");
   if (!isUuid(profileId)) return errorState(t("errors.notFoundRecord"));
 
   const supabase = await createClient();
@@ -109,9 +116,11 @@ export async function createInvitationAction(
   _previous: FormState<InvitationLink>,
   formData: FormData,
 ): Promise<FormState<InvitationLink>> {
-  await requireRole("owner");
+  const user = await requireAnyRole("owner", "admin");
   const values = formValues(formData);
-  const parsed = invitationSchema.safeParse({
+  // Only the system administrator invites an owner; the database says the same.
+  const rule = user.role === "admin" ? adminInvitationSchema : invitationSchema;
+  const parsed = rule.safeParse({
     role: text(formData, "role"),
     fullName: text(formData, "fullName"),
     email: text(formData, "email"),
@@ -145,7 +154,7 @@ export async function createInvitationAction(
 export async function renewInvitationAction(
   invitationId: string,
 ): Promise<FormState<InvitationLink>> {
-  await requireRole("owner");
+  await requireAnyRole("owner", "admin");
   if (!isUuid(invitationId)) return errorState(t("errors.notFoundRecord"));
 
   const { token, tokenHash } = newInvitationToken();
@@ -160,7 +169,7 @@ export async function renewInvitationAction(
 }
 
 export async function revokeInvitationAction(invitationId: string): Promise<FormState> {
-  await requireRole("owner");
+  await requireAnyRole("owner", "admin");
   if (!isUuid(invitationId)) return errorState(t("errors.notFoundRecord"));
 
   const supabase = await createClient();

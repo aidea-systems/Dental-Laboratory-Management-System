@@ -4,6 +4,7 @@ import { UserPlus } from "lucide-react";
 import { useState } from "react";
 import { Button, type ButtonSize, type ButtonVariant } from "@/components/ui/button";
 import type { ClinicOption } from "../queries";
+import type { InvitableRole } from "../schemas";
 import type { InvitationLink } from "../types";
 import { InvitationLinkDialog } from "./invitation-link-dialog";
 import { InviteDialog, type DentistPreset } from "./invite-dialog";
@@ -12,12 +13,14 @@ import { InviteDialog, type DentistPreset } from "./invite-dialog";
 export function InviteButton({
   clinics,
   preset,
+  roles,
   label,
   variant = "primary",
   size,
 }: {
   clinics: ClinicOption[];
   preset?: DentistPreset;
+  roles?: readonly InvitableRole[];
   label: string;
   variant?: ButtonVariant;
   size?: ButtonSize;
@@ -38,6 +41,7 @@ export function InviteButton({
         <InviteDialog
           clinics={clinics}
           preset={preset}
+          roles={roles}
           onClose={() => setStep("closed")}
           onCreated={(link) => setStep(link)}
         />

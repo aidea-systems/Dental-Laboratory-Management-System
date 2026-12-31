@@ -217,17 +217,40 @@ const NAVIGATION: Record<UserRole, NavItem[]> = {
       icon: <CircleUser aria-hidden="true" className={icon} />,
     },
   ],
+  // The system administrator: accounts, and the clinics a dentist's account belongs to.
+  admin: [
+    {
+      href: "/admin",
+      label: t("nav.users"),
+      icon: <Users aria-hidden="true" className={icon} />,
+      exact: true,
+    },
+    {
+      href: "/admin/ordinacije",
+      label: t("nav.clinics"),
+      icon: <Building2 aria-hidden="true" className={icon} />,
+    },
+    {
+      href: "/admin/profil",
+      label: t("nav.profile"),
+      icon: <CircleUser aria-hidden="true" className={icon} />,
+    },
+  ],
 };
 
 /** The dentist's page of the own clinic: "Laboratorij" for a partner laboratory. */
 const CLINIC_PAGE = "/doktor/ordinacija";
 
-/** Roles that receive notifications (SRS 15). The accountant does not. */
+/**
+ * Roles that receive notifications (SRS 15). The accountant does not. The system
+ * administrator gets one kind: that an invitation of its was accepted.
+ */
 const NOTIFICATIONS_PATH = {
   owner: "/vlasnik/obavijesti",
   employee: "/zaposlenik/obavijesti",
   dentist: "/doktor/obavijesti",
   accountant: null,
+  admin: "/admin/obavijesti",
 } as const;
 
 /**

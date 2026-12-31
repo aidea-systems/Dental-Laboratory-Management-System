@@ -1,12 +1,6 @@
 import { z } from "@/lib/validation/zod";
 import { t } from "@/lib/i18n";
-import {
-  emailField,
-  fullNameField,
-  passwordField,
-  phoneField,
-  requiredText,
-} from "@/lib/validation/fields";
+import { emailField, fullNameField, passwordField, phoneField } from "@/lib/validation/fields";
 
 const passwordsMatch = {
   message: t("auth.password.mismatch"),
@@ -19,17 +13,6 @@ export const loginSchema = z.object({
   // the server, not by this form.
   password: z.string().min(1, t("validation.required")),
 });
-
-export const registrationSchema = z
-  .object({
-    fullName: fullNameField,
-    email: emailField,
-    phone: phoneField,
-    clinicName: requiredText(160),
-    password: passwordField,
-    passwordConfirm: z.string(),
-  })
-  .refine((data) => data.password === data.passwordConfirm, passwordsMatch);
 
 export const forgotPasswordSchema = z.object({ email: emailField });
 

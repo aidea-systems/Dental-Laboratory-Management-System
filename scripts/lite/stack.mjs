@@ -23,6 +23,7 @@ import { seedDemoAccounts } from "../lib/accounts.mjs";
 import { createAuth, signJwt } from "./auth.mjs";
 import {
   DEMO_ACCOUNTS,
+  DEMO_ADMIN,
   DEMO_CATALOGUE,
   DEMO_CLINIC,
   DEMO_PASSWORD,
@@ -491,6 +492,7 @@ export async function startLiteStack({
         clinicName: DEMO_CLINIC,
         catalogue: DEMO_CATALOGUE,
         viewer: DEMO_VIEWER,
+        sysAdmin: DEMO_ADMIN,
       });
     }
     let demoData;
@@ -500,6 +502,7 @@ export async function startLiteStack({
         publishableKey: LITE_PUBLISHABLE_KEY,
         secretKey: LITE_SECRET_KEY,
         log,
+        sysAdmin: DEMO_ADMIN,
       });
     }
     ready = true;
@@ -575,12 +578,15 @@ if (isMain) {
     for (const [role, account] of Object.entries(DEMO_ACCOUNTS)) {
       lines.push(`    ${role.padEnd(11)} ${account.email}`);
     }
+    lines.push(`    ${"admin".padEnd(11)} ${DEMO_ADMIN.email}`);
     lines.push("");
   }
   if (seed || stack.demo) {
     lines.push(
       "  The owner signs in in two steps. The code an authenticator app would show:",
       `    ${stack.url}/__lite/code`,
+      "  The system administrator does too. Its code:",
+      `    ${stack.url}/__lite/code?email=${DEMO_ADMIN.email}`,
       "",
     );
   }

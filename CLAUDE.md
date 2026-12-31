@@ -49,6 +49,7 @@
 | `npm run db:types`                | Regenerate `lib/supabase/database.types.ts` from local Supabase. Needs Docker                                                                            |
 | `npm run db:types:remote`         | The same, from the linked hosted project. No Docker                                                                                                      |
 | `npm run setup:owner`             | Create the laboratory owner (the only way to get one)                                                                                                    |
+| `npm run setup:admin`             | Create a system administrator (the only way to get one). Asks for the password at the keyboard; never put one in a file, a command or a chat             |
 | `npm run demo`                    | The local stack with the demo laboratory (34 invented jobs, every role, a partner laboratory). Every start is a clean demo                               |
 | `npm run demo:reset`              | Empties a HOSTED demo project and makes the demo again. Refuses a project with a login that is not `@lab.test`                                           |
 | `npm run assets`                  | Draws the icons and writes `public/offline.html` from `messages/hr.json`. Run it after changing either                                                   |
@@ -242,7 +243,40 @@ wait for one another, so they are kept few.
 - An action a dentist calls and the action with which the owner enters the same thing
   for the dentist are two actions (`approvePrototypeAction` / `recordApprovalAction`):
   the dentist's sends no source, so a dentist cannot claim one.
-- Each role has its own folder: `/vlasnik`, `/zaposlenik`, `/doktor`, `/racunovodstvo`.
+- **The system administrator** (the owner, 2026-12-31: the platform is to hold many
+  laboratories, and one account opens accounts for all of them) is the role `admin`,
+  with the folder `/admin`. It manages accounts and reads NOTHING of a laboratory's
+  work: the database gives it `profiles`, `clinics`, `dentists`, `invitations` and its
+  own notifications to read, `clinics` to add to, and the six account functions
+  (`approve_dentist`, `reject_dentist`, `set_user_active`, `create_invitation`,
+  `renew_invitation`, `revoke_invitation`), which it shares with the owner. Never give
+  it a policy on a table of jobs, files, patients or money, and never a page that shows
+  one. Only the administrator invites an owner or deactivates one; nobody is invited as
+  an administrator; an owner reads no administrator and no invitation that makes an
+  owner. One is made by `npm run setup:admin` alone (`bootstrap_admin`, the server's
+  key). It signs in in two steps as the owner does: `hasSecondStep` says so for both,
+  and `requireOwnerBeforeSecondStep()` lets both through. An action the two share
+  starts with `await requireAnyRole("owner", "admin")` and is named in `NOT_OWNER_ONLY`.
+  The administrator's address is a real person's: it is never written into the
+  repository. The invented one (`DEMO_ADMIN`, `admin@lab.test`) is made on the local
+  stack and in the browser tests only, never by the seed of a hosted demo.
+- **Nobody registers by themselves** (the owner, 2026-12-31): there is no registration
+  page; an account begins with an invitation from an owner or the administrator.
+  "Registracija" on the website and "Nemate račun?" on the login page open a message to
+  the contact address (`lib/site.ts`, the one real address in the repository). The
+  database still makes a waiting dentist of a login made at the Auth service directly,
+  so "Čeka odobrenje" and the approving stay.
+- **`/` is the public website** (`features/site`): one page in Croatian, prepared at
+  build time, that reads no session and nothing from the database and sets no cookie.
+  Keep it so. Every sentence on it is about something the application does today; a new
+  claim is checked against the code first. Its texts are under `site.*` in
+  `messages/hr.json`; its headings are in Newsreader (`features/site/font.ts`, loaded
+  by `next/font`, served from the application). It is the one page a search engine may
+  list (`app/robots.ts`). **`/ulaz`** is where a signed-in person is sent on to the home
+  of their role: redirect there (`ENTRY_PATH`), never to `/`. The proxy sends a
+  signed-in visitor from `/` to `/ulaz`.
+- Each role has its own folder: `/vlasnik`, `/zaposlenik`, `/doktor`, `/racunovodstvo`,
+  `/admin`.
   Navigation (`components/layout/nav-links.tsx`) lists only pages that work. The bar at the
   bottom of a phone holds four items at most: mark the rest `only: "side"` and reach them
   through a "Više" page (`only: "bottom"`, `covers: [...]`), as the owner's does. `covers`
@@ -826,6 +860,15 @@ wait for one another, so they are kept few.
   "down" for `nedostupno@…`, for the tests of what the owner is told. The owner's saved
   addresses are shared by every test: a test saves one of its own (`uniqueEmail`) and
   looks only at that.
+- `380_system_admin` covers the system administrator (who can make one, the two steps,
+  what it reads and what it does not, invitations for an owner, who deactivates whom).
+  In the audit (`900`) it is the identities `admin` and `admin_step1`, with a column of
+  its own in `tests.matrix` and a list of the function doors it passes. In the browser
+  tests the invented administrator is one shared account (`ADMIN_AUTH_FILE`,
+  `typeAdminCode`, `apiSignIn(DEMO_ADMIN.email, …)`): a test never signs it out or
+  changes it, and what it makes with it (an owner, a clinic, an invitation) is its own.
+  `site.spec.ts` covers the website. A waiting dentist of a test's own is made at the
+  Auth service (`waitingDentist` in `accounts.spec.ts`), since no page registers one.
 - `340_partner_laboratory` covers the kind of a clinic and the patient that is not
   required; `350_demo_viewer` the view-only account. Its last part makes the file's own
   transaction read-only, as a request of the visitor is, so nothing can be added after

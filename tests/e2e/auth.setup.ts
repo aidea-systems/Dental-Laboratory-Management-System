@@ -1,10 +1,15 @@
 import { expect, test as setup } from "@playwright/test";
 import { seedDemoAccounts } from "../../scripts/lib/accounts.mjs";
-import { resetSecondStep } from "../../scripts/lib/second-step.mjs";
+import { createAdmin } from "../../scripts/lib/accounts.mjs";
+import { resetSecondStep, setUpSecondStep } from "../../scripts/lib/second-step.mjs";
 import { totpCode } from "../../scripts/lite/totp.mjs";
 import {
+  ADMIN_AUTH_FILE,
+  ADMIN_HOME,
+  apiClient,
   authFile,
   DEMO_ACCOUNTS,
+  DEMO_ADMIN,
   DEMO_CATALOGUE,
   DEMO_CLINIC,
   DEMO_PASSWORD,
@@ -12,9 +17,11 @@ import {
   OWNER_SECOND_STEP,
   publishableKey,
   rememberOwnerSecret,
+  rememberSecret,
   secretKey,
   signIn,
   supabaseUrl,
+  typeAdminCode,
   type DemoRole,
 } from "./support/env";
 
@@ -32,7 +39,36 @@ setup("create the demo accounts and sign each one in", async ({ browser, baseURL
     password: DEMO_PASSWORD,
     clinicName: DEMO_CLINIC,
     catalogue: DEMO_CATALOGUE,
+    sysAdmin: DEMO_ADMIN,
   });
+
+  // The invented system administrator: made here when the accounts were there already
+  // without one, then given a new device, whose key the tests keep. (The owner's device
+  // is set up on screen below; one set-up on screen is enough to test the screen.)
+  const administrator = apiClient();
+  let entered = await administrator.auth.signInWithPassword({
+    email: DEMO_ADMIN.email,
+    password: DEMO_PASSWORD,
+  });
+  if (entered.error) {
+    await createAdmin({
+      url: supabaseUrl,
+      secretKey,
+      email: DEMO_ADMIN.email,
+      password: DEMO_PASSWORD,
+      fullName: DEMO_ADMIN.fullName,
+    });
+  }
+  if (OWNER_SECOND_STEP) {
+    await resetSecondStep({ url: supabaseUrl, secretKey, email: DEMO_ADMIN.email });
+    entered = await administrator.auth.signInWithPassword({
+      email: DEMO_ADMIN.email,
+      password: DEMO_PASSWORD,
+    });
+    expect(entered.error, "the administrator signs in").toBeNull();
+    const device = await setUpSecondStep(administrator, { deviceName: "Testovi" });
+    rememberSecret(DEMO_ADMIN.email, device.secret);
+  }
 
   // The owner starts every run as an owner who has lost the phone: the recovery script's
   // own function removes the devices (Phase 10, "a recovery procedure"), and the owner
@@ -64,4 +100,15 @@ setup("create the demo accounts and sign each one in", async ({ browser, baseURL
     await context.storageState({ path: authFile(role) });
     await context.close();
   }
+
+  // The administrator: the password, the code, and its own area.
+  const context = await browser.newContext({ baseURL });
+  const page = await context.newPage();
+  await signIn(page, DEMO_ADMIN.email, DEMO_PASSWORD);
+  await typeAdminCode(page);
+  await expect(page, "the administrator lands on its own area").toHaveURL(
+    new RegExp(`${ADMIN_HOME}$`),
+  );
+  await context.storageState({ path: ADMIN_AUTH_FILE });
+  await context.close();
 });

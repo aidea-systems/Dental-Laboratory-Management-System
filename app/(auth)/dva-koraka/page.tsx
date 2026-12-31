@@ -33,7 +33,9 @@ async function SecondStep({ searchParams }: Pick<PageProps<"/dva-koraka">, "sear
   const next = safeNextPath(raw) ?? undefined;
   // Passed already, or an account that has no second step (the switch is off, or the
   // demo's visitor): this page is not the right one.
-  if (user.secondStep || !hasSecondStep(user)) redirect((next ?? ROLE_HOME.owner) as Route);
+  if (user.secondStep || !hasSecondStep(user)) {
+    redirect((next ?? ROLE_HOME[user.role]) as Route);
+  }
 
   const devices = await listDevices();
 

@@ -1,6 +1,6 @@
 # Dental Laboratory Management System: what is built
 
-State on 2026-12-30 (with the "obračun" before invoicing and the mandatory patient). This document describes every function
+State on 2026-12-31 (with the public website, closed registration and the system administrator). This document describes every function
 the application has today, role by role and module by module. It describes what exists,
 not what was planned: the plan is `BUILD_PHASES.md`, the original requirements are the SRS,
 the history of decisions is `PROGRESS.md`, and what is still the owner's to do is
@@ -47,6 +47,13 @@ laboratory's materials, files, messages, prices, payments, invoices and salaries
 
 - Four roles, each with its own area and menu: owner (`/vlasnik`), employee
   (`/zaposlenik`), dentist (`/doktor`), accountant (`/racunovodstvo`).
+- A fifth account, the **system administrator** (`/admin`), runs the platform: it opens
+  and manages accounts and reads nothing of a laboratory's work (section 3).
+- A **public website** at the site's address (`/`): one page that says what the platform
+  is, with "Prijava" and "Registracija". Registering opens a message to
+  info@aidea-systems.com; nobody makes an account by themselves.
+- **One laboratory per database, still.** The platform is to hold many laboratories, with
+  clinics that work with several of them; that is decided and not built (section 26).
 - Made for the phone first (375 px), with a side menu on wide screens. Touch targets are
   48 px or more. It can be installed on a phone or a computer.
 - Everything a person reads is in Croatian. Dates are written `27.12.2026.`, money
@@ -91,23 +98,36 @@ Rules that hold everywhere:
 
 - **Sign-in** with e-mail and password ("Prijava"), log-out, forgotten password (a link
   by e-mail), new password.
-- **The first owner** is created only by a command on the server (`npm run setup:owner`),
-  never by registration. A second owner is refused.
+- **The first owner** is created only by a command on the server (`npm run setup:owner`).
 - **Invitations.** The owner invites employees, the accountant and dentists ("Korisnici"):
   a single-use link valid 7 days, shown once to copy or send from the owner's own e-mail.
   An invitation can be renewed or revoked.
-- **Dentist self-registration.** A dentist registers and lands on "Čeka odobrenje". The
-  owner approves (linking to an existing clinic or creating one, optionally to an existing
-  dentist record) or rejects.
+- **No self-registration** (since 2026-12-31). There is no registration page. The login
+  page says whom to write to. A login that is nevertheless made at the sign-in service
+  directly becomes a dentist on "Čeka odobrenje" with no rights, whom the owner or the
+  administrator approves (linking to an existing clinic or creating one, optionally to
+  an existing dentist record) or rejects.
 - **Users list** for the owner: deactivate and reactivate an account.
+- **The system administrator** (since 2026-12-31) has "Korisnici" with every account and
+  invitation, the owners' included; invites an owner, an employee, an accountant or a
+  dentist; approves, rejects, deactivates and reactivates any account but another
+  administrator's and its own; "Ordinacije" with the list of clinics and "Nova
+  ordinacija"; "Obavijesti" (an invitation of its was accepted); "Profil". It reads no
+  job, patient, file, message, price, invoice or setting. Only the administrator invites
+  or deactivates an owner. An owner sees no administrator. An administrator is created
+  only by a command on the server (`npm run setup:admin`) and signs in in two steps.
+  Until laboratories are separated, an invited owner is a second owner of the same
+  laboratory, and the invitation dialog says so.
 - **Profile** for every role: name, phone, password, and a card that installs the
   application or explains how.
 - **Login limits.** After 5 wrong passwords for one account from one address (20 from one
   address, 50 for one account) sign-in waits up to 15 minutes. The same holds for requests
   that send an e-mail (password reset, registration).
-- **Two-step sign-in for the owner** is switched on since 2026-12-31 (section 26): after
-  the password the owner types a code from an authenticator application. The demo's
-  read-only visitor is not asked for one.
+- **Two-step sign-in for the owner and the system administrator** is switched on since
+  2026-12-31 (section 26): after the password they type a code from an authenticator
+  application. The demo's read-only visitor is not asked for one.
+- **The website** (`/`): "Prijava" leads to the login page; a visitor who is already
+  signed in is sent straight to the home of their role.
 
 ## 4. Clinics and dentists
 
@@ -681,19 +701,20 @@ when, and cannot be edited or deleted by anyone.
 
 ## 26. Not built, switched off, or open
 
-| Item                                         | State                                                                                                         |
-| -------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
-| Two-step sign-in for the owner               | Built and **switched on** (2026-12-31). It was off for the MVP from 2026-12-29.                               |
-| Declarations (Phase 13)                      | Not started; waits for the owner's template.                                                                  |
-| Phase 15                                     | Not approved.                                                                                                 |
-| Fiscalisation, e-invoices, VAT               | Not built, by the owner's decision. Whether invoices may be issued this way is a question for the accountant. |
-| Cash paid without an invoice                 | The application records it; whether it is allowed is a question for the accountant.                           |
-| E-mail notifications                         | Not built. Only the sign-in e-mails of Supabase exist, still with English templates.                          |
-| Scheduled jobs                               | None. The deadline check runs when the owner opens the application.                                           |
-| Deleting a file by hand                      | Not possible; files leave only through retention.                                                             |
-| Charts, barcode reader, ordering of material | Not built.                                                                                                    |
-| Production set-up                            | A separate real project, backup storage and its schedule, error monitoring and the paperwork are the owner's. |
-| Checks only people can do                    | The scenarios by hand on a real phone, a first-time user, the accountant downloading a month without help.    |
+| Item                                         | State                                                                                                                                            |
+| -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Two-step sign-in for the owner               | Built and **switched on** (2026-12-31). It was off for the MVP from 2026-12-29.                                                                  |
+| Many laboratories in one platform            | **Decided, not built.** Today one database holds one laboratory. Clinics connected to several laboratories with one account: decided, not built. |
+| Declarations (Phase 13)                      | Not started; waits for the owner's template.                                                                                                     |
+| Phase 15                                     | Not approved.                                                                                                                                    |
+| Fiscalisation, e-invoices, VAT               | Not built, by the owner's decision. Whether invoices may be issued this way is a question for the accountant.                                    |
+| Cash paid without an invoice                 | The application records it; whether it is allowed is a question for the accountant.                                                              |
+| E-mail notifications                         | Not built. Only the sign-in e-mails of Supabase exist, still with English templates.                                                             |
+| Scheduled jobs                               | None. The deadline check runs when the owner opens the application.                                                                              |
+| Deleting a file by hand                      | Not possible; files leave only through retention.                                                                                                |
+| Charts, barcode reader, ordering of material | Not built.                                                                                                                                       |
+| Production set-up                            | A separate real project, backup storage and its schedule, error monitoring and the paperwork are the owner's.                                    |
+| Checks only people can do                    | The scenarios by hand on a real phone, a first-time user, the accountant downloading a month without help.                                       |
 
 **No real patient data may enter the system until the items of `OWNER_TODO.md`, section 8
 are done.**

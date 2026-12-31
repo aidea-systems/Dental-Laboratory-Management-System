@@ -363,7 +363,15 @@ export async function demoSummary(owner) {
  *
  * @returns {Promise<{ jobs: number, summary: Awaited<ReturnType<typeof demoSummary>>, accounts: { role: string, email: string, name: string, clinic?: string }[] }>}
  */
-export async function seedDemo({ url, publishableKey, secretKey, log = () => {} }) {
+export async function seedDemo({
+  url,
+  publishableKey,
+  secretKey,
+  log = () => {},
+  // An invented system administrator: the local stack asks for one, a hosted project
+  // never gets one (scripts/lite/config.mjs, DEMO_ADMIN).
+  sysAdmin = null,
+}) {
   const password = DEMO_PASSWORD;
   const admin = adminClient(url, secretKey);
   const signIn = async (email) => {
@@ -392,6 +400,7 @@ export async function seedDemo({ url, publishableKey, secretKey, log = () => {} 
     catalogue: DEMO_CATALOGUE,
     // The visitor who reads and changes nothing: the partner laboratory's button "Demo".
     viewer: DEMO_VIEWER,
+    sysAdmin,
     // Nothing is sent to an address that does not exist.
     sendNoEmail: true,
   });
@@ -1228,6 +1237,7 @@ export async function seedDemo({ url, publishableKey, secretKey, log = () => {} 
     { role: "računovodstvo", ...DEMO_ACCOUNTS.accountant },
     { role: "čeka odobrenje", ...DEMO_ACCOUNTS.pending },
     { role: "demo (gost)", ...DEMO_VIEWER },
+    ...(sysAdmin ? [{ role: "administrator", ...sysAdmin }] : []),
   ].map(({ role, email, fullName, clinic }) => ({ role, email, name: fullName, clinic }));
 
   // 10. What was promised is what is there, or this is not a demo to show anybody.

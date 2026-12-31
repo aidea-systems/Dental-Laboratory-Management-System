@@ -24,19 +24,34 @@ export const approveDentistSchema = z
     path: ["newClinicName"],
   });
 
-/** The owner cannot be invited: there is one, created by the set-up script. */
+/** Whom the owner of a laboratory invites: the laboratory's people and the dentists. */
 export const invitableRoles = ["employee", "accountant", "dentist"] as const;
+/**
+ * Whom the system administrator invites: those, and the owner of a laboratory. Nobody is
+ * invited as an administrator (`npm run setup:admin` makes one).
+ */
+export const adminInvitableRoles = ["owner", ...invitableRoles] as const;
+export type InvitableRole = (typeof adminInvitableRoles)[number];
 
-export const invitationSchema = z
-  .object({
-    role: z.enum(invitableRoles, { error: t("validation.required") }),
-    fullName: fullNameField,
-    email: emailField,
-    phone: phoneField,
-    clinicId: z.union([z.literal(""), uuidField]),
-    dentistId: z.union([z.literal(""), uuidField]),
-  })
-  .refine((data) => data.role !== "dentist" || data.clinicId !== "", {
-    message: t("validation.required"),
-    path: ["clinicId"],
-  });
+function invitationRule<const Roles extends readonly [InvitableRole, ...InvitableRole[]]>(
+  roles: Roles,
+) {
+  return z
+    .object({
+      role: z.enum(roles, { error: t("validation.required") }),
+      fullName: fullNameField,
+      email: emailField,
+      phone: phoneField,
+      clinicId: z.union([z.literal(""), uuidField]),
+      dentistId: z.union([z.literal(""), uuidField]),
+    })
+    .refine((data) => data.role !== "dentist" || data.clinicId !== "", {
+      message: t("validation.required"),
+      path: ["clinicId"],
+    });
+}
+
+/** What an owner's invitation may say. The database refuses an owner's "owner" as well. */
+export const invitationSchema = invitationRule(invitableRoles);
+/** What the system administrator's may say: the same, and the owner of a laboratory. */
+export const adminInvitationSchema = invitationRule(adminInvitableRoles);

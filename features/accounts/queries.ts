@@ -4,8 +4,9 @@ import type { AccountStatus, UserRole } from "@/lib/auth/routes";
 import { toClinicKind, type ClinicKind } from "@/features/clinics/kind";
 import { createClient } from "@/lib/supabase/server";
 
-// Owner screens. Each query runs as the signed-in user; for anyone but the owner, Row
-// Level Security returns nothing (or only that person's own profile).
+// The owner's screens of accounts, and the system administrator's. Each query runs as
+// the signed-in user; for anyone else, Row Level Security returns nothing (or only that
+// person's own profile). An owner is given no administrator.
 
 export interface PendingDentist {
   id: string;
@@ -67,7 +68,13 @@ export async function listPendingDentists(): Promise<PendingDentist[]> {
   }));
 }
 
-const ROLE_ORDER: Record<UserRole, number> = { owner: 0, employee: 1, accountant: 2, dentist: 3 };
+const ROLE_ORDER: Record<UserRole, number> = {
+  admin: 0,
+  owner: 1,
+  employee: 2,
+  accountant: 3,
+  dentist: 4,
+};
 
 export async function listUsers(): Promise<UserAccount[]> {
   const supabase = await createClient();

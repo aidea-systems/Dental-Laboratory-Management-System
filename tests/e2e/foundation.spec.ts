@@ -4,9 +4,10 @@ import { expect, test } from "@playwright/test";
 // browser. The SRS demo scenarios get their own files from Phase 4 onward.
 
 test.describe("app shell", () => {
-  test("the first page a visitor sees is in Croatian", async ({ page }) => {
-    await page.goto("/");
-    // Nobody is signed in, so "/" leads to the login page.
+  test("the page where a visitor signs in is in Croatian", async ({ page }) => {
+    // Nobody is signed in, so the address that sends each account home leads to the
+    // login page. ("/" is the public website: tests/e2e/site.spec.ts.)
+    await page.goto("/ulaz");
     await expect(page).toHaveURL(/\/prijava$/);
     await expect(page.locator("html")).toHaveAttribute("lang", "hr");
     await expect(page).toHaveTitle("Prijava · Dentalni laboratorij");
@@ -19,8 +20,15 @@ test.describe("app shell", () => {
     expect(response?.status()).toBe(404);
     await expect(page.getByText("Stranica ne postoji")).toBeVisible();
 
+    // "The start" for somebody who is not signed in is the website.
     await page.getByRole("link", { name: "Na početnu stranicu" }).click();
-    await expect(page.getByRole("heading", { level: 1, name: "Prijava" })).toBeVisible();
+    await expect(page).toHaveURL(/\/$/);
+    await expect(
+      page.getByRole("heading", {
+        level: 1,
+        name: "Svaki posao laboratorija, od upita do računa.",
+      }),
+    ).toBeVisible();
   });
 
   test("search engines are told to stay away", async ({ page }) => {

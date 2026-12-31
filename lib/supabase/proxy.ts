@@ -1,6 +1,12 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
-import { isPublicPath, isSignedOutOnlyPath, LOGIN_PATH } from "@/lib/auth/routes";
+import {
+  ENTRY_PATH,
+  isPublicPath,
+  isSignedOutOnlyPath,
+  LOGIN_PATH,
+  WEBSITE_PATH,
+} from "@/lib/auth/routes";
 import type { Database } from "./database.types";
 import { supabaseEnv } from "./env";
 
@@ -53,9 +59,11 @@ export async function updateSession(request: NextRequest) {
   if (!signedIn && !isPublicPath(pathname)) {
     return withSessionCookies(redirectToLogin(request, `${pathname}${search}`), supabaseResponse);
   }
-  if (signedIn && isSignedOutOnlyPath(pathname)) {
+  // Somebody who is signed in has no use for the sign-in pages or for the website: they
+  // are sent to where each account is sent on to its own home.
+  if (signedIn && (isSignedOutOnlyPath(pathname) || pathname === WEBSITE_PATH)) {
     const home = request.nextUrl.clone();
-    home.pathname = "/";
+    home.pathname = ENTRY_PATH;
     home.search = "";
     return withSessionCookies(NextResponse.redirect(home), supabaseResponse);
   }
@@ -67,7 +75,9 @@ function redirectToLogin(request: NextRequest, returnTo?: string) {
   const url = request.nextUrl.clone();
   url.pathname = LOGIN_PATH;
   url.search = "";
-  if (returnTo && returnTo !== "/") url.searchParams.set("next", returnTo);
+  if (returnTo && returnTo !== WEBSITE_PATH && returnTo !== ENTRY_PATH) {
+    url.searchParams.set("next", returnTo);
+  }
   return NextResponse.redirect(url);
 }
 

@@ -1,22 +1,17 @@
-import { redirect } from "next/navigation";
-import { Suspense } from "react";
-import { LoadingState } from "@/components/ui/spinner";
-import { homePathFor, LOGIN_PATH } from "@/lib/auth/routes";
-import { getSessionUser } from "@/lib/auth/session";
+import type { Metadata } from "next";
+import { Landing } from "@/features/site/components/landing";
+import { t } from "@/lib/i18n";
 
-// "/" has no content of its own: it sends each person to the home screen of their role,
-// to the waiting page, or to the login page.
-export default function RootPage() {
-  return (
-    <main className="flex flex-1 items-center justify-center p-4">
-      <Suspense fallback={<LoadingState />}>
-        <SendToOwnHome />
-      </Suspense>
-    </main>
-  );
-}
+// "/" is the public website (the owner, 2026-12-31). It reads no session and nothing
+// from the database, so it is prepared once, at build time. A signed-in visitor never
+// sees it: the proxy sends them on to /ulaz, and from there to the home of their role.
+export const metadata: Metadata = {
+  title: { absolute: t("site.title") },
+  description: t("site.description"),
+  // The one page of the site a search engine may list.
+  robots: { index: true, follow: false },
+};
 
-async function SendToOwnHome(): Promise<never> {
-  const user = await getSessionUser();
-  redirect(user ? homePathFor(user) : LOGIN_PATH);
+export default function WebsitePage() {
+  return <Landing />;
 }

@@ -3275,6 +3275,7 @@ export type Database = {
         }[];
       };
       before_request: { Args: Record<PropertyKey, never>; Returns: undefined };
+      bootstrap_admin: { Args: { p_user_id: string }; Returns: undefined };
       bootstrap_owner: { Args: { p_user_id: string }; Returns: undefined };
       cancel_external_cost: {
         Args: { p_cost_id: string; p_reason: string };
@@ -4268,7 +4269,7 @@ export type Database = {
         | "paused"
         | "completed"
         | "superseded";
-      user_role: "owner" | "employee" | "dentist" | "accountant";
+      user_role: "owner" | "employee" | "dentist" | "accountant" | "admin";
     };
     CompositeTypes: {
       [_ in never]: never;
@@ -4434,7 +4435,7 @@ export const Constants = {
         "completed",
         "superseded",
       ],
-      user_role: ["owner", "employee", "dentist", "accountant"],
+      user_role: ["owner", "employee", "dentist", "accountant", "admin"],
     },
   },
 } as const;
