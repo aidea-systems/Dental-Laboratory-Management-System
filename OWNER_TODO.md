@@ -73,11 +73,10 @@ Do the steps in this order. Each one says how you know it worked.
 > there is `admin@lab.test` with the demo password, and the window prints the address
 > that shows its code. What is yours to do, in this order:
 >
-> 1. **Say yes to going live**: pushing to GitHub and applying two migrations to the
->    Supabase project (`20270122100000_admin_role.sql`,
->    `20270122110000_system_admin.sql`). Nothing of the demo is deleted by them.
-> 2. **Make your administrator account yourself**, after step 1, in a terminal in this
->    folder: `npm run setup:admin`. It asks for your name, your e-mail address and a
+> 1. ~~Say yes to going live~~ **Done on 2026-12-31**: pushed to GitHub, and the two
+>    migrations are applied to the Supabase project. Nothing of the demo was deleted.
+> 2. **Make your administrator account yourself**, in a terminal in this folder:
+>    `npm run setup:admin`. It asks for your name, your e-mail address and a
 >    password (12 characters at least, not shown while you type). **Choose a new
 >    password: the one you wrote in the chat should be treated as known to others and
 >    used nowhere.** It makes the account on the project named in `.env.local`. At your

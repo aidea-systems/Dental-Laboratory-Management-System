@@ -302,9 +302,26 @@ Tests: `npm run check` pass (**700 unit tests**); `npm run test:db:lite` **40 fi
 passed. Not tried: the website and the administrator on the hosted site, a real phone,
 a real mail program opening from "Registracija".
 
-**Not applied to the hosted project and not pushed** when this was written: both wait
-for the owner's yes. Until the two migrations are applied there, `npm run setup:admin`
-refuses with a sentence that says so.
+**Live since 2026-12-31** ("you can push and commit as well as apply the migrations"):
+commit `26441e7` is on GitHub, and the two migrations are applied to
+`gkbahrrcbdfhziwlznpr` (the dry run named that project and those two files only). The
+types generated from the hosted project afterwards are identical to the committed file.
+The administrator account itself is the owner's to make (`npm run setup:admin`).
+
+**The owner's answers about step 3 (2026-12-31)**, to five questions:
+
+1. Connecting by code: "ok" to the recommendation. Each laboratory and each clinic has a
+   code on its profile; typing the other side's code connects the two at once; either
+   side can disconnect; a code can be replaced.
+2. Clinics without an account: "ok". A laboratory can still add a clinic by hand, for
+   doctors who never sign in, and links that record with the code if the clinic gets an
+   account later.
+3. Who edits a clinic's details: "yes". The clinic itself once it has an account; before
+   that, the laboratory that added it.
+4. "yes as today i dont want shared login per clinic": several doctors per clinic, each
+   with a login of their own; one sign-in shows the jobs at all the clinic's
+   laboratories.
+5. Partner laboratories: "yes", they stay a client account marked as a laboratory.
 
 Also open from 2026-12-30: invite codes ("Dentist can have 6 digit invite code … that is
 how laboratory connects with him and vice versa"): raised, no questions answered yet.
