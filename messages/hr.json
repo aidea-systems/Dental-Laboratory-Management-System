@@ -2935,16 +2935,6 @@
       }
     }
   },
-  "demoSwitch": {
-    "button": "Uloga",
-    "buttonHint": ": prijavi se kao drugi demo korisnik",
-    "title": "Prijavi se kao (demo)",
-    "current": "Sada",
-    "switching": "Prijava…",
-    "failed": "Prijelaz nije uspio. Pokušajte ponovno ili se odjavite i prijavite ručno.",
-    "off": "Promjena korisnika nije uključena.",
-    "notDemo": "Promjena korisnika radi samo s demo računima."
-  },
   "statements": {
     "new": {
       "button": "Novi obračun",

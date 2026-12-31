@@ -7,7 +7,6 @@ import {
   DEMO_PASSWORD,
   DEMO_VIEWER,
 } from "../../scripts/lite/config.mjs";
-import { DEMO_SWITCH_ACCOUNTS } from "../demo-switch/accounts";
 import { DEMO_VIEWER_EMAIL } from "./account";
 
 describe("the demo's visitor", () => {
@@ -21,12 +20,6 @@ describe("the demo's visitor", () => {
       DEMO_PARTNER.contact.email,
     ];
     expect(others).not.toContain(DEMO_VIEWER_EMAIL);
-  });
-
-  it("is not in the menu of roles, and the menu refuses to lead out of it", () => {
-    expect(DEMO_SWITCH_ACCOUNTS.map((account) => account.email)).not.toContain(DEMO_VIEWER_EMAIL);
-    const source = readFileSync(new URL("../demo-switch/actions.ts", import.meta.url), "utf8");
-    expect(source).toContain("if (current.viewOnly) return errorState(");
   });
 
   it("signs in with the demo's password, and is checked before anybody is let in", () => {

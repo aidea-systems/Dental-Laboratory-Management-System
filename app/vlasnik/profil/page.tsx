@@ -4,7 +4,7 @@ import Link from "next/link";
 import { buttonClasses } from "@/components/ui/button";
 import { Card, CardDescription, CardTitle } from "@/components/ui/card";
 import { ProfileScreen } from "@/features/profile/profile-screen";
-import { OWNER_SECOND_STEP } from "@/lib/auth/second-step-switch";
+import { hasSecondStep } from "@/lib/auth/routes";
 import { requireRole } from "@/lib/auth/session";
 import { t } from "@/lib/i18n";
 
@@ -16,8 +16,8 @@ export default async function ProfilePage() {
     <ProfileScreen
       user={user}
       extra={
-        // The second step is switched off for the MVP (OWNER_SECOND_STEP): nothing to manage.
-        OWNER_SECOND_STEP ? (
+        // An account without a second step (the demo's visitor) has nothing to manage.
+        hasSecondStep(user) ? (
           <Card>
             <CardTitle>{t("secondStep.title")}</CardTitle>
             <CardDescription>{t("secondStep.profileCard.description")}</CardDescription>

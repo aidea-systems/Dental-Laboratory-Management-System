@@ -29,8 +29,8 @@ import { alertWith, statusWith } from "./support/screen";
 
 const owner = DEMO_ACCOUNTS.owner;
 
-// Switched off for the MVP (lib/auth/second-step-switch.ts): these tests wait for it to be on.
-test.skip(!OWNER_SECOND_STEP, "the owner's second step is switched off for the MVP");
+// These tests need the second step switched on (lib/auth/second-step-switch.ts).
+test.skip(!OWNER_SECOND_STEP, "the owner's second step is switched off");
 
 test.describe("with the password alone", () => {
   test("no page of the owner opens, and a wrong code is refused", async ({ page }) => {

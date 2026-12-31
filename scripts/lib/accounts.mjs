@@ -178,7 +178,7 @@ export async function seedDemoAccounts({
 
   const signedIn = await owner.auth.signInWithPassword({ email: accounts.owner.email, password });
   if (signedIn.error) throw fail("The new owner could not sign in", signedIn.error);
-  // The second step is switched off for the MVP (lib/auth/second-step-switch.ts): no device.
+  // No device where the second step is switched off (lib/auth/second-step-switch.ts).
   const secondStep = OWNER_SECOND_STEP
     ? await setUpSecondStep(owner, { deviceName: "Demo", issuer: clinicName })
     : null;

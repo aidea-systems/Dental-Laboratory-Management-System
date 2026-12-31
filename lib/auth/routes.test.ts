@@ -8,6 +8,7 @@ import {
   PENDING_PATH,
   ROLE_HOME,
   safeNextPath,
+  hasSecondStep,
   needsSecondStep,
   SECOND_STEP_PATH,
   type AccountStatus,
@@ -49,7 +50,7 @@ describe("homePathFor", () => {
   });
 
   it("sends an owner who has only typed the password to the second step, and nobody else", () => {
-    // Switched off for the MVP (lib/auth/second-step-switch.ts); this is the rule when on.
+    // The rule when the switch is on (lib/auth/second-step-switch.ts).
     if (!OWNER_SECOND_STEP) return;
     expect(homePathFor({ role: "owner", status: "active", secondStep: false })).toBe(
       SECOND_STEP_PATH,
@@ -63,6 +64,16 @@ describe("homePathFor", () => {
       false,
     );
     expect(needsSecondStep({ role: "owner", status: "active", secondStep: true })).toBe(false);
+  });
+
+  it("asks no second step of the demo's visitor, whose account everybody shares", () => {
+    const visitor = { role: "owner", status: "active", secondStep: false, viewOnly: true } as const;
+    expect(hasSecondStep(visitor)).toBe(false);
+    expect(needsSecondStep(visitor)).toBe(false);
+    expect(homePathFor(visitor)).toBe(ROLE_HOME.owner);
+    // The mark changes nothing for anybody else's rule.
+    expect(hasSecondStep({ role: "owner", viewOnly: false })).toBe(OWNER_SECOND_STEP);
+    expect(hasSecondStep({ role: "employee" })).toBe(false);
   });
 });
 

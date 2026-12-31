@@ -227,7 +227,39 @@ reset needs a new yes), so it has **no logo yet**: the owner's and the dentist's
 there say "Logo još nije učitan." until somebody uploads one. Nothing of logos was tried
 on the hosted project by hand or by a test.
 
-Also open from the same day: invite codes ("Dentist can have 6 digit invite code … that is
+**4. Before real users (2026-12-31).** "Okay now remove demo, bring back 2FA and tell me
+how to setup resend. The app is heading for production and will be tested out by real
+users tomorrow, (remove in navbar the account toggle)."
+
+- **The "Uloga" menu is removed**: the folder `features/demo-switch`, its three uses (the
+  header of every role, "Čeka odobrenje", "Dva koraka"), its texts, its lines in the
+  guard test, `.env.example` and `npm run local`. `DEMO_SWITCHER` means nothing now.
+- **The owner's second step is on again**: `OWNER_SECOND_STEP = true` and
+  `20270121100000_second_step_on.sql`. Phase 10's "the owner cannot reach any data
+  without the second factor" holds again.
+- **"Remove demo"**, asked what it covers, the owner answered: "all this demo data can be
+  linked to demo accounts you dont need to delete them. We will create production
+  accounts later", and for the partner laboratories' "Demo" button: "Hide it, keep the
+  code". So nothing of the demo was deleted, here or on the hosted project; the button
+  stays hidden where `DEMO_URL` is not set (it is not set on Vercel). So that the button
+  can work again one day beside the second step, its read-only visitor is not asked for
+  one (P380).
+- Resend: explained to the owner in the conversation; OWNER_TODO section 5 has the steps.
+
+Tests with the second step on: `npm run check` pass (695 unit tests); `npm run
+test:db:lite` **39 files, 3,141 tests**; browser tests, the whole suite: **330 passed, 33
+skipped** (the tests of the second step run again).
+
+**The owner then said the platform is to be a SaaS** ("I will have multiple dentists,
+multiple laboratories this isnt one off project it will be SaaS") **and asked for a
+public website, a system administrator and no self-registration.** Told that the
+platform holds one laboratory per database, the owner chose **"Build multi-laboratory
+first"** (no real users until it is built and tested; a plan first, for approval), with:
+the administrator sees accounts only; accounts are created by invitation link; the
+owner keeps inviting and deactivating the laboratory's own people. Nothing of this is
+built: it waits for the approval of its plan.
+
+Also open from 2026-12-30: invite codes ("Dentist can have 6 digit invite code … that is
 how laboratory connects with him and vice versa"): raised, no questions answered yet.
 
 ## Hosted set-up (2026-12-27, after Phase 2)
@@ -3129,6 +3161,9 @@ instruction. P301 and P302 are the two to answer first: both are guesses.
 | P376 | The browser makes the chosen picture ready (`features/logos/prepare.ts`): it must begin as a PNG whatever it is called, is drawn no larger than 600 × 240 pixels and written out again as a plain PNG. So a 5 MB file from a design program becomes a small picture the PDF code can always read, and an invoice's PDF does not grow by megabytes (which matters for e-mailed invoices: 25 MB a message). The server never sees the bytes and cannot check them: a logo that cannot be read when a document is drawn is left out.                                                                                                                                                                                                         |
 | P377 | A logo is how a document looks, not what it says: nothing of it is copied onto an invoice or an order. An invoice's PDF is stored once and keeps the logo of its day (so the rule that a made invoice is never changed holds); a purchase order is drawn at every download with the clinic's logo of that moment, also orders made before there was a logo.                                                                                                                                                                                                                                                                                                                                                                               |
 | P378 | The laboratory's logo is drawn on invoices only. It is NOT on the purchase orders (those carry the clinic's), not in the e-mail's text, not in the application's header and not on the Excel exports: none of that was asked for.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| P379 | The "Uloga" menu is removed whole, not hidden: the owner asked for it "to be deleted when we finish", and an action that signs a browser in to another account has no place beside real users. The local demo loses it too; the other roles are reached by logging out and in.                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| P380 | **The demo's visitor is not asked for a second step** (Claude's choice, described to the owner in the question "Hide it, keep the code": "Its read-only visitor would sign in without a second step, since it can change nothing"). It is one shared login, so nobody could hold its device. The exception is in one place on each side: `or p.view_only` in `private.active_role()` and `hasSecondStep` in `lib/auth/routes.ts`; the pages and actions of devices are closed to that account. What it leaves open: somebody with the visitor's session could add a device to the shared account through the Auth API directly (not through the application). That locks nobody out, because the account is never asked for a code.       |
+| P381 | Switching the second step on changes nothing for an owner account that already exists: at the next sign-in it is sent to "Potvrda u dva koraka" and sets its first device up there. On the hosted demo that means: whoever signs in first as `vlasnik@lab.test` holds the demo owner's device (the password of that account is in the repository); `npm run owner:reset-second-step` takes the devices off again.                                                                                                                                                                                                                                                                                                                         |
 | P356 | "Novi obračun" needs no details of the laboratory; "Izradi R1" does (`invoice_settings_missing`). The old address `/vlasnik/racuni/izradi` is kept for "Novi obračun".                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
 
 ## Known issues and risks

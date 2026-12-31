@@ -21,7 +21,6 @@ import {
 import { Suspense, type ReactNode } from "react";
 import { LoadingState } from "@/components/ui/spinner";
 import { LogoutButton } from "@/features/auth/components/logout-button";
-import { DemoSwitch } from "@/features/demo-switch/components/demo-switch";
 import { DemoLink } from "@/features/demo-viewer/components/demo-link";
 import { NotificationBell } from "@/features/notifications/components/notification-bell";
 import { unreadNotificationCount } from "@/features/notifications/queries";
@@ -276,8 +275,6 @@ async function Shell({ role, children }: { role: UserRole; children: ReactNode }
           <div className="flex shrink-0 items-center gap-2">
             {/* A partner laboratory looks at what the application gives a laboratory. */}
             {kind === "laboratory" ? <DemoLink /> : null}
-            {/* TEMPORARY: the demo's account menu (features/demo-switch). */}
-            <DemoSwitch email={user.email} placement="header" viewOnly={user.viewOnly} />
             {notificationsPath ? (
               <NotificationBell href={notificationsPath} initialCount={unread} />
             ) : null}

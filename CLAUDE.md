@@ -216,18 +216,24 @@ wait for one another, so they are kept few.
   invitation up, the action that accepts it creates the login, and
   `lib/auth/login-limit.ts` counts sign-in attempts (the owner agreed on 2026-12-28). A
   test lists the files allowed to import it. Ask before adding another.
-- **The second step is switched OFF for the MVP** (the owner's decision of 2026-12-29):
-  `OWNER_SECOND_STEP = false` in `lib/auth/second-step-switch.ts` and
-  `private.second_step_required()` returning false (`20270110100000_second_step_off.sql`).
-  The two are switched together (a unit test compares them); all the code below stays.
-  While it is off the owner's password is enough, `/dva-koraka` and the owner's devices
-  page lead home, and no device can be set up.
-- When switched on, the owner signs in in two steps (Phase 10). `private.active_role()` gives an owner no
+- **The second step is switched ON** (the owner, 2026-12-31: "bring back 2FA"; it was
+  off for the MVP from 2026-12-29): `OWNER_SECOND_STEP = true` in
+  `lib/auth/second-step-switch.ts` and `private.second_step_required()` returning true
+  (`20270121100000_second_step_on.sql`). The two are switched together (a unit test
+  compares them). Were it switched off again, the owner's password would be enough,
+  `/dva-koraka` and the owner's devices page would lead home, and no device could be set
+  up.
+- The owner signs in in two steps (Phase 10). `private.active_role()` gives an owner no
   role until the session's `aal` claim is `aal2`, so every policy and every function
   refuses a password-only owner without knowing about it. In the app `requireRole`,
   `requireAnyRole` and `requireActiveUser` send such an owner to `/dva-koraka`.
   `requireOwnerBeforeSecondStep()` is for that page and the three actions that set a
   device up or check a code, and nothing else: a test names them.
+- **The demo's visitor has no second step** (`hasSecondStep` in `lib/auth/routes.ts`, and
+  `or p.view_only` in `private.active_role()`): it is one login that everybody who
+  presses "Demo" shares, so nobody could hold its device, and its requests change
+  nothing whatever it signed in with. Ask `hasSecondStep(user)`, never
+  `OWNER_SECOND_STEP` alone, where a page or an action is about devices.
 - An action a signed-out visitor can call that checks a secret (a password, a code) or
   makes the system send an e-mail starts with `loginGate(kind, account)`
   (`lib/auth/login-limit.ts`): return `tooManyAttemptsMessage` when it says wait, and
@@ -271,10 +277,6 @@ wait for one another, so they are kept few.
   `/demo` works only with `DEMO_VIEWER=on` (a database of invented data: whoever opens
   it reads everything) and the button is shown only with `DEMO_URL`. Such an account is
   made by `make_demo_viewer` (the server's key; the demo seed) and by nothing else.
-
-- TEMPORARY until the build is finished: `features/demo-switch` (the "Uloga" menu that
-  switches between the `@lab.test` accounts) works only with `DEMO_SWITCHER=on`. Remove it
-  as PROGRESS.md says; never build on it.
 
 **Security headers and error reports (Phase 10).**
 
@@ -830,12 +832,14 @@ wait for one another, so they are kept few.
   it: add new assertions above. A policy on `storage.objects` that only takes away is
   `restrictive`; the tests that count the policies there count the permissive ones.
 - The pgTAP files that test the second step (200, 210, 220, 230, 290, 900) switch it on
-  inside their own transaction; `310_second_step_off` tests it switched off.
+  inside their own transaction, whatever the database says; `310_second_step_off`
+  switches it off inside its own and tests that.
 - A pgTAP session is signed in with the claim `aal: 'aal2'` (`tests.login_as`): without
   it the owner has no role. The audit's ninth identity, `owner_step1`, is the owner
   before the second step and must read nothing.
-- While the second step is off, the browser tests sign the owner in with the password
-  alone, `typeOwnerCode` does nothing and `second-step.spec.ts` is skipped. When it is on:
+- Were the second step switched off, the browser tests would sign the owner in with the
+  password alone, `typeOwnerCode` would do nothing and `second-step.spec.ts` would be
+  skipped. It is on:
 - In the browser tests the demo owner's device is set up once (`auth.setup.ts`);
   `apiSignIn` passes the second step for the owner, `typeOwnerCode(page)` types the code
   on screen, and `npm run lite` prints the address that shows the code

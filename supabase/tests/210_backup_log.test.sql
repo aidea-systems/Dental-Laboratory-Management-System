@@ -12,7 +12,7 @@ begin;
 
 select plan(31);
 
--- The owner's second step is switched off for the MVP (20270110100000_second_step_off.sql).
+-- The owner's second step has a switch (on again since 20270121100000_second_step_on.sql).
 -- This file tests the rule as it works when switched on: it is switched on here, inside
 -- this file's transaction, which is rolled back at the end. 310_second_step_off tests "off".
 create or replace function private.second_step_required() returns boolean

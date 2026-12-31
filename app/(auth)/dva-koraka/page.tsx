@@ -4,12 +4,10 @@ import { Suspense } from "react";
 import { LoadingState } from "@/components/ui/spinner";
 import { AuthCard } from "@/features/auth/components/auth-card";
 import { LogoutButton } from "@/features/auth/components/logout-button";
-import { DemoSwitch } from "@/features/demo-switch/components/demo-switch";
 import { CodeForm } from "@/features/second-step/components/code-form";
 import { SecondStepSetup } from "@/features/second-step/components/setup";
 import { listDevices } from "@/features/second-step/queries";
-import { ROLE_HOME, safeNextPath } from "@/lib/auth/routes";
-import { OWNER_SECOND_STEP } from "@/lib/auth/second-step-switch";
+import { hasSecondStep, ROLE_HOME, safeNextPath } from "@/lib/auth/routes";
 import { requireOwnerBeforeSecondStep } from "@/lib/auth/session";
 import { t } from "@/lib/i18n";
 
@@ -33,8 +31,9 @@ async function SecondStep({ searchParams }: Pick<PageProps<"/dva-koraka">, "sear
   const params = await searchParams;
   const raw = Array.isArray(params.next) ? params.next[0] : params.next;
   const next = safeNextPath(raw) ?? undefined;
-  // Passed already, or switched off (OWNER_SECOND_STEP): this page is not the right one.
-  if (user.secondStep || !OWNER_SECOND_STEP) redirect((next ?? ROLE_HOME.owner) as Route);
+  // Passed already, or an account that has no second step (the switch is off, or the
+  // demo's visitor): this page is not the right one.
+  if (user.secondStep || !hasSecondStep(user)) redirect((next ?? ROLE_HOME.owner) as Route);
 
   const devices = await listDevices();
 
@@ -53,7 +52,6 @@ async function SecondStep({ searchParams }: Pick<PageProps<"/dva-koraka">, "sear
         </>
       )}
       <LogoutButton fullWidth />
-      <DemoSwitch email={user.email} placement="card" />
     </div>
   );
 }

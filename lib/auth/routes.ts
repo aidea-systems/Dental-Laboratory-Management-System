@@ -49,23 +49,27 @@ export function isSignedOutOnlyPath(pathname: string): boolean {
 }
 
 /**
+ * Whether the second step is this account's business at all: an owner's, where it is
+ * switched on (OWNER_SECOND_STEP). Never the demo's visitor's: that account is shared by
+ * everybody who presses "Demo", so nobody could hold its device, and its requests can
+ * change nothing whatever it is signed in with. The database says the same
+ * (private.active_role, 20270121100000_second_step_on.sql).
+ */
+export function hasSecondStep(account: { role: UserRole; viewOnly?: boolean }): boolean {
+  return OWNER_SECOND_STEP && account.role === "owner" && !account.viewOnly;
+}
+
+/**
  * The owner signs in in two steps (BUILD_PHASES Phase 10). Until the second one is passed
  * the session opens nothing: the database gives such a session no role at all.
- *
- * Switched off for the MVP (OWNER_SECOND_STEP, the owner's decision of 2026-12-29): then
- * the password is enough, here and in the database.
  */
 export function needsSecondStep(account: {
   role: UserRole;
   status: AccountStatus;
   secondStep: boolean;
+  viewOnly?: boolean;
 }): boolean {
-  return (
-    OWNER_SECOND_STEP &&
-    account.status === "active" &&
-    account.role === "owner" &&
-    !account.secondStep
-  );
+  return hasSecondStep(account) && account.status === "active" && !account.secondStep;
 }
 
 /** Where an account belongs, given its status, its role and how far it has signed in. */
@@ -73,6 +77,7 @@ export function homePathFor(account: {
   role: UserRole;
   status: AccountStatus;
   secondStep: boolean;
+  viewOnly?: boolean;
 }): Route {
   if (account.status === "pending") return PENDING_PATH;
   if (account.status !== "active") return BLOCKED_PATH;

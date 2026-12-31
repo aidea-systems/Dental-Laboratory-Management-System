@@ -105,8 +105,9 @@ Rules that hold everywhere:
 - **Login limits.** After 5 wrong passwords for one account from one address (20 from one
   address, 50 for one account) sign-in waits up to 15 minutes. The same holds for requests
   that send an e-mail (password reset, registration).
-- **Two-step sign-in for the owner is built and switched off** (section 26).
-- **Temporary "Uloga" menu** (section 24).
+- **Two-step sign-in for the owner** is switched on since 2026-12-31 (section 26): after
+  the password the owner types a code from an authenticator application. The demo's
+  read-only visitor is not asked for one.
 
 ## 4. Clinics and dentists
 
@@ -658,9 +659,8 @@ when, and cannot be edited or deleted by anyone.
   (three cancelled) and two months of salaries. Every start is a clean demo.
 - The hosted Supabase project `gkbahrrcbdfhziwlznpr` is the **demo project**: every login
   ends in `@lab.test`. Real data belong in a separate project.
-- **Temporary "Uloga" menu** at the top right: switches between the demo owner, employee
-  and dentist without logging out. It works only with `DEMO_SWITCHER=on` and is to be
-  removed before real use.
+- The temporary "Uloga" menu that switched between demo accounts was removed on
+  2026-12-31.
 
 ## 25. Technical basis
 
@@ -672,28 +672,28 @@ when, and cannot be edited or deleted by anyone.
   (`vercel.json`); a page asks for all its data at once, together with the check of the
   role; a click is answered immediately by a bar along the top, the faded old page and
   the highlighted item of the menu, until the new page is there.
-- **Tests** (all passing on 2026-12-30):
-  - 649 unit tests;
-  - 2,743 database tests of permissions and functions;
-  - 345 browser tests on desktop and phone sizes (308 run, 37 skipped because the
-    two-step sign-in is switched off).
+- **Tests** (all passing on 2026-12-31, with the two-step sign-in switched on):
+  - 695 unit tests;
+  - 3,141 database tests of permissions and functions;
+  - 363 browser tests on desktop and phone sizes (330 run, 33 skipped: each of those is
+    written for one of the two screen sizes only, or needs to run once and not on both).
 - **Commands**: listed in `CLAUDE.md`.
 
 ## 26. Not built, switched off, or open
 
-| Item                                         | State                                                                                                             |
-| -------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
-| Two-step sign-in for the owner               | Built, **switched off** for the MVP by the owner's decision. One value in the app and one migration switch it on. |
-| Declarations (Phase 13)                      | Not started; waits for the owner's template.                                                                      |
-| Phase 15                                     | Not approved.                                                                                                     |
-| Fiscalisation, e-invoices, VAT               | Not built, by the owner's decision. Whether invoices may be issued this way is a question for the accountant.     |
-| Cash paid without an invoice                 | The application records it; whether it is allowed is a question for the accountant.                               |
-| E-mail notifications                         | Not built. Only the sign-in e-mails of Supabase exist, still with English templates.                              |
-| Scheduled jobs                               | None. The deadline check runs when the owner opens the application.                                               |
-| Deleting a file by hand                      | Not possible; files leave only through retention.                                                                 |
-| Charts, barcode reader, ordering of material | Not built.                                                                                                        |
-| Production set-up                            | A separate real project, backup storage and its schedule, error monitoring and the paperwork are the owner's.     |
-| Checks only people can do                    | The scenarios by hand on a real phone, a first-time user, the accountant downloading a month without help.        |
+| Item                                         | State                                                                                                         |
+| -------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| Two-step sign-in for the owner               | Built and **switched on** (2026-12-31). It was off for the MVP from 2026-12-29.                               |
+| Declarations (Phase 13)                      | Not started; waits for the owner's template.                                                                  |
+| Phase 15                                     | Not approved.                                                                                                 |
+| Fiscalisation, e-invoices, VAT               | Not built, by the owner's decision. Whether invoices may be issued this way is a question for the accountant. |
+| Cash paid without an invoice                 | The application records it; whether it is allowed is a question for the accountant.                           |
+| E-mail notifications                         | Not built. Only the sign-in e-mails of Supabase exist, still with English templates.                          |
+| Scheduled jobs                               | None. The deadline check runs when the owner opens the application.                                           |
+| Deleting a file by hand                      | Not possible; files leave only through retention.                                                             |
+| Charts, barcode reader, ordering of material | Not built.                                                                                                    |
+| Production set-up                            | A separate real project, backup storage and its schedule, error monitoring and the paperwork are the owner's. |
+| Checks only people can do                    | The scenarios by hand on a real phone, a first-time user, the accountant downloading a month without help.    |
 
 **No real patient data may enter the system until the items of `OWNER_TODO.md`, section 8
 are done.**

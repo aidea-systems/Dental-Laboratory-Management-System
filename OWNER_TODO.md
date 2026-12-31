@@ -29,8 +29,7 @@ Do the steps in this order. Each one says how you know it worked.
 >
 > - **The partner laboratory's "Demo" button**: `DEMO_VIEWER` = `on` and `DEMO_URL` =
 >   `/demo`, then redeploy (section 4). Until then the button is not shown. To see the
->   partner's pages: sign in as `partner@lab.test`, or choose "Partnerski laboratorij" in
->   the menu "Uloga".
+>   partner's pages: sign in as `partner@lab.test`.
 > - **"Pošalji e-poštom" on "Računi"**: hidden until Resend is connected
 >   (`RESEND_API_KEY` and `EMAIL_FROM`, section 5). On your computer (`npm run local`)
 >   it can be tried now; nothing is really sent there, and what would have gone out is
@@ -55,12 +54,18 @@ Do the steps in this order. Each one says how you know it worked.
 > for "Dodaj posao". The next obračun you make yourself is O-95. They are on your computer
 > only: the demo of the hosted project does not get them.
 >
-> **The owner's second step (two-step sign-in) is switched off for the MVP**, as you
-> decided on 2026-12-29: the owner signs in with the password alone. The code stays; when
-> you want it back, ask Claude to switch it on (one value in the app and one migration).
-> Until then the boxes about the second step in section 8 do not apply. Note: Phase 10 asked
-> for it before real patient data go in; with it off, the owner's password is all that
-> protects the owner's account, so choose a long one that is used nowhere else.
+> **The owner's second step (two-step sign-in) is switched on again** (you asked on
+> 2026-12-31): after the password the owner types a code from an authenticator
+> application (Google Authenticator, Microsoft Authenticator, a password manager). The
+> first sign-in of an owner shows a QR picture to scan. The boxes about the second step
+> in section 8 apply again. **Whoever signs in first as an owner sets the device up and
+> holds it**; if a device is lost, `docs/second-step-recovery.md` says what to do. On
+> your computer (`npm run local`) no phone is needed: the window prints an address that
+> shows the demo owner's code.
+>
+> **The "Uloga" menu is gone** (you asked on 2026-12-31): to look at another role, log out
+> and sign in as that account. `DEMO_SWITCHER` on Vercel does nothing any more and can
+> be deleted there.
 
 ---
 
@@ -121,10 +126,6 @@ no account needed.
 
 - [ ] Import the GitHub repository into Vercel.
 - [ ] Add the three variables from `.env.example` under Settings, Environment Variables.
-- [ ] **For the demo only:** also add `DEMO_SWITCHER` with the value `on`, then redeploy. It
-      shows the "Uloga" menu at the top right that switches between the demo accounts
-      without logging out. Never set it for the laboratory's real project; the menu is
-      removed from the code before real use.
 - [ ] **For the demo only, with the partner laboratories:** add `DEMO_VIEWER` with the
       value `on` and `DEMO_URL` with the value `/demo`, then redeploy. `DEMO_URL` shows a
       partner laboratory the button "Demo"; `DEMO_VIEWER` opens the page `/demo`, which
@@ -730,8 +731,7 @@ section is ticked, no real patient's name, photograph or scan goes into the syst
 - [ ] On Vercel, `SUPABASE_SECRET_KEY` is set (step 4). Invitations need it, and so does
       the limit on sign-in attempts.
 
-**Your second step (two-step sign-in).** _Switched off for the MVP (2026-12-29): skip this part until
-it is switched on again._
+**Your second step (two-step sign-in).** _Switched on again on 2026-12-31._
 
 - [ ] In the Supabase dashboard, Authentication, "Multi-factor": check that "TOTP
       (authenticator app)" is enabled. It is by default.

@@ -8,7 +8,7 @@
 
 begin;
 
-select plan(27);
+select plan(32);
 
 create schema tests;
 grant usage on schema tests to anon, authenticated, service_role;
@@ -34,6 +34,21 @@ begin
   perform set_config('request.jwt.claims', json_build_object('role', p_role)::text, true);
   perform set_config('request.jwt.claim.sub', '', true);
   perform set_config('role', p_role, true);
+end
+$$;
+
+-- A session that has typed the password and nothing else (`aal1`).
+create function tests.password_only(p_user uuid) returns void
+language plpgsql
+as $$
+begin
+  perform set_config(
+    'request.jwt.claims',
+    json_build_object('sub', p_user, 'role', 'authenticated', 'aal', 'aal1')::text,
+    true
+  );
+  perform set_config('request.jwt.claim.sub', p_user::text, true);
+  perform set_config('role', 'authenticated', true);
 end
 $$;
 
@@ -122,6 +137,23 @@ select is(
 select is(
   (select count(*) from public.profiles), 4::bigint, 'every account included'
 );
+
+-- The second step is not asked of the viewer: one login that everybody shares has no
+-- device anybody could hold, and its requests change nothing (the last part of this
+-- file). It is asked of every other owner.
+reset role;
+select ok(private.second_step_required(), 'the second step is switched on');
+select tests.password_only('00000000-0000-0000-0000-0000000000a7');
+select is(
+  private.active_role(), 'owner'::public.user_role,
+  'the viewer with the password alone reads as an owner'
+);
+select is(
+  (select count(*) from public.clinics), 1::bigint, 'and reads what an owner reads'
+);
+select tests.password_only('00000000-0000-0000-0000-0000000000a1');
+select is(private.active_role(), null, 'the owner with the password alone has no role');
+select is((select count(*) from public.clinics), 0::bigint, 'and reads nothing');
 
 select tests.login_as('00000000-0000-0000-0000-0000000000a1');
 select is(

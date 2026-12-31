@@ -13,7 +13,7 @@ import {
 } from "../../../scripts/lite/config.mjs";
 
 export { DEMO_ACCOUNTS, DEMO_CATALOGUE, DEMO_CLINIC, DEMO_PASSWORD };
-// Off for the MVP: the owner signs in with the password alone (lib/auth/second-step-switch.ts).
+// On: after the password the owner types a code (lib/auth/second-step-switch.ts).
 export { OWNER_SECOND_STEP };
 
 export type DemoRole = keyof typeof DEMO_ACCOUNTS;

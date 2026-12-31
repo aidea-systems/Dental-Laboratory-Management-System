@@ -87,10 +87,6 @@ describe("server actions", () => {
     confirmEmailLinkAction: "needs the one-time code from the e-mail",
     setNewPasswordAction: "needs a verified session; changes only that user's own password",
     acceptInvitationAction: "needs the secret from the invitation link",
-    // TEMPORARY, the demo's account menu: off unless DEMO_SWITCHER is "on"; needs a signed-in
-    // demo account (also one waiting, or the owner before the second step); signs in only to
-    // the fixed demo accounts with their public password.
-    switchDemoAccountAction: "demo only: DEMO_SWITCHER, a demo session, demo accounts",
     // The partner laboratory's button "Demo": off unless DEMO_VIEWER is "on"; takes nothing
     // from the caller; signs in to one fixed account and closes the session again unless
     // the database says that account's requests are read-only.
@@ -158,7 +154,6 @@ describe("server actions", () => {
       "features/communication/actions.ts",
       "features/corrections/actions.ts",
       "features/delivery/actions.ts",
-      "features/demo-switch/actions.ts",
       "features/demo-viewer/actions.ts",
       "features/export/actions.ts",
       "features/files/actions.ts",
