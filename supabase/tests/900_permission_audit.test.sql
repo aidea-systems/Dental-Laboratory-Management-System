@@ -34,7 +34,7 @@
 
 begin;
 
-select plan(42);
+select plan(43);
 
 -- The owner's second step has a switch (on again since 20270121100000_second_step_on.sql).
 -- This file tests the rule as it works when switched on: it is switched on here, inside
@@ -1427,7 +1427,10 @@ select set_eq(
 -- the shared tables. One difference is allowed: where the data are there, a write may be
 -- refused at the wall between laboratories.
 
+-- Nobody is signed in while the second laboratory is made: somebody of one laboratory
+-- cannot make another (the rows it starts with would be refused at the wall).
 reset role;
+select set_config('request.jwt.claims', '', true), set_config('request.jwt.claim.sub', '', true);
 
 -- Every id of the first laboratory that a parameter could name, the most different rows
 -- first (a job of each status before a second job of the same).
@@ -1709,9 +1712,28 @@ join pg_attribute a on a.attrelid = c.oid and a.attname = 'laboratory_id'
 where c.relnamespace = 'public'::regnamespace and c.relkind = 'r'
   and c.relname <> 'laboratory_clinics';
 
+-- How much the caller reads of a table's rows that are NOT the second laboratory's.
+create function tests.reads_of_others(p_table text) returns text
+language plpgsql
+as $$
+declare
+  v_count bigint;
+begin
+  execute format(
+    'select count(*) from public.%I where laboratory_id <> %L',
+    p_table, '00000000-0000-0000-0000-0000000000b0'
+  ) into v_count;
+  return case when v_count = 0 then 'none' else v_count::text || ' rows' end;
+exception when insufficient_privilege then
+  return 'closed';
+end
+$$;
+
+create table tests.second_own (what text primary key, n bigint not null);
 create table tests.second_sees (who text not null, what text not null, class text not null);
 create table tests.second_logos (name text not null);
-grant all on tests.second_sees, tests.second_logos, tests.second, tests.walled to authenticated;
+grant all on tests.second_sees, tests.second_own, tests.second_logos, tests.second, tests.walled
+  to authenticated;
 
 -- Every id there is before the calls. A call that makes a row answers with an id nobody
 -- has seen, another one each time: such an id is compared as "a new id".
@@ -1758,20 +1780,23 @@ $$;
 
 select tests.login_as('00000000-0000-0000-0000-0000000000b1');
 insert into tests.second_sees
-select 'owner_b', w.tbl, tests.read_class(w.tbl) from tests.walled w
+select 'owner_b', w.tbl, tests.reads_of_others(w.tbl) from tests.walled w
 union all select 'owner_b', 'bucket ' || b.bucket, tests.bucket_class(b.bucket) from tests.bucket_totals b;
 insert into tests.second_logos select o.name from storage.objects o where o.bucket_id = 'logos';
+insert into tests.second_own
+select 'invoice_settings', count(*) from public.invoice_settings
+union all select 'retention_settings', count(*) from public.retention_settings;
 select tests.login_as('00000000-0000-0000-0000-0000000000b2');
 insert into tests.second_sees
-select 'employee_b', w.tbl, tests.read_class(w.tbl) from tests.walled w
+select 'employee_b', w.tbl, tests.reads_of_others(w.tbl) from tests.walled w
 union all select 'employee_b', 'bucket ' || b.bucket, tests.bucket_class(b.bucket) from tests.bucket_totals b;
 select tests.login_as('00000000-0000-0000-0000-0000000000b3');
 insert into tests.second_sees
-select 'accountant_b', w.tbl, tests.read_class(w.tbl) from tests.walled w
+select 'accountant_b', w.tbl, tests.reads_of_others(w.tbl) from tests.walled w
 union all select 'accountant_b', 'bucket ' || b.bucket, tests.bucket_class(b.bucket) from tests.bucket_totals b;
 select tests.login_as('00000000-0000-0000-0000-0000000000b4');
 insert into tests.second_sees
-select 'dentist_b', w.tbl, tests.read_class(w.tbl) from tests.walled w
+select 'dentist_b', w.tbl, tests.reads_of_others(w.tbl) from tests.walled w
 union all select 'dentist_b', 'bucket ' || b.bucket, tests.bucket_class(b.bucket) from tests.bucket_totals b;
 reset role;
 
@@ -1779,6 +1804,11 @@ select is_empty(
   $$select s.who, s.what, s.class from tests.second_sees s
     where s.what not like 'bucket %' and s.class not in ('none', 'closed')$$,
   'the people of a second laboratory read no row of the first one''s work, in any table'
+);
+select set_eq(
+  'select what, n from tests.second_own',
+  $$values ('invoice_settings', 1::bigint), ('retention_settings', 2::bigint)$$,
+  'and its owner does read what the laboratory started with: its own details for invoices and its own retention periods'
 );
 select is_empty(
   $$select s.who, s.what, s.class from tests.second_sees s
@@ -1926,7 +1956,9 @@ begin
       execute format('delete from public.%I where laboratory_id <> $1', r.tbl) using v_second;
     end loop;
     delete from public.comment_reads where true;
-    delete from public.counters where true;
+    -- The first laboratory's series of numbers go; a clinic's own series (purchase
+    -- orders) is nobody's laboratory's.
+    delete from public.counters c where c.laboratory_id <> v_second;
     delete from storage.objects where true;
     delete from public.notifications n
     where n.recipient_id <> all (v_keep) or n.recipient_id = '00000000-0000-0000-0000-0000000000a5';
@@ -1992,15 +2024,11 @@ select cmp_ok(
   '>', 80::bigint,
   'the calls of section E are real: the second owner is answered with rows, not refused, by eighty functions or more'
 );
-select set_eq(
-  'select distinct l.fn from tests.leaks l',
-  $$values
-    -- Part 3 of the laboratories: an address for invoices and a setting are still one for
-    -- the whole platform, so the second laboratory is told that somebody has one already.
-    -- Nothing can make a second laboratory until this list is empty.
-    ('save_invoice_email_address'),
-    ('set_deadline_warning_days')$$,
-  'what a function answers the people of a second laboratory, and what it writes for them, never depends on the first laboratory''s data: the two places that part 3 separates are the only ones left'
+-- After part 2 this named two functions (an address for invoices and a setting were one
+-- for the whole platform); part 3 made them each laboratory's own.
+select is_empty(
+  'select distinct l.fn, l.who from tests.leaks l',
+  'what a function answers the people of a second laboratory, and what it writes for them, never depends on the first laboratory''s data'
 );
 
 select * from finish();

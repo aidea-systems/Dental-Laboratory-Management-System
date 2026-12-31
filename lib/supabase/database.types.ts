@@ -445,6 +445,7 @@ export type Database = {
           created_by: string | null;
           id: string;
           key: string;
+          laboratory_id: string | null;
           updated_at: string;
           value: number;
         };
@@ -454,6 +455,7 @@ export type Database = {
           created_by?: string | null;
           id?: string;
           key: string;
+          laboratory_id?: string | null;
           updated_at?: string;
           value?: number;
         };
@@ -462,6 +464,7 @@ export type Database = {
           created_by?: string | null;
           id?: string;
           key?: string;
+          laboratory_id?: string | null;
           updated_at?: string;
           value?: number;
         };
@@ -471,6 +474,13 @@ export type Database = {
             columns: ["created_by"];
             isOneToOne: false;
             referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "counters_laboratory_id_fkey";
+            columns: ["laboratory_id"];
+            isOneToOne: false;
+            referencedRelation: "laboratories";
             referencedColumns: ["id"];
           },
         ];
@@ -1392,7 +1402,7 @@ export type Database = {
           {
             foreignKeyName: "invoice_settings_laboratory_id_fkey";
             columns: ["laboratory_id"];
-            isOneToOne: false;
+            isOneToOne: true;
             referencedRelation: "laboratories";
             referencedColumns: ["id"];
           },

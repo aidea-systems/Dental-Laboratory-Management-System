@@ -402,14 +402,15 @@ wait for one another, so they are kept few.
   window is not written over with what the first one read when it opened.
 
 **Laboratories** (the owner, 2026-12-31: the platform is to hold many laboratories;
-`20270123100000_laboratories.sql` is part 1 of 5 and `20270124100000_laboratory_reads.sql`
-part 2; `PROGRESS.md` lists the others).
+`20270123100000_laboratories.sql` is part 1 of 5, `20270124100000_laboratory_reads.sql`
+part 2 and `20270125100000_laboratory_numbers.sql` part 3; `PROGRESS.md` lists the
+others).
 
 - **There is exactly one laboratory and nothing can make a second**: no function and no
-  right adds a row to `laboratories`. Keep it so until section E of the permission audit
-  finds nothing (today it names one list of addresses and one setting, which part 3
-  separates) and the numbers and settings are each laboratory's own. Never add such a
-  function, page or grant before.
+  right adds a row to `laboratories`. Since part 3 section E of the permission audit
+  finds nothing and the numbers, settings and names are each laboratory's own; what
+  makes a laboratory is part 4 (one function and one page, the administrator's), and it
+  is not built. Never add another function, page or grant that does.
 - Every table is one of two kinds, and `390_laboratories.test.sql` names both lists and
   fails for a table in neither. **A table of a laboratory's work** (44 of them: jobs,
   stages, files, materials, money, settings) has `laboratory_id uuid not null default
@@ -437,10 +438,11 @@ private.current_laboratory_id() references laboratories`, the trigger
   `private.connected_clinic(clinic)` asks whether a clinic is the asker's laboratory's;
   `private.clinic_laboratories()` gives the laboratories of the asker's clinic.
 - **While there is one laboratory, whatever names none belongs to it**
-  (`private.only_laboratory()`): an account that becomes an owner, a dentist's
-  inquiry, a clinic the administrator adds. With two, such a write is refused
-  (`laboratory_required`). Do not add another use of `only_laboratory()`: each one is
-  a place that a later part must replace with a real answer.
+  (`private.only_laboratory()`): an account that becomes an owner, a clinic the
+  administrator adds, an account that waits for approval. With two, such a write is
+  refused (`laboratory_required`). Do not add another use of `only_laboratory()`:
+  each one is a place that a later part must replace with a real answer (part 3 did so
+  for a dentist's inquiry: it goes to the laboratory of its work type).
 - **A function reads through the views** (part 2). Each of the 44 tables, and
   `clinics`, `dentists`, `profiles`, `invitations` and `logos`, has a view of the same
   name in the schema `private`. A view of a laboratory's table holds, for a laboratory's
@@ -467,15 +469,45 @@ private.current_laboratory_id() references laboratories`, the trigger
   of the laboratory of whoever acts, `notify_owners_about_job` those of the job's.
   `notify_every_owner` is for what is the whole platform's (a backup that failed) and
   for nothing else.
+- **What must not repeat, must not repeat within a laboratory** (part 3). A rule of
+  "only one" on a table of a laboratory's work (a unique constraint or index) starts
+  with `laboratory_id`, or holds a column that points at a row of the laboratory (the
+  stages of a job): a name (work type, template, material, quick note, saved address),
+  a number (job, obračun, invoice) and a request key are taken within a laboratory,
+  never in the whole platform. `390` fails for a rule that does neither unless it is
+  named there with its reason. A function looks for its request key through the view,
+  so a key that were unique in the whole table would be "not there" for a second
+  laboratory and then could not be written.
+- **A series of numbers is a laboratory's** (`counters.laboratory_id`,
+  `private.next_counter(key, laboratory)`), and the function that takes a number says
+  whose: the owner's laboratory for a job, an obračun and an invoice; for a dentist's
+  inquiry the laboratory of its work type (`submit_inquiry` takes it from a work type
+  of a laboratory the clinic works with today, and that is where the inquiry goes);
+  nobody's for a clinic's own purchase orders (the key starts with `order_` and holds
+  the clinic). Nobody has a right to `counters`, and it is not behind the wall: a new
+  function that starts or takes a number names the laboratory from the caller's
+  account or from the row it numbers, never from a parameter.
+- **Settings are a laboratory's**: `settings`, `invoice_settings` and
+  `retention_settings` hold a row per laboratory, and `private.setting_int` reads the
+  caller's laboratory's. Somebody of no laboratory (a dentist, the administrator, the
+  server) gets the value every laboratory starts with. That is right only while no
+  screen changes the two settings they ask for (`max_file_size_mb`,
+  `invitation_valid_days`): before one of them gets a screen, its function says whose
+  setting it reads.
+- **A laboratory starts with rows of its own** (the trigger `laboratories_start`,
+  `private.start_laboratory()`): its series of job numbers, an empty row of details for
+  invoices, a row per retention category. Whatever every laboratory must have from its
+  first day is added there, in a new migration that also gives it to the laboratories
+  there are.
 - **Section E of `900_permission_audit`** makes a second laboratory and calls every
   function as its owner, employee, accountant and a dentist of a clinic of its own, with
   the ids of the first laboratory's rows, in two worlds: as things are, and with the
   first laboratory's data taken away. The two answers, and whatever the call wrote into
   the shared tables, must be the same (a write refused at the wall is allowed). A new
   function is covered by itself. A new parameter that names a row needs a line in
-  `tests.candidates`, and the audit fails until it has one. The last assertion lists
-  what still differs: a line is taken off that list when its function is separated, and
-  never added to make the audit pass.
+  `tests.candidates`, and the audit fails until it has one. The last assertion expects
+  no function whose answers differ, and since part 3 there is none: never give it a
+  list of exceptions to make the audit pass.
 - What a migration fills in is kept out of the audit log (disable the table's audit
   trigger around the UPDATE, or add the column with a constant default): the log says
   who did what.
@@ -972,10 +1004,12 @@ private.current_laboratory_id() references laboratories`, the trigger
   Auth service (`waitingDentist` in `accounts.spec.ts`), since no page registers one.
 - `390_laboratories` covers the laboratories: the structure as the catalogue has it
   (both lists of tables, the wall on each, every link watched, a view for each table
-  with the table's columns, no function reading past the views), one laboratory as the
+  with the table's columns, no function reading past the views, every rule of "only
+  one" within a laboratory), one laboratory as the
   migrations leave it, and a second laboratory that the test makes by hand, since
   nothing else can: what its people read of the first one's rows (nothing, directly or
-  through a function) and what they can write to them (nothing, by any road). Its
+  through a function), what they can write to them (nothing, by any road), and that
+  each of the two has its own numbers, names, settings and request keys. Its
   helpers `tests.sees()` and `tests.sees_of(laboratory)` count what the caller reads in
   the 44 tables; `tests.inside_as(user)` writes as a function would that forgot the
   views (the only way to reach the wall now); `tests.nobody()` is the server's own work,

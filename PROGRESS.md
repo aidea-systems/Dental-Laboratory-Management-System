@@ -399,7 +399,7 @@ itself, with a second laboratory made by hand:
 with a leak audit (every function called as a second laboratory's people, before and
 after the first laboratory has data: the answers must not differ): **built, see
 below**; 3. numbers, settings
-and uniqueness per laboratory; 4. the administrator's "Laboratoriji" page and
+and uniqueness per laboratory: **built, see below**; 4. the administrator's "Laboratoriji" page and
 invitations into a laboratory, which is the first moment a second laboratory can exist; 5. clinics connected by codes, "Novi upit" choosing the laboratory, a clinic editing its
 own details. Then the demo and the browser tests with two laboratories.
 
@@ -498,6 +498,81 @@ changed no row count and touched no `updated_at`, and the whole permission audit
 passed on that database. The generated TypeScript types are the same with and without
 part 2 (nothing in the schema `public` changes shape), so
 `lib/supabase/database.types.ts` is untouched.
+
+### Step 3, part 3: each laboratory's own numbers, settings and names (2026-12-31)
+
+**Built and tested on this machine. Its migration
+`20270125100000_laboratory_numbers.sql` is NOT applied to the hosted project, and the
+commit is not pushed: both wait for the owner's yes, together with parts 1 and 2.**
+Nothing on any screen changes, and for the laboratory there is nothing changes at all:
+every rule below holds for its rows exactly when the old one did.
+
+Parts 1 and 2 made every row and every answer one laboratory's. What was still one for
+the whole platform is what a single laboratory never had to share:
+
+- **The series of numbers.** A series is now a laboratory's
+  (`counters.laboratory_id`), and the function that takes a number says whose: the
+  owner's laboratory for a job, an obračun, an invoice and an old record of cash. A
+  number is unique within its laboratory, so two laboratories both have a `JOB-0001`
+  and an `O-1/2027`. A clinic's purchase orders stay numbered in the clinic's own
+  series, whichever laboratory the invoice came from.
+- **A dentist's inquiry goes to the laboratory whose work type it names**
+  (`submit_inquiry`): the work type must be one of a laboratory the clinic works with
+  today, the inquiry gets a number of that laboratory's series, and that laboratory's
+  owners are told. Until now it went to "the one laboratory there is". The form is the
+  same; that a clinic with two laboratories sees whose each work type is, is part 5.
+- **Settings, the details for invoices and the retention periods** are a row per
+  laboratory, and a setting is read for the caller's own laboratory.
+- **Names that must not repeat** (a work type, a template, a material, a quick note, a
+  saved e-mail address) must not repeat within a laboratory. Before, the second
+  laboratory to want "Cirkonska krunica" would have been told that it exists.
+- **Request keys** (the same key twice makes one payment, one obračun, one invoice, one
+  e-mail, one completed stage) are one per laboratory. A function looks for its key
+  among the own laboratory's rows, so a key another laboratory had used would have
+  been "not there" and then impossible to write.
+- **A laboratory that is added starts with rows of its own** (a trigger on
+  `laboratories`): its series of job numbers, an empty row of details for invoices, a
+  row for each retention category with no period. Nothing can add a laboratory yet;
+  part 4 will rely on this.
+
+**Section E of the permission audit now finds nothing.** Of the 134 functions, called
+528 ways as the second laboratory's four people, none answers differently, or writes
+anything different into the shared tables, when the first laboratory's data are taken
+away. The two it named after part 2 (`save_invoice_email_address`,
+`set_deadline_warning_days`) are gone, and the assertion now expects an empty list.
+
+Found on the way:
+
+- The audit's check "reads nothing of the other laboratory" compared counts, so a
+  laboratory with rows of its own in a table (its settings) looked like one that reads
+  everything. It now counts the rows that are another laboratory's, and a second
+  assertion says what the second owner reads of its own.
+- The two settings that somebody of no laboratory asks for (the largest file, for a
+  dentist's upload; the days an invitation is valid, for the administrator's) have no
+  screen, so "the value every laboratory starts with" is the stored value today. The
+  moment one gets a screen, its function must say whose setting it reads.
+- `390` now asks the catalogue for every rule of "only one" on a laboratory's table
+  and fails for one that names neither the laboratory nor a row of it. Seven are named
+  there with their reasons (paths of stored files, made of ids; a clinic's own series
+  of purchase orders; one request per person and key; one salary record per employee
+  and month; a job's id beside its clinic).
+
+Still not separated, and why a second laboratory still cannot exist: nothing makes one
+(part 4), an account that waits for approval and an audit entry about a shared thing
+are nobody's with two laboratories (part 4), and a clinic cannot yet choose among its
+laboratories on screen or be refused a new job after it parted (part 5).
+
+Tests: `npm run check` pass (**700 unit tests**); `npm run test:db:lite` **41 files,
+3,366 tests** (`390_laboratories` now 143: the rules of "only one", what a new
+laboratory starts with, the same number, name, saved address and request key in two
+laboratories, each one's settings and series untouched by the other's, an inquiry to
+each of a clinic's two laboratories, none to a laboratory the clinic left; `900` now
+43; `010` and `040` follow the series' new shape); the whole browser suite on the real
+Data API program: **360 passed, 33 skipped**; `npm run backup:rehearse`: 18 checks passed, 58 tables. The
+migration was rehearsed on a database that already held rows in every table: it went
+through, changed no row count and touched no `updated_at`, and the whole permission
+audit then passed on that database. The types gained the one new column
+(`counters.laboratory_id`), generated before and after and the difference applied.
 
 Also open from 2026-12-30: invite codes ("Dentist can have 6 digit invite code … that is
 how laboratory connects with him and vice versa"): raised, no questions answered yet.
@@ -3429,8 +3504,12 @@ instruction. P301 and P302 are the two to answer first: both are guesses.
 | P405 | **Through a view, a dentist reaches the laboratories the clinic works with or ever did**, and somebody with a sign-in and neither a laboratory nor a clinic reaches nothing. The first keeps a clinic's old jobs readable after it parts from a laboratory (as Row Level Security already does, by the clinic); the second means an account that is nobody's cannot be handed a row by a function that forgot its own check. Only work with nobody signed in (the server's key, the Auth service's triggers, a migration) sees every row.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
 | P406 | **A function that runs with its caller's rights is left as it was** (`external_conversations`, `invoice_clinics`; the server's `get_invitation` and `redeem_invitation`): it reads under Row Level Security, where the wall of part 1 stands, and its caller has no right to a view. Found when the first version of the generated migration moved them too and `external_conversations` answered "permission denied".                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
 | P407 | **Separation is tested as non-interference**, not as a list of things to try: a call's answer to laboratory B, and what it writes to the shared tables, must be the same whether laboratory A's data exist or not. Every function is covered without anybody writing a test for it, a new function included, and what is found is a function's name with both answers. An id that a call makes is new every time and is compared as "a new id". A write refused at the wall is allowed to differ: it says only that the row is not the caller's.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
-| P408 | The audit's list of what still differs holds two functions and is part of the test: taking a line off is how part 3 will show that it is done. It is never added to.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| P408 | The audit's list of what still differs holds two functions and is part of the test: taking a line off is how part 3 will show that it is done. It is never added to. (Part 3: the list is gone; the assertion expects no function at all.)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
 | P402 | **The types were generated, not typed**: `supabase gen types typescript --remote=<address of the throwaway local database>` works without Docker. Its output differs from the hosted one in places that have nothing to do with a migration, so the types were generated before and after the migration and only the difference (611 added lines, none removed) was applied to the committed file. After the migration is applied to the hosted project, `npm run db:types:remote` should give the same file.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| P409 | **A series of numbers names its laboratory in a column** (`counters.laboratory_id`), not in its key (`job_<laboratory>`): the rule "a series is one laboratory's" is then a constraint the database keeps, and the functions that make a key from a year stay as they were. The column is empty for the one kind of series that is a clinic's (purchase orders), and a check ties the two together. `private.next_counter` takes the laboratory as an argument from the function that calls it, since the caller of `submit_inquiry` is a dentist, who has none.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| P410 | **A dentist's inquiry takes its laboratory from its work type.** The form already sends a work type and nothing else that could say where the inquiry goes; a work type is one laboratory's; so no parameter names a laboratory (the rule of part 1 stands) and the application did not change. The work type must be of a laboratory the clinic works with TODAY: a clinic that parted is refused in the function's own words (`work_type_not_found`).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| P411 | **A setting that is not there has the value every laboratory starts with**, so a new laboratory needs no rows in `settings`, and somebody of no laboratory gets that value too. Chosen over "the setting of the laboratory in question" for the two settings a dentist's and the administrator's functions read, because no screen changes them; written down in CLAUDE.md as a condition, not as a rule.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| P412 | **What a laboratory starts with is made by a trigger on `laboratories`**, not by the function that will make a laboratory: whatever road ever adds a row (part 4's function, a migration, a restore) leaves a laboratory that can number a job and enter its invoice details. The restore loads with triggers off and brings the rows themselves.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
 | P356 | "Novi obračun" needs no details of the laboratory; "Izradi R1" does (`invoice_settings_missing`). The old address `/vlasnik/racuni/izradi` is kept for "Novi obračun".                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
 
 ## Known issues and risks

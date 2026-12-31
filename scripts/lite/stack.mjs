@@ -303,9 +303,13 @@ export async function startLiteStack({
             return;
           }
           const moved = await pool.query(
-            `insert into public.counters as c (key, value)
-             values ('statement_' || to_char(private.today(), 'YYYY'), $1::bigint - 1)
-             on conflict (key) do update set value = excluded.value
+            `insert into public.counters as c (key, laboratory_id, value)
+             values (
+               'statement_' || to_char(private.today(), 'YYYY'),
+               (select private.only_laboratory()),
+               $1::bigint - 1
+             )
+             on conflict (laboratory_id, key) do update set value = excluded.value
                where c.value < excluded.value
              returning c.value`,
             [next],

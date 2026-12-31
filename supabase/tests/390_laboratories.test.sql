@@ -1,6 +1,7 @@
 -- Laboratories: the structure and the wall between laboratories (part 1,
--- 20270123100000), and the views through which every function reads (part 2,
--- 20270124100000).
+-- 20270123100000), the views through which every function reads (part 2,
+-- 20270124100000), and each laboratory's own numbers, settings and names (part 3,
+-- 20270125100000).
 --
 -- The first half is the database as it stands: one laboratory, and everything that names
 -- none belongs to it. For the second half the test makes a second laboratory by hand,
@@ -9,16 +10,15 @@
 -- write, by any road.
 --
 -- Every function, with every id of another laboratory, is the permission audit's
--- section E (900). NOT covered anywhere, because it is not built yet: the numbers and
--- settings each laboratory will have of its own. Until they are, there is no way to make
--- a second laboratory.
+-- section E (900). There is still no way to make a second laboratory: the page and the
+-- function that do it are part 4.
 --
 -- Plain SQL only (no psql commands): the file also runs through `npm run test:db:lite`.
 -- All data is invented.
 
 begin;
 
-select plan(121);
+select plan(143);
 
 -- ---------------------------------------------------------------------------------------
 -- Helpers (rolled back at the end)
@@ -280,6 +280,52 @@ select is(
   2::bigint, 'both have Row Level Security on'
 );
 
+-- Part 3: whatever must not repeat, must not repeat within a laboratory.
+select is_empty(
+  $$select t.relname::text, i.relname::text
+    from pg_index x
+    join pg_class t on t.oid = x.indrelid
+    join pg_class i on i.oid = x.indexrelid
+    where x.indisunique and not x.indisprimary
+      and t.relnamespace = 'public'::regnamespace
+      and t.relname in (select w.tbl from tests.walled w)
+      -- It names the laboratory,
+      and not exists (
+        select 1 from pg_attribute a
+        where a.attrelid = t.oid and a.attname = 'laboratory_id' and a.attnum = any (x.indkey)
+      )
+      -- or a row of the laboratory that it hangs on (a job's stages, a material's LOTs),
+      and not exists (
+        select 1 from pg_constraint f
+        join pg_class p on p.oid = f.confrelid
+        where f.contype = 'f' and f.conrelid = t.oid
+          and exists (select 1 from unnest(f.conkey) as k (attnum) where k.attnum = any (x.indkey))
+          and p.relname in (select w.tbl from tests.walled w)
+      )
+      -- or it is one of these:
+      and (t.relname, i.relname) not in (
+        -- a job's own id, beside its clinic (what the files of a job point at);
+        ('jobs', 'jobs_id_clinic_key'),
+        -- a stored object's path is made of ids, and the buckets are everybody's;
+        ('internal_files', 'internal_files_storage_path_key'),
+        ('invoices', 'invoices_storage_path_key'),
+        ('job_file_versions', 'job_file_versions_path_key'),
+        ('purchase_documents', 'purchase_documents_storage_path_key'),
+        -- a clinic's purchase orders are numbered in the clinic's own series;
+        ('purchase_orders', 'purchase_orders_clinic_id_number_key'),
+        -- one request per person and key, one record per employee and month: the
+        -- person is a laboratory's or a clinic's.
+        ('correction_requests', 'correction_requests_key'),
+        ('salary_records', 'salary_records_one_per_month')
+      )$$,
+  'every rule of "only one" on a laboratory''s table names the laboratory or a row of it: a name, a number or a request key is taken within a laboratory, never in the whole platform'
+);
+select is(
+  (select pg_get_constraintdef(c.oid) from pg_constraint c where c.conname = 'counters_key_key'),
+  'UNIQUE NULLS NOT DISTINCT (laboratory_id, key)',
+  'a series of numbers is a laboratory''s (or nobody''s: a clinic''s own purchase orders)'
+);
+
 -- Part 2: the views the functions read through.
 select set_eq(
   $$select c.relname::text from pg_class c
@@ -454,6 +500,11 @@ select public.record_payment(
   tests.u('c1'), 20, 'bank_transfer', current_date, '[]'::jsonb, gen_random_uuid()
 );
 select public.create_statement(array[tests.id('job_a')], gen_random_uuid());
+select public.save_invoice_email_address('racuni@knjigovodstvo.test');
+select public.record_payment(
+  tests.u('c2'), 5, 'bank_transfer', current_date, '[]'::jsonb,
+  '99999999-9999-4999-8999-999999999999'
+);
 select public.create_invitation(
   'novi.zaposlenik@lab.test', 'employee', 'Novi Zaposlenik', repeat('a', 64)
 );
@@ -567,6 +618,21 @@ select is(
   'a row that hangs on a job is of the job''s laboratory, whatever it was sent with'
 );
 
+select is(
+  (select count(*) from public.counters c where c.laboratory_id = tests.u('b0') and c.key = 'job')
+  + (select count(*) from public.invoice_settings s where s.laboratory_id = tests.u('b0'))
+  + (select count(*) from public.retention_settings s where s.laboratory_id = tests.u('b0')),
+  4::bigint,
+  'a laboratory starts with rows of its own: a series of job numbers, details for invoices, two retention periods'
+);
+select tests.inside_as(tests.u('a1'));
+select is(
+  tests.code($$insert into public.laboratories (name) values ('Laboratorij Treći')$$),
+  '42501 other_laboratory', 'and somebody of one laboratory cannot make another, by any road'
+);
+select tests.login_as(tests.u('a8'));
+reset role;
+
 insert into public.clinics (id, name) values (tests.u('c3'), 'Ordinacija Ničija');
 select is(
   (select count(*) from public.laboratory_clinics lc where lc.clinic_id = tests.u('c3')),
@@ -610,7 +676,8 @@ select is(
 );
 select set_eq(
   'select s.tbl from tests.sees() s where s.n > 0',
-  $$values ('work_types'), ('production_templates'), ('template_stages')$$,
+  $$values ('work_types'), ('production_templates'), ('template_stages'),
+           ('invoice_settings'), ('retention_settings')$$,
   'only what is the second laboratory''s own'
 );
 select set_eq(
@@ -903,6 +970,52 @@ select is(
 );
 select lives_ok('select public.start_logo(1000)', 'and starts a logo of its own');
 
+-- Its own numbers, names and settings (part 3).
+select is(
+  (select j.number from public.jobs j where j.id = tests.id('job_b')), 'JOB-0001',
+  'the second laboratory''s first job has the first number of its own series, as the first laboratory''s first job has of its'
+);
+select lives_ok(
+  $$insert into public.work_types (name) values ('Krunica prva')$$,
+  'a name the other laboratory uses is free'
+);
+select is(
+  tests.code($$insert into public.work_types (name) values ('KRUNICA PRVA ')$$),
+  '23505 duplicate key value violates unique constraint "work_types_name_key"',
+  'and taken within the own laboratory, whatever its capitals'
+);
+select lives_ok('select public.set_deadline_warning_days(5)', 'it sets its own days of warning');
+select lives_ok(
+  $$select public.save_invoice_email_address('racuni@knjigovodstvo.test')$$,
+  'saves an address for invoices that the other laboratory has saved too'
+);
+select lives_ok(
+  $$select public.set_invoice_settings(
+      'Laboratorij Drugi d.o.o.', 'Druga ulica 2, Split', '12345678903', p_number_format => 'R-{n}/{y}')$$,
+  'enters its own details for invoices'
+);
+select lives_ok(
+  $$select public.set_retention_period('patient_data', 5)$$, 'and its own retention period'
+);
+select is(
+  public.record_payment(
+    tests.u('c2'), 7, 'bank_transfer', current_date, '[]'::jsonb,
+    '99999999-9999-4999-8999-999999999999'
+  ) is not null,
+  true, 'a request key the other laboratory has used makes a payment of its own'
+);
+
+select tests.inside_as(tests.u('b1'));
+select is(
+  private.next_invoice_number(current_date), 'R-1/' || to_char(current_date, 'YYYY'),
+  'its invoices are numbered in its own series, in its own shape'
+);
+select is(
+  private.next_statement_number(current_date), 'O-1/' || to_char(current_date, 'YYYY'),
+  'and its obračuni from one, though the first laboratory has an O-1 of the same year'
+);
+select tests.login_as(tests.u('b1'));
+
 -- What the functions give the second owner: the own laboratory's, where the first one
 -- has rows of the same kind.
 select set_eq(
@@ -1006,6 +1119,24 @@ select is(
   'and the figures of its own job'
 );
 select is(
+  (select array[
+     (select (s.value #>> '{}') from public.settings s where s.key = 'deadline_warning_days'),
+     (select coalesce(s.issuer_name, 'empty') || ' ' || s.number_format from public.invoice_settings s),
+     (select coalesce(s.years::text, 'none') from public.retention_settings s where s.category = 'patient_data'),
+     (select count(*)::text from public.invoice_email_addresses),
+     (select count(*)::text from public.payments p
+      where p.request_key = '99999999-9999-4999-8999-999999999999')
+   ]),
+  array['2', 'empty {n}/{y}', 'none', '1', '1'],
+  'its own days of warning, details for invoices, retention period, saved address and payment are what they were, and it reads no other'
+);
+select tests.inside_as(tests.u('a1'));
+select is(
+  private.next_statement_number(current_date), 'O-2/' || to_char(current_date, 'YYYY'),
+  'and its series go on from where they were'
+);
+select tests.login_as(tests.u('a1'));
+select is(
   (select count(*) from public.clinic_open_jobs(tests.u('c2')) o
    where o.job_id = tests.id('job_a2')),
   1::bigint, 'with its unpaid job of the clinic that works with both'
@@ -1044,6 +1175,39 @@ select is(
   and (select count(*) from public.job_history_for_dentist(tests.id('job_b'))) > 0,
   true, 'and the functions give that dentist the history of both'
 );
+select lives_ok(
+  format(
+    'insert into tests.ids (label, id) select %L, public.submit_inquiry(%L, p_patient_name => %L)',
+    'inquiry_b', tests.id('work_b'), 'Iva Primjer'
+  ),
+  'that dentist sends an inquiry for a work type of the second laboratory'
+);
+select lives_ok(
+  format(
+    'insert into tests.ids (label, id) select %L, public.submit_inquiry(%L, p_patient_name => %L)',
+    'inquiry_a', tests.u('e1'), 'Iva Primjer'
+  ),
+  'and one for a work type of the first'
+);
+reset role;
+select is(
+  (select array[j.laboratory_id::text, j.number] from public.jobs j where j.id = tests.id('inquiry_b')),
+  array[tests.u('b0')::text, 'JOB-0002'],
+  'an inquiry goes to the laboratory whose work type it names, with a number of that laboratory''s series'
+);
+select is(
+  (select array[j.laboratory_id::text, j.number] from public.jobs j where j.id = tests.id('inquiry_a')),
+  array[tests.id('lab_a')::text, 'JOB-0003'],
+  'and the other to the other, with a number of its series'
+);
+select set_eq(
+  format(
+    $$select n.recipient_id from public.notifications n
+      where n.type = 'inquiry_new' and n.job_id = %L$$, tests.id('inquiry_b')),
+  $$values (tests.u('b1'))$$,
+  'the owner who is told about an inquiry is that laboratory''s'
+);
+
 select tests.login_as(tests.u('a4'));
 select is(
   (select count(*) from public.job_history_for_dentist(tests.id('job_b'))), 0::bigint,
@@ -1062,6 +1226,12 @@ select is(
 select is(
   (select count(*) from public.job_history_for_dentist(tests.id('job_a2'))) > 0,
   true, 'and still reads the history of the job it did there'
+);
+select is(
+  tests.code(format(
+    'select public.submit_inquiry(%L, p_patient_name => %L)', tests.u('e1'), 'Iva Primjer'
+  )),
+  'P0001 work_type_not_found', 'but cannot send that laboratory a new inquiry'
 );
 
 select * from finish();

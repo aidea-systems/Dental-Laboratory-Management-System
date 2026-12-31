@@ -98,7 +98,8 @@ insert into public.invitations (email, role, full_name, token_hash, expires_at, 
 insert into public.notifications (recipient_id, type)
 select id, 'test_notice' from public.profiles;
 
-insert into public.counters (key, value) values ('test', 1);
+insert into public.counters (key, laboratory_id, value)
+values ('test', (select private.only_laboratory()), 1);
 
 -- ---------------------------------------------------------------------------------------
 -- Not signed in: nothing at all

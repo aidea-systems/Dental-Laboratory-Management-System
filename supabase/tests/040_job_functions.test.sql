@@ -89,7 +89,7 @@ select is(private.job_number(1), 'JOB-0001', 'numbering: four digits');
 select is(private.job_number(9999), 'JOB-9999', 'numbering: the last four-digit number');
 select is(private.job_number(10000), 'JOB-10000', 'numbering: grows past 9999 without being cut');
 select throws_ok(
-  $$ select private.next_counter('nema_takvog') $$,
+  $$ select private.next_counter('nema_takvog', private.only_laboratory()) $$,
   'P0001', 'counter_missing', 'numbering: an unknown series is an error, not a silent start'
 );
 
