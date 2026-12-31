@@ -156,9 +156,6 @@ Do the steps in this order. Each one says how you know it worked.
 >      reject ("Čekaju odobrenje" on your first page). Switching sign-ups off (item 3)
 >      ends such accounts.
 > 6. **Questions about laboratories and clinics** (nothing waits for them):
->    - **Should a clinic's doctors invite their colleagues themselves?** Today, in a
->      clinic that works by code, only you open accounts. A clinic could be given
->      "Pozovi kolegu" on its page "Ordinacija".
 >    - **The code has eight letters and digits, not six digits** as in your example. A
 >      program can try a million six-digit codes; eight characters cannot be guessed,
 >      and an account that types five wrong codes waits an hour. Say if you want it
@@ -167,12 +164,6 @@ Do the steps in this order. Each one says how you know it worked.
 >      does not confirm. Whoever holds your code can connect to you, so a code is
 >      given only to those you want to work with, and "Zamijeni kod" replaces it. Do
 >      you want the other side to confirm instead?
->    - **One clinic entered twice.** If a laboratory added a clinic by hand and that
->      clinic later gets its own account from you (not from the laboratory's
->      invitation), there are two records: the laboratory's hand-made one with its old
->      jobs, and the clinic's own. Typing the code connects the laboratory to the
->      clinic's own record; the old one stays beside it. Moving the old jobs across
->      ("merging") is not built. Is it needed?
 >    - Nobody can change whether a clinic that works by code is an "ordinacija" or a
 >      "partnerski laboratorij". Should you, as administrator?
 >    - A dentist who is rejected reads "Laboratorij nije odobrio vašu registraciju. Ako
