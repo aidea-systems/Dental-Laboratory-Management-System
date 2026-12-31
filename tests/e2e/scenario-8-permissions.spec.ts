@@ -9,11 +9,13 @@ import {
   newInvoice,
   newMaterial,
   ownerApi,
+  sharedFile,
   type ClinicJob,
   type OwnDentist,
   type OwnEmployee,
   type OwnInvoice,
   type OwnMaterial,
+  type Stored,
 } from "./support/jobs";
 import {
   button,
@@ -61,51 +63,6 @@ interface Scene {
   photo: Stored;
   material: OwnMaterial;
   invoice: OwnInvoice;
-}
-
-interface Stored {
-  fileId: string;
-  versionId: string;
-  path: string;
-  name: string;
-}
-
-/** A clinic file put on a job by the owner and shared with the clinic. */
-async function sharedFile(
-  owner: SupabaseClient,
-  jobId: string,
-  category: "stl" | "photo",
-  name: string,
-  bytes: Buffer,
-): Promise<Stored> {
-  const started = await owner
-    .rpc("start_file_upload", {
-      p_job_id: jobId,
-      p_category: category,
-      p_original_name: name,
-      p_size_bytes: bytes.length,
-    })
-    .single<{ version_id: string; parent_file_id: string; object_path: string }>();
-  expect(started.error, `start ${name}`).toBeNull();
-  const upload = started.data as NonNullable<typeof started.data>;
-  const stored = await owner.storage.from("clinic-files").upload(upload.object_path, bytes, {
-    contentType: "application/octet-stream",
-    cacheControl: "0",
-  });
-  expect(stored.error, `store ${name}`).toBeNull();
-  const finished = await owner.rpc("finish_file_upload", { p_version_id: upload.version_id });
-  expect(finished.error, `finish ${name}`).toBeNull();
-  const shared = await owner.rpc("set_file_shared", {
-    p_file_id: upload.parent_file_id,
-    p_shared: true,
-  });
-  expect(shared.error, `share ${name}`).toBeNull();
-  return {
-    fileId: upload.parent_file_id,
-    versionId: upload.version_id,
-    path: upload.object_path,
-    name,
-  };
 }
 
 /**

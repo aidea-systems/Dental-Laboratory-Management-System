@@ -397,7 +397,19 @@ export async function newLaboratory(testInfo: TestInfo): Promise<OwnLaboratory> 
     ? await setUpSecondStep(api, { deviceName: "Proba", issuer: name })
     : null;
 
-  return { id: made.data as string, name, email, password, api, secret: device?.secret ?? null };
+  // `create_laboratory` answers with the invitation, as `create_invitation` does: the
+  // laboratory's id is what its owner reads, the one laboratory there is for them.
+  const own = await api.from("laboratories").select("id").single();
+  expect(own.error, "the new owner's laboratory").toBeNull();
+
+  return {
+    id: own.data?.id as string,
+    name,
+    email,
+    password,
+    api,
+    secret: device?.secret ?? null,
+  };
 }
 
 /** Signs the owner of a test's own laboratory in on the login page: password, then code. */
@@ -524,6 +536,51 @@ export async function newInvoice(
   expect(finished.error, `finish invoice ${number}`).toBeNull();
 
   return { id: upload.invoice_id, number, amount, fileName, bytes };
+}
+
+export interface Stored {
+  fileId: string;
+  versionId: string;
+  path: string;
+  name: string;
+}
+
+/** A clinic file put on a job by the owner and shared with the clinic. */
+export async function sharedFile(
+  owner: SupabaseClient,
+  jobId: string,
+  category: "stl" | "photo",
+  name: string,
+  bytes: Buffer,
+): Promise<Stored> {
+  const started = await owner
+    .rpc("start_file_upload", {
+      p_job_id: jobId,
+      p_category: category,
+      p_original_name: name,
+      p_size_bytes: bytes.length,
+    })
+    .single<{ version_id: string; parent_file_id: string; object_path: string }>();
+  expect(started.error, `start ${name}`).toBeNull();
+  const upload = started.data as NonNullable<typeof started.data>;
+  const stored = await owner.storage.from("clinic-files").upload(upload.object_path, bytes, {
+    contentType: "application/octet-stream",
+    cacheControl: "0",
+  });
+  expect(stored.error, `store ${name}`).toBeNull();
+  const finished = await owner.rpc("finish_file_upload", { p_version_id: upload.version_id });
+  expect(finished.error, `finish ${name}`).toBeNull();
+  const shared = await owner.rpc("set_file_shared", {
+    p_file_id: upload.parent_file_id,
+    p_shared: true,
+  });
+  expect(shared.error, `share ${name}`).toBeNull();
+  return {
+    fileId: upload.parent_file_id,
+    versionId: upload.version_id,
+    path: upload.object_path,
+    name,
+  };
 }
 
 /** What every test that makes an invoice enters as the laboratory's details: invented. */

@@ -411,7 +411,7 @@ wait for one another, so they are kept few.
 `20270123100000_laboratories.sql` is part 1 of 5, `20270124100000_laboratory_reads.sql`
 part 2, `20270125100000_laboratory_numbers.sql` part 3,
 `20270126100000_new_laboratories.sql` part 4 and `20270127100000_connections.sql`
-part 5).
+part 5; `20270128100000_logo_upload_holder.sql` came out of the proof of separation).
 
 - **A laboratory is made by the system administrator alone** (part 4):
   `create_laboratory` (the page "Laboratoriji", `features/laboratories`) adds the row
@@ -600,6 +600,18 @@ private.current_laboratory_id() references laboratories`, the trigger
   `tests.candidates`, and the audit fails until it has one. The last assertion expects
   no function whose answers differ, and since part 3 there is none: never give it a
   list of exceptions to make the audit pass.
+- **Section E also tries the stored files, both ways.** Reading: the second
+  laboratory's people see no object of the first in any bucket. Writing
+  (`tests.stored_writes`): the first laboratory gets a pending upload of each kind and
+  two files past their retention period, and each upload names as its uploader first
+  the first laboratory's owner (the control: it must get through) and then each of the
+  second laboratory's people, written by hand as a function would leave it that forgot
+  whose the job is. None of them may send the bytes, replace or remove anything. **A new
+  kind of upload is added there**, and its `can_upload_…` function asks two things:
+  that the pending record names the caller, and that the record is one the caller
+  could hold. For a table of a laboratory's work the view answers the second; for a
+  shared table the function says it itself (`can_upload_logo`: the laboratory's logo
+  for its owner, the own clinic's for a dentist).
 - What a migration fills in is kept out of the audit log (disable the table's audit
   trigger around the UPDATE, or add the column with a constant default): the log says
   who did what.
@@ -1158,6 +1170,16 @@ private.current_laboratory_id() references laboratories`, the trigger
   because the owner cannot change them once its doctor has an account. Two
   laboratories both number from `JOB-0001`, and the first laboratory's name can be the
   beginning of another's: compare a laboratory's name whole (`exact: true`).
+- `separation.spec.ts` is the proof of separation seen through the application, as
+  `scenario-8-permissions.spec.ts` is for the roles: a script of another laboratory's
+  owner that knows every id of the first laboratory's job, clinic, file, invoice and
+  material gets nothing from the Data API, from the functions (each answers "not
+  found" or with no row) and from Storage; on that owner's screen the addresses of the
+  first laboratory's pages are "Stranica ne postoji"; and where a clinic works with
+  both, each laboratory reads its own job of the clinic alone. A new table or page of
+  a laboratory's work gets a line there. `sharedFile` (`support/jobs.ts`) stores a
+  clinic file the way the owner's screen does. `newLaboratory().id` is read by the new
+  owner: `create_laboratory` answers with the invitation, not with the laboratory.
 - A partner laboratory of a test's own comes from `newPartnerLaboratory` (a clinic
   added as one, with a contact person who signs in with `signInDentist`); a job of its
   without a patient from `newClinicJob(…, { noPatient: true })`. The demo's visitor

@@ -120,12 +120,19 @@ Do the steps in this order. Each one says how you know it worked.
 >    **To try the codes:** in `npm run local`, sign in as `doktor@lab.test`, open
 >    "Ordinacija" and type the code that `vlasnik2@lab.test` reads on "Ordinacije"
 >    (or the other way round).
->    **Yours to decide: say yes to applying the five migrations
+>    **That one laboratory reads nothing of another is tested three ways** (step 4):
+>    in the database for every table, every function and every stored file, and through
+>    the application with a script that knows every id of another laboratory's job.
+>    **Yours to decide: say yes to applying the six migrations
 >    (`20270123100000_laboratories.sql`, `20270124100000_laboratory_reads.sql`,
 >    `20270125100000_laboratory_numbers.sql`, `20270126100000_new_laboratories.sql`,
->    `20270127100000_connections.sql`) to the Supabase project and to pushing the
->    commits.** They delete nothing; the demo stays as it is, as one laboratory, and
->    every clinic and the laboratory get a code.
+>    `20270127100000_connections.sql`, `20270128100000_logo_upload_holder.sql`) to the
+>    Supabase project and to pushing the commits.** They delete nothing; the demo stays
+>    as it is, as one laboratory, and every clinic and the laboratory get a code.
+>    **After they are applied, once:** open a second, invented laboratory as
+>    administrator, sign in as its owner and paste the address of one of the demo
+>    laboratory's jobs: it must say "Stranica ne postoji". Everything else of the proof
+>    ran on this computer, where Storage is a stand-in.
 >    **How a clinic gets onto the platform, once there are several laboratories:**
 >    - **A laboratory adds it** ("Nova ordinacija") and invites its doctors. The clinic
 >      is that laboratory's own until a code connects it to a second one.

@@ -34,7 +34,7 @@
 
 begin;
 
-select plan(43);
+select plan(46);
 
 -- The owner's second step has a switch (on again since 20270121100000_second_step_on.sql).
 -- This file tests the rule as it works when switched on: it is switched on here, inside
@@ -1858,6 +1858,166 @@ select set_eq(
   'of the logos its owner reads the one of the clinic that works with both laboratories, and not the first laboratory''s own'
 );
 
+-- Stored files, written. There are two roads into a bucket: the bytes of an upload of
+-- one's own that is pending, and the removal of a file whose retention period has
+-- passed. Here the first laboratory has one upload waiting in each of the five kinds
+-- and two files past their period, and each upload names as its uploader first the
+-- laboratory's own owner (who must get through, or the rest proves nothing) and then
+-- each of the second laboratory's people. No function writes such a record: it is
+-- written here by hand, as a function would leave it that forgot whose the job is.
+-- Four of the kinds are rows of a laboratory's work, which the views keep from another
+-- laboratory's people; a logo is a shared table, and its door asks whose the logo is
+-- (20270128100000: before it, a dentist named on a laboratory's logo got through).
+-- Everything is undone at the end.
+create function tests.stored_writes() returns table (who text, what text, got text)
+language plpgsql
+as $$
+declare
+  v_second constant uuid := '00000000-0000-0000-0000-0000000000b0';
+  v_results jsonb := '[]'::jsonb;
+  v_targets jsonb;
+  v_version uuid;
+  v_internal uuid;
+  v_purchase uuid;
+  v_invoice uuid;
+  v_logo uuid;
+  p record;
+  t record;
+begin
+  begin
+    -- No trigger while the records are forged: the wall and the rules that keep a
+    -- finished upload as it is would refuse, which is the point of them.
+    perform set_config('session_replication_role', 'replica', true);
+
+    select v.id into v_version from public.job_file_versions v
+    where v.laboratory_id <> v_second order by v.id limit 1;
+    select f.id into v_internal from public.internal_files f
+    where f.laboratory_id <> v_second order by f.id limit 1;
+    select d.id into v_purchase from public.purchase_documents d
+    where d.laboratory_id <> v_second order by d.id limit 1;
+    select i.id into v_invoice from public.invoices i
+    where i.laboratory_id <> v_second and i.storage_path is not null
+      and exists (select 1 from storage.objects o where o.name = i.storage_path)
+    order by i.id limit 1;
+    select l.id into v_logo from public.logos l
+    where l.clinic_id is null and l.laboratory_id <> v_second order by l.id limit 1;
+
+    update public.job_file_versions v
+    set status = 'pending', version = null, completed_at = null, is_final = false
+    where v.id = v_version;
+    update public.internal_files f set status = 'pending', completed_at = null
+    where f.id = v_internal;
+    update public.purchase_documents d set status = 'pending' where d.id = v_purchase;
+    update public.invoices i set status = 'pending' where i.id = v_invoice;
+    update public.logos l set status = 'pending', completed_at = null, is_current = false
+    where l.id = v_logo;
+
+    -- Two files past their period: their records are emptied, their bytes still stored
+    -- (the fixture also holds records whose bytes never arrived: not those).
+    update public.job_file_versions v set purged_at = now()
+    where v.id = (
+      select x.id from public.job_file_versions x
+      where x.laboratory_id <> v_second and x.id <> v_version
+        and exists (
+          select 1 from storage.objects o
+          where o.bucket_id = x.bucket and o.name = x.storage_path
+        )
+      order by x.id desc limit 1
+    );
+    update public.internal_files f set purged_at = now()
+    where f.id = (
+      select x.id from public.internal_files x
+      where x.laboratory_id <> v_second and x.id <> v_internal
+        and exists (
+          select 1 from storage.objects o
+          where o.bucket_id = x.bucket and o.name = x.storage_path
+        )
+      order by x.id desc limit 1
+    );
+
+    select jsonb_agg(jsonb_build_object('kind', x.kind, 'bucket', x.bucket, 'path', x.path))
+    into v_targets
+    from (
+      select 'version' as kind, v.bucket, v.storage_path as path
+      from public.job_file_versions v where v.id = v_version
+      union all select 'internal file', f.bucket, f.storage_path
+      from public.internal_files f where f.id = v_internal
+      union all select 'purchase document', d.bucket, d.storage_path
+      from public.purchase_documents d where d.id = v_purchase
+      union all select 'invoice', i.bucket, i.storage_path
+      from public.invoices i where i.id = v_invoice
+      union all select 'logo', l.bucket, l.storage_path
+      from public.logos l where l.id = v_logo
+    ) x;
+
+    -- The bytes of a pending upload have not arrived yet.
+    delete from storage.objects o
+    where o.name in (select e ->> 'path' from jsonb_array_elements(v_targets) as e);
+
+    for p in
+      select 'owner' as label, '00000000-0000-0000-0000-0000000000a1'::uuid as user_id
+      union all select s.label, s.user_id from tests.second s
+    loop
+      perform set_config('role', 'none', true);
+      perform set_config('session_replication_role', 'replica', true);
+      update public.job_file_versions v set uploaded_by = p.user_id where v.id = v_version;
+      update public.internal_files f set uploaded_by = p.user_id where f.id = v_internal;
+      update public.purchase_documents d set uploaded_by = p.user_id where d.id = v_purchase;
+      update public.invoices i set uploaded_by = p.user_id where i.id = v_invoice;
+      update public.logos l set uploaded_by = p.user_id where l.id = v_logo;
+      perform set_config('session_replication_role', 'origin', true);
+
+      perform tests.login_as(p.user_id);
+      for t in
+        select e ->> 'kind' as kind, e ->> 'bucket' as bucket, e ->> 'path' as path
+        from jsonb_array_elements(v_targets) as e
+      loop
+        v_results := v_results || jsonb_build_object(
+          'who', p.label, 'what', 'upload: ' || t.kind,
+          'got', tests.try(format(
+            $w$insert into storage.objects (bucket_id, name, owner, metadata)
+               values (%L, %L, (select auth.uid()), '{"size": 1}')$w$,
+            t.bucket, t.path
+          ))
+        );
+      end loop;
+      v_results := v_results || jsonb_build_object(
+        'who', p.label, 'what', 'remove',
+        'got', tests.try('delete from storage.objects where true')
+      );
+      v_results := v_results || jsonb_build_object(
+        'who', p.label, 'what', 'replace',
+        'got', tests.try($w$update storage.objects set metadata = '{"size": 2}' where true$w$)
+      );
+    end loop;
+    raise exception 'undo' using errcode = 'TX001';
+  exception when sqlstate 'TX001' then
+    null;
+  end;
+  return query
+  select e ->> 'who', e ->> 'what', e ->> 'got' from jsonb_array_elements(v_results) as e;
+end
+$$;
+
+create table tests.stored as select * from tests.stored_writes();
+
+select set_eq(
+  $$select what, got from tests.stored where who = 'owner'$$,
+  $$values ('upload: version', 'rows:1'), ('upload: internal file', 'rows:1'),
+           ('upload: purchase document', 'rows:1'), ('upload: invoice', 'rows:1'),
+           ('upload: logo', 'rows:1'), ('remove', 'rows:2'), ('replace', 'rows:0')$$,
+  'stored files, written: the first laboratory''s owner sends the bytes of each of its five kinds of upload and removes the two files whose period has passed, and nothing else'
+);
+select is_empty(
+  $$select who, what, got from tests.stored
+    where who <> 'owner' and what like 'upload: %' and got <> 'denied'$$,
+  'the same five uploads, were they to name somebody of a second laboratory, let none of its people write: the record is not their laboratory''s'
+);
+select is_empty(
+  $$select who, what, got from tests.stored
+    where who <> 'owner' and what in ('remove', 'replace') and got <> 'rows:0'$$,
+  'and none of them removes or replaces a stored file of the first laboratory'
+);
 -- What the shared tables hold: a mark for every row, so that a row a call changed, took
 -- away or added shows. The audit log only grows: its size is enough.
 create function tests.fingerprint() returns jsonb

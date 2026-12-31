@@ -810,9 +810,103 @@ before and after.
 Not tried: anything of this on the hosted project; a real phone.
 
 **Step 3 is complete on this machine.** Next in the SaaS plan: step 4 (the proof of
-separation: section E and `390` are most of it) and step 5 (the existing demo becomes
-laboratory one: on the hosted project that happens when the five migrations are
-applied; nothing is deleted).
+separation, below) and step 5 (the existing demo becomes laboratory one: on the hosted
+project that happens when the migrations are applied; nothing is deleted).
+
+### Step 4: the proof of separation (2026-12-31)
+
+**Built and tested on this machine; not pushed, and its one small migration
+(`20270128100000_logo_upload_holder.sql`) is not applied to the hosted project.** The
+plan's words were "proof of separation in the permission audit". Most of it was written
+while step 3 was built, because no part was allowed to stand without it; this step
+looked for what was still only believed, and proved or fixed it.
+
+What the proof consists of now:
+
+1. **Every table** (`390_laboratories`, section E of `900_permission_audit`): the four
+   people of a second laboratory (owner, employee, accountant, a doctor of a clinic of
+   its own) read no row of the first laboratory's work in any of the 44 tables, and
+   write none, directly or under a function that forgot the views (the wall).
+2. **Every function** (section E): each of the 141 functions is called as those four
+   with the ids of the first laboratory's rows, 551 calls, once as things are and once
+   with the first laboratory's data taken away. The answers, and what each call wrote
+   into the shared tables, are the same in both worlds.
+3. **Stored files, read** (section E, there since part 1): none of the four sees an
+   object of the first laboratory in any of the four buckets; of the logos, the owner
+   reads the one of the clinic that works with both.
+4. **Stored files, written** (new, `tests.stored_writes`): the first laboratory is
+   given a pending upload of each of the five kinds (a clinic file, an internal file, a
+   purchase document, an invoice, the laboratory's logo) and two files past their
+   retention period. Each upload names as its uploader the first laboratory's owner
+   and then each of the second laboratory's four people. The owner sends all five and
+   removes exactly the two; the others send nothing, replace nothing and remove
+   nothing. Three new assertions (`900` is 46 now).
+5. **Through the application** (new, `tests/e2e/separation.spec.ts`, three tests):
+   - a script of another laboratory's owner that knows every id: 22 tables by id,
+     twelve functions (each answers `job_not_found`, `file_not_found`,
+     `stage_not_found`, `clinic_not_found`, or no row), the bytes and the links of a
+     file and of an invoice, writing over a file, removing it, changing a job and a
+     clinic directly; afterwards the first laboratory's job, patient, price and the
+     file's bytes are what they were; and the first laboratory's owner and employee
+     read nothing the other laboratory made;
+   - on that owner's screen, on both screen sizes: the addresses of the first
+     laboratory's job, clinic, price list, finances and material are "Stranica ne
+     postoji", and its own lists are empty;
+   - a clinic that works with both laboratories: its doctor reads both jobs in one
+     session; each owner reads the clinic and, of its jobs, patients, prices, files,
+     invoices, messages and open amounts, the own laboratory's alone.
+
+**What the new proof found.** One thing, and nothing could be reached through it. The
+bytes of an upload are accepted at the path of the caller's own pending upload. For four
+of the five kinds the record is a row of a laboratory's work, which the views of part 2
+show only to that laboratory's people. A logo is a shared table, and its view shows
+every logo to somebody of no laboratory, which a doctor is; the door for a logo's bytes
+asked only who started the upload, where the functions that read, finish and remove a
+logo each ask whose it is. So a record of one laboratory's logo that named a doctor of
+another laboratory's clinic would have let that doctor send its bytes. No function
+writes such a record (`start_logo` takes the holder from the account), so this was a
+door without a second lock, not an open one. `private.can_upload_logo` now asks both
+questions (the laboratory's logo for its owner, the own clinic's for a doctor).
+
+**The fallbacks of "the one laboratory" were read again**, each with two laboratories
+in mind (`private.only_laboratory()` gives nothing then):
+
+| Where                                  | With one laboratory                                  | With two or more                                                      |
+| -------------------------------------- | ---------------------------------------------------- | --------------------------------------------------------------------- |
+| `new_clinic_laboratory`                | a clinic the administrator adds is its               | the clinic works with nobody until a code connects                    |
+| `keep_profile_laboratory`              | an owner made by the server is its                   | refused: `laboratory_required`                                        |
+| `keep_logo_laboratory`                 | a laboratory's logo with nobody signed in            | refused: a logo has a holder                                          |
+| `laboratory_wall`                      | a row from somebody of no laboratory that names none | refused (`laboratory_required`) unless it hangs on a row that has one |
+| `notify_owners`                        | told: the one laboratory's owners                    | from somebody of no laboratory: nobody is told                        |
+| `dentist_account_of_my_clinics`        | an owner reads a login nobody invited                | only administrators read it                                           |
+| the view and policy of `invitations`   | one without a laboratory is the owner's              | read by administrators alone                                          |
+| the policy of `audit_log` for an owner | an entry of no laboratory is read                    | not read by any owner                                                 |
+
+Who calls `notify_owners` was checked as well: low stock,
+a new material and a new LOT (always somebody of a laboratory), and a login nobody
+invited (the administrators are told instead since part 4). Nothing was changed here.
+
+Also fixed on the way: the browser tests' `newLaboratory` said the laboratory's id was
+what `create_laboratory` answers, which is the invitation's id; no test had used it
+before. It now reads the id as the new owner does.
+
+Tests: `npm run check` pass (**716 unit tests**); `npm run test:db:lite` **42 files,
+3,501 tests**; the whole browser suite in the two-laboratory stack: **374 passed, 35 skipped**
+(new: `separation.spec.ts`).
+
+What this proof does not cover, said plainly:
+
+- **The hosted project.** Everything ran on this machine: an embedded Postgres, the
+  real PostgREST, and stand-ins for Auth and Storage that ask the database for every
+  permission. The real Storage has its own code in front of the same policies; after
+  the migrations are applied, the second test of `separation.spec.ts` is worth
+  repeating there by hand with two invented laboratories (OWNER_TODO).
+- **The server's own key** reads everything by design: backups (the whole platform in
+  one file), `setup:owner`, `setup:admin`, the invitation page. Three files of the
+  application may use it, as before, and a test names them.
+- **People.** An administrator can deactivate anybody and invite an owner into any
+  laboratory: the separation is between laboratories, not from the administrator's
+  accounts page (which still shows no work).
 
 ## Hosted set-up (2026-12-27, after Phase 2)
 
@@ -3769,6 +3863,9 @@ instruction. P301 and P302 are the two to answer first: both are guesses.
 | P432 | **`replace_connection_code` returns nothing**: the audit compares every function's answer in two worlds, and a random code would never be the same. The page reads the code with `my_connection_code`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
 | P433 | **Merging a laboratory's hand-made record with a clinic's own account is not built.** A doctor invited by the laboratory is in the same record, so the usual road needs no merge. Moving jobs from one clinic record to another touches invoices that keep the clinic's details as of their day; it waits for the owner's word.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
 | P434 | **The administrator gets nothing new in part 5.** Connecting is the two sides' own act.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| P435 | **A door of Storage asks two things: that the pending upload names the caller, and that the record is one the caller could hold.** For a table of a laboratory's work the view answers the second; `can_upload_logo` asks it itself, because a logo is a shared table (step 4). Changed in a migration of its own, though nothing reached it: the audit writes by hand the record no function writes.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| P436 | **The proof of separation has a part that goes through the application** (`separation.spec.ts`), not only through the database: PostgREST and the Storage stand-in sit between a script and the policies, and the screens between a person and the queries.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| P437 | **The fallbacks of "the one laboratory" stay** after being read again in step 4: each refuses or belongs to nobody once there are two. Replacing them would change what the hosted demo (one laboratory) does today for no gain.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
 | P356 | "Novi obračun" needs no details of the laboratory; "Izradi R1" does (`invoice_settings_missing`). The old address `/vlasnik/racuni/izradi` is kept for "Novi obračun".                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
 
 ## Known issues and risks
