@@ -6,8 +6,9 @@ import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { t } from "@/lib/i18n";
 import { createInvitationAction } from "../actions";
+import type { LaboratoryOption } from "@/features/laboratories/queries";
 import type { ClinicOption } from "../queries";
-import { invitableRoles, type InvitableRole } from "../schemas";
+import { invitableRoles, joinsLaboratory, type InvitableRole } from "../schemas";
 import type { InvitationLink } from "../types";
 
 /** Inviting an existing dentist record: role and clinic are already decided. */
@@ -23,6 +24,7 @@ export function InviteDialog({
   clinics,
   preset,
   roles = invitableRoles,
+  laboratories,
   onClose,
   onCreated,
 }: {
@@ -30,11 +32,22 @@ export function InviteDialog({
   preset?: DentistPreset;
   /** The roles offered: the owner's three, or the system administrator's four. */
   roles?: readonly InvitableRole[];
+  /**
+   * The system administrator's dialog only: the laboratories, one of which an owner, an
+   * employee or an accountant joins. An owner's dialog has none: the invitation is for
+   * the owner's own laboratory.
+   */
+  laboratories?: LaboratoryOption[];
   onClose: () => void;
   onCreated: (link: InvitationLink) => void;
 }) {
   const [role, setRole] = useState<string>(preset ? "dentist" : (roles[0] ?? "employee"));
   const [clinicId, setClinicId] = useState<string>(preset?.clinicId ?? "");
+  // With one laboratory there is nothing to choose; with several nothing is chosen for
+  // the administrator.
+  const [laboratoryId, setLaboratoryId] = useState<string>(
+    laboratories?.length === 1 ? (laboratories[0]?.id ?? "") : "",
+  );
 
   const isDentist = role === "dentist";
   const unlinked = clinics.find((clinic) => clinic.id === clinicId)?.unlinkedDentists ?? [];
@@ -74,6 +87,23 @@ export function InviteDialog({
               ))}
             </Select>
           )}
+
+          {laboratories && !preset && joinsLaboratory(role) ? (
+            <Select
+              label={t("admin.laboratories.field")}
+              name="laboratoryId"
+              value={laboratoryId}
+              onChange={(event) => setLaboratoryId(event.target.value)}
+              placeholder={t("admin.laboratories.select")}
+              error={state.fieldErrors?.laboratoryId}
+            >
+              {laboratories.map((laboratory) => (
+                <option key={laboratory.id} value={laboratory.id}>
+                  {laboratory.name}
+                </option>
+              ))}
+            </Select>
+          ) : null}
 
           {isDentist && !preset ? (
             <>

@@ -24,6 +24,7 @@ import { createAuth, signJwt } from "./auth.mjs";
 import {
   DEMO_ACCOUNTS,
   DEMO_ADMIN,
+  DEMO_SECOND_LABORATORY,
   DEMO_CATALOGUE,
   DEMO_CLINIC,
   DEMO_PASSWORD,
@@ -497,6 +498,7 @@ export async function startLiteStack({
         catalogue: DEMO_CATALOGUE,
         viewer: DEMO_VIEWER,
         sysAdmin: DEMO_ADMIN,
+        secondLaboratory: DEMO_SECOND_LABORATORY,
       });
     }
     let demoData;
@@ -507,6 +509,7 @@ export async function startLiteStack({
         secretKey: LITE_SECRET_KEY,
         log,
         sysAdmin: DEMO_ADMIN,
+        secondLaboratory: DEMO_SECOND_LABORATORY,
       });
     }
     ready = true;
@@ -583,6 +586,9 @@ if (isMain) {
       lines.push(`    ${role.padEnd(11)} ${account.email}`);
     }
     lines.push(`    ${"admin".padEnd(11)} ${DEMO_ADMIN.email}`);
+    lines.push(
+      `    ${"owner 2".padEnd(11)} ${DEMO_SECOND_LABORATORY.owner.email}  (${DEMO_SECOND_LABORATORY.name}, empty)`,
+    );
     lines.push("");
   }
   if (seed || stack.demo) {
@@ -591,6 +597,8 @@ if (isMain) {
       `    ${stack.url}/__lite/code`,
       "  The system administrator does too. Its code:",
       `    ${stack.url}/__lite/code?email=${DEMO_ADMIN.email}`,
+      "  And the owner of the second laboratory:",
+      `    ${stack.url}/__lite/code?email=${DEMO_SECOND_LABORATORY.owner.email}`,
       "",
     );
   }

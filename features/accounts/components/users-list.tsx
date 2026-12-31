@@ -24,10 +24,16 @@ export function UsersList({
   clinics,
   currentUserId,
   viewer = "owner",
+  laboratoryNames,
 }: {
   users: UserAccount[];
   clinics: ClinicOption[];
   currentUserId: string;
+  /**
+   * The system administrator's list only: the name of each laboratory, shown with its
+   * people. An owner's list is one laboratory's and names none.
+   */
+  laboratoryNames?: Record<string, string>;
   /** The system administrator may deactivate an owner; an owner may not. */
   viewer?: "owner" | "admin";
 }) {
@@ -53,6 +59,11 @@ export function UsersList({
                   <div className="mt-2 flex flex-wrap gap-2">
                     <Badge tone="info">{t(`roles.${user.role}`)}</Badge>
                     <Badge tone={STATUS_TONE[user.status]}>{t(`status.${user.status}`)}</Badge>
+                    {user.laboratoryId && laboratoryNames?.[user.laboratoryId] ? (
+                      <span className="text-sm text-slate-600">
+                        {laboratoryNames[user.laboratoryId]}
+                      </span>
+                    ) : null}
                   </div>
                 </div>
 

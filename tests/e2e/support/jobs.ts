@@ -2,7 +2,6 @@ import { expect, type TestInfo } from "@playwright/test";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { adminClient, inviteAndAccept } from "../../../scripts/lib/accounts.mjs";
 import {
-  apiClient,
   apiSignIn,
   DEMO_ACCOUNTS,
   DEMO_CLINIC,
@@ -276,8 +275,13 @@ export interface OwnDentist extends ClinicAndDentist {
 }
 
 /**
- * A second clinic with an approved dentist who can sign in: the dentist registers, the
- * owner approves the account with a new clinic.
+ * A second clinic with a dentist who can sign in: the owner adds the clinic and invites
+ * the dentist to it, and the dentist accepts, the way the invitation page does it. The
+ * clinic is the owner's laboratory's from the start.
+ *
+ * Nobody registers by themselves, and with several laboratories a login nobody invited
+ * is the administrator's to approve, into a clinic that works with no laboratory yet: a
+ * test that needs a clinic to work with never starts from there.
  */
 export async function newClinicWithDentist(
   owner: SupabaseClient,
@@ -288,29 +292,30 @@ export async function newClinicWithDentist(
   const dentistName = uniqueName("Doktor Druge", testInfo);
   const clinicName = uniqueName("Ordinacija Druga", testInfo);
 
-  const registered = await apiClient().auth.signUp({
+  const clinic = await owner.from("clinics").insert({ name: clinicName }).select("id").single();
+  expect(clinic.error, "the new clinic").toBeNull();
+  const clinicId = clinic.data?.id as string;
+
+  await inviteAndAccept({
+    admin: adminClient(supabaseUrl, secretKey),
+    owner,
     email,
     password,
-    options: { data: { full_name: dentistName, clinic_name: clinicName } },
+    fullName: dentistName,
+    role: "dentist",
+    clinicId,
   });
-  expect(registered.error, "registration").toBeNull();
-  const profileId = registered.data.user?.id as string;
-
-  const approved = await owner.rpc("approve_dentist", {
-    p_profile_id: profileId,
-    p_new_clinic_name: clinicName,
-  });
-  expect(approved.error, "approval").toBeNull();
 
   const record = await owner
     .from("dentists")
-    .select("id, clinic_id")
-    .eq("profile_id", profileId)
+    .select("id")
+    .eq("clinic_id", clinicId)
+    .eq("email", email)
     .single();
-  expect(record.error).toBeNull();
+  expect(record.error, "the new dentist").toBeNull();
 
   return {
-    clinicId: record.data?.clinic_id as string,
+    clinicId,
     dentistId: record.data?.id as string,
     dentistName,
     clinicName,

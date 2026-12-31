@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import {
+  ADMIN_AUTH_FILE,
   apiClient,
   apiSignIn,
   authFile,
@@ -403,7 +404,8 @@ test.describe("nobody can change their own role, status or clinic", () => {
 // Nobody registers on screen any more (the owner, 2026-12-31: accounts are opened by
 // the system administrator, by invitation). What is left of registration is the rule of
 // the database: a login that somebody makes at the Auth service itself is a dentist who
-// waits, whom the owner approves or rejects.
+// waits. It belongs to no laboratory, so the system administrator is told and approves or
+// rejects it; with more than one laboratory no owner reads it.
 async function waitingDentist(email: string, fullName: string, clinicName: string) {
   const registered = await apiClient().auth.signUp({
     email,
@@ -441,24 +443,36 @@ test.describe("a dentist who waits for approval", () => {
     await expect(page).toHaveURL(/\/ceka-odobrenje$/);
     await expect(page.getByText(clinicName)).toBeVisible();
 
-    // The owner is told and approves.
+    // No owner is told, and none reads the account: it is no laboratory's.
     const ownerContext = await browser.newContext({ storageState: authFile("owner") });
     const owner = await ownerContext.newPage();
     await owner.goto("/vlasnik/obavijesti");
-    await expect(owner.getByText(`${name} čeka odobrenje računa.`)).toBeVisible();
+    await expect(owner.getByRole("heading", { level: 1, name: "Obavijesti" })).toBeVisible();
+    await expect(owner.getByText(`${name} čeka odobrenje računa.`)).toHaveCount(0);
+    await owner.goto("/vlasnik/korisnici");
+    await expect(owner.getByRole("heading", { level: 1, name: "Korisnici" })).toBeVisible();
+    await expect(owner.getByText(email)).toHaveCount(0);
+    await ownerContext.close();
 
-    await owner.goto("/vlasnik");
-    const card = owner.getByRole("listitem").filter({ hasText: name });
+    // The administrator is told and approves.
+    const adminContext = await browser.newContext({ storageState: ADMIN_AUTH_FILE });
+    const admin = await adminContext.newPage();
+    await admin.goto("/admin/obavijesti");
+    await expect(admin.getByText(`${name} čeka odobrenje računa.`)).toBeVisible();
+
+    await admin.goto("/admin");
+    const waiting = admin.getByRole("region", { name: "Čekaju odobrenje" });
+    const card = waiting.getByRole("listitem").filter({ hasText: name });
     await expect(card).toContainText(clinicName);
     await card.getByRole("button", { name: "Odobri" }).click();
 
-    const dialog = owner.getByRole("dialog", { name: "Odobri doktora" });
+    const dialog = admin.getByRole("dialog", { name: "Odobri doktora" });
     // The typed clinic does not exist yet, so "new clinic" is offered with the name filled in.
     await expect(dialog.getByLabel("Naziv nove ordinacije")).toHaveValue(clinicName);
     await dialog.getByRole("button", { name: "Odobri račun" }).click();
-    await expect(owner.getByText("Račun je odobren.")).toBeVisible();
-    await expect(owner.getByRole("listitem").filter({ hasText: name })).toHaveCount(0);
-    await ownerContext.close();
+    await expect(admin.getByText("Račun je odobren.")).toBeVisible();
+    await expect(waiting.getByRole("listitem").filter({ hasText: name })).toHaveCount(0);
+    await adminContext.close();
 
     // The dentist checks again and is in, with their clinic.
     await page.getByRole("link", { name: "Provjeri ponovno" }).click();
@@ -477,20 +491,21 @@ test.describe("a dentist who waits for approval", () => {
     await signIn(page, email, PASSWORD);
     await expect(page).toHaveURL(/\/ceka-odobrenje$/);
 
-    const ownerContext = await browser.newContext({ storageState: authFile("owner") });
-    const owner = await ownerContext.newPage();
-    await owner.goto("/vlasnik");
-    await owner
+    const adminContext = await browser.newContext({ storageState: ADMIN_AUTH_FILE });
+    const admin = await adminContext.newPage();
+    await admin.goto("/admin");
+    await admin
+      .getByRole("region", { name: "Čekaju odobrenje" })
       .getByRole("listitem")
       .filter({ hasText: name })
       .getByRole("button", { name: "Odbij" })
       .click();
-    await owner
+    await admin
       .getByRole("dialog", { name: "Odbiti registraciju?" })
       .getByRole("button", { name: "Odbij registraciju" })
       .click();
-    await expect(owner.getByText("Registracija je odbijena.")).toBeVisible();
-    await ownerContext.close();
+    await expect(admin.getByText("Registracija je odbijena.")).toBeVisible();
+    await adminContext.close();
 
     await page.getByRole("link", { name: "Provjeri ponovno" }).click();
     await expect(page).toHaveURL(/\/pristup-onemogucen$/);

@@ -1,7 +1,8 @@
 -- Laboratories: the structure and the wall between laboratories (part 1,
 -- 20270123100000), the views through which every function reads (part 2,
--- 20270124100000), and each laboratory's own numbers, settings and names (part 3,
--- 20270125100000).
+-- 20270124100000), each laboratory's own numbers, settings and names (part 3,
+-- 20270125100000), and the one door that makes a laboratory (part 4, 20270126100000;
+-- what the administrator does with it is in 380_system_admin).
 --
 -- The first half is the database as it stands: one laboratory, and everything that names
 -- none belongs to it. For the second half the test makes a second laboratory by hand,
@@ -10,15 +11,15 @@
 -- write, by any road.
 --
 -- Every function, with every id of another laboratory, is the permission audit's
--- section E (900). There is still no way to make a second laboratory: the page and the
--- function that do it are part 4.
+-- section E (900). The second laboratory of this file is still made by hand: the test is
+-- about what its people reach, not about how it came to be.
 --
 -- Plain SQL only (no psql commands): the file also runs through `npm run test:db:lite`.
 -- All data is invented.
 
 begin;
 
-select plan(143);
+select plan(150);
 
 -- ---------------------------------------------------------------------------------------
 -- Helpers (rolled back at the end)
@@ -280,6 +281,41 @@ select is(
   2::bigint, 'both have Row Level Security on'
 );
 
+-- Part 4: one door makes a laboratory, and one more names a laboratory in a parameter.
+select set_eq(
+  $$select p.proname::text from pg_proc p
+    where p.pronamespace in ('public'::regnamespace, 'private'::regnamespace)
+      and p.prokind = 'f'
+      and pg_get_functiondef(p.oid) ~* 'insert\s+into\s+public\.laboratories\M'$$,
+  $$values ('create_laboratory')$$,
+  'one function adds a laboratory: the administrator''s'
+);
+select is_empty(
+  $$select g.grantee::text, g.privilege_type::text
+    from information_schema.role_table_grants g
+    where g.table_schema = 'public' and g.table_name = 'laboratories'
+      and g.grantee in ('anon', 'authenticated', 'public')
+      and g.privilege_type <> 'SELECT'$$,
+  'and nobody who signs in can write the table of laboratories directly'
+);
+select set_eq(
+  $$select p.proname::text
+    from pg_proc p, unnest(p.proargnames[1:p.pronargs]) as a (name)
+    where p.pronamespace = 'public'::regnamespace and p.prokind = 'f'
+      and a.name ~ 'laborator'$$,
+  $$values ('create_invitation'), ('rename_laboratory')$$,
+  'nothing names a laboratory in a parameter but the administrator''s invitation and the renaming: whose a row is comes from the account'
+);
+
+select is_empty(
+  $$select p.proname::text from pg_proc p
+    where p.pronamespace in ('public'::regnamespace, 'private'::regnamespace)
+      and p.prokind = 'f'
+      and pg_get_functiondef(p.oid) ~* 'insert\s+into\s+public\.audit_log\M'
+      and pg_get_functiondef(p.oid) !~* 'insert\s+into\s+public\.audit_log\s*\([^)]*laboratory_id'$$,
+  'whatever writes the audit log says whose laboratory the entry is'
+);
+
 -- Part 3: whatever must not repeat, must not repeat within a laboratory.
 select is_empty(
   $$select t.relname::text, i.relname::text
@@ -385,7 +421,8 @@ select set_eq(
     -- row hangs on).
     ('dentist_account_of_my_clinics'),
     -- Who is told: the owners of the job's laboratory, whoever acts.
-    ('notify_owners'), ('notify_owners_about_job'), ('notify_about_job'), ('notify_every_owner')$$,
+    ('notify_owners'), ('notify_owners_about_job'), ('notify_about_job'), ('notify_every_owner'),
+           ('notify_admins')$$,
   'a function that runs with its owner''s rights reads, changes and removes a laboratory''s rows through the views; the few that do not are named here, each with its reason'
 );
 select is_empty(
@@ -714,6 +751,15 @@ select is(
 select is(
   (select count(*) from public.audit_log) > 0, true, 'which are there: its clinic and its work type'
 );
+select lives_ok(
+  $$select public.record_export('jobs', '{"rows": 1}'::jsonb)$$,
+  'an export of the second laboratory leaves its trace'
+);
+select is(
+  (select a.laboratory_id from public.audit_log a
+   where a.action = 'export.jobs' and a.actor_id = tests.u('b1')),
+  tests.u('b0'), 'which is that laboratory''s, so its owner reads it'
+);
 
 select tests.login_as(tests.u('b2'));
 select is(
@@ -743,6 +789,10 @@ select set_eq(
 select is(
   (select count(*) from public.audit_log a where a.laboratory_id is distinct from tests.id('lab_a')),
   0::bigint, 'nor an entry of its audit log'
+);
+select is(
+  (select count(*) from public.audit_log a where a.action = 'export.jobs'),
+  0::bigint, 'the trace of its export among them'
 );
 
 -- The administrator: every laboratory and every connection, and nothing of the work.
@@ -1083,11 +1133,12 @@ select tests.nobody();
 insert into auth.users (id, email, raw_user_meta_data) values
   (tests.u('b5'), 'drugi.zaposlenik@lab.test', '{"full_name": "Drugi Zaposlenik"}'),
   (tests.u('b6'), 'ceka.drugi@lab.test', '{"full_name": "Čeka Drugi"}');
-select is(
-  (select count(*) from public.notifications n
-   where n.type = 'dentist_pending' and n.payload ->> 'profile_id' = tests.u('b6')::text),
-  0::bigint,
-  'with two laboratories a login that waits is nobody''s, and no owner is told about it'
+select set_eq(
+  format(
+    $$select n.recipient_id from public.notifications n
+      where n.type = 'dentist_pending' and n.payload ->> 'profile_id' = %L$$, tests.u('b6')),
+  $$select p.id from public.profiles p where p.role = 'admin' and p.status = 'active'$$,
+  'with two laboratories a login that waits is no laboratory''s: the administrator is told about it, and no owner'
 );
 select is(
   public.redeem_invitation(repeat('b', 64), tests.u('b5'))::text, 'employee',

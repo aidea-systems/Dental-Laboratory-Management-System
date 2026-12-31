@@ -6,6 +6,7 @@ import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { NewClinicButton } from "@/features/clinics/components/clinic-buttons";
 import { listClinics } from "@/features/clinics/queries";
+import { listClinicLaboratories } from "@/features/laboratories/queries";
 import { begin, requireRole } from "@/lib/auth/session";
 import { t, tPlural } from "@/lib/i18n";
 
@@ -14,17 +15,23 @@ export const metadata: Metadata = { title: t("clinics.title") };
 /**
  * The clinics, for the system administrator: a dentist's account belongs to one, so the
  * administrator reads the list and adds to it. It changes none: a clinic's details, its
- * dentists and everything of its work are the laboratory's.
+ * dentists and everything of its work are the laboratory's. Each clinic is shown with the
+ * laboratories it works with: one that works with none (a clinic the administrator added
+ * while there are several laboratories) cannot send an inquiry yet, and the page says so.
  */
 export default async function AdminClinicsPage() {
-  const reading = begin(() => listClinics());
+  const reading = begin(() => Promise.all([listClinics(), listClinicLaboratories()]));
   await requireRole("admin");
-  const clinics = await reading;
+  const [clinics, laboratoriesOf] = await reading;
+  const someUnconnected = clinics.some((clinic) => !laboratoriesOf[clinic.id]);
 
   return (
     <>
       <PageHeader title={t("clinics.title")} action={<NewClinicButton />} />
       <p className="mb-6 text-slate-700">{t("admin.clinicsHint")}</p>
+      {someUnconnected ? (
+        <p className="mb-6 text-slate-700">{t("admin.clinicsUnconnectedHint")}</p>
+      ) : null}
       {clinics.length === 0 ? (
         <Card>
           <EmptyState
@@ -44,7 +51,17 @@ export default async function AdminClinicsPage() {
                     <Badge tone="info">{t("clinics.kind.laboratory")}</Badge>
                   ) : null}
                   {clinic.isActive ? null : <Badge tone="warning">{t("clinics.inactive")}</Badge>}
+                  {laboratoriesOf[clinic.id] ? null : (
+                    <Badge tone="warning">{t("admin.clinicNoLaboratory")}</Badge>
+                  )}
                 </p>
+                {laboratoriesOf[clinic.id] ? (
+                  <p className="truncate text-slate-700">
+                    {t("admin.clinicLaboratories", {
+                      names: (laboratoriesOf[clinic.id] ?? []).join(", "),
+                    })}
+                  </p>
+                ) : null}
                 {clinic.address ? (
                   <p className="truncate text-slate-700">{clinic.address}</p>
                 ) : null}

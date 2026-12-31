@@ -25,6 +25,8 @@ export interface UserAccount {
   role: UserRole;
   status: AccountStatus;
   requestedClinicName: string | null;
+  /** The laboratory of an owner, an employee or an accountant; nothing for the others. */
+  laboratoryId: string | null;
 }
 
 export type InvitationState = "open" | "expired" | "used" | "revoked";
@@ -35,6 +37,8 @@ export interface InvitationItem {
   email: string;
   role: UserRole;
   clinicName: string | null;
+  /** The laboratory the invited person joins; nothing for a dentist. */
+  laboratoryId: string | null;
   state: InvitationState;
   expiresAt: string;
 }
@@ -80,7 +84,7 @@ export async function listUsers(): Promise<UserAccount[]> {
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("profiles")
-    .select("id, full_name, email, phone, role, status, requested_clinic_name")
+    .select("id, full_name, email, phone, role, status, requested_clinic_name, laboratory_id")
     // The demo's visitor is nobody of the laboratory.
     .eq("view_only", false)
     .order("full_name");
@@ -95,6 +99,7 @@ export async function listUsers(): Promise<UserAccount[]> {
       role: row.role,
       status: row.status,
       requestedClinicName: row.requested_clinic_name,
+      laboratoryId: row.laboratory_id,
     }))
     .sort((a, b) => ROLE_ORDER[a.role] - ROLE_ORDER[b.role]);
 }
@@ -104,7 +109,9 @@ export async function listInvitations(now: Date = new Date()): Promise<Invitatio
   const [invitations, clinics] = await Promise.all([
     supabase
       .from("invitations")
-      .select("id, full_name, email, role, clinic_id, expires_at, used_at, revoked_at, created_at")
+      .select(
+        "id, full_name, email, role, clinic_id, laboratory_id, expires_at, used_at, revoked_at, created_at",
+      )
       .order("created_at", { ascending: false })
       .limit(100),
     supabase.from("clinics").select("id, name"),
@@ -127,6 +134,7 @@ export async function listInvitations(now: Date = new Date()): Promise<Invitatio
       email: row.email,
       role: row.role,
       clinicName: row.clinic_id ? (clinicNames.get(row.clinic_id) ?? null) : null,
+      laboratoryId: row.role === "dentist" ? null : row.laboratory_id,
       state,
       expiresAt: row.expires_at,
     };

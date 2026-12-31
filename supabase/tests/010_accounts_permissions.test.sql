@@ -91,9 +91,9 @@ insert into public.dentists (id, clinic_id, full_name, profile_id, is_active) va
   ('00000000-0000-0000-0000-0000000000d4', '00000000-0000-0000-0000-0000000000c2', 'Doktor B',
    '00000000-0000-0000-0000-0000000000a5', true);
 
-insert into public.invitations (email, role, full_name, token_hash, expires_at, created_by) values
+insert into public.invitations (email, role, full_name, token_hash, expires_at, created_by, laboratory_id) values
   ('novi@lab.test', 'employee', 'Novi Zaposlenik', repeat('a', 64), now() + interval '7 days',
-   '00000000-0000-0000-0000-0000000000a1');
+   '00000000-0000-0000-0000-0000000000a1', (select private.only_laboratory()));
 
 insert into public.notifications (recipient_id, type)
 select id, 'test_notice' from public.profiles;

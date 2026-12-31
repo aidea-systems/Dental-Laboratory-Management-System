@@ -6,7 +6,7 @@
 
 begin;
 
-select plan(72);
+select plan(100);
 
 create schema tests;
 grant usage on schema tests to anon, authenticated, service_role;
@@ -68,6 +68,12 @@ $$;
 create function tests.clinic(p_name text) returns uuid
 language sql stable security definer
 as $$ select id from public.clinics where name = p_name $$;
+
+-- An id the test wants to name later.
+create table tests.notes (label text primary key, id uuid not null);
+create function tests.note(p_label text) returns uuid
+language sql stable security definer set search_path = ''
+as $$ select n.id from tests.notes n where n.label = p_label $$;
 
 create function tests.invitation_id(p_email text) returns uuid
 language sql stable security definer
@@ -218,13 +224,38 @@ select is((select count(*) from public.clinics), 2::bigint, 'the clinic the admi
 -- ---------------------------------------------------------------------------------------
 
 select tests.login_as('00000000-0000-0000-0000-0000000000b1');
-select lives_ok(
+select throws_ok(
   $$select public.create_invitation('novi.vlasnik@lab.test', 'owner', 'Novi Vlasnik', repeat('1', 64))$$,
+  'P0001', 'laboratory_required',
+  'the administrator belongs to no laboratory, so its invitation of a laboratory''s person says which'
+);
+select throws_ok(
+  format(
+    $$select public.create_invitation('novi.vlasnik@lab.test', 'owner', 'Novi Vlasnik', repeat('1', 64), p_laboratory_id => %L)$$,
+    '00000000-0000-0000-0000-00000000dead'
+  ),
+  'P0001', 'laboratory_not_found', 'a laboratory that exists'
+);
+select lives_ok(
+  format(
+    $$select public.create_invitation('novi.vlasnik@lab.test', 'owner', 'Novi Vlasnik', repeat('1', 64), p_laboratory_id => %L)$$,
+    (select private.only_laboratory())
+  ),
   'the administrator invites an owner'
 );
 select lives_ok(
-  $$select public.create_invitation('radnik@lab.test', 'employee', 'Radnik Test', repeat('2', 64))$$,
+  format(
+    $$select public.create_invitation('radnik@lab.test', 'employee', 'Radnik Test', repeat('2', 64), p_laboratory_id => %L)$$,
+    (select private.only_laboratory())
+  ),
   'and an employee'
+);
+select throws_ok(
+  format(
+    $$select public.create_invitation('zubar@lab.test', 'dentist', 'Zubar Test', repeat('3', 64), p_clinic_id => %L, p_laboratory_id => %L)$$,
+    tests.clinic('Ordinacija Nova'), (select private.only_laboratory())
+  ),
+  'P0001', 'laboratory_not_allowed', 'a dentist is invited into a clinic, never into a laboratory'
 );
 select lives_ok(
   format(
@@ -243,6 +274,14 @@ select tests.login_as('00000000-0000-0000-0000-0000000000a1');
 select throws_ok(
   $$select public.create_invitation('sef@lab.test', 'owner', 'Sef Test', repeat('4', 64))$$,
   'P0001', 'role_not_allowed', 'an owner still cannot invite an owner'
+);
+select throws_ok(
+  format(
+    $$select public.create_invitation('netko@lab.test', 'employee', 'Netko Test', repeat('4', 64), p_laboratory_id => %L)$$,
+    (select private.only_laboratory())
+  ),
+  'P0001', 'laboratory_not_allowed',
+  'an owner invites into the own laboratory and names none, not even the own'
 );
 select is(
   (select count(*) from public.invitations), 2::bigint,
@@ -375,12 +414,171 @@ select lives_ok(
 reset role;
 select is(tests.account('00000000-0000-0000-0000-0000000000a4'), 'dentist/active', 'the dentist is active');
 
+-- ---------------------------------------------------------------------------------------
+-- Laboratories
+-- ---------------------------------------------------------------------------------------
+
+select tests.login_as('00000000-0000-0000-0000-0000000000a1');
+select throws_ok(
+  $$select public.create_laboratory('Laboratorij Drugi', 'vlasnik.drugi@lab.test', 'Vlasnik Drugi', repeat('b', 64))$$,
+  '42501', null, 'an owner cannot make a laboratory'
+);
+select throws_ok(
+  format($$select public.rename_laboratory(%L, 'Moj laboratorij')$$, (select private.only_laboratory())),
+  '42501', null, 'nor rename one, the own included'
+);
+
+select tests.login_as('00000000-0000-0000-0000-0000000000b1');
+select throws_ok(
+  $$select public.create_laboratory('  ', 'vlasnik.drugi@lab.test', 'Vlasnik Drugi', repeat('b', 64))$$,
+  'P0001', 'laboratory_name_required', 'a laboratory has a name'
+);
+select throws_ok(
+  $$select public.create_laboratory('Laboratorij Treći', 'vlasnik@lab.test', 'Vlasnik Test', repeat('b', 64))$$,
+  'P0001', 'email_taken', 'an owner who already has an account is refused'
+);
+select is(
+  (select count(*) from public.laboratories), 1::bigint,
+  'and the laboratory is not left behind without anybody who could enter it'
+);
+select lives_ok(
+  $$select public.create_laboratory('Laboratorij Drugi', 'vlasnik.drugi@lab.test', 'Vlasnik Drugi', repeat('b', 64))$$,
+  'the administrator makes a laboratory and invites its owner, in one step'
+);
+select is(
+  (select count(*) from public.laboratories), 2::bigint, 'the administrator reads both laboratories'
+);
+select is(
+  (select l.name from public.invitations i join public.laboratories l on l.id = i.laboratory_id
+   where i.email = 'vlasnik.drugi@lab.test' and i.role = 'owner' and i.used_at is null),
+  'Laboratorij Drugi', 'the invitation makes an owner of the new laboratory'
+);
+select throws_ok(
+  $$select public.create_laboratory(' laboratorij DRUGI ', 'netko.drugi@lab.test', 'Netko Drugi', repeat('c', 64))$$,
+  'P0001', 'laboratory_name_taken', 'a name is one laboratory''s, whatever its capitals'
+);
+select lives_ok(
+  format(
+    $$select public.rename_laboratory(%L, 'Laboratorij Sjever')$$,
+    (select l.id from public.laboratories l where l.name = 'Laboratorij Drugi')
+  ),
+  'the administrator renames a laboratory'
+);
+select throws_ok(
+  format(
+    $$select public.rename_laboratory(%L, %L)$$,
+    (select l.id from public.laboratories l where l.name = 'Laboratorij Sjever'),
+    (select l.name from public.laboratories l where l.name <> 'Laboratorij Sjever')
+  ),
+  'P0001', 'laboratory_name_taken', 'but not to the name of another'
+);
+select throws_ok(
+  $$select public.rename_laboratory('00000000-0000-0000-0000-00000000dead', 'Nema ga')$$,
+  'P0001', 'laboratory_not_found', 'nor one that does not exist'
+);
+
+-- What a laboratory starts with: rows of its own, and nothing of anybody's work.
+reset role;
+insert into tests.notes (label, id)
+select 'north', l.id from public.laboratories l where l.name = 'Laboratorij Sjever';
+select is(
+  (select count(*) from public.counters c where c.laboratory_id = tests.note('north') and c.key = 'job')
+  + (select count(*) from public.invoice_settings s where s.laboratory_id = tests.note('north'))
+  + (select count(*) from public.retention_settings s where s.laboratory_id = tests.note('north')),
+  4::bigint,
+  'a new laboratory has its own series of job numbers, details for invoices and two retention periods'
+);
+select is(
+  (select count(*) from public.laboratory_clinics lc where lc.laboratory_id = tests.note('north'))
+  + (select count(*) from public.profiles p where p.laboratory_id = tests.note('north'))
+  + (select count(*) from public.work_types w where w.laboratory_id = tests.note('north')),
+  0::bigint, 'and no clinic, no person and no work type yet'
+);
+
+-- Its owner accepts.
+insert into auth.users (id, email, raw_user_meta_data, raw_app_meta_data) values
+  ('00000000-0000-0000-0000-0000000000b5', 'vlasnik.drugi@lab.test', '{"full_name": "Vlasnik Drugi"}', '{"onboarding": "invitation"}');
+select tests.login_role('service_role');
+select is(
+  public.redeem_invitation(repeat('b', 64), '00000000-0000-0000-0000-0000000000b5'),
+  'owner'::public.user_role, 'the invited owner accepts'
+);
+reset role;
+select is(
+  (select p.laboratory_id from public.profiles p where p.id = '00000000-0000-0000-0000-0000000000b5'),
+  tests.note('north'), 'and is the owner of the new laboratory, not of the first'
+);
+
+select tests.login_as('00000000-0000-0000-0000-0000000000b5');
+select is(
+  (select array[
+     (select count(*) from public.profiles),
+     (select count(*) from public.laboratories),
+     (select count(*) from public.clinics),
+     (select count(*) from public.dentists),
+     (select count(*) from public.invitations),
+     (select count(*) from public.audit_log a where a.laboratory_id is distinct from tests.note('north'))
+   ]),
+  array[1, 1, 0, 0, 0, 0]::bigint[],
+  'the new owner reads the own account and the own laboratory: no other account, no clinic, no dentist, no invitation and no entry of the first laboratory''s audit log'
+);
+select lives_ok(
+  $$select public.create_invitation('radnik.drugi@lab.test', 'employee', 'Radnik Drugi', repeat('d', 64))$$,
+  'and invites an employee'
+);
+reset role;
+select is(
+  (select i.laboratory_id from public.invitations i where i.email = 'radnik.drugi@lab.test'),
+  tests.note('north'), 'into the own laboratory'
+);
+
+select tests.login_as('00000000-0000-0000-0000-0000000000a1');
+select is(
+  (select array[
+     (select count(*) from public.laboratories),
+     (select count(*) from public.profiles p where p.id = '00000000-0000-0000-0000-0000000000b5'),
+     (select count(*) from public.invitations i where i.email like '%.drugi@lab.test')
+   ]),
+  array[1, 0, 0]::bigint[],
+  'the first laboratory''s owner reads one laboratory, the own; not the new owner and neither invitation'
+);
+
+-- With two laboratories a login nobody invited is no laboratory's: the administrators
+-- are told, and they approve it. (Nobody is signed in when the Auth service makes it.)
+reset role;
+select set_config('request.jwt.claims', '', true), set_config('request.jwt.claim.sub', '', true);
+insert into auth.users (id, email, raw_user_meta_data) values
+  ('00000000-0000-0000-0000-0000000000b6', 'ceka.netko@lab.test', '{"full_name": "Čeka Netko"}');
+select set_eq(
+  $$select n.recipient_id from public.notifications n
+    where n.type = 'dentist_pending'
+      and n.payload ->> 'profile_id' = '00000000-0000-0000-0000-0000000000b6'$$,
+  $$select p.id from public.profiles p where p.role = 'admin' and p.status = 'active'$$,
+  'a login that waits is told to the administrators, and to no owner'
+);
+select tests.login_as('00000000-0000-0000-0000-0000000000a1');
+select is(
+  (select count(*) from public.profiles p where p.id = '00000000-0000-0000-0000-0000000000b6'),
+  0::bigint, 'no owner reads that account'
+);
+select tests.login_as('00000000-0000-0000-0000-0000000000b1');
+select lives_ok(
+  $$select public.approve_dentist('00000000-0000-0000-0000-0000000000b6', p_new_clinic_name => 'Ordinacija Nečija')$$,
+  'the administrator approves it, with a clinic of its own'
+);
+select is(
+  (select count(*) from public.laboratory_clinics lc where lc.clinic_id = tests.clinic('Ordinacija Nečija')),
+  0::bigint, 'and that clinic works with no laboratory until it is connected to one'
+);
+reset role;
+
 -- What the administrator did is in the audit log, under the administrator's name.
 select is(
   (select count(*) from public.audit_log a
    where a.actor_id = '00000000-0000-0000-0000-0000000000b1'
      and a.action in ('invitation.created', 'invitation.renewed', 'user.deactivated',
-                      'user.reactivated', 'dentist.rejected', 'dentist.approved')) > 0,
+                      'user.reactivated', 'dentist.rejected', 'dentist.approved',
+                      'laboratory.created', 'laboratory.renamed')) > 0,
   true, 'the administrator''s changes are in the audit log'
 );
 

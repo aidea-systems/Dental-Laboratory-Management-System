@@ -371,6 +371,8 @@ export async function seedDemo({
   // An invented system administrator: the local stack asks for one, a hosted project
   // never gets one (scripts/lite/config.mjs, DEMO_ADMIN).
   sysAdmin = null,
+  // A second, empty laboratory, which that administrator makes (local stack only).
+  secondLaboratory = null,
 }) {
   const password = DEMO_PASSWORD;
   const admin = adminClient(url, secretKey);
@@ -401,6 +403,7 @@ export async function seedDemo({
     // The visitor who reads and changes nothing: the partner laboratory's button "Demo".
     viewer: DEMO_VIEWER,
     sysAdmin,
+    secondLaboratory,
     // Nothing is sent to an address that does not exist.
     sendNoEmail: true,
   });
@@ -1238,6 +1241,9 @@ export async function seedDemo({
     { role: "čeka odobrenje", ...DEMO_ACCOUNTS.pending },
     { role: "demo (gost)", ...DEMO_VIEWER },
     ...(sysAdmin ? [{ role: "administrator", ...sysAdmin }] : []),
+    ...(sysAdmin && secondLaboratory
+      ? [{ role: "vlasnik (2. lab.)", ...secondLaboratory.owner, clinic: secondLaboratory.name }]
+      : []),
   ].map(({ role, email, fullName, clinic }) => ({ role, email, name: fullName, clinic }));
 
   // 10. What was promised is what is there, or this is not a demo to show anybody.

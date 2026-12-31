@@ -11,9 +11,17 @@ import {
   DEMO_CATALOGUE,
   DEMO_CLINIC,
   DEMO_PASSWORD,
+  DEMO_SECOND_LABORATORY,
 } from "../../../scripts/lite/config.mjs";
 
 export { DEMO_ACCOUNTS, DEMO_ADMIN, DEMO_CATALOGUE, DEMO_CLINIC, DEMO_PASSWORD };
+/**
+ * The stack starts with two laboratories: the one every test works in, and this one,
+ * which is empty and has an owner of its own. So nothing in these tests can lean on
+ * "the one laboratory there is". A test never changes it; a laboratory a test needs is
+ * one it opens itself, as the administrator.
+ */
+export { DEMO_SECOND_LABORATORY };
 // On: after the password the owner types a code (lib/auth/second-step-switch.ts).
 export { OWNER_SECOND_STEP };
 

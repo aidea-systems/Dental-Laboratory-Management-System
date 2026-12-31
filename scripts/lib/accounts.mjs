@@ -185,6 +185,12 @@ export async function inviteAndAccept({ admin, owner, email, password, fullName,
  * With `sysAdmin` an invented system administrator is made too, with a device of its own
  * (`adminSecret`). For a stack on this computer and the tests only: on a hosted project
  * the administrator is a real person (`npm run setup:admin`).
+ *
+ * With `secondLaboratory` (and `sysAdmin`) that administrator makes a second, empty
+ * laboratory the way the page "Laboratoriji" does, and its owner accepts the invitation
+ * and gets a device. It is made after the demo's visitor and before the dentist who
+ * waits: from then on there are two laboratories, and whatever belonged to "the one
+ * laboratory" belongs to nobody until somebody says whose it is.
  */
 export async function seedDemoAccounts({
   url,
@@ -197,6 +203,9 @@ export async function seedDemoAccounts({
   sendNoEmail = false,
   viewer = null,
   sysAdmin = /** @type {{ email: string, fullName: string } | null} */ (null),
+  secondLaboratory = /** @type {{ name: string, owner: { email: string, fullName: string } } | null} */ (
+    null
+  ),
 }) {
   const owner = publicClient(url, publishableKey);
 
@@ -259,11 +268,47 @@ export async function seedDemoAccounts({
       email: sysAdmin.email,
       fullName: sysAdmin.fullName,
     });
+    const client = publicClient(url, publishableKey);
+    const entered = await client.auth.signInWithPassword({ email: sysAdmin.email, password });
+    if (entered.error) throw fail("The new administrator could not sign in", entered.error);
     if (OWNER_SECOND_STEP) {
-      const client = publicClient(url, publishableKey);
-      const entered = await client.auth.signInWithPassword({ email: sysAdmin.email, password });
-      if (entered.error) throw fail("The new administrator could not sign in", entered.error);
       adminSecondStep = await setUpSecondStep(client, { deviceName: "Demo", issuer: clinicName });
+    }
+
+    // The second laboratory, made as the administrator's page makes one: the laboratory
+    // and the invitation of its owner in one step, then the owner accepts.
+    if (secondLaboratory) {
+      const token = randomBytes(32).toString("base64url");
+      const made = await client.rpc("create_laboratory", {
+        p_name: secondLaboratory.name,
+        p_owner_email: secondLaboratory.owner.email,
+        p_owner_name: secondLaboratory.owner.fullName,
+        p_token_hash: hashInvitationToken(token),
+      });
+      if (made.error) throw fail("Could not make the second laboratory", made.error);
+
+      const login = await admin.auth.admin.createUser({
+        email: secondLaboratory.owner.email,
+        password,
+        email_confirm: true,
+        app_metadata: { onboarding: "invitation" },
+      });
+      if (login.error) throw fail("Could not create the second owner's login", login.error);
+      const accepted = await admin.rpc("redeem_invitation", {
+        p_token_hash: hashInvitationToken(token),
+        p_user_id: login.data.user.id,
+      });
+      if (accepted.error) throw fail("The second owner could not accept", accepted.error);
+
+      if (OWNER_SECOND_STEP) {
+        const second = publicClient(url, publishableKey);
+        const signed = await second.auth.signInWithPassword({
+          email: secondLaboratory.owner.email,
+          password,
+        });
+        if (signed.error) throw fail("The second owner could not sign in", signed.error);
+        await setUpSecondStep(second, { deviceName: "Demo", issuer: secondLaboratory.name });
+      }
     }
   }
 

@@ -33,6 +33,11 @@ export const invitableRoles = ["employee", "accountant", "dentist"] as const;
 export const adminInvitableRoles = ["owner", ...invitableRoles] as const;
 export type InvitableRole = (typeof adminInvitableRoles)[number];
 
+/** The roles that belong to a laboratory. A dentist belongs to a clinic. */
+export function joinsLaboratory(role: string): boolean {
+  return role === "owner" || role === "employee" || role === "accountant";
+}
+
 function invitationRule<const Roles extends readonly [InvitableRole, ...InvitableRole[]]>(
   roles: Roles,
 ) {
@@ -51,7 +56,28 @@ function invitationRule<const Roles extends readonly [InvitableRole, ...Invitabl
     });
 }
 
-/** What an owner's invitation may say. The database refuses an owner's "owner" as well. */
+/**
+ * What an owner's invitation may say. The database refuses an owner's "owner" as well.
+ * It says nothing about a laboratory: the invitation is for the owner's own.
+ */
 export const invitationSchema = invitationRule(invitableRoles);
-/** What the system administrator's may say: the same, and the owner of a laboratory. */
-export const adminInvitationSchema = invitationRule(adminInvitableRoles);
+/**
+ * What the system administrator's may say: the same, the owner of a laboratory, and
+ * which laboratory a laboratory's person joins (the administrator belongs to none).
+ */
+export const adminInvitationSchema = invitationRule(adminInvitableRoles)
+  .and(
+    z.object({
+      // Empty, or an id. Anything else gets the same sentence as nothing chosen.
+      laboratoryId: z
+        .string({ error: t("admin.laboratories.required") })
+        .refine(
+          (value) => value === "" || uuidField.safeParse(value).success,
+          t("admin.laboratories.required"),
+        ),
+    }),
+  )
+  .refine((data) => !joinsLaboratory(data.role) || data.laboratoryId !== "", {
+    message: t("admin.laboratories.required"),
+    path: ["laboratoryId"],
+  });

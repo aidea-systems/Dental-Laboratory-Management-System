@@ -6,6 +6,7 @@ import {
   Ellipsis,
   FilePlus2,
   FileText,
+  FlaskConical,
   History,
   House,
   Inbox,
@@ -217,13 +218,19 @@ const NAVIGATION: Record<UserRole, NavItem[]> = {
       icon: <CircleUser aria-hidden="true" className={icon} />,
     },
   ],
-  // The system administrator: accounts, and the clinics a dentist's account belongs to.
+  // The system administrator: accounts, the laboratories they belong to, and the clinics
+  // a dentist's account belongs to.
   admin: [
     {
       href: "/admin",
       label: t("nav.users"),
       icon: <Users aria-hidden="true" className={icon} />,
       exact: true,
+    },
+    {
+      href: "/admin/laboratoriji",
+      label: t("nav.laboratories"),
+      icon: <FlaskConical aria-hidden="true" className={icon} />,
     },
     {
       href: "/admin/ordinacije",

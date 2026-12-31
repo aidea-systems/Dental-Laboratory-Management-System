@@ -45,6 +45,18 @@ export const DEMO_VIEWER = { email: "gost@lab.test", fullName: "Gost Demo" };
 export const DEMO_ADMIN = { email: "admin@lab.test", fullName: "Administrator Demo" };
 
 /**
+ * A second laboratory of the LOCAL stack and of the browser tests (the owner,
+ * 2026-12-31: the platform holds many laboratories). It is empty, has an owner of its
+ * own, and is there from the start, so that everything is tried in a platform with more
+ * than one laboratory. The invented administrator makes it, through the application's
+ * own function, so it is never made on a hosted project.
+ */
+export const DEMO_SECOND_LABORATORY = {
+  name: "Laboratorij Drugi",
+  owner: { email: "vlasnik2@lab.test", fullName: "Vlasnik Drugi" },
+};
+
+/**
  * Invented work types and templates, so a job can be created right after `npm run lite`.
  * The stage lists are the two examples of SRS 6.1; a real laboratory enters its own.
  */

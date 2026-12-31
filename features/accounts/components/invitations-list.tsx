@@ -18,7 +18,14 @@ const STATE_TONE: Record<InvitationState, BadgeTone> = {
   revoked: "neutral",
 };
 
-export function InvitationsList({ invitations }: { invitations: InvitationItem[] }) {
+export function InvitationsList({
+  invitations,
+  laboratoryNames,
+}: {
+  invitations: InvitationItem[];
+  /** The system administrator's list only: the name of each laboratory. */
+  laboratoryNames?: Record<string, string>;
+}) {
   const [link, setLink] = useState<InvitationLink | null>(null);
 
   return (
@@ -42,6 +49,11 @@ export function InvitationsList({ invitations }: { invitations: InvitationItem[]
                     </Badge>
                     {invitation.clinicName ? (
                       <span className="text-sm text-slate-600">{invitation.clinicName}</span>
+                    ) : null}
+                    {invitation.laboratoryId && laboratoryNames?.[invitation.laboratoryId] ? (
+                      <span className="text-sm text-slate-600">
+                        {laboratoryNames[invitation.laboratoryId]}
+                      </span>
                     ) : null}
                   </div>
                   {invitation.state === "open" ? (

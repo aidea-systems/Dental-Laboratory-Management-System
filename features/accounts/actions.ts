@@ -15,10 +15,12 @@ import {
   type FormState,
 } from "@/lib/validation/form-state";
 import { isUuid } from "@/features/clinics/queries";
+import { invitationLink } from "./invitation-link";
 import {
   adminInvitationSchema,
   approveDentistSchema,
   invitationSchema,
+  joinsLaboratory,
   NEW_CLINIC,
 } from "./schemas";
 import type { InvitationLink } from "./types";
@@ -91,27 +93,6 @@ export async function setUserActiveAction(profileId: string, active: boolean): P
   return successState();
 }
 
-async function invitationLink(
-  invitationId: string,
-  token: string,
-): Promise<FormState<InvitationLink>> {
-  const supabase = await createClient();
-  const { data, error } = await supabase
-    .from("invitations")
-    .select("full_name, email, expires_at")
-    .eq("id", invitationId)
-    .single();
-  if (error) return errorState(databaseErrorMessage(error));
-
-  refresh();
-  return successState(undefined, {
-    token,
-    fullName: data.full_name,
-    email: data.email,
-    expiresAt: data.expires_at,
-  });
-}
-
 export async function createInvitationAction(
   _previous: FormState<InvitationLink>,
   formData: FormData,
@@ -119,7 +100,8 @@ export async function createInvitationAction(
   const user = await requireAnyRole("owner", "admin");
   const values = formValues(formData);
   // Only the system administrator invites an owner; the database says the same.
-  const rule = user.role === "admin" ? adminInvitationSchema : invitationSchema;
+  const isAdmin = user.role === "admin";
+  const rule = isAdmin ? adminInvitationSchema : invitationSchema;
   const parsed = rule.safeParse({
     role: text(formData, "role"),
     fullName: text(formData, "fullName"),
@@ -127,10 +109,18 @@ export async function createInvitationAction(
     phone: text(formData, "phone"),
     clinicId: text(formData, "clinicId"),
     dentistId: text(formData, "dentistId"),
+    laboratoryId: text(formData, "laboratoryId"),
   });
   if (!parsed.success) return invalidState(parsed.error, values);
 
   const isDentist = parsed.data.role === "dentist";
+  // An owner's invitation is for the owner's own laboratory, and says nothing about it.
+  // The administrator belongs to none, so it names the one a laboratory's person joins;
+  // the database accepts that word from the administrator alone.
+  const laboratoryId =
+    isAdmin && joinsLaboratory(parsed.data.role) && "laboratoryId" in parsed.data
+      ? parsed.data.laboratoryId
+      : "";
   // The secret goes into the link; only its hash goes to the database.
   const { token, tokenHash } = newInvitationToken();
 
@@ -144,6 +134,7 @@ export async function createInvitationAction(
     p_dentist_id:
       isDentist && parsed.data.dentistId !== "" ? (parsed.data.dentistId ?? undefined) : undefined,
     p_phone: parsed.data.phone ?? undefined,
+    p_laboratory_id: laboratoryId === "" ? undefined : laboratoryId,
   });
   if (error) return errorState(databaseErrorMessage(error), values);
 

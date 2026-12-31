@@ -30,6 +30,11 @@ const DATABASE_MESSAGES: Record<string, MessageKey> = {
   invitation_closed: "invitations.closed",
   invitation_invalid: "auth.invitation.expired",
   invitation_mismatch: "auth.invitation.notFound",
+  // Laboratories (20270126100000): the administrator makes one and invites into one.
+  laboratory_required: "admin.laboratories.required",
+  laboratory_not_found: "admin.laboratories.notFound",
+  laboratory_name_required: "validation.required",
+  laboratory_name_taken: "admin.laboratories.nameTaken",
   // Templates and jobs (Phase 2).
   name_taken: "templates.nameTaken",
   template_not_found: "templates.notFound",

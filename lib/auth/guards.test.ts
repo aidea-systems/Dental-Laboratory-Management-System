@@ -170,6 +170,7 @@ describe("server actions", () => {
       "features/inquiries/actions.ts",
       "features/invoices/actions.ts",
       "features/jobs/actions.ts",
+      "features/laboratories/actions.ts",
       "features/logos/actions.ts",
       "features/materials/actions.ts",
       "features/notifications/actions.ts",

@@ -93,22 +93,49 @@ Do the steps in this order. Each one says how you know it worked.
 >    describe what the application does today, in Claude's Croatian; say what to
 >    change. The name on it is "Dentalni laboratorij"; say if the product has another
 >    name. The examples on it are invented (JOB-0142, "Ordinacija Primjer").
-> 5. **Until laboratories are separated, invite no second real owner**: an owner you
->    invite today sees the same laboratory as every other owner (the dialog says so).
->    Separating them is being built in five parts. **Parts 1, 2 and 3 are built and
->    tested on this computer (2026-12-31)**: the database now knows which laboratory
->    every row belongs to, refuses a write or a direct read across laboratories, every
->    list, figure and lookup of the application answers with the own laboratory's rows
->    only, and each laboratory has its own numbers (jobs, obračuni, invoices), settings,
->    details for invoices and names. A test makes a second laboratory and calls all 134
->    functions as its people: no answer depends on the first laboratory's data any
->    more. Nothing on screen changes, and there is still exactly one laboratory.
->    **Yours to decide: say yes to applying the three migrations
+> 5. **Laboratories are separated on this computer; the hosted project waits for your
+>    yes.** It is built in five parts, and **parts 1 to 4 are built and tested
+>    (2026-12-31)**: the database knows which laboratory every row belongs to, refuses a
+>    write or a read across laboratories, every list and figure answers with the own
+>    laboratory's rows only, each laboratory has its own numbers (jobs, obračuni,
+>    invoices), settings, details for invoices and names, and **you, as administrator,
+>    open a laboratory on "Laboratoriji"**: its name, and its owner's name and e-mail
+>    address; you get the invitation link to send. The new laboratory is empty, and its
+>    owner sees nothing of any other laboratory. When you invite an owner, an employee
+>    or an accountant from "Korisnici", you choose the laboratory. A test makes a second
+>    laboratory and calls all 136 functions as its people: no answer depends on the
+>    first laboratory's data.
+>    **To try it:** `npm run local`, then sign in as `admin@lab.test` (the window prints
+>    the address that shows its code). The demo on your computer now starts with a
+>    second, empty laboratory, "Laboratorij Drugi" (owner `vlasnik2@lab.test`, the demo
+>    password).
+>    **Yours to decide: say yes to applying the four migrations
 >    (`20270123100000_laboratories.sql`, `20270124100000_laboratory_reads.sql`,
->    `20270125100000_laboratory_numbers.sql`) to the Supabase project and to pushing
->    the commits.** They delete nothing; the demo stays as it is. Still to build before
->    a second laboratory can exist: the administrator's page that makes one (part 4),
->    clinics connecting by code (part 5).
+>    `20270125100000_laboratory_numbers.sql`, `20270126100000_new_laboratories.sql`) to
+>    the Supabase project and to pushing the commits.** They delete nothing; the demo
+>    stays as it is, as one laboratory.
+>    **Until part 5 (clinics connecting by code) is built, three things to mind** once
+>    there is more than one laboratory:
+>    - **Add a clinic as the laboratory's owner, not as administrator.** A clinic the
+>      administrator adds works with no laboratory yet ("Bez laboratorija" on your
+>      list) and cannot send an inquiry. A clinic an owner adds is that laboratory's at
+>      once.
+>    - A clinic works with one laboratory. One account that sees its jobs at several
+>      laboratories is part 5.
+>    - An account that somebody made without an invitation is yours to approve or
+>      reject ("Čekaju odobrenje" on your first page), and a clinic you approve it into
+>      works with no laboratory either. Have dentists invited by the laboratory's owner
+>      ("Ordinacije") instead. Switching sign-ups off (item 3) ends such accounts.
+> 6. **Three questions about laboratories** (nothing waits for them):
+>    - A dentist who is rejected reads "Laboratorij nije odobrio vašu registraciju. Ako
+>      mislite da je to greška, javite se laboratoriju." With several laboratories it
+>      is you who rejects. Should it say "Vaša registracija nije odobrena" and name
+>      your contact address?
+>    - Changes that belong to no laboratory (a clinic you add, a dentist's own profile)
+>      are written to the audit log, but once there are two laboratories no owner reads
+>      them, and the administrator has no page for the log. Do you want one?
+>    - One e-mail address is one account in one laboratory: somebody who works in two
+>      laboratories needs two addresses. Is that acceptable?
 
 ---
 

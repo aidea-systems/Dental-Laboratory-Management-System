@@ -9,6 +9,7 @@ import {
 
 const CLINIC = "3f2b8c1e-5a4d-4e6f-9a7b-1c2d3e4f5a6b";
 const DENTIST = "9a8b7c6d-5e4f-4a3b-8c2d-1e0f9a8b7c6d";
+const LABORATORY = "7c1d2e3f-4a5b-4c6d-8e7f-9a0b1c2d3e4f";
 
 describe("approving a dentist", () => {
   it("links to an existing clinic, optionally to an existing dentist record", () => {
@@ -60,15 +61,60 @@ describe("inviting a user", () => {
   it("an owner cannot invite an owner; the system administrator can", () => {
     expect(invitationSchema.safeParse({ ...invitation, role: "owner" }).success).toBe(false);
     expect(invitationSchema.safeParse({ ...invitation, role: "" }).success).toBe(false);
-    expect(adminInvitationSchema.safeParse({ ...invitation, role: "owner" }).success).toBe(true);
+    expect(
+      adminInvitationSchema.safeParse({ ...invitation, role: "owner", laboratoryId: LABORATORY })
+        .success,
+    ).toBe(true);
     // The administrator's form keeps the rules of the owner's.
-    expect(adminInvitationSchema.safeParse({ ...invitation, role: "dentist" }).success).toBe(false);
+    expect(
+      adminInvitationSchema.safeParse({ ...invitation, role: "dentist", laboratoryId: "" }).success,
+    ).toBe(false);
+  });
+
+  it("the administrator says which laboratory a laboratory's person joins", () => {
+    for (const role of ["owner", "employee", "accountant"]) {
+      const result = adminInvitationSchema.safeParse({ ...invitation, role, laboratoryId: "" });
+      if (result.success) throw new Error("expected a failure");
+      expect(fieldErrors(result.error)).toEqual({ laboratoryId: "Odaberite laboratorij." });
+      expect(
+        adminInvitationSchema.safeParse({ ...invitation, role, laboratoryId: LABORATORY }).success,
+      ).toBe(true);
+    }
+    // A dentist joins a clinic: no laboratory is asked for.
+    expect(
+      adminInvitationSchema.safeParse({
+        ...invitation,
+        role: "dentist",
+        clinicId: CLINIC,
+        laboratoryId: "",
+      }).success,
+    ).toBe(true);
+    // Something that is not an id is refused in the application's own words.
+    const wrong = adminInvitationSchema.safeParse({
+      ...invitation,
+      role: "owner",
+      laboratoryId: "nije-id",
+    });
+    if (wrong.success) throw new Error("expected a failure");
+    expect(fieldErrors(wrong.error)).toEqual({ laboratoryId: "Odaberite laboratorij." });
+  });
+
+  it("an owner's invitation says nothing about a laboratory", () => {
+    const parsed = invitationSchema.safeParse({
+      ...invitation,
+      role: "employee",
+      laboratoryId: LABORATORY,
+    });
+    if (!parsed.success) throw new Error("expected a success");
+    expect("laboratoryId" in parsed.data).toBe(false);
   });
 
   it("nobody is invited as a system administrator", () => {
-    for (const rule of [invitationSchema, adminInvitationSchema]) {
-      expect(rule.safeParse({ ...invitation, role: "admin" }).success).toBe(false);
-    }
+    expect(invitationSchema.safeParse({ ...invitation, role: "admin" }).success).toBe(false);
+    expect(
+      adminInvitationSchema.safeParse({ ...invitation, role: "admin", laboratoryId: LABORATORY })
+        .success,
+    ).toBe(false);
   });
 
   it("a dentist needs a clinic", () => {

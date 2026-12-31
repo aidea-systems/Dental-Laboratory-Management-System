@@ -574,6 +574,99 @@ through, changed no row count and touched no `updated_at`, and the whole permiss
 audit then passed on that database. The types gained the one new column
 (`counters.laboratory_id`), generated before and after and the difference applied.
 
+### Step 3, part 4: the administrator opens a laboratory (2026-12-31)
+
+**Built and tested on this machine. Its migration
+`20270126100000_new_laboratories.sql` is NOT applied to the hosted project, and the
+commit is not pushed: both wait for the owner's yes, together with parts 1 to 3.** For
+the laboratory there is, one thing changes: an account that somebody made without an
+invitation is now told to the administrator as well as to the owner.
+
+Until here nothing could add a laboratory. Now one door does:
+
+- **"Laboratoriji" in the administrator's menu** (`/admin/laboratoriji`,
+  `features/laboratories`): the list of laboratories (name, owners, an owner who is
+  invited and has not accepted yet, how many people and clinics, since when), "Novi
+  laboratorij" and "Preimenuj". "Novi laboratorij" asks for the laboratory's name and
+  its owner's name, e-mail address and phone, and gives the invitation link to copy,
+  as every invitation does. `create_laboratory` makes the laboratory and the
+  invitation in one step: a refused invitation (an address that has an account) leaves
+  no laboratory behind. A name is taken once, whatever its capitals.
+- **A new laboratory is empty**: its own series of job numbers, an empty row of details
+  for invoices and the retention categories with no period (the trigger of part 3),
+  and nothing else. Its owner accepts the invitation, sets up the second step, and
+  finds no clinic, no job, no work type, no person but themselves; the first
+  laboratory's owner reads nothing of it. The browser test goes that whole road.
+- **The administrator's invitation says which laboratory**: its dialog has a list
+  "Laboratorij" for an owner, an employee and an accountant (nothing chosen in advance
+  when there are several). The database refuses such an invitation without one, and
+  refuses a laboratory named by anybody else: an owner's invitation is for the owner's
+  own laboratory, as before. The sentence "Laboratoriji još nisu odvojeni" is gone
+  from the dialog: an invited owner is now the owner of the laboratory that was
+  chosen. "Korisnici" shows each account's and invitation's laboratory.
+- **A login nobody invited is the administrator's**: it belongs to no laboratory, so
+  the administrators are told, and "Čekaju odobrenje" on the administrator's first
+  page approves or rejects it. While there is one laboratory its owner still reads
+  such an account, is told and can decide, exactly as before; with two, no owner
+  does.
+- **"Ordinacije" of the administrator says which laboratories a clinic works with**,
+  and "Bez laboratorija" for one that works with none. With one laboratory a clinic
+  the administrator adds is connected to it, as before. With several it is connected
+  to none and cannot send an inquiry until clinics connect by code (part 5); the page
+  says so. A clinic an owner adds is the owner's laboratory's at once.
+- **The local stack starts with two laboratories** (`npm run local`, `npm run demo`,
+  the browser tests): the demo laboratory and an empty "Laboratorij Drugi" with the
+  owner `vlasnik2@lab.test`, made by the invented administrator through the same
+  function. The window prints its login and the address of its code. A hosted demo
+  is made without it and keeps one laboratory.
+
+Found by the tests and fixed:
+
+- **The trace of an export named no laboratory.** `record_export` writes the audit
+  log itself and part 1 missed it. With one laboratory nothing showed; in the
+  two-laboratory stack the owner read no trace of the own exports (8 browser tests).
+  The function now writes the owner's laboratory, the entries written since part 1 get
+  it too, and `390` asks the catalogue for every writer of the audit log.
+- **110 browser tests failed at one place**: the helper that gives a test its own
+  clinic had the owner approve a login that registered by itself, which an owner
+  cannot do once there are two laboratories. It now adds the clinic and invites the
+  dentist, the road a laboratory really takes. The two tests that are about a waiting
+  login now have the administrator told and deciding, and check that the owner is not.
+- The administrator's first page had no way to reject a waiting login; "Čekaju
+  odobrenje" was added there.
+- A guard that looked for a laboratory among every function's parameters also counted
+  the columns a function returns; it reads the input parameters only.
+
+What is deliberately not built here:
+
+- **No switch with which the administrator connects a clinic to a laboratory.** The
+  owner's answer 1 makes connecting the two sides' own act, by code (part 5); a
+  second road would have to be taken away again.
+- Nothing deletes or closes a laboratory. Its owner can be deactivated.
+
+Still one laboratory's fallback, for part 5 (each is a use of
+`private.only_laboratory()`): a clinic the administrator adds, a waiting login readable
+by owners, an owner made by the server's commands (`setup:owner`, the demo's
+visitor), `notify_owners` from somebody of no laboratory, an audit entry or an
+invitation that names no laboratory.
+
+Tests: `npm run check` pass (**702 unit tests**); `npm run test:db:lite` **41 files,
+3,401 tests** (`380_system_admin` now 100: who makes and renames a laboratory, what a
+new one holds, the invitation that is undone with it, its owner accepting and reading
+only the own laboratory, a waiting login told to administrators only once there are
+two; `390_laboratories` now 150: one function adds a laboratory and nobody writes the
+table, two parameters name a laboratory, every writer of the audit log names it, an
+export's trace in each of two laboratories; `900` 43, with both new functions behind
+the administrator's door and the new parameter among the ids section E tries);
+section E: 136 functions called 539 ways, none answers differently; the whole browser
+suite in the two-laboratory stack: **364 passed, 33 skipped**;
+`npm run backup:rehearse`: 18 checks passed (58 tables, 2,335 rows, with both
+laboratories). The migration was rehearsed on a database that already held rows in
+every table: it went through, changed no row count and touched no `updated_at`. The
+types gained the two functions and the new parameter, generated before and after.
+
+Not tried: anything of this on the hosted project; a real phone.
+
 Also open from 2026-12-30: invite codes ("Dentist can have 6 digit invite code … that is
 how laboratory connects with him and vice versa"): raised, no questions answered yet.
 
@@ -3510,6 +3603,13 @@ instruction. P301 and P302 are the two to answer first: both are guesses.
 | P410 | **A dentist's inquiry takes its laboratory from its work type.** The form already sends a work type and nothing else that could say where the inquiry goes; a work type is one laboratory's; so no parameter names a laboratory (the rule of part 1 stands) and the application did not change. The work type must be of a laboratory the clinic works with TODAY: a clinic that parted is refused in the function's own words (`work_type_not_found`).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
 | P411 | **A setting that is not there has the value every laboratory starts with**, so a new laboratory needs no rows in `settings`, and somebody of no laboratory gets that value too. Chosen over "the setting of the laboratory in question" for the two settings a dentist's and the administrator's functions read, because no screen changes them; written down in CLAUDE.md as a condition, not as a rule.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
 | P412 | **What a laboratory starts with is made by a trigger on `laboratories`**, not by the function that will make a laboratory: whatever road ever adds a row (part 4's function, a migration, a restore) leaves a laboratory that can number a job and enter its invoice details. The restore loads with triggers off and brings the rows themselves.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| P413 | **A laboratory is made together with the invitation of its first owner**, by one function in one transaction. Chosen over "make it, then invite": a laboratory nobody can enter would be a row only the administrator sees, and an invitation that is refused (the address has an account) would leave one behind.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| P414 | **The administrator's invitation names the laboratory in a parameter of `create_invitation`**, the one function parameter that names a laboratory besides `rename_laboratory`. Chosen over a second function for the administrator: the six account functions are shared with the owner and the dialog is one. The parameter is refused from anybody but the administrator, and for a dentist, so nothing an owner or a dentist sends can say whose a row is.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| P415 | **A login nobody invited belongs to no laboratory and is the administrators' to decide.** Owners are told and can decide only while there is one laboratory. Letting every laboratory's owner read it would show one laboratory's applicant to all the others.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| P416 | **The administrator gets no switch that connects a clinic to a laboratory.** The owner's answer 1 makes connecting the two sides' own act, by code (part 5). Until then, with several laboratories, a clinic the administrator adds works with none, and the list says "Bez laboratorija" and why.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| P417 | **The local stack and the browser tests start with a second, empty laboratory**, made through `create_laboratory` by the invented administrator. Every test then runs in the world of many laboratories, and what works only with one fails at once: it found the export's trace and the tests' own clinic helper on its first run. Never made on a hosted project.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| P418 | **A laboratory's name is taken once, whatever its capitals and the spaces around it** (an index on the folded name): the administrator, and later a clinic that works with several, tell laboratories apart by name.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| P419 | **The entries of the audit log that `record_export` wrote without a laboratory are given the exporter's laboratory by the migration**, with the log's guard off for that one statement. The alternative (leave them) would hide them from every owner the day a second laboratory is made. What an entry says is not touched.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
 | P356 | "Novi obračun" needs no details of the laboratory; "Izradi R1" does (`invoice_settings_missing`). The old address `/vlasnik/racuni/izradi` is kept for "Novi obračun".                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
 
 ## Known issues and risks

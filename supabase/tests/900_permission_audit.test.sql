@@ -504,7 +504,10 @@ select public.mark_external_comments_read(tests.id('a_live'));
 select public.create_invitation('nova@lab.test', 'employee', 'Nova Osoba', repeat('b', 64));
 -- And one that makes an owner, which only the administrator can make and read.
 select tests.login_as('00000000-0000-0000-0000-0000000000ad');
-select public.create_invitation('drugi.vlasnik@lab.test', 'owner', 'Drugi Vlasnik', repeat('c', 64));
+select public.create_invitation(
+  'drugi.vlasnik@lab.test', 'owner', 'Drugi Vlasnik', repeat('c', 64),
+  p_laboratory_id => (select private.only_laboratory())
+);
 -- A notification of the administrator's own: the one it gets when an invitation of its
 -- is accepted. Written by hand, because accepting needs a login of the invited person.
 reset role;
@@ -1231,7 +1234,10 @@ insert into tests.doors values
   ('mark_external_comments_read', 'owner,employee,dentist,accountant', 'row'),
   ('mark_internal_comments_read', 'owner,employee,dentist,accountant', 'row'),
   ('finish_internal_file', 'owner,employee,dentist,accountant', 'row'),
-  ('cancel_internal_file', 'owner,employee', 'role');
+  ('cancel_internal_file', 'owner,employee', 'role'),
+  -- Making and renaming a laboratory: no role of a laboratory, the administrator alone.
+  ('create_laboratory', '', 'role'),
+  ('rename_laboratory', '', 'role');
 
 select set_eq(
   'select fn from tests.calls',
@@ -1262,7 +1268,8 @@ select is_empty(
       and c.outcome <> 'refused'$$,
   'an account that is not in use, and the owner and the administrator before the second step, are refused by every function that has a door'
 );
--- The administrator: the six functions of accounts, and no other door of the application.
+-- The administrator: the six functions of accounts and the two of laboratories, and no
+-- other door of the application.
 -- (And, like every active account, the question whether its own request is read-only.)
 select set_eq(
   $$select c.fn from tests.called c
@@ -1270,8 +1277,9 @@ select set_eq(
     where c.who = 'admin' and c.outcome <> 'refused'$$,
   $$values ('approve_dentist'), ('reject_dentist'), ('set_user_active'),
            ('create_invitation'), ('renew_invitation'), ('revoke_invitation'),
+           ('create_laboratory'), ('rename_laboratory'),
            ('request_is_read_only')$$,
-  'the administrator gets past the doors of the six functions of accounts, and of no other'
+  'the administrator gets past the doors of the six functions of accounts and the two of laboratories, and of no other'
 );
 select is(
   (select count(*) from tests.called where who = 'anon' and outcome <> 'refused'), 0::bigint,
@@ -1475,6 +1483,7 @@ from (
   union all select 'p_logo_id', l.id, 1 from public.logos l
   union all select 'p_cost_id', c.id, 1 from public.external_costs c
   union all select 'p_address_id', a.id, 1 from public.invoice_email_addresses a
+  union all select 'p_laboratory_id', l.id, 1 from public.laboratories l
   -- A request key that was used: the same key again must not hand out what it made.
   union all select 'p_request_key', r.request_key, 1 from public.correction_requests r
   union all select 'p_request_key', e.request_key, 1 from public.invoice_emails e

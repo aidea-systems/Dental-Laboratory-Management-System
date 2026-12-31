@@ -22,8 +22,8 @@ describe("the codes raised by our database functions", () => {
     backup_time_invalid: "raised to the backup script (`npm run backup`), never to a screen",
     laboratory_fixed:
       "a row or a person moved from one laboratory to another; no screen and no function does that",
-    laboratory_required:
-      "a row that would belong to no laboratory; while there is one laboratory everything belongs to it, and nothing can make a second one yet",
+    laboratory_not_allowed:
+      "a laboratory named on an owner's invitation or on a dentist's; no form sends one",
   };
 
   const migrations = path.resolve(__dirname, "..", "..", "supabase", "migrations");

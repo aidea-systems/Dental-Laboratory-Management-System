@@ -4044,6 +4044,7 @@ export type Database = {
           p_dentist_id?: string;
           p_email: string;
           p_full_name: string;
+          p_laboratory_id?: string;
           p_phone?: string;
           p_role: Database["public"]["Enums"]["user_role"];
           p_token_hash: string;
@@ -4075,6 +4076,16 @@ export type Database = {
           p_requested_date?: string;
           p_template_id: string;
           p_work_type_id: string;
+        };
+        Returns: string;
+      };
+      create_laboratory: {
+        Args: {
+          p_name: string;
+          p_owner_email: string;
+          p_owner_name: string;
+          p_owner_phone?: string;
+          p_token_hash: string;
         };
         Returns: string;
       };
@@ -4487,6 +4498,7 @@ export type Database = {
         Args: { p_job_id: string; p_statement_id: string };
         Returns: undefined;
       };
+      rename_laboratory: { Args: { p_laboratory_id: string; p_name: string }; Returns: undefined };
       renew_invitation: {
         Args: { p_invitation_id: string; p_token_hash: string };
         Returns: undefined;

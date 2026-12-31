@@ -246,13 +246,17 @@ wait for one another, so they are kept few.
 - **The system administrator** (the owner, 2026-12-31: the platform is to hold many
   laboratories, and one account opens accounts for all of them) is the role `admin`,
   with the folder `/admin`. It manages accounts and reads NOTHING of a laboratory's
-  work: the database gives it `profiles`, `clinics`, `dentists`, `invitations` and its
-  own notifications to read, `clinics` to add to, and the six account functions
+  work: the database gives it `profiles`, `clinics`, `dentists`, `invitations`,
+  `laboratories`, `laboratory_clinics` and its own notifications to read, `clinics` to
+  add to, and the six account functions
   (`approve_dentist`, `reject_dentist`, `set_user_active`, `create_invitation`,
-  `renew_invitation`, `revoke_invitation`), which it shares with the owner. Never give
+  `renew_invitation`, `revoke_invitation`), which it shares with the owner, and two of
+  its own, `create_laboratory` and `rename_laboratory` (the page "Laboratoriji": a
+  laboratory is opened together with the invitation of its first owner). Never give
   it a policy on a table of jobs, files, patients or money, and never a page that shows
-  one. Only the administrator invites an owner or deactivates one; nobody is invited as
-  an administrator; an owner reads no administrator and no invitation that makes an
+  one. Only the administrator invites an owner or deactivates one, and its invitation of a
+  laboratory's person names the laboratory (the list "Laboratorij" in its dialog);
+  nobody is invited as an administrator; an owner reads no administrator and no invitation that makes an
   owner. One is made by `npm run setup:admin` alone (`bootstrap_admin`, the server's
   key). It signs in in two steps as the owner does: `hasSecondStep` says so for both,
   and `requireOwnerBeforeSecondStep()` lets both through. An action the two share
@@ -265,7 +269,9 @@ wait for one another, so they are kept few.
   "Registracija" on the website and "Nemate račun?" on the login page open a message to
   the contact address (`lib/site.ts`, the one real address in the repository). The
   database still makes a waiting dentist of a login made at the Auth service directly,
-  so "Čeka odobrenje" and the approving stay.
+  so "Čeka odobrenje" and the approving stay. Such a login belongs to no laboratory:
+  the administrators are told and approve or reject it on `/admin`; an owner reads it
+  and is told only while there is one laboratory.
 - **`/` is the public website** (`features/site`): one page in Croatian, prepared at
   build time, that reads no session and nothing from the database and sets no cookie.
   Keep it so. Every sentence on it is about something the application does today; a new
@@ -403,14 +409,18 @@ wait for one another, so they are kept few.
 
 **Laboratories** (the owner, 2026-12-31: the platform is to hold many laboratories;
 `20270123100000_laboratories.sql` is part 1 of 5, `20270124100000_laboratory_reads.sql`
-part 2 and `20270125100000_laboratory_numbers.sql` part 3; `PROGRESS.md` lists the
-others).
+part 2, `20270125100000_laboratory_numbers.sql` part 3 and
+`20270126100000_new_laboratories.sql` part 4; `PROGRESS.md` says what part 5 is).
 
-- **There is exactly one laboratory and nothing can make a second**: no function and no
-  right adds a row to `laboratories`. Since part 3 section E of the permission audit
-  finds nothing and the numbers, settings and names are each laboratory's own; what
-  makes a laboratory is part 4 (one function and one page, the administrator's), and it
-  is not built. Never add another function, page or grant that does.
+- **A laboratory is made by the system administrator alone** (part 4):
+  `create_laboratory` (the page "Laboratoriji", `features/laboratories`) adds the row
+  and, in the same step, the invitation of its first owner, so there is never a
+  laboratory that nobody can enter; `rename_laboratory` renames one. No other function
+  and no right adds a row to `laboratories`, and `390` asks the catalogue for both.
+  Never add another function, page or grant that does. A new laboratory holds its start
+  rows (below) and nothing else: no clinic, no work type, nobody but the owner who
+  accepts. Section E of the permission audit finds nothing since part 3, which is what
+  made a second laboratory safe to make.
 - Every table is one of two kinds, and `390_laboratories.test.sql` names both lists and
   fails for a table in neither. **A table of a laboratory's work** (44 of them: jobs,
   stages, files, materials, money, settings) has `laboratory_id uuid not null default
@@ -423,10 +433,14 @@ private.current_laboratory_id() references laboratories`, the trigger
   its own migration. **A shared table** (`profiles`, `clinics`, `dentists`,
   `invitations`, `logos`, `notifications`, `audit_log`, …) is named in that test's
   list.
-- **Nothing names a laboratory**: no function has a parameter for one and no page or
-  action sends one. Whose a row is comes from the writer's account, or from the row it
-  hangs on. Never add such a parameter, and never write `laboratory_id` from the
-  application.
+- **Nothing names a laboratory**: whose a row is comes from the writer's account, or
+  from the row it hangs on. Never add a parameter for a laboratory, and never write
+  `laboratory_id` from the application. The two exceptions are the administrator's,
+  who belongs to no laboratory: `create_invitation(p_laboratory_id)` for an owner, an
+  employee or an accountant (refused from anybody else, and for a dentist:
+  `laboratory_not_allowed`; an owner's invitation is for the owner's own laboratory
+  and says nothing about it), and `rename_laboratory`. `390` names the two and fails
+  for a third.
 - **Never a second foreign key between two tables** (`(job_id, laboratory_id)` beside
   `job_id`): the Data API takes every foreign key for a way to join, two between the
   same tables make every such join ambiguous, and the browser tests then fail
@@ -438,11 +452,18 @@ private.current_laboratory_id() references laboratories`, the trigger
   `private.connected_clinic(clinic)` asks whether a clinic is the asker's laboratory's;
   `private.clinic_laboratories()` gives the laboratories of the asker's clinic.
 - **While there is one laboratory, whatever names none belongs to it**
-  (`private.only_laboratory()`): an account that becomes an owner, a clinic the
-  administrator adds, an account that waits for approval. With two, such a write is
-  refused (`laboratory_required`). Do not add another use of `only_laboratory()`:
-  each one is a place that a later part must replace with a real answer (part 3 did so
-  for a dentist's inquiry: it goes to the laboratory of its work type).
+  (`private.only_laboratory()`): an account the server makes an owner
+  (`bootstrap_owner`, `make_demo_viewer`), a clinic the administrator adds, an account
+  that waits for approval. With two, such a write is refused (`laboratory_required`)
+  or the thing is nobody's: a clinic the administrator adds works with no laboratory
+  ("Bez laboratorija" on the administrator's list, until part 5 connects clinics), and
+  a login nobody invited is the administrators' alone to read, approve or reject
+  ("Čekaju odobrenje" on `/admin`; they are told by `private.notify_admins`). Do not
+  add another use of `only_laboratory()`: each one is a place that a later part must
+  replace with a real answer. Part 3 did so for a dentist's inquiry (it goes to the
+  laboratory of its work type), part 4 for an invitation (one that makes a
+  laboratory's person always carries its laboratory:
+  `invitations_laboratory_by_role`).
 - **A function reads through the views** (part 2). Each of the 44 tables, and
   `clinics`, `dentists`, `profiles`, `invitations` and `logos`, has a view of the same
   name in the schema `private`. A view of a laboratory's table holds, for a laboratory's
@@ -469,6 +490,12 @@ private.current_laboratory_id() references laboratories`, the trigger
   of the laboratory of whoever acts, `notify_owners_about_job` those of the job's.
   `notify_every_owner` is for what is the whole platform's (a backup that failed) and
   for nothing else.
+- **Whatever writes the audit log says whose laboratory the entry is**: the trigger
+  takes the row's own or the actor's, `record_export` the owner's. `390` fails for a
+  writer that does not (part 4 found `record_export` naming none: with a second
+  laboratory no owner would have read the trace of an export). An entry of no
+  laboratory (an administrator's or a dentist's change of a shared row) is read by an
+  owner only while there is one laboratory.
 - **What must not repeat, must not repeat within a laboratory** (part 3). A rule of
   "only one" on a table of a laboratory's work (a unique constraint or index) starts
   with `laboratory_id`, or holds a column that points at a row of the laboratory (the
@@ -522,6 +549,16 @@ private.current_laboratory_id() references laboratories`, the trigger
   output differs from the hosted project's in places a migration does not touch, so
   generate before and after the migration and apply only the difference to
   `lib/supabase/database.types.ts`.
+- **The local stack and the browser tests hold two laboratories**
+  (`DEMO_SECOND_LABORATORY` in `scripts/lite/config.mjs`: "Laboratorij Drugi" with the
+  owner `vlasnik2@lab.test`, made at the start by the invented administrator through
+  `create_laboratory`). It is empty and shared: a test never changes it or signs its
+  owner out, and makes a laboratory of its own (`uniqueName`) when it needs one to
+  change. So every browser test runs in the world of many laboratories, where nothing
+  "belongs to the one laboratory": whatever works only with one fails there first (an
+  owner approving a login nobody invited; the trace of an export). A hosted demo keeps
+  one laboratory: `scripts/demo/reset.mjs` passes neither the invented administrator
+  nor the second laboratory.
 
 **Database.**
 
@@ -936,7 +973,8 @@ private.current_laboratory_id() references laboratories`, the trigger
 - From Phase 4 each SRS demo scenario has its own file, `tests/e2e/scenario-N-*.spec.ts`,
   with the phase's "Done when" items beside it. Their shared locators and file helpers are
   in `tests/e2e/support/screen.ts`. A test that needs a dentist's screen makes its own
-  clinic and dentist (`newClinicWithDentist`) and signs in on the login page
+  clinic and dentist (`newClinicWithDentist`: the owner adds the clinic and invites the
+  dentist, never a registration that the owner approves) and signs in on the login page
   (`signInDentist`): that dentist's list holds only the test's own jobs, and the test may
   log out. The same for an employee: `newEmployee` and `signInEmployee`, with jobs from
   `newProductionJob` (urgent, so it is near the top of every list). The lists of jobs in
@@ -994,20 +1032,25 @@ private.current_laboratory_id() references laboratories`, the trigger
   addresses are shared by every test: a test saves one of its own (`uniqueEmail`) and
   looks only at that.
 - `380_system_admin` covers the system administrator (who can make one, the two steps,
-  what it reads and what it does not, invitations for an owner, who deactivates whom).
+  what it reads and what it does not, invitations for an owner, who deactivates whom,
+  and the laboratories: who makes and renames one, what a new one holds, its owner
+  accepting into it, a waiting login told to administrators only once there are two).
   In the audit (`900`) it is the identities `admin` and `admin_step1`, with a column of
   its own in `tests.matrix` and a list of the function doors it passes. In the browser
   tests the invented administrator is one shared account (`ADMIN_AUTH_FILE`,
   `typeAdminCode`, `apiSignIn(DEMO_ADMIN.email, …)`): a test never signs it out or
   changes it, and what it makes with it (an owner, a clinic, an invitation) is its own.
   `site.spec.ts` covers the website. A waiting dentist of a test's own is made at the
-  Auth service (`waitingDentist` in `accounts.spec.ts`), since no page registers one.
+  Auth service (`waitingDentist` in `accounts.spec.ts`), since no page registers one,
+  and it is the administrator who is told and who approves or rejects it.
 - `390_laboratories` covers the laboratories: the structure as the catalogue has it
   (both lists of tables, the wall on each, every link watched, a view for each table
   with the table's columns, no function reading past the views, every rule of "only
   one" within a laboratory), one laboratory as the
-  migrations leave it, and a second laboratory that the test makes by hand, since
-  nothing else can: what its people read of the first one's rows (nothing, directly or
+  migrations leave it, the one function that adds a laboratory and the two parameters
+  that name one, and a second laboratory that the test makes by hand (it is about what
+  its people reach; `380` makes one through the administrator's door): what its people
+  read of the first one's rows (nothing, directly or
   through a function), what they can write to them (nothing, by any road), and that
   each of the two has its own numbers, names, settings and request keys. Its
   helpers `tests.sees()` and `tests.sees_of(laboratory)` count what the caller reads in

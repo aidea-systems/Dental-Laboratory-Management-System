@@ -184,6 +184,7 @@
     "home": "Početna",
     "clinics": "Ordinacije",
     "users": "Korisnici",
+    "laboratories": "Laboratoriji",
     "notifications": "Obavijesti",
     "profile": "Profil",
     "clinic": "Ordinacija",
@@ -356,7 +357,7 @@
     "dentistRecord": "Doktor u evidenciji",
     "newDentistRecord": "Upiši kao novog doktora",
     "done": "Gotovo",
-    "ownerHint": "Vlasnik upravlja cijelim laboratorijem i kod prve prijave postavlja prijavu u dva koraka. Laboratoriji još nisu odvojeni: svaki vlasnik kojeg pozovete vidi podatke istog laboratorija."
+    "ownerHint": "Vlasnik upravlja cijelim laboratorijem i kod prve prijave postavlja prijavu u dva koraka."
   },
   "notifications": {
     "title": "Obavijesti",
@@ -3270,7 +3271,48 @@
   "admin": {
     "accountsHint": "Ovdje otvarate račune i upravljate njima. Poslove, datoteke i financije laboratorija ne vidite.",
     "clinicsHint": "Ordinaciju dodajte prije nego što pozovete njezinog doktora. Podatke ordinacije poslije uređuje vlasnik laboratorija.",
-    "clinicsList": "Popis ordinacija"
+    "clinicsList": "Popis ordinacija",
+    "clinicLaboratories": "Radi s: {names}",
+    "clinicNoLaboratory": "Bez laboratorija",
+    "clinicsUnconnectedHint": "Ordinacija bez laboratorija još ne može slati upite. Ordinaciju koju doda vlasnik laboratorija sustav odmah poveže s tim laboratorijem. Povezivanje ostalih ordinacija stiže uskoro.",
+    "laboratories": {
+      "title": "Laboratoriji",
+      "hint": "Svaki laboratorij ima svoje poslove, ordinacije, cjenike i brojeve računa. Ovdje ga otvarate i pozivate njegovog vlasnika. Njegov rad ne vidite.",
+      "list": "Popis laboratorija",
+      "empty": "Nema laboratorija.",
+      "new": "Novi laboratorij",
+      "dialogTitle": "Novi laboratorij",
+      "dialogDescription": "Laboratorij nastaje zajedno s pozivnicom za njegovog vlasnika. Vlasnik na poveznici sam bira lozinku.",
+      "name": "Naziv laboratorija",
+      "ownerName": "Ime i prezime vlasnika",
+      "ownerEmail": "E-pošta vlasnika",
+      "ownerPhone": "Telefon vlasnika",
+      "submit": "Otvori laboratorij",
+      "owner": "Vlasnik: {names}",
+      "noOwner": "Nema vlasnika",
+      "ownerInvited": "Pozvan vlasnik: {names}",
+      "noOwnerHint": "Vlasnika pozovite na stranici Korisnici.",
+      "since": "Otvoren {date}",
+      "peopleCount": {
+        "one": "{count} korisnik",
+        "few": "{count} korisnika",
+        "other": "{count} korisnika"
+      },
+      "clinicCount": {
+        "one": "{count} ordinacija",
+        "few": "{count} ordinacije",
+        "other": "{count} ordinacija"
+      },
+      "rename": "Preimenuj",
+      "renameTitle": "Preimenuj laboratorij",
+      "renameSubmit": "Spremi naziv",
+      "renamed": "Naziv je spremljen.",
+      "nameTaken": "Laboratorij s tim nazivom već postoji. Upišite drugi naziv.",
+      "notFound": "Laboratorij nije pronađen. Osvježite stranicu i pokušajte ponovno.",
+      "field": "Laboratorij",
+      "select": "Odaberite laboratorij",
+      "required": "Odaberite laboratorij."
+    }
   },
   "site": {
     "title": "Dentalni laboratorij: poslovi, izrada i naplata na jednom mjestu",
