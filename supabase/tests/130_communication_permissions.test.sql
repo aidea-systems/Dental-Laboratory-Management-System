@@ -580,7 +580,7 @@ select is(
 );
 select is(
   tests.refused(),
-  'cancel_internal_file=file_not_found, finish_internal_file=file_not_found, '
+  'cancel_internal_file=42501, finish_internal_file=file_not_found, '
   || 'mark_internal_comments_read=job_not_found, mark_prototype_ready=42501, '
   || 'resolve_correction=42501, send_internal_comment=42501, start_internal_file=42501',
   'dentist: writes to the laboratory, approves, asks for a correction; nothing internal'

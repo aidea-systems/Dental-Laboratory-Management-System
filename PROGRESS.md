@@ -397,7 +397,8 @@ itself, with a second laboratory made by hand:
 
 **The parts that follow, in order:** 2. the reading functions and the central helpers,
 with a leak audit (every function called as a second laboratory's people, before and
-after the first laboratory has data: the answers must not differ); 3. numbers, settings
+after the first laboratory has data: the answers must not differ): **built, see
+below**; 3. numbers, settings
 and uniqueness per laboratory; 4. the administrator's "Laboratoriji" page and
 invitations into a laboratory, which is the first moment a second laboratory can exist; 5. clinics connected by codes, "Novi upit" choosing the laboratory, a clinic editing its
 own details. Then the demo and the browser tests with two laboratories.
@@ -410,6 +411,93 @@ the change; `npm run backup:rehearse`: 18 checks passed, with 58 tables. The mig
 was also rehearsed on a database that already held rows in every table (the hosted one
 does, the test database starts empty): it went through, changed no row count, wrote no
 audit entry and touched no `updated_at`.
+
+### Step 3, part 2: what a function reads is the caller's laboratory's (2026-12-31)
+
+**Built and tested on this machine. Its migration `20270124100000_laboratory_reads.sql`
+is NOT applied to the hosted project, and the commit is not pushed: both wait for the
+owner's yes, together with part 1.** Nothing on any screen changes.
+
+Part 1 left one road open and said so: the functions, which read past Row Level
+Security. Part 2 closes it in one way for all of them.
+
+- **A view for every table of a laboratory's work**, of the same name, in the schema
+  `private` (44 of them, made by `private.make_laboratory_view`). It holds: for a
+  laboratory's person, that laboratory's rows; for a dentist, the rows of the
+  laboratories the clinic works with or once did; for the server's own work, with
+  nobody signed in, every row; for anybody else (the administrator, an account that
+  waits), nothing. Five shared tables have a view too, each with its own rule: the
+  clinics a laboratory works with, their dentists, the accounts of its own people and
+  of those dentists, its invitations, its logo and its clinics' logos.
+- **Every function that runs with its owner's rights reads, updates and deletes through
+  the views**: 170 functions, 504 places, each the one word `public.jobs` changed to
+  `private.jobs`. They were not retyped: the migration holds each definition as the
+  database itself prints it, with that word changed (a script did it; the migration
+  says so at its head). An INSERT still goes to the table, where the wall gives the row
+  its laboratory. So another laboratory's job is "not found", in the function's own
+  words, and every list and figure is the own laboratory's.
+- **Changed by hand**, nine functions, each for a reason the migration states:
+  - "The owners" who are told are the owners of one laboratory (`notify_owners`: of
+    whoever acts; `notify_owners_about_job`: of the job). A backup that failed is the
+    whole platform's and still tells every owner (`notify_every_owner`).
+  - Whoever accepts an invitation joins the laboratory that invited
+    (`redeem_invitation`), not "the one there is".
+  - `cancel_internal_file` got a door of its own (owner and employees). It is the one
+    change somebody could notice: a dentist or the accountant who calls it by hand is
+    now refused, where it said "no such file" before. No page of theirs calls it.
+  - Three functions hand a whole row to a helper (`row(j.*)::public.jobs`).
+- **The proof: section E of the permission audit** (`900`). It makes a second
+  laboratory by hand, with an owner, an employee, an accountant and a dentist of a
+  clinic of its own, and one clinic that works with both laboratories. Then:
+  - tables and buckets: the four read no row of the first laboratory's work and none of
+    its stored files (of the logos, its owner reads the one of the shared clinic);
+  - **functions: every one of the 134 is called as each of the four, up to seven times,
+    with the ids of the first laboratory's real rows** (a job of every status, a stage,
+    an invoice, an obračun, a payment, a file, an account, a request key that was used,
+    names and addresses that are taken), in two worlds: as things are, and with the
+    first laboratory's data taken away. The two answers must be the same, and so must
+    whatever the call wrote into the shared tables. That is 528 calls, four people, two
+    worlds, in about five seconds.
+  - Run against part 1 alone it named **81 functions** whose answer depended on the
+    other laboratory's data, and six kinds of stored files. With part 2: **two**, both
+    of them things that part 3 makes each laboratory's own (the saved e-mail addresses
+    and the setting of deadline warnings are one list for the whole platform, so a
+    second laboratory is told "already there"). The audit names exactly those two and
+    fails for a third.
+- What the audit does not prove, so that nobody reads more into it: it calls with the
+  FIRST laboratory's ids, so it shows that those are out of reach; that two laboratories
+  each get their own numbers, settings and invoice details is part 3, and is tested
+  there.
+
+Found on the way, and written down for the parts that follow:
+
+- An owner who invites an address that already has an account in ANOTHER laboratory is
+  not told so any more (that would say who works elsewhere): the invitation is made, and
+  accepting it fails when the login is created. Whether one person can belong to two
+  laboratories is a question for part 4.
+- With two laboratories a new login that waits for approval is nobody's, and no owner is
+  told about it. Part 4 gives it to the administrator.
+- The administrator belongs to no laboratory, so the one setting its invitations read
+  ("valid for 7 days") is the default for them. The stored value is 7 as well and
+  nothing changes it, so nothing differs today.
+- `private.connected_clinic` and the foreign keys to `laboratory_clinics` do not look at
+  whether a clinic and a laboratory have parted (what they did together stays). That a
+  NEW job cannot be opened for a clinic that left is part 5.
+
+Tests: `npm run check` pass (**700 unit tests**); `npm run test:db:lite` **41 files,
+3,343 tests** (`390_laboratories` now 121: the views and their columns, no function
+reading past them, the functions' answers to a second laboratory, the wall reached by
+writing past the functions; `900` now 42, with section E; `130` and the audit's list of
+doors follow `cancel_internal_file`); `170_scale` still passes, so the lists over 5,000
+jobs stay under half a second through the views; the whole browser suite on the real
+Data API program: **360 passed, 33 skipped**, as before; `npm run backup:rehearse`: 18
+checks passed, 58 tables (a view is not a table: nothing of it is backed up, and the
+restore into an empty project with the same migrations has them). Both migrations were
+rehearsed on a database that already held rows in every table: they went through,
+changed no row count and touched no `updated_at`, and the whole permission audit then
+passed on that database. The generated TypeScript types are the same with and without
+part 2 (nothing in the schema `public` changes shape), so
+`lib/supabase/database.types.ts` is untouched.
 
 Also open from 2026-12-30: invite codes ("Dentist can have 6 digit invite code … that is
 how laboratory connects with him and vice versa"): raised, no questions answered yet.
@@ -3336,6 +3424,12 @@ instruction. P301 and P302 are the two to answer first: both are guesses.
 | P399 | **While there is exactly one laboratory, whatever names none belongs to it**; with two, such a write is refused. This keeps today's behaviour without a line of the application changing, and makes the missing pieces fail loudly instead of guessing.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
 | P400 | **What a migration fills in is not in the audit log** (the laboratory of every account, clinic, logo and invitation): the log says who did what, and nobody did that. The audit triggers of the two new tables are made after their first rows.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
 | P401 | An entry of the audit log about a shared thing (an account, a clinic) made by nobody of a laboratory has no laboratory. With one laboratory its owner reads it as before; with two, nobody would. Whether the administrator reads such entries is a question for part 4.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| P403 | **Functions read through views, one per table, in the schema `private`** (`20270124100000`), instead of a condition written into each of 170 functions. One rule in one place, the same for a function written next year; and the change in a function is one word, which a script can make and a test can check (`390`: no function that runs with its owner's rights names a laboratory's table after `from`, `join`, `update` or `using`, except the twelve named there). The audit's rule "there is no view" is about the schema `public`, where a view would read past Row Level Security for whoever asks; these are in `private`, which the Data API does not serve, nobody has a right to them, and they only take rows away.                                                                                                                                                                                                                                                                                                                                                                   |
+| P404 | **The migration of part 2 is generated**: each function is `pg_get_functiondef` of the database built from the migrations before it, asked with an empty search path (so every type is written with its schema), with the references moved. It is long (7,500 lines) and holds nothing new but the head and the tail; the alternative was to retype 170 functions by hand, with every chance of dropping a line. `CREATE OR REPLACE` keeps each function's grants.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| P405 | **Through a view, a dentist reaches the laboratories the clinic works with or ever did**, and somebody with a sign-in and neither a laboratory nor a clinic reaches nothing. The first keeps a clinic's old jobs readable after it parts from a laboratory (as Row Level Security already does, by the clinic); the second means an account that is nobody's cannot be handed a row by a function that forgot its own check. Only work with nobody signed in (the server's key, the Auth service's triggers, a migration) sees every row.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| P406 | **A function that runs with its caller's rights is left as it was** (`external_conversations`, `invoice_clinics`; the server's `get_invitation` and `redeem_invitation`): it reads under Row Level Security, where the wall of part 1 stands, and its caller has no right to a view. Found when the first version of the generated migration moved them too and `external_conversations` answered "permission denied".                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| P407 | **Separation is tested as non-interference**, not as a list of things to try: a call's answer to laboratory B, and what it writes to the shared tables, must be the same whether laboratory A's data exist or not. Every function is covered without anybody writing a test for it, a new function included, and what is found is a function's name with both answers. An id that a call makes is new every time and is compared as "a new id". A write refused at the wall is allowed to differ: it says only that the row is not the caller's.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| P408 | The audit's list of what still differs holds two functions and is part of the test: taking a line off is how part 3 will show that it is done. It is never added to.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
 | P402 | **The types were generated, not typed**: `supabase gen types typescript --remote=<address of the throwaway local database>` works without Docker. Its output differs from the hosted one in places that have nothing to do with a migration, so the types were generated before and after the migration and only the difference (611 added lines, none removed) was applied to the committed file. After the migration is applied to the hosted project, `npm run db:types:remote` should give the same file.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
 | P356 | "Novi obračun" needs no details of the laboratory; "Izradi R1" does (`invoice_settings_missing`). The old address `/vlasnik/racuni/izradi` is kept for "Novi obračun".                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
 

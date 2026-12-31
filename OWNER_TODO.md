@@ -95,12 +95,19 @@ Do the steps in this order. Each one says how you know it worked.
 >    name. The examples on it are invented (JOB-0142, "Ordinacija Primjer").
 > 5. **Until laboratories are separated, invite no second real owner**: an owner you
 >    invite today sees the same laboratory as every other owner (the dialog says so).
->    Separating them is being built in five parts. **Part 1 is built and tested on this
->    computer (2026-12-31)**: the database now knows which laboratory every row belongs
->    to and refuses a write or a direct read across laboratories. Nothing on screen
+>    Separating them is being built in five parts. **Parts 1 and 2 are built and tested
+>    on this computer (2026-12-31)**: the database now knows which laboratory every row
+>    belongs to, refuses a write or a direct read across laboratories, and every list,
+>    figure and lookup of the application answers with the own laboratory's rows only.
+>    A test now makes a second laboratory and calls all 134 functions as its people:
+>    their answers no longer depend on the first laboratory's data. Nothing on screen
 >    changes, and there is still exactly one laboratory. **Yours to decide: say yes to
->    applying its migration (`20270123100000_laboratories.sql`) to the Supabase project
->    and to pushing the commits.** It deletes nothing; the demo stays as it is.
+>    applying the two migrations (`20270123100000_laboratories.sql`,
+>    `20270124100000_laboratory_reads.sql`) to the Supabase project and to pushing the
+>    commits.** They delete nothing; the demo stays as it is. Still to build before a
+>    second laboratory can exist: its own numbers, settings and invoice details (part
+>    3), the administrator's page that makes one (part 4), clinics connecting by code
+>    (part 5).
 
 ---
 

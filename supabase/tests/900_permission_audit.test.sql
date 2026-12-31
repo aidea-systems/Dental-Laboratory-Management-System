@@ -25,12 +25,16 @@
 -- table with the row of the matrix it belongs to. A difference is printed as the lines that
 -- are extra and the lines that are missing.
 --
+-- Section E, at the end, is about many laboratories: it makes a second one and asks
+-- whether anything its people are given, by a table, a bucket or a function, depends on
+-- the first one's data.
+--
 -- Plain SQL only (no psql commands): the file also runs through `npm run test:db:lite`.
 -- All data is invented.
 
 begin;
 
-select plan(35);
+select plan(42);
 
 -- The owner's second step has a switch (on again since 20270121100000_second_step_on.sql).
 -- This file tests the rule as it works when switched on: it is switched on here, inside
@@ -1227,7 +1231,7 @@ insert into tests.doors values
   ('mark_external_comments_read', 'owner,employee,dentist,accountant', 'row'),
   ('mark_internal_comments_read', 'owner,employee,dentist,accountant', 'row'),
   ('finish_internal_file', 'owner,employee,dentist,accountant', 'row'),
-  ('cancel_internal_file', 'owner,employee,dentist,accountant', 'row');
+  ('cancel_internal_file', 'owner,employee', 'role');
 
 select set_eq(
   'select fn from tests.calls',
@@ -1403,6 +1407,600 @@ select set_eq(
     where schemaname = 'storage' and tablename = 'objects' and permissive = 'PERMISSIVE'$$,
   $$values ('INSERT'), ('SELECT'), ('DELETE')$$,
   'stored objects have policies for adding and reading, and one for deleting (a file whose retention period has passed: 230_retention); none for replacing'
+);
+
+-- ---------------------------------------------------------------------------------------
+-- E. A second laboratory: what its people get does not depend on the first one's data
+-- ---------------------------------------------------------------------------------------
+--
+-- Everything above is one laboratory, as the database stands. Here the audit makes a
+-- second one by hand (nothing in the application can) with an owner, an employee, an
+-- accountant and a dentist of a clinic of its own, and asks the question that matters
+-- for a platform of many laboratories:
+--
+--   does anything these four are given depend on the first laboratory's data?
+--
+-- Tables and buckets: they must read nothing of them. Functions: every function is
+-- called as each of the four, with the ids of the first laboratory's real rows, in two
+-- worlds: as things are, and after the first laboratory's data has been taken away (and
+-- put back). The two answers must be the same, and so must whatever the call wrote into
+-- the shared tables. One difference is allowed: where the data are there, a write may be
+-- refused at the wall between laboratories.
+
+reset role;
+
+-- Every id of the first laboratory that a parameter could name, the most different rows
+-- first (a job of each status before a second job of the same).
+create table tests.candidates (param text not null, id uuid not null, pos integer not null);
+insert into tests.candidates (param, id, pos)
+select x.param, x.id, row_number() over (partition by x.param order by x.variety, x.id)
+from (
+  select 'p_job_id' as param, j.id,
+    row_number() over (partition by j.status, j.archived_at is null order by j.id) as variety
+  from public.jobs j
+  union all
+  select 'p_stage_id', s.id, row_number() over (partition by s.status, s.kind order by s.id)
+  from public.job_stages s
+  union all select 'p_clinic_id', c.id, 1 from public.clinics c
+  union all
+  select 'p_invoice_id', i.id,
+    row_number() over (partition by i.status, i.source, i.voided_at is null order by i.id)
+  from public.invoices i
+  union all select 'p_statement_id', s.id, 1 from public.statements s
+  union all select 'p_work_type_id', w.id, 1 from public.work_types w
+  union all select 'p_template_id', t.id, 1 from public.production_templates t
+  union all select 'p_lot_id', l.id, 1 from public.material_lots l
+  union all select 'p_material_id', m.id, 1 from public.materials m
+  union all select 'p_file_id', f.id, 1 from public.job_files f
+  union all select 'p_file_id', f.id, 2 from public.internal_files f
+  union all select 'p_version_id', v.id, 1 from public.job_file_versions v
+  union all select 'p_dentist_id', d.id, 1 from public.dentists d
+  union all
+  select u.param, p.id, row_number() over (partition by u.param, p.role, p.status order by p.id)
+  from public.profiles p
+  cross join (values ('p_user_id'), ('p_profile_id'), ('p_assignee_id'), ('p_next_assignee_id'))
+    as u (param)
+  union all select 'p_payment_id', p.id, 1 from public.payments p
+  union all select 'p_invitation_id', i.id, 1 from public.invitations i
+  union all select 'p_email_id', e.id, 1 from public.invoice_emails e
+  union all select 'p_document_id', d.id, 1 from public.purchase_documents d
+  union all select 'p_transaction_id', t.id, 1 from public.inventory_transactions t
+  union all select 'p_review_id', r.id, 1 from public.prototype_reviews r
+  union all select 'p_request_id', r.id, 1 from public.correction_requests r
+  union all select 'p_correction_id', r.id, 1 from public.correction_requests r
+  union all select 'p_purchase_id', p.id, 1 from public.material_purchases p
+  union all select 'p_logo_id', l.id, 1 from public.logos l
+  union all select 'p_cost_id', c.id, 1 from public.external_costs c
+  union all select 'p_address_id', a.id, 1 from public.invoice_email_addresses a
+  -- A request key that was used: the same key again must not hand out what it made.
+  union all select 'p_request_key', r.request_key, 1 from public.correction_requests r
+  union all select 'p_request_key', e.request_key, 1 from public.invoice_emails e
+  union all select 'p_request_key', i.request_key, 1 from public.invoices i
+    where i.request_key is not null
+  union all select 'p_request_key', p.request_key, 1 from public.payments p
+    where p.request_key is not null
+  union all select 'p_request_key', s.request_key, 1 from public.statements s
+  -- And one that was never used.
+  union all select 'p_request_key', 'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee'::uuid, 0
+) x;
+
+-- Names that are already taken in the first laboratory: the first of each kind, then the
+-- second of each.
+create table tests.words (param text not null, word text not null, pos integer not null);
+insert into tests.words (param, word, pos)
+select x.param, x.word, row_number() over (partition by x.param order by x.variety, x.kind)
+from (
+  select y.param, y.kind, y.word,
+    row_number() over (partition by y.param, y.kind order by y.word) as variety
+  from (
+    select 'p_name' as param, 1 as kind, w.name as word from public.work_types w
+    union select 'p_name', 2, m.name from public.materials m
+    union select 'p_name', 3, t.name from public.production_templates t
+    union select 'p_lot_number', 1, l.lot_number from public.material_lots l
+    union select 'p_invoice_number', 1, i.number from public.invoices i
+    -- An address the first owner saved for invoices, one that has an account already,
+    -- and one that has been invited.
+    union select 'p_email', 1, a.email from public.invoice_email_addresses a
+    union select 'p_email', 2, p.email from public.profiles p where p.role in ('employee', 'dentist')
+    union select 'p_email', 3, i.email from public.invitations i
+  ) y
+) x;
+
+-- The row a parameter names in the k-th try: the tries go round the rows there are.
+create function tests.candidate(p_param text, p_try integer) returns uuid
+language sql stable
+as $$
+  select c.id from tests.candidates c
+  where c.param = p_param
+    and c.pos = (p_try - 1) % (select count(*) from tests.candidates n where n.param = p_param) + 1
+$$;
+
+-- The value of one parameter for the k-th try of a function.
+create function tests.argument(p_name text, p_type oid, p_try integer) returns text
+language plpgsql stable
+as $$
+declare
+  v_type text := (select t.typname from pg_type t where t.oid = p_type);
+  v_one text := regexp_replace(p_name, 's$', '');
+  v_count integer;
+  v_word text;
+begin
+  if v_type = 'uuid' then
+    select count(*) into v_count from tests.candidates c where c.param = p_name;
+    if v_count = 0 then
+      -- No id is known for this name: section E fails for it below.
+      return 'null::uuid';
+    end if;
+    return format('%L::uuid', tests.candidate(p_name, p_try));
+  end if;
+
+  if v_type = '_uuid' then
+    select count(*) into v_count from tests.candidates c where c.param = v_one;
+    if v_count = 0 then
+      return 'null::uuid[]';
+    end if;
+    -- The first try names every row, the others one each.
+    return format(
+      '%L::uuid[]',
+      (select array_agg(c.id order by c.pos) from tests.candidates c
+       where c.param = v_one and (p_try = 1 or c.pos = (p_try - 1) % v_count + 1))
+    );
+  end if;
+
+  if v_type = 'jsonb' then
+    return format('%L::jsonb', case p_name
+      when 'p_allocations' then jsonb_build_array(jsonb_build_object(
+        'job_id', tests.candidate('p_job_id', p_try), 'amount', '1'))
+      when 'p_prices' then jsonb_build_array(jsonb_build_object(
+        'work_type_id', tests.candidate('p_work_type_id', p_try), 'price', '1'))
+      when 'p_materials' then jsonb_build_array(jsonb_build_object(
+        'lot_id', tests.candidate('p_lot_id', p_try), 'quantity', '1'))
+      when 'p_rows' then jsonb_build_array(jsonb_build_object(
+        'employee_id', tests.candidate('p_user_id', p_try), 'amount', '1'))
+      when 'p_stages' then jsonb_build_array(jsonb_build_object('name', 'Faza', 'kind', 'production'))
+      else '{}'::jsonb
+    end);
+  end if;
+
+  if v_type in ('text', 'varchar') then
+    select count(*) into v_count from tests.words w where w.param = p_name;
+    if v_count > 0 then
+      select w.word into v_word from tests.words w
+      where w.param = p_name and w.pos = (p_try - 1) % v_count + 1;
+      return format('%L', v_word);
+    end if;
+    return case p_name
+      when 'p_email' then '''netko@lab.test'''
+      when 'p_token_hash' then format('%L', repeat('c', 64))
+      else '''Proba'''
+    end;
+  end if;
+
+  return case
+    when p_name = 'p_month' then
+      format('%L::date', coalesce((select min(s.month) from public.salary_records s), current_date))
+    when p_name = 'p_year' then
+      format('%s', extract(year from coalesce((select min(s.month) from public.salary_records s), current_date))::integer)
+    when p_name = 'p_limit' then '100'
+    -- An owner invites an employee: the first role of the list, owner, is the
+    -- administrator's to invite, and the function would stop there.
+    when p_name = 'p_role' then '''employee''::public.user_role'
+    else tests.dummy(p_type)
+  end;
+end
+$$;
+
+-- Every function, tried up to six times: each try names other rows.
+create table tests.leak_calls (fn text not null, try integer not null, sql text not null);
+insert into tests.leak_calls
+select
+  p.proname,
+  k.try,
+  format(
+    'select * from public.%I(%s)',
+    p.proname,
+    coalesce(
+      (select string_agg(tests.argument(a.name, a.type, k.try), ', ' order by a.position)
+       from unnest(p.proargtypes::oid[], (p.proargnames)[1:p.pronargs])
+         with ordinality as a (type, name, position)),
+      ''
+    )
+  )
+from pg_proc p
+join pg_namespace n on n.oid = p.pronamespace
+cross join lateral generate_series(
+  1,
+  least(6, greatest(1, coalesce((
+    select max(
+      (select count(*) from tests.candidates c where c.param = regexp_replace(a.name, 's$', ''))
+      + (select count(*) from tests.words w where w.param = a.name)
+    )
+    from unnest((p.proargnames)[1:p.pronargs]) as a (name)
+  ), 0)))::integer
+) as k (try)
+where n.nspname = 'public' and p.proname <> 'before_request';
+
+-- And once with nothing but what it must be given: a list with filters is then asked for
+-- whole, as a page asks for it, and not for the rows that hold the word "Proba".
+insert into tests.leak_calls
+select
+  p.proname,
+  0,
+  format(
+    'select * from public.%I(%s)',
+    p.proname,
+    coalesce(
+      (select string_agg(tests.argument(a.name, a.type, 1), ', ' order by a.position)
+       from unnest(p.proargtypes::oid[], (p.proargnames)[1:p.pronargs])
+         with ordinality as a (type, name, position)
+       where a.position <= p.pronargs - p.pronargdefaults),
+      ''
+    )
+  )
+from pg_proc p
+join pg_namespace n on n.oid = p.pronamespace
+where n.nspname = 'public' and p.pronargdefaults > 0;
+
+-- Written by hand, where the calls above stop at an earlier check: an owner invites an
+-- employee to an address that has an account in the first laboratory, and to one the
+-- first laboratory has invited.
+insert into tests.leak_calls
+select 'create_invitation', 6 + w.pos,
+  format(
+    $c$select * from public.create_invitation(%L, 'employee', 'Proba', repeat('e', 64))$c$, w.word
+  )
+from tests.words w
+where w.param = 'p_email';
+
+select is_empty(
+  $$select distinct a.name
+    from pg_proc p
+    join pg_namespace n on n.oid = p.pronamespace
+    cross join lateral unnest(p.proargtypes::oid[], (p.proargnames)[1:p.pronargs]) as a (type, name)
+    where n.nspname = 'public'
+      and a.type in ('uuid'::regtype, 'uuid[]'::regtype)
+      and not exists (
+        select 1 from tests.candidates c where c.param = regexp_replace(a.name, 's$', '')
+      )$$,
+  'section E knows a real row for every id a function can be given: a new parameter is added to tests.candidates'
+);
+
+-- The second laboratory, its people, a clinic of its own; and clinic B of the fixture
+-- works with both laboratories from here on.
+insert into public.laboratories (id, name) values
+  ('00000000-0000-0000-0000-0000000000b0', 'Laboratorij Drugi');
+insert into auth.users (id, email, raw_user_meta_data) values
+  ('00000000-0000-0000-0000-0000000000b1', 'vlasnik.drugi@lab.test', '{"full_name": "Vlasnik Drugi"}'),
+  ('00000000-0000-0000-0000-0000000000b2', 'zaposlenik.drugi@lab.test', '{"full_name": "Zaposlenik Drugi"}'),
+  ('00000000-0000-0000-0000-0000000000b3', 'racuni.drugi@lab.test', '{"full_name": "Racunovodja Drugi"}'),
+  ('00000000-0000-0000-0000-0000000000b4', 'doktor.drugi@lab.test', '{"full_name": "Doktor Drugog"}');
+update public.profiles
+set role = 'owner', status = 'active', laboratory_id = '00000000-0000-0000-0000-0000000000b0'
+where id = '00000000-0000-0000-0000-0000000000b1';
+update public.profiles
+set role = 'employee', status = 'active', laboratory_id = '00000000-0000-0000-0000-0000000000b0'
+where id = '00000000-0000-0000-0000-0000000000b2';
+update public.profiles
+set role = 'accountant', status = 'active', laboratory_id = '00000000-0000-0000-0000-0000000000b0'
+where id = '00000000-0000-0000-0000-0000000000b3';
+update public.profiles set status = 'active' where id = '00000000-0000-0000-0000-0000000000b4';
+insert into public.clinics (id, name, is_active) values
+  ('00000000-0000-0000-0000-0000000000c9', 'Ordinacija Drugog', true);
+insert into public.dentists (id, clinic_id, full_name, profile_id) values
+  ('00000000-0000-0000-0000-0000000000d9', '00000000-0000-0000-0000-0000000000c9', 'Doktor Drugog',
+   '00000000-0000-0000-0000-0000000000b4');
+insert into public.laboratory_clinics (laboratory_id, clinic_id) values
+  ('00000000-0000-0000-0000-0000000000b0', '00000000-0000-0000-0000-0000000000c9'),
+  ('00000000-0000-0000-0000-0000000000b0', '00000000-0000-0000-0000-0000000000c2');
+
+create table tests.second (label text primary key, user_id uuid not null);
+insert into tests.second values
+  ('owner_b', '00000000-0000-0000-0000-0000000000b1'),
+  ('employee_b', '00000000-0000-0000-0000-0000000000b2'),
+  ('accountant_b', '00000000-0000-0000-0000-0000000000b3'),
+  ('dentist_b', '00000000-0000-0000-0000-0000000000b4');
+
+-- The tables of a laboratory's work: those whose every row names its laboratory.
+create table tests.walled as
+select c.relname::text as tbl
+from pg_class c
+join pg_attribute a on a.attrelid = c.oid and a.attname = 'laboratory_id'
+  and a.attnotnull and not a.attisdropped
+where c.relnamespace = 'public'::regnamespace and c.relkind = 'r'
+  and c.relname <> 'laboratory_clinics';
+
+create table tests.second_sees (who text not null, what text not null, class text not null);
+create table tests.second_logos (name text not null);
+grant all on tests.second_sees, tests.second_logos, tests.second, tests.walled to authenticated;
+
+-- Every id there is before the calls. A call that makes a row answers with an id nobody
+-- has seen, another one each time: such an id is compared as "a new id".
+create table tests.known_ids (id uuid primary key);
+insert into tests.known_ids select distinct c.id from tests.candidates c;
+do $known$
+declare
+  r record;
+begin
+  for r in
+    select c.relname as tbl, a.attname as col
+    from pg_class c
+    join pg_attribute a on a.attrelid = c.oid and a.attnum > 0 and not a.attisdropped
+    where c.relnamespace = 'public'::regnamespace and c.relkind = 'r'
+      and a.atttypid = 'uuid'::regtype
+  loop
+    execute format(
+      'insert into tests.known_ids select distinct %1$I from public.%2$I where %1$I is not null
+       on conflict do nothing',
+      r.col, r.tbl
+    );
+  end loop;
+end
+$known$;
+
+create function tests.masked(p_answer jsonb) returns jsonb
+language plpgsql stable
+as $$
+declare
+  v_text text := p_answer::text;
+  r record;
+begin
+  for r in
+    select distinct m[1] as id
+    from regexp_matches(v_text, '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}', 'g') as m
+  loop
+    if not exists (select 1 from tests.known_ids k where k.id = r.id::uuid) then
+      v_text := replace(v_text, r.id, 'a new id');
+    end if;
+  end loop;
+  return v_text::jsonb;
+end
+$$;
+
+select tests.login_as('00000000-0000-0000-0000-0000000000b1');
+insert into tests.second_sees
+select 'owner_b', w.tbl, tests.read_class(w.tbl) from tests.walled w
+union all select 'owner_b', 'bucket ' || b.bucket, tests.bucket_class(b.bucket) from tests.bucket_totals b;
+insert into tests.second_logos select o.name from storage.objects o where o.bucket_id = 'logos';
+select tests.login_as('00000000-0000-0000-0000-0000000000b2');
+insert into tests.second_sees
+select 'employee_b', w.tbl, tests.read_class(w.tbl) from tests.walled w
+union all select 'employee_b', 'bucket ' || b.bucket, tests.bucket_class(b.bucket) from tests.bucket_totals b;
+select tests.login_as('00000000-0000-0000-0000-0000000000b3');
+insert into tests.second_sees
+select 'accountant_b', w.tbl, tests.read_class(w.tbl) from tests.walled w
+union all select 'accountant_b', 'bucket ' || b.bucket, tests.bucket_class(b.bucket) from tests.bucket_totals b;
+select tests.login_as('00000000-0000-0000-0000-0000000000b4');
+insert into tests.second_sees
+select 'dentist_b', w.tbl, tests.read_class(w.tbl) from tests.walled w
+union all select 'dentist_b', 'bucket ' || b.bucket, tests.bucket_class(b.bucket) from tests.bucket_totals b;
+reset role;
+
+select is_empty(
+  $$select s.who, s.what, s.class from tests.second_sees s
+    where s.what not like 'bucket %' and s.class not in ('none', 'closed')$$,
+  'the people of a second laboratory read no row of the first one''s work, in any table'
+);
+select is_empty(
+  $$select s.who, s.what, s.class from tests.second_sees s
+    where s.what like 'bucket %' and s.class not in ('none', 'closed')
+      and (s.who, s.what) <> ('owner_b', 'bucket logos')$$,
+  'nor any of its stored files'
+);
+select set_eq(
+  'select name from tests.second_logos',
+  $$select l.storage_path from public.logos l
+    where l.clinic_id = '00000000-0000-0000-0000-0000000000c2'$$,
+  'of the logos its owner reads the one of the clinic that works with both laboratories, and not the first laboratory''s own'
+);
+
+-- What the shared tables hold: a mark for every row, so that a row a call changed, took
+-- away or added shows. The audit log only grows: its size is enough.
+create function tests.fingerprint() returns jsonb
+language sql
+as $$
+  select jsonb_object_agg(t.tbl, t.marks)
+  from (
+    select 'profiles' as tbl, coalesce(jsonb_agg(md5(x::text)), '[]'::jsonb) as marks from public.profiles x
+    union all select 'clinics', coalesce(jsonb_agg(md5(x::text)), '[]'::jsonb) from public.clinics x
+    union all select 'dentists', coalesce(jsonb_agg(md5(x::text)), '[]'::jsonb) from public.dentists x
+    union all select 'invitations', coalesce(jsonb_agg(md5(x::text)), '[]'::jsonb) from public.invitations x
+    union all select 'logos', coalesce(jsonb_agg(md5(x::text)), '[]'::jsonb) from public.logos x
+    union all select 'notifications', coalesce(jsonb_agg(md5(x::text)), '[]'::jsonb) from public.notifications x
+    union all select 'comment_reads', coalesce(jsonb_agg(md5(x::text)), '[]'::jsonb) from public.comment_reads x
+    union all select 'counters', coalesce(jsonb_agg(md5(x::text)), '[]'::jsonb) from public.counters x
+    union all select 'laboratories', coalesce(jsonb_agg(md5(x::text)), '[]'::jsonb) from public.laboratories x
+    union all select 'laboratory_clinics', coalesce(jsonb_agg(md5(x::text)), '[]'::jsonb) from public.laboratory_clinics x
+    union all select 'login_attempts', coalesce(jsonb_agg(md5(x::text)), '[]'::jsonb) from public.login_attempts x
+    union all select 'backup_runs', coalesce(jsonb_agg(md5(x::text)), '[]'::jsonb) from public.backup_runs x
+    union all select 'audit_log', to_jsonb(count(*)) from public.audit_log
+  ) t
+$$;
+
+-- What a call left behind in them: the rows that are gone or changed, by their marks,
+-- and how many are new.
+create function tests.written(p_before jsonb, p_after jsonb) returns jsonb
+language sql immutable
+as $$
+  select coalesce(jsonb_object_agg(d.tbl, d.change) filter (where d.change is not null), '{}'::jsonb)
+  from (
+    select
+      b.key as tbl,
+      case
+        when jsonb_typeof(b.value) = 'number' then
+          case when b.value <> a.value then
+            jsonb_build_object('added', (a.value #>> '{}')::bigint - (b.value #>> '{}')::bigint)
+          end
+        else (
+          select case when count(*) > 0 then
+            jsonb_build_object(
+              'gone', coalesce(jsonb_agg(m.mark order by m.mark) filter (where m.gone), '[]'::jsonb),
+              'added', count(*) filter (where not m.gone)
+            )
+          end
+          from (
+            select mark, true as gone from jsonb_array_elements_text(b.value) as mark
+            where not a.value ? mark
+            union all
+            select mark, false from jsonb_array_elements_text(a.value) as mark
+            where not b.value ? mark
+          ) m
+        )
+      end as change
+    from jsonb_each(p_before) b
+    join jsonb_each(p_after) a using (key)
+  ) d
+$$;
+
+-- One call as one of the four, undone afterwards: what it answered and what it wrote.
+create function tests.observe(p_who text, p_sql text, p_before jsonb) returns jsonb
+language plpgsql
+as $$
+declare
+  v_user uuid := (select s.user_id from tests.second s where s.label = p_who);
+  v_rows jsonb;
+  v_answer jsonb;
+  v_after jsonb;
+  v_code text;
+  v_message text;
+  v_detail text;
+  v_rule text;
+begin
+  begin
+    perform tests.login_as(v_user);
+    begin
+      execute format(
+        $q$select coalesce(jsonb_agg(to_jsonb(answer)), '[]'::jsonb) from (%s) as answer$q$, p_sql
+      ) into v_rows;
+      v_answer := jsonb_build_object('rows', v_rows);
+    exception when others then
+      get stacked diagnostics
+        v_code = returned_sqlstate, v_message = message_text,
+        v_detail = pg_exception_detail, v_rule = constraint_name;
+      v_answer := case
+        when v_code = '42501' and v_message = 'other_laboratory' then '"refused at the wall"'::jsonb
+        when v_code = '23503' and v_rule like '%\_clinic\_connected' then '"refused at the wall"'::jsonb
+        else jsonb_strip_nulls(jsonb_build_object(
+          'error', v_code || ' ' || v_message, 'detail', nullif(v_detail, '')))
+      end;
+    end;
+    perform set_config('role', 'none', true);
+    v_answer := tests.masked(v_answer);
+    v_after := tests.fingerprint();
+    raise exception 'undo' using errcode = 'TX001';
+  exception when sqlstate 'TX001' then
+    null;
+  end;
+  return jsonb_build_object('answer', v_answer, 'wrote', tests.written(p_before, v_after));
+end
+$$;
+
+-- World one: as things are.
+create table tests.together as
+select w.label as who, c.fn, c.try, tests.observe(w.label, c.sql, f.before) as got
+from tests.second w
+cross join tests.leak_calls c
+cross join (select tests.fingerprint() as before) f;
+
+-- World two: the first laboratory's data taken away, the same calls, and everything put
+-- back. What is kept: the laboratory itself (empty), the second laboratory and its
+-- people, the administrator, and the clinic that works with both, with its dentist.
+create function tests.second_laboratory_alone() returns jsonb
+language plpgsql
+as $$
+declare
+  v_second constant uuid := '00000000-0000-0000-0000-0000000000b0';
+  v_keep constant uuid[] := array[
+    '00000000-0000-0000-0000-0000000000b1', '00000000-0000-0000-0000-0000000000b2',
+    '00000000-0000-0000-0000-0000000000b3', '00000000-0000-0000-0000-0000000000b4',
+    '00000000-0000-0000-0000-0000000000ad', '00000000-0000-0000-0000-0000000000a5'
+  ]::uuid[];
+  v_answers jsonb[] := '{}';
+  v_before jsonb;
+  r record;
+begin
+  begin
+    -- No trigger and no foreign key objects while the rows go: an append-only table
+    -- would refuse, and the order would matter.
+    perform set_config('session_replication_role', 'replica', true);
+    for r in select w.tbl from tests.walled w loop
+      execute format('delete from public.%I where laboratory_id <> $1', r.tbl) using v_second;
+    end loop;
+    delete from public.comment_reads where true;
+    delete from public.counters where true;
+    delete from storage.objects where true;
+    delete from public.notifications n
+    where n.recipient_id <> all (v_keep) or n.recipient_id = '00000000-0000-0000-0000-0000000000a5';
+    delete from public.audit_log a where a.laboratory_id is distinct from v_second;
+    delete from public.invitations i where i.laboratory_id is distinct from v_second and i.role <> 'owner';
+    delete from public.logos l
+    where l.laboratory_id is distinct from v_second
+      and (l.clinic_id is null or not exists (
+        select 1 from public.laboratory_clinics lc
+        where lc.clinic_id = l.clinic_id and lc.laboratory_id = v_second
+      ));
+    delete from public.dentists d
+    where not exists (
+      select 1 from public.laboratory_clinics lc
+      where lc.clinic_id = d.clinic_id and lc.laboratory_id = v_second
+    );
+    delete from public.clinics c
+    where not exists (
+      select 1 from public.laboratory_clinics lc
+      where lc.clinic_id = c.id and lc.laboratory_id = v_second
+    );
+    delete from public.laboratory_clinics lc where lc.laboratory_id <> v_second;
+    delete from public.profiles p where p.id <> all (v_keep);
+    perform set_config('session_replication_role', 'origin', true);
+
+    v_before := tests.fingerprint();
+    for r in
+      select w.label, c.fn, c.try, c.sql from tests.second w cross join tests.leak_calls c
+    loop
+      v_answers := v_answers || jsonb_build_object(
+        'who', r.label, 'fn', r.fn, 'try', r.try, 'got', tests.observe(r.label, r.sql, v_before)
+      );
+    end loop;
+    raise exception 'undo' using errcode = 'TX001';
+  exception when sqlstate 'TX001' then
+    null;
+  end;
+  return to_jsonb(v_answers);
+end
+$$;
+
+create table tests.alone as
+select x ->> 'who' as who, x ->> 'fn' as fn, (x ->> 'try')::integer as try, x -> 'got' as got
+from jsonb_array_elements(tests.second_laboratory_alone()) as x;
+
+select is(
+  (select count(*) from public.jobs), (select total from tests.totals where tbl = 'jobs'),
+  'the first laboratory''s data are back after the second world'
+);
+
+-- A call tells of the first laboratory when its two answers differ, or when what it
+-- wrote differs. A write refused at the wall tells nothing but that the row is not the
+-- caller's.
+create table tests.leaks as
+select t.who, t.fn, t.try, t.got as together, a.got as alone
+from tests.together t
+join tests.alone a using (who, fn, try)
+where t.got -> 'answer' <> '"refused at the wall"'::jsonb
+  and t.got <> a.got;
+
+select cmp_ok(
+  (select count(*) from tests.together t where t.who = 'owner_b' and t.got -> 'answer' ? 'rows'),
+  '>', 80::bigint,
+  'the calls of section E are real: the second owner is answered with rows, not refused, by eighty functions or more'
+);
+select set_eq(
+  'select distinct l.fn from tests.leaks l',
+  $$values
+    -- Part 3 of the laboratories: an address for invoices and a setting are still one for
+    -- the whole platform, so the second laboratory is told that somebody has one already.
+    -- Nothing can make a second laboratory until this list is empty.
+    ('save_invoice_email_address'),
+    ('set_deadline_warning_days')$$,
+  'what a function answers the people of a second laboratory, and what it writes for them, never depends on the first laboratory''s data: the two places that part 3 separates are the only ones left'
 );
 
 select * from finish();

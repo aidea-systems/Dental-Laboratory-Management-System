@@ -1,20 +1,24 @@
--- Laboratories, part 1 (20270123100000): the structure and the wall between laboratories.
+-- Laboratories: the structure and the wall between laboratories (part 1,
+-- 20270123100000), and the views through which every function reads (part 2,
+-- 20270124100000).
 --
 -- The first half is the database as it stands: one laboratory, and everything that names
 -- none belongs to it. For the second half the test makes a second laboratory by hand,
 -- which nothing in the application can do yet, and looks at what the first one's rows
--- mean to its people: nothing to read directly, nothing to write, by any road.
+-- mean to its people: nothing to read, directly or through a function, and nothing to
+-- write, by any road.
 --
--- NOT covered here, because it is not built yet: the functions that read on a caller's
--- behalf (lists, figures, names) and the numbers and settings each laboratory will have
--- of its own. Until they are, there is no way to make a second laboratory.
+-- Every function, with every id of another laboratory, is the permission audit's
+-- section E (900). NOT covered anywhere, because it is not built yet: the numbers and
+-- settings each laboratory will have of its own. Until they are, there is no way to make
+-- a second laboratory.
 --
 -- Plain SQL only (no psql commands): the file also runs through `npm run test:db:lite`.
 -- All data is invented.
 
 begin;
 
-select plan(91);
+select plan(121);
 
 -- ---------------------------------------------------------------------------------------
 -- Helpers (rolled back at the end)
@@ -34,6 +38,29 @@ begin
   );
   perform set_config('request.jwt.claim.sub', p_user::text, true);
   perform set_config('role', 'authenticated', true);
+end
+$$;
+
+-- Nobody is signed in: the server's own work, or a login being made.
+create function tests.nobody() returns void
+language plpgsql
+as $$
+begin
+  perform set_config('request.jwt.claims', '', true);
+  perform set_config('request.jwt.claim.sub', '', true);
+  perform set_config('role', 'none', true);
+end
+$$;
+
+-- As a function would write that forgot to look through the views: with its owner's
+-- rights, past Row Level Security, on behalf of the person who is signed in. Nothing in
+-- the database does this; it is how the test reaches the wall under the functions.
+create function tests.inside_as(p_user uuid) returns void
+language plpgsql
+as $$
+begin
+  perform tests.login_as(p_user);
+  perform set_config('role', 'none', true);
 end
 $$;
 
@@ -251,6 +278,82 @@ select is(
    where c.relnamespace = 'public'::regnamespace
      and c.relname in ('laboratories', 'laboratory_clinics') and c.relrowsecurity),
   2::bigint, 'both have Row Level Security on'
+);
+
+-- Part 2: the views the functions read through.
+select set_eq(
+  $$select c.relname::text from pg_class c
+    where c.relnamespace = 'private'::regnamespace and c.relkind = 'v'$$,
+  $$select w.tbl from tests.walled w
+    union all values ('clinics'), ('dentists'), ('profiles'), ('invitations'), ('logos')$$,
+  'every table of a laboratory''s work has its view in private, five shared tables have one, and there is no other'
+);
+select is_empty(
+  $$select t.relname
+    from pg_class t
+    join pg_class v on v.relnamespace = 'private'::regnamespace and v.relkind = 'v'
+      and v.relname = t.relname
+    where t.relnamespace = 'public'::regnamespace and t.relkind = 'r'
+      and (select array_agg(a.attname || ' ' || a.atttypid::regtype order by a.attnum)
+           from pg_attribute a where a.attrelid = t.oid and a.attnum > 0 and not a.attisdropped)
+          is distinct from
+          (select array_agg(a.attname || ' ' || a.atttypid::regtype order by a.attnum)
+           from pg_attribute a where a.attrelid = v.oid and a.attnum > 0)$$,
+  'each view has exactly the columns of its table, in their order: a migration that adds a column makes the view again'
+);
+alter table public.note_phrases add column probe text;
+select private.make_laboratory_view('note_phrases');
+select is(
+  (select count(*) from pg_attribute a
+   where a.attrelid = 'private.note_phrases'::regclass and a.attname = 'probe'),
+  1::bigint, 'private.make_laboratory_view brings a view up to date with its table'
+);
+select is_empty(
+  $$select c.relname, r.rolname
+    from pg_class c
+    cross join pg_roles r
+    where c.relnamespace = 'private'::regnamespace and c.relkind = 'v'
+      and r.rolname in ('anon', 'authenticated', 'service_role')
+      and has_table_privilege(r.oid, c.oid, 'select, insert, update, delete')$$,
+  'nobody has a right to a view: only a function that runs with its owner''s rights reads one'
+);
+select set_eq(
+  $$select p.proname::text
+    from pg_proc p
+    join pg_namespace n on n.oid = p.pronamespace
+    where n.nspname in ('public', 'private') and p.prosecdef
+      and p.proname not like 'laboratory\_from\_%'
+      and p.prosrc ~* (
+        '\m(from|join|update|using)\s+(only\s+)?public\.('
+        || (select string_agg(x.tbl, '|') from (
+              select w.tbl from tests.walled w
+              union all
+              select unnest(array['clinics', 'dentists', 'profiles', 'invitations', 'logos'])
+            ) x)
+        || ')\M')$$,
+  $$values
+    -- Who the caller is: asked on every request, about the caller's own row.
+    ('active_role'), ('current_clinic_id'), ('current_dentist_id'), ('current_laboratory_id'),
+    ('is_view_only'), ('keep_viewer_login'), ('handle_user_email_change'),
+    -- The wall's own (and laboratory_from_..., which takes the laboratory of the row a new
+    -- row hangs on).
+    ('dentist_account_of_my_clinics'),
+    -- Who is told: the owners of the job's laboratory, whoever acts.
+    ('notify_owners'), ('notify_owners_about_job'), ('notify_about_job'), ('notify_every_owner')$$,
+  'a function that runs with its owner''s rights reads, changes and removes a laboratory''s rows through the views; the few that do not are named here, each with its reason'
+);
+select is_empty(
+  $$select p.proname::text
+    from pg_proc p
+    join pg_namespace n on n.oid = p.pronamespace
+    where n.nspname in ('public', 'private') and not p.prosecdef
+      and p.prosrc ~* '\m(from|join|update|using)\s+(only\s+)?private\.[a-z_]+\M\s*(?!\()'
+      and exists (
+        select 1 from pg_class v
+        where v.relnamespace = 'private'::regnamespace and v.relkind = 'v'
+          and p.prosrc ~* ('\m(from|join|update|using)\s+(only\s+)?private\.' || v.relname || '\M')
+      )$$,
+  'a function that runs with its caller''s rights names no view: its caller has no right to one, and reads under Row Level Security'
 );
 
 -- ---------------------------------------------------------------------------------------
@@ -635,29 +738,30 @@ select is(
   0::bigint, 'nor to a clinic the laboratory does not work with'
 );
 
--- Through the functions, which read past Row Level Security: the wall is under them.
+-- Through the functions, which read past Row Level Security: they read through the views
+-- of the caller's laboratory, so the row is not there for them either.
 select is(
   tests.code(format(
     'select public.update_job(%L, %L, %L, p_priority => %L, p_patient_name => %L)',
     tests.id('job_a'), tests.u('d1'), tests.u('e1'), 'normal', 'Netko Drugi'
   )),
-  '42501 other_laboratory', 'the second owner cannot change a job of the first laboratory'
+  'P0001 job_not_found', 'for the second owner a job of the first laboratory is not there to change'
 );
 select is(
   tests.code(format('select public.set_job_price(%L, 1)', tests.id('job_a'))),
-  '42501 other_laboratory', 'nor give it a price'
+  'P0001 job_not_found', 'nor to give a price'
 );
 select is(
   tests.code(format(
     $$select public.add_external_cost(%L, 'Tuđi trošak', 5)$$, tests.id('job_a')
   )),
-  '42501 other_laboratory', 'nor add a cost to it'
+  'P0001 job_not_found', 'nor to add a cost to'
 );
 select is(
   tests.code(format(
     $$select public.send_internal_comment(%L, 'Tuđa poruka.')$$, tests.id('job_a')
   )),
-  '42501 other_laboratory', 'nor write into its conversation'
+  'P0001 job_not_found', 'nor to write into its conversation'
 );
 select is(
   tests.code(format(
@@ -666,37 +770,37 @@ select is(
         p_purchase_date => current_date)$$,
     tests.u('91')
   )),
-  '42501 other_laboratory', 'nor receive a LOT of its material'
+  'P0001 material_not_found', 'nor is its material there to receive a LOT of'
 );
 select is(
   tests.code(format(
     $$select public.record_payment(%L, 5, 'bank_transfer', current_date, '[]'::jsonb, gen_random_uuid())$$,
     tests.u('c1')
   )),
-  '23503 payments_clinic_connected',
-  'nor record a payment of a clinic the laboratory does not work with'
+  'P0001 clinic_not_found',
+  'nor is a clinic the laboratory does not work with there to record a payment of'
 );
 select is(
   tests.code(format(
     'select public.create_job(%L, %L, %L, %L, p_patient_name => %L)',
     tests.u('c1'), tests.u('d1'), tests.id('work_b'), tests.u('f2'), 'Netko Treći'
   )),
-  '23503 jobs_clinic_connected', 'nor open a job for such a clinic'
+  'P0001 clinic_not_found', 'nor to open a job for'
 );
 select is(
   tests.code(format(
     'select public.create_job(%L, %L, %L, %L, p_patient_name => %L)',
     tests.u('c2'), tests.u('d2'), tests.u('e1'), tests.u('f2'), 'Netko Treći'
   )),
-  '42501 other_laboratory',
-  'nor, for a clinic it does work with, a job of the other laboratory''s work type'
+  'P0001 work_type_not_found',
+  'nor, for a clinic it does work with, is the other laboratory''s work type there for a job'
 );
 select is(
   tests.code(format(
     'select public.create_statement(array[%L]::uuid[], gen_random_uuid())', tests.id('job_a2')
   )),
-  '42501 other_laboratory',
-  'nor put the other laboratory''s job of that clinic on an obračun of its own'
+  'P0001 job_not_found',
+  'nor the other laboratory''s job of that clinic, to put on an obračun of its own'
 );
 select is(
   tests.code(format(
@@ -704,14 +808,55 @@ select is(
     tests.id('clinic_b'),
     jsonb_build_array(jsonb_build_object('work_type_id', tests.u('e1'), 'price', '1'))
   )),
-  '42501 other_laboratory',
-  'nor price the other laboratory''s work type for a clinic of its own'
+  'P0001 work_type_not_found',
+  'nor the other laboratory''s work type, to price for a clinic of its own'
 );
 
 select tests.login_as(tests.u('b2'));
 select is(
   tests.code(format('select public.take_stage(%L)', tests.id('stage_a2'))),
-  '42501 other_laboratory', 'an employee of the second laboratory cannot take a stage of the first'
+  'P0001 stage_not_found', 'for an employee of the second laboratory a free stage of the first is not there to take'
+);
+-- Before part 2 this one answered with the name of whoever had the stage.
+select is(
+  tests.code(format('select public.take_stage(%L)', tests.id('stage_a'))),
+  'P0001 stage_not_found', 'nor a stage somebody has: the function does not say who'
+);
+
+-- Under the functions: the wall. It is reached only by a function that forgot the views.
+select tests.inside_as(tests.u('b1'));
+select is(
+  tests.code(format(
+    $$update public.jobs set priority = 'urgent' where id = %L$$, tests.id('job_a')
+  )),
+  '42501 other_laboratory',
+  'under the functions the wall stands: on behalf of the second owner no row of the first laboratory is changed'
+);
+select is(
+  tests.code(format('delete from public.deadline_notices where job_id = %L', tests.id('job_a'))),
+  '42501 other_laboratory', 'nor removed'
+);
+select is(
+  tests.code(format(
+    $$insert into public.deadline_notices (job_id, kind, deadline)
+      values (%L, 'approaching', current_date)$$,
+    tests.id('job_a')
+  )),
+  '42501 other_laboratory', 'nor is a row added under one'
+);
+select is(
+  tests.code(format(
+    'insert into public.clinic_prices (clinic_id, work_type_id, price) values (%L, %L, 1)',
+    tests.id('clinic_b'), tests.u('e1')
+  )),
+  '42501 other_laboratory', 'nor does a row of its own point at one'
+);
+select is(
+  tests.code(format(
+    'insert into public.clinic_prices (clinic_id, work_type_id, price) values (%L, %L, 1)',
+    tests.u('c1'), tests.id('work_b')
+  )),
+  '23503 clinic_prices_clinic_connected', 'nor name a clinic the laboratory does not work with'
 );
 reset role;
 select is(
@@ -758,6 +903,39 @@ select is(
 );
 select lives_ok('select public.start_logo(1000)', 'and starts a logo of its own');
 
+-- What the functions give the second owner: the own laboratory's, where the first one
+-- has rows of the same kind.
+select set_eq(
+  'select j.id from public.owner_jobs() j', $$values (tests.id('job_b'))$$,
+  'the list of jobs is the own laboratory''s'
+);
+select is(
+  (select count(*) from public.job_finance(tests.id('job_a'))), 0::bigint,
+  'the figures of another laboratory''s job are not there'
+);
+select set_eq(
+  'select s.id from public.production_staff() s',
+  $$values (tests.u('b1')), (tests.u('b2'))$$,
+  'the people of production are the own laboratory''s'
+);
+select is(
+  (select count(*) from public.clinic_open_jobs(tests.u('c2')) o
+   where o.job_id = tests.id('job_a2')),
+  0::bigint,
+  'of a clinic that works with both, the unpaid jobs do not include the other laboratory''s'
+);
+select set_eq(
+  'select m.employee_id from public.salary_month(date_trunc(''month'', current_date)::date) m',
+  $$values (tests.u('b2'))$$,
+  'the month of salaries lists the own employees'
+);
+
+select tests.login_as(tests.u('b2'));
+select lives_ok(
+  $$select public.create_material('Cirkonij drugi', 'g')$$,
+  'an employee of the second laboratory adds a material'
+);
+
 reset role;
 select is(
   (select j.laboratory_id from public.jobs j where j.id = tests.id('job_b')),
@@ -781,10 +959,56 @@ select is(
   1::bigint, 'and so is the logo'
 );
 
+select set_eq(
+  $$select n.recipient_id from public.notifications n where n.type = 'material_needs_review'$$,
+  $$values (tests.u('b1'))$$,
+  'and the owner who is told about it is that laboratory''s, not every owner'
+);
+
+-- Nobody is signed in: the server's own work.
+select tests.nobody();
+insert into auth.users (id, email, raw_user_meta_data) values
+  (tests.u('b5'), 'drugi.zaposlenik@lab.test', '{"full_name": "Drugi Zaposlenik"}'),
+  (tests.u('b6'), 'ceka.drugi@lab.test', '{"full_name": "Čeka Drugi"}');
+select is(
+  (select count(*) from public.notifications n
+   where n.type = 'dentist_pending' and n.payload ->> 'profile_id' = tests.u('b6')::text),
+  0::bigint,
+  'with two laboratories a login that waits is nobody''s, and no owner is told about it'
+);
+select is(
+  public.redeem_invitation(repeat('b', 64), tests.u('b5'))::text, 'employee',
+  'the invited employee accepts'
+);
+select is(
+  (select p.laboratory_id from public.profiles p where p.id = tests.u('b5')),
+  tests.u('b0'), 'and belongs to the laboratory that invited, not to "the one there is"'
+);
+select public.record_backup_run(now(), 'failed', p_error => 'proba');
+select set_eq(
+  $$select n.recipient_id from public.notifications n where n.type = 'backup_failed'$$,
+  $$values (tests.u('a1')), (tests.u('b1'))$$,
+  'a backup is the whole platform''s: when one fails, every laboratory''s owner is told'
+);
+
 select tests.login_as(tests.u('a1'));
 select is(
   (select count(*) from public.jobs), 2::bigint,
   'the first owner still reads the first laboratory''s two jobs and no third'
+);
+select set_eq(
+  'select j.id from public.owner_jobs() j',
+  $$values (tests.id('job_a')), (tests.id('job_a2'))$$,
+  'and is given those two by the list of jobs'
+);
+select is(
+  (select count(*) from public.job_finance(tests.id('job_a'))), 1::bigint,
+  'and the figures of its own job'
+);
+select is(
+  (select count(*) from public.clinic_open_jobs(tests.u('c2')) o
+   where o.job_id = tests.id('job_a2')),
+  1::bigint, 'with its unpaid job of the clinic that works with both'
 );
 select is(
   (select count(*) from public.invitations), 1::bigint, 'and the first laboratory''s one invitation'
@@ -814,6 +1038,30 @@ select set_eq(
   'select j.id from public.jobs j',
   $$values (tests.id('job_a2')), (tests.id('job_b'))$$,
   'one sign-in of a clinic shows its jobs at every laboratory it works with'
+);
+select is(
+  (select count(*) from public.job_history_for_dentist(tests.id('job_a2'))) > 0
+  and (select count(*) from public.job_history_for_dentist(tests.id('job_b'))) > 0,
+  true, 'and the functions give that dentist the history of both'
+);
+select tests.login_as(tests.u('a4'));
+select is(
+  (select count(*) from public.job_history_for_dentist(tests.id('job_b'))), 0::bigint,
+  'for a dentist of a clinic that works with one laboratory, a job at the other is not there'
+);
+
+-- The clinic and the first laboratory part. What they did together stays the clinic's.
+reset role;
+update public.laboratory_clinics set disconnected_at = now()
+where laboratory_id = tests.id('lab_a') and clinic_id = tests.u('c2');
+select tests.login_as(tests.u('a5'));
+select is(
+  (select count(*) from public.laboratories), 1::bigint,
+  'after a clinic and a laboratory part, the dentist no longer reads that laboratory'
+);
+select is(
+  (select count(*) from public.job_history_for_dentist(tests.id('job_a2'))) > 0,
+  true, 'and still reads the history of the job it did there'
 );
 
 select * from finish();

@@ -402,11 +402,14 @@ wait for one another, so they are kept few.
   window is not written over with what the first one read when it opened.
 
 **Laboratories** (the owner, 2026-12-31: the platform is to hold many laboratories;
-`20270123100000_laboratories.sql` is part 1 of 5, `PROGRESS.md` lists the others).
+`20270123100000_laboratories.sql` is part 1 of 5 and `20270124100000_laboratory_reads.sql`
+part 2; `PROGRESS.md` lists the others).
 
 - **There is exactly one laboratory and nothing can make a second**: no function and no
-  right adds a row to `laboratories`. Keep it so until the reading functions are
-  separated and the audit proves it. Never add such a function, page or grant before.
+  right adds a row to `laboratories`. Keep it so until section E of the permission audit
+  finds nothing (today it names one list of addresses and one setting, which part 3
+  separates) and the numbers and settings are each laboratory's own. Never add such a
+  function, page or grant before.
 - Every table is one of two kinds, and `390_laboratories.test.sql` names both lists and
   fails for a table in neither. **A table of a laboratory's work** (44 of them: jobs,
   stages, files, materials, money, settings) has `laboratory_id uuid not null default
@@ -438,10 +441,41 @@ private.current_laboratory_id() references laboratories`, the trigger
   inquiry, a clinic the administrator adds. With two, such a write is refused
   (`laboratory_required`). Do not add another use of `only_laboratory()`: each one is
   a place that a later part must replace with a real answer.
-- The wall is under the functions, not in them: a function that writes needs no check
-  of the laboratory. **A function that READS on a caller's behalf does** (it reads past
-  Row Level Security), and until part 2 none has one. A new function that returns rows
-  of a laboratory's work says `laboratory_id = private.current_laboratory_id()`.
+- **A function reads through the views** (part 2). Each of the 44 tables, and
+  `clinics`, `dentists`, `profiles`, `invitations` and `logos`, has a view of the same
+  name in the schema `private`. A view of a laboratory's table holds, for a laboratory's
+  person, that laboratory's rows; for a dentist, the rows of the laboratories the clinic
+  works with or did (which of them are the clinic's is still the function's question);
+  for the server's own work, with nobody signed in, every row; for anybody else,
+  nothing. A function that runs with its owner's rights (`security definer`) reads,
+  updates and deletes `private.jobs`, never `public.jobs`. It inserts into
+  `public.jobs`, where the wall gives the row its laboratory, and its variables keep
+  the table's type (`v_job public.jobs`). So another laboratory's job is "not found" in
+  the function's own words, and a list holds the own rows; the wall is still under it.
+  A function that runs with its caller's rights (`external_conversations`,
+  `invoice_clinics`, the server's `get_invitation` and `redeem_invitation`) keeps
+  reading the tables: its caller has no right to a view. `390_laboratories` fails for a
+  function that reads a table past the views unless it is named there with its reason
+  (it asks who the caller is; it is the wall's own; it decides who is told).
+- A row of a view handed whole to a helper that takes a row of the table is written
+  `row(j.*)::public.jobs` (`retention_jobs`, `allocate_credit`): the two have the same
+  columns and different names.
+- A migration that adds a column to one of those tables ends with
+  `select private.make_laboratory_view('<table>');`: a view keeps the columns it was
+  made with, and `390` compares them. A new table of a laboratory's work calls it too.
+- **"The owners" are the owners of one laboratory**: `private.notify_owners` tells those
+  of the laboratory of whoever acts, `notify_owners_about_job` those of the job's.
+  `notify_every_owner` is for what is the whole platform's (a backup that failed) and
+  for nothing else.
+- **Section E of `900_permission_audit`** makes a second laboratory and calls every
+  function as its owner, employee, accountant and a dentist of a clinic of its own, with
+  the ids of the first laboratory's rows, in two worlds: as things are, and with the
+  first laboratory's data taken away. The two answers, and whatever the call wrote into
+  the shared tables, must be the same (a write refused at the wall is allowed). A new
+  function is covered by itself. A new parameter that names a row needs a line in
+  `tests.candidates`, and the audit fails until it has one. The last assertion lists
+  what still differs: a line is taken off that list when its function is separated, and
+  never added to make the audit pass.
 - What a migration fills in is kept out of the audit log (disable the table's audit
   trigger around the UPDATE, or add the column with a constant default): the log says
   who did what.
@@ -937,11 +971,15 @@ private.current_laboratory_id() references laboratories`, the trigger
   `site.spec.ts` covers the website. A waiting dentist of a test's own is made at the
   Auth service (`waitingDentist` in `accounts.spec.ts`), since no page registers one.
 - `390_laboratories` covers the laboratories: the structure as the catalogue has it
-  (both lists of tables, the wall on each, every link watched), one laboratory as the
-  migration leaves it, and a second laboratory that the test makes by hand, since
-  nothing else can: what its people read of the first one's rows (nothing) and what
-  they can write to them (nothing, by any road). Its helpers `tests.sees()` and
-  `tests.sees_of(laboratory)` count what the caller reads in the 44 tables. A test
+  (both lists of tables, the wall on each, every link watched, a view for each table
+  with the table's columns, no function reading past the views), one laboratory as the
+  migrations leave it, and a second laboratory that the test makes by hand, since
+  nothing else can: what its people read of the first one's rows (nothing, directly or
+  through a function) and what they can write to them (nothing, by any road). Its
+  helpers `tests.sees()` and `tests.sees_of(laboratory)` count what the caller reads in
+  the 44 tables; `tests.inside_as(user)` writes as a function would that forgot the
+  views (the only way to reach the wall now); `tests.nobody()` is the server's own work,
+  with nobody signed in (a pgTAP session keeps the last sign-in after `reset role`). A test
   that counts the policies of a table counts the permissive ones
   (`permissive = 'PERMISSIVE'`): the wall is restrictive and on every such table.
 - `340_partner_laboratory` covers the kind of a clinic and the patient that is not
