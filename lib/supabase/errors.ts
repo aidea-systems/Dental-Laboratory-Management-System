@@ -9,6 +9,8 @@ import { t, type MessageKey } from "@/lib/i18n";
 /** Codes raised by our own database functions (see the migrations). */
 const DATABASE_MESSAGES: Record<string, MessageKey> = {
   not_allowed: "errors.notAllowed",
+  // A write to a row of another laboratory, or a link to one (20270123100000).
+  other_laboratory: "errors.notAllowed",
   // The login of the demo's visitor keeps its password and address (20270118100000).
   view_only_account: "errors.viewOnly",
   profile_not_pending: "owner.approve.notPending",

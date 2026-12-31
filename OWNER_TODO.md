@@ -95,7 +95,12 @@ Do the steps in this order. Each one says how you know it worked.
 >    name. The examples on it are invented (JOB-0142, "Ordinacija Primjer").
 > 5. **Until laboratories are separated, invite no second real owner**: an owner you
 >    invite today sees the same laboratory as every other owner (the dialog says so).
->    Separating them is the next piece of work, and its design waits for your answers.
+>    Separating them is being built in five parts. **Part 1 is built and tested on this
+>    computer (2026-12-31)**: the database now knows which laboratory every row belongs
+>    to and refuses a write or a direct read across laboratories. Nothing on screen
+>    changes, and there is still exactly one laboratory. **Yours to decide: say yes to
+>    applying its migration (`20270123100000_laboratories.sql`) to the Supabase project
+>    and to pushing the commits.** It deletes nothing; the demo stays as it is.
 
 ---
 

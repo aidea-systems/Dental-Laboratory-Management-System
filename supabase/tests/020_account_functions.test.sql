@@ -242,8 +242,8 @@ select is(
 select is(
   (select count(*) from public.audit_log
    where action = 'dentist.approved' and actor_id = '00000000-0000-0000-0000-0000000000a1'),
-  3::bigint,
-  'approve: clinic, dentist record and profile are all in the audit log under one action'
+  4::bigint,
+  'approve: clinic, its connection to the laboratory, dentist record and profile are all in the audit log under one action'
 );
 select is(
   (select (before ->> 'status') || '>' || (after ->> 'status') from public.audit_log

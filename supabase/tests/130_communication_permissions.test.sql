@@ -708,6 +708,8 @@ select is(
        'external_comments', 'internal_comments', 'comment_reads', 'prototype_reviews',
        'correction_requests', 'correction_instructions', 'internal_files'
      )
+     -- The wall between laboratories (20270123100000) is restrictive: it only takes away.
+     and permissive = 'PERMISSIVE'
      and cmd <> 'SELECT'),
   0::bigint, 'none of them has a policy for writing'
 );

@@ -394,14 +394,17 @@ select is(
 );
 select is(
   (select array_agg(p.policyname::text || ' ' || p.cmd order by p.policyname)
-   from pg_policies p where p.schemaname = 'public' and p.tablename = 'deliveries'),
+   from pg_policies p where p.schemaname = 'public' and p.tablename = 'deliveries'
+     -- The wall between laboratories (20270123100000) is restrictive: it only takes away.
+     and p.permissive = 'PERMISSIVE'),
   array['deliveries_select_dentist SELECT', 'deliveries_select_owner SELECT'],
   'deliveries can only be read: by the owner and by the clinic'
 );
 select is(
   (select count(*) from pg_policies p
-   where p.schemaname = 'public' and p.tablename = 'deadline_notices'),
-  0::bigint, 'deadline_notices has no policy at all'
+   where p.schemaname = 'public' and p.tablename = 'deadline_notices'
+     and p.permissive = 'PERMISSIVE'),
+  0::bigint, 'deadline_notices has no policy that lets anybody in'
 );
 select is(
   (select count(*) from information_schema.columns c

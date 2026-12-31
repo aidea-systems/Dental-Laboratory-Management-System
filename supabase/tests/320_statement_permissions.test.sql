@@ -305,8 +305,10 @@ select is(
 );
 select is(
   (select count(*) from pg_policies p
-   where p.schemaname = 'public' and p.tablename in ('statements', 'statement_jobs')),
-  2::bigint, 'each table has one policy: the owner reads'
+   where p.schemaname = 'public' and p.tablename in ('statements', 'statement_jobs')
+     -- The wall between laboratories (20270123100000) is restrictive: it only takes away.
+     and p.permissive = 'PERMISSIVE'),
+  2::bigint, 'each table has one policy that lets somebody in: the owner reads'
 );
 
 update public.profiles set status = 'deactivated' where id = '00000000-0000-0000-0000-0000000000a4';

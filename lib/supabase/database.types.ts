@@ -18,6 +18,7 @@ export type Database = {
           entity_id: string | null;
           entity_type: string;
           id: string;
+          laboratory_id: string | null;
         };
         ComputedFields: never;
         Insert: {
@@ -29,6 +30,7 @@ export type Database = {
           entity_id?: string | null;
           entity_type: string;
           id?: string;
+          laboratory_id?: string | null;
         };
         Update: {
           action?: string;
@@ -39,6 +41,7 @@ export type Database = {
           entity_id?: string | null;
           entity_type?: string;
           id?: string;
+          laboratory_id?: string | null;
         };
         Relationships: [
           {
@@ -46,6 +49,13 @@ export type Database = {
             columns: ["actor_id"];
             isOneToOne: false;
             referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "audit_log_laboratory_id_fkey";
+            columns: ["laboratory_id"];
+            isOneToOne: false;
+            referencedRelation: "laboratories";
             referencedColumns: ["id"];
           },
         ];
@@ -96,6 +106,7 @@ export type Database = {
           created_at: string;
           created_by: string | null;
           id: string;
+          laboratory_id: string;
           price: number | null;
           updated_at: string;
           updated_by: string | null;
@@ -107,6 +118,7 @@ export type Database = {
           created_at?: string;
           created_by?: string | null;
           id?: string;
+          laboratory_id?: string;
           price?: number | null;
           updated_at?: string;
           updated_by?: string | null;
@@ -117,12 +129,20 @@ export type Database = {
           created_at?: string;
           created_by?: string | null;
           id?: string;
+          laboratory_id?: string;
           price?: number | null;
           updated_at?: string;
           updated_by?: string | null;
           work_type_id?: string;
         };
         Relationships: [
+          {
+            foreignKeyName: "clinic_prices_clinic_connected";
+            columns: ["laboratory_id", "clinic_id"];
+            isOneToOne: false;
+            referencedRelation: "laboratory_clinics";
+            referencedColumns: ["laboratory_id", "clinic_id"];
+          },
           {
             foreignKeyName: "clinic_prices_clinic_id_fkey";
             columns: ["clinic_id"];
@@ -135,6 +155,13 @@ export type Database = {
             columns: ["created_by"];
             isOneToOne: false;
             referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "clinic_prices_laboratory_id_fkey";
+            columns: ["laboratory_id"];
+            isOneToOne: false;
+            referencedRelation: "laboratories";
             referencedColumns: ["id"];
           },
           {
@@ -255,6 +282,7 @@ export type Database = {
           id: string;
           instruction: string;
           job_id: string;
+          laboratory_id: string;
           stage_id: string;
         };
         ComputedFields: never;
@@ -265,6 +293,7 @@ export type Database = {
           id?: string;
           instruction: string;
           job_id: string;
+          laboratory_id?: string;
           stage_id: string;
         };
         Update: {
@@ -274,6 +303,7 @@ export type Database = {
           id?: string;
           instruction?: string;
           job_id?: string;
+          laboratory_id?: string;
           stage_id?: string;
         };
         Relationships: [
@@ -299,6 +329,13 @@ export type Database = {
             referencedColumns: ["id"];
           },
           {
+            foreignKeyName: "correction_instructions_laboratory_id_fkey";
+            columns: ["laboratory_id"];
+            isOneToOne: false;
+            referencedRelation: "laboratories";
+            referencedColumns: ["id"];
+          },
+          {
             foreignKeyName: "correction_instructions_stage_id_fkey";
             columns: ["stage_id"];
             isOneToOne: false;
@@ -316,6 +353,7 @@ export type Database = {
           description: string;
           id: string;
           job_id: string;
+          laboratory_id: string;
           request_key: string;
           requested_by: string;
           resolved_at: string | null;
@@ -332,6 +370,7 @@ export type Database = {
           description: string;
           id?: string;
           job_id: string;
+          laboratory_id?: string;
           request_key: string;
           requested_by: string;
           resolved_at?: string | null;
@@ -347,6 +386,7 @@ export type Database = {
           description?: string;
           id?: string;
           job_id?: string;
+          laboratory_id?: string;
           request_key?: string;
           requested_by?: string;
           resolved_at?: string | null;
@@ -375,6 +415,13 @@ export type Database = {
             isOneToOne: false;
             referencedRelation: "jobs";
             referencedColumns: ["id", "clinic_id"];
+          },
+          {
+            foreignKeyName: "correction_requests_laboratory_id_fkey";
+            columns: ["laboratory_id"];
+            isOneToOne: false;
+            referencedRelation: "laboratories";
+            referencedColumns: ["id"];
           },
           {
             foreignKeyName: "correction_requests_requested_by_fkey";
@@ -435,6 +482,7 @@ export type Database = {
           id: string;
           job_id: string;
           kind: string;
+          laboratory_id: string;
         };
         ComputedFields: never;
         Insert: {
@@ -443,6 +491,7 @@ export type Database = {
           id?: string;
           job_id: string;
           kind: string;
+          laboratory_id?: string;
         };
         Update: {
           created_at?: string;
@@ -450,6 +499,7 @@ export type Database = {
           id?: string;
           job_id?: string;
           kind?: string;
+          laboratory_id?: string;
         };
         Relationships: [
           {
@@ -457,6 +507,13 @@ export type Database = {
             columns: ["job_id"];
             isOneToOne: false;
             referencedRelation: "jobs";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "deadline_notices_laboratory_id_fkey";
+            columns: ["laboratory_id"];
+            isOneToOne: false;
+            referencedRelation: "laboratories";
             referencedColumns: ["id"];
           },
         ];
@@ -471,6 +528,7 @@ export type Database = {
           id: string;
           is_current: boolean;
           job_id: string;
+          laboratory_id: string;
           method: Database["public"]["Enums"]["delivery_method"] | null;
           status: Database["public"]["Enums"]["delivery_status"];
           updated_at: string;
@@ -485,6 +543,7 @@ export type Database = {
           id?: string;
           is_current?: boolean;
           job_id: string;
+          laboratory_id?: string;
           method?: Database["public"]["Enums"]["delivery_method"] | null;
           status?: Database["public"]["Enums"]["delivery_status"];
           updated_at?: string;
@@ -498,6 +557,7 @@ export type Database = {
           id?: string;
           is_current?: boolean;
           job_id?: string;
+          laboratory_id?: string;
           method?: Database["public"]["Enums"]["delivery_method"] | null;
           status?: Database["public"]["Enums"]["delivery_status"];
           updated_at?: string;
@@ -530,6 +590,13 @@ export type Database = {
             isOneToOne: false;
             referencedRelation: "jobs";
             referencedColumns: ["id", "clinic_id"];
+          },
+          {
+            foreignKeyName: "deliveries_laboratory_id_fkey";
+            columns: ["laboratory_id"];
+            isOneToOne: false;
+            referencedRelation: "laboratories";
+            referencedColumns: ["id"];
           },
         ];
       };
@@ -604,6 +671,7 @@ export type Database = {
           from_laboratory: boolean;
           id: string;
           job_id: string;
+          laboratory_id: string;
           seq: number;
         };
         ComputedFields: never;
@@ -615,6 +683,7 @@ export type Database = {
           from_laboratory: boolean;
           id?: string;
           job_id: string;
+          laboratory_id?: string;
           seq?: never;
         };
         Update: {
@@ -625,6 +694,7 @@ export type Database = {
           from_laboratory?: boolean;
           id?: string;
           job_id?: string;
+          laboratory_id?: string;
           seq?: never;
         };
         Relationships: [
@@ -649,6 +719,13 @@ export type Database = {
             referencedRelation: "jobs";
             referencedColumns: ["id", "clinic_id"];
           },
+          {
+            foreignKeyName: "external_comments_laboratory_id_fkey";
+            columns: ["laboratory_id"];
+            isOneToOne: false;
+            referencedRelation: "laboratories";
+            referencedColumns: ["id"];
+          },
         ];
       };
       external_costs: {
@@ -663,6 +740,7 @@ export type Database = {
           description: string;
           id: string;
           job_id: string;
+          laboratory_id: string;
         };
         ComputedFields: never;
         Insert: {
@@ -676,6 +754,7 @@ export type Database = {
           description: string;
           id?: string;
           job_id: string;
+          laboratory_id?: string;
         };
         Update: {
           amount?: number;
@@ -688,6 +767,7 @@ export type Database = {
           description?: string;
           id?: string;
           job_id?: string;
+          laboratory_id?: string;
         };
         Relationships: [
           {
@@ -711,6 +791,13 @@ export type Database = {
             referencedRelation: "jobs";
             referencedColumns: ["id"];
           },
+          {
+            foreignKeyName: "external_costs_laboratory_id_fkey";
+            columns: ["laboratory_id"];
+            isOneToOne: false;
+            referencedRelation: "laboratories";
+            referencedColumns: ["id"];
+          },
         ];
       };
       internal_comments: {
@@ -720,6 +807,7 @@ export type Database = {
           created_at: string;
           id: string;
           job_id: string;
+          laboratory_id: string;
           seq: number;
         };
         ComputedFields: never;
@@ -729,6 +817,7 @@ export type Database = {
           created_at?: string;
           id?: string;
           job_id: string;
+          laboratory_id?: string;
           seq?: never;
         };
         Update: {
@@ -737,6 +826,7 @@ export type Database = {
           created_at?: string;
           id?: string;
           job_id?: string;
+          laboratory_id?: string;
           seq?: never;
         };
         Relationships: [
@@ -754,6 +844,13 @@ export type Database = {
             referencedRelation: "jobs";
             referencedColumns: ["id"];
           },
+          {
+            foreignKeyName: "internal_comments_laboratory_id_fkey";
+            columns: ["laboratory_id"];
+            isOneToOne: false;
+            referencedRelation: "laboratories";
+            referencedColumns: ["id"];
+          },
         ];
       };
       internal_files: {
@@ -764,6 +861,7 @@ export type Database = {
           extension: string;
           id: string;
           job_id: string;
+          laboratory_id: string;
           mime_type: string | null;
           original_name: string;
           purged_at: string | null;
@@ -780,6 +878,7 @@ export type Database = {
           extension: string;
           id?: string;
           job_id: string;
+          laboratory_id?: string;
           mime_type?: string | null;
           original_name: string;
           purged_at?: string | null;
@@ -795,6 +894,7 @@ export type Database = {
           extension?: string;
           id?: string;
           job_id?: string;
+          laboratory_id?: string;
           mime_type?: string | null;
           original_name?: string;
           purged_at?: string | null;
@@ -809,6 +909,13 @@ export type Database = {
             columns: ["job_id"];
             isOneToOne: false;
             referencedRelation: "jobs";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "internal_files_laboratory_id_fkey";
+            columns: ["laboratory_id"];
+            isOneToOne: false;
+            referencedRelation: "laboratories";
             referencedColumns: ["id"];
           },
           {
@@ -827,6 +934,7 @@ export type Database = {
           employee_id: string | null;
           id: string;
           job_id: string | null;
+          laboratory_id: string;
           lot_id: string;
           material_id: string;
           quantity_change: number;
@@ -842,6 +950,7 @@ export type Database = {
           employee_id?: string | null;
           id?: string;
           job_id?: string | null;
+          laboratory_id?: string;
           lot_id: string;
           material_id: string;
           quantity_change: number;
@@ -856,6 +965,7 @@ export type Database = {
           employee_id?: string | null;
           id?: string;
           job_id?: string | null;
+          laboratory_id?: string;
           lot_id?: string;
           material_id?: string;
           quantity_change?: number;
@@ -884,6 +994,13 @@ export type Database = {
             columns: ["job_id"];
             isOneToOne: false;
             referencedRelation: "jobs";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "inventory_transactions_laboratory_id_fkey";
+            columns: ["laboratory_id"];
+            isOneToOne: false;
+            referencedRelation: "laboratories";
             referencedColumns: ["id"];
           },
           {
@@ -926,6 +1043,7 @@ export type Database = {
           expires_at: string;
           full_name: string;
           id: string;
+          laboratory_id: string | null;
           phone: string | null;
           revoked_at: string | null;
           role: Database["public"]["Enums"]["user_role"];
@@ -943,6 +1061,7 @@ export type Database = {
           expires_at: string;
           full_name: string;
           id?: string;
+          laboratory_id?: string | null;
           phone?: string | null;
           revoked_at?: string | null;
           role: Database["public"]["Enums"]["user_role"];
@@ -959,6 +1078,7 @@ export type Database = {
           expires_at?: string;
           full_name?: string;
           id?: string;
+          laboratory_id?: string | null;
           phone?: string | null;
           revoked_at?: string | null;
           role?: Database["public"]["Enums"]["user_role"];
@@ -989,6 +1109,13 @@ export type Database = {
             referencedColumns: ["id"];
           },
           {
+            foreignKeyName: "invitations_laboratory_id_fkey";
+            columns: ["laboratory_id"];
+            isOneToOne: false;
+            referencedRelation: "laboratories";
+            referencedColumns: ["id"];
+          },
+          {
             foreignKeyName: "invitations_used_by_fkey";
             columns: ["used_by"];
             isOneToOne: false;
@@ -1003,6 +1130,7 @@ export type Database = {
           created_by: string | null;
           email: string;
           id: string;
+          laboratory_id: string;
         };
         ComputedFields: never;
         Insert: {
@@ -1010,12 +1138,14 @@ export type Database = {
           created_by?: string | null;
           email: string;
           id?: string;
+          laboratory_id?: string;
         };
         Update: {
           created_at?: string;
           created_by?: string | null;
           email?: string;
           id?: string;
+          laboratory_id?: string;
         };
         Relationships: [
           {
@@ -1025,6 +1155,13 @@ export type Database = {
             referencedRelation: "profiles";
             referencedColumns: ["id"];
           },
+          {
+            foreignKeyName: "invoice_email_addresses_laboratory_id_fkey";
+            columns: ["laboratory_id"];
+            isOneToOne: false;
+            referencedRelation: "laboratories";
+            referencedColumns: ["id"];
+          },
         ];
       };
       invoice_email_items: {
@@ -1032,17 +1169,20 @@ export type Database = {
           email_id: string;
           id: string;
           invoice_id: string;
+          laboratory_id: string;
         };
         ComputedFields: never;
         Insert: {
           email_id: string;
           id?: string;
           invoice_id: string;
+          laboratory_id?: string;
         };
         Update: {
           email_id?: string;
           id?: string;
           invoice_id?: string;
+          laboratory_id?: string;
         };
         Relationships: [
           {
@@ -1059,6 +1199,13 @@ export type Database = {
             referencedRelation: "invoices";
             referencedColumns: ["id"];
           },
+          {
+            foreignKeyName: "invoice_email_items_laboratory_id_fkey";
+            columns: ["laboratory_id"];
+            isOneToOne: false;
+            referencedRelation: "laboratories";
+            referencedColumns: ["id"];
+          },
         ];
       };
       invoice_emails: {
@@ -1068,6 +1215,7 @@ export type Database = {
           failure: string | null;
           finished_at: string | null;
           id: string;
+          laboratory_id: string;
           note: string | null;
           provider_id: string | null;
           recipient: string;
@@ -1081,6 +1229,7 @@ export type Database = {
           failure?: string | null;
           finished_at?: string | null;
           id?: string;
+          laboratory_id?: string;
           note?: string | null;
           provider_id?: string | null;
           recipient: string;
@@ -1093,6 +1242,7 @@ export type Database = {
           failure?: string | null;
           finished_at?: string | null;
           id?: string;
+          laboratory_id?: string;
           note?: string | null;
           provider_id?: string | null;
           recipient?: string;
@@ -1105,6 +1255,13 @@ export type Database = {
             columns: ["created_by"];
             isOneToOne: false;
             referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "invoice_emails_laboratory_id_fkey";
+            columns: ["laboratory_id"];
+            isOneToOne: false;
+            referencedRelation: "laboratories";
             referencedColumns: ["id"];
           },
         ];
@@ -1120,6 +1277,7 @@ export type Database = {
           invoice_id: string;
           job_id: string;
           job_number: string;
+          laboratory_id: string;
           position: number;
           voided: boolean;
         };
@@ -1134,6 +1292,7 @@ export type Database = {
           invoice_id: string;
           job_id: string;
           job_number: string;
+          laboratory_id?: string;
           position: number;
           voided?: boolean;
         };
@@ -1147,6 +1306,7 @@ export type Database = {
           invoice_id?: string;
           job_id?: string;
           job_number?: string;
+          laboratory_id?: string;
           position?: number;
           voided?: boolean;
         };
@@ -1172,6 +1332,13 @@ export type Database = {
             referencedRelation: "jobs";
             referencedColumns: ["id"];
           },
+          {
+            foreignKeyName: "invoice_items_laboratory_id_fkey";
+            columns: ["laboratory_id"];
+            isOneToOne: false;
+            referencedRelation: "laboratories";
+            referencedColumns: ["id"];
+          },
         ];
       };
       invoice_settings: {
@@ -1183,6 +1350,7 @@ export type Database = {
           issuer_iban: string | null;
           issuer_name: string | null;
           issuer_oib: string | null;
+          laboratory_id: string;
           number_format: string;
           payment_days: number | null;
           singleton: boolean;
@@ -1198,6 +1366,7 @@ export type Database = {
           issuer_iban?: string | null;
           issuer_name?: string | null;
           issuer_oib?: string | null;
+          laboratory_id?: string;
           number_format?: string;
           payment_days?: number | null;
           singleton?: boolean;
@@ -1212,6 +1381,7 @@ export type Database = {
           issuer_iban?: string | null;
           issuer_name?: string | null;
           issuer_oib?: string | null;
+          laboratory_id?: string;
           number_format?: string;
           payment_days?: number | null;
           singleton?: boolean;
@@ -1219,6 +1389,13 @@ export type Database = {
           updated_by?: string | null;
         };
         Relationships: [
+          {
+            foreignKeyName: "invoice_settings_laboratory_id_fkey";
+            columns: ["laboratory_id"];
+            isOneToOne: false;
+            referencedRelation: "laboratories";
+            referencedColumns: ["id"];
+          },
           {
             foreignKeyName: "invoice_settings_updated_by_fkey";
             columns: ["updated_by"];
@@ -1249,6 +1426,7 @@ export type Database = {
           issuer_name: string | null;
           issuer_oib: string | null;
           kind: string;
+          laboratory_id: string;
           mime_type: string | null;
           note: string | null;
           number: string;
@@ -1286,6 +1464,7 @@ export type Database = {
           issuer_name?: string | null;
           issuer_oib?: string | null;
           kind?: string;
+          laboratory_id?: string;
           mime_type?: string | null;
           note?: string | null;
           number: string;
@@ -1322,6 +1501,7 @@ export type Database = {
           issuer_name?: string | null;
           issuer_oib?: string | null;
           kind?: string;
+          laboratory_id?: string;
           mime_type?: string | null;
           note?: string | null;
           number?: string;
@@ -1340,10 +1520,24 @@ export type Database = {
         };
         Relationships: [
           {
+            foreignKeyName: "invoices_clinic_connected";
+            columns: ["laboratory_id", "clinic_id"];
+            isOneToOne: false;
+            referencedRelation: "laboratory_clinics";
+            referencedColumns: ["laboratory_id", "clinic_id"];
+          },
+          {
             foreignKeyName: "invoices_clinic_id_fkey";
             columns: ["clinic_id"];
             isOneToOne: false;
             referencedRelation: "clinics";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "invoices_laboratory_id_fkey";
+            columns: ["laboratory_id"];
+            isOneToOne: false;
+            referencedRelation: "laboratories";
             referencedColumns: ["id"];
           },
           {
@@ -1376,6 +1570,7 @@ export type Database = {
           details: NonNullable<Json>;
           id: string;
           job_id: string;
+          laboratory_id: string;
           type: string;
           visible_to_dentist: boolean;
           visible_to_employees: boolean;
@@ -1387,6 +1582,7 @@ export type Database = {
           details?: NonNullable<Json>;
           id?: string;
           job_id: string;
+          laboratory_id?: string;
           type: string;
           visible_to_dentist?: boolean;
           visible_to_employees?: boolean;
@@ -1397,6 +1593,7 @@ export type Database = {
           details?: NonNullable<Json>;
           id?: string;
           job_id?: string;
+          laboratory_id?: string;
           type?: string;
           visible_to_dentist?: boolean;
           visible_to_employees?: boolean;
@@ -1416,6 +1613,13 @@ export type Database = {
             referencedRelation: "jobs";
             referencedColumns: ["id"];
           },
+          {
+            foreignKeyName: "job_events_laboratory_id_fkey";
+            columns: ["laboratory_id"];
+            isOneToOne: false;
+            referencedRelation: "laboratories";
+            referencedColumns: ["id"];
+          },
         ];
       };
       job_file_versions: {
@@ -1428,6 +1632,7 @@ export type Database = {
           file_id: string;
           id: string;
           is_final: boolean;
+          laboratory_id: string;
           mime_type: string | null;
           original_name: string;
           purged_at: string | null;
@@ -1447,6 +1652,7 @@ export type Database = {
           file_id: string;
           id?: string;
           is_final?: boolean;
+          laboratory_id?: string;
           mime_type?: string | null;
           original_name: string;
           purged_at?: string | null;
@@ -1465,6 +1671,7 @@ export type Database = {
           file_id?: string;
           id?: string;
           is_final?: boolean;
+          laboratory_id?: string;
           mime_type?: string | null;
           original_name?: string;
           purged_at?: string | null;
@@ -1480,6 +1687,13 @@ export type Database = {
             columns: ["file_id"];
             isOneToOne: false;
             referencedRelation: "job_files";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "job_file_versions_laboratory_id_fkey";
+            columns: ["laboratory_id"];
+            isOneToOne: false;
+            referencedRelation: "laboratories";
             referencedColumns: ["id"];
           },
           {
@@ -1500,6 +1714,7 @@ export type Database = {
           from_clinic: boolean;
           id: string;
           job_id: string;
+          laboratory_id: string;
           name: string;
           purged_at: string | null;
           updated_at: string;
@@ -1514,6 +1729,7 @@ export type Database = {
           from_clinic?: boolean;
           id?: string;
           job_id: string;
+          laboratory_id?: string;
           name: string;
           purged_at?: string | null;
           updated_at?: string;
@@ -1527,6 +1743,7 @@ export type Database = {
           from_clinic?: boolean;
           id?: string;
           job_id?: string;
+          laboratory_id?: string;
           name?: string;
           purged_at?: string | null;
           updated_at?: string;
@@ -1554,6 +1771,13 @@ export type Database = {
             referencedRelation: "jobs";
             referencedColumns: ["id", "clinic_id"];
           },
+          {
+            foreignKeyName: "job_files_laboratory_id_fkey";
+            columns: ["laboratory_id"];
+            isOneToOne: false;
+            referencedRelation: "laboratories";
+            referencedColumns: ["id"];
+          },
         ];
       };
       job_financials: {
@@ -1564,6 +1788,7 @@ export type Database = {
           due_date: string | null;
           id: string;
           job_id: string;
+          laboratory_id: string;
           price: number | null;
           price_source: Database["public"]["Enums"]["price_source"] | null;
           updated_at: string;
@@ -1577,6 +1802,7 @@ export type Database = {
           due_date?: string | null;
           id?: string;
           job_id: string;
+          laboratory_id?: string;
           price?: number | null;
           price_source?: Database["public"]["Enums"]["price_source"] | null;
           updated_at?: string;
@@ -1589,6 +1815,7 @@ export type Database = {
           due_date?: string | null;
           id?: string;
           job_id?: string;
+          laboratory_id?: string;
           price?: number | null;
           price_source?: Database["public"]["Enums"]["price_source"] | null;
           updated_at?: string;
@@ -1617,6 +1844,13 @@ export type Database = {
             referencedColumns: ["id"];
           },
           {
+            foreignKeyName: "job_financials_laboratory_id_fkey";
+            columns: ["laboratory_id"];
+            isOneToOne: false;
+            referencedRelation: "laboratories";
+            referencedColumns: ["id"];
+          },
+          {
             foreignKeyName: "job_financials_updated_by_fkey";
             columns: ["updated_by"];
             isOneToOne: false;
@@ -1633,6 +1867,7 @@ export type Database = {
           id: string;
           job_id: string;
           kind: Database["public"]["Enums"]["inquiry_message_kind"];
+          laboratory_id: string;
         };
         ComputedFields: never;
         Insert: {
@@ -1642,6 +1877,7 @@ export type Database = {
           id?: string;
           job_id: string;
           kind: Database["public"]["Enums"]["inquiry_message_kind"];
+          laboratory_id?: string;
         };
         Update: {
           body?: string;
@@ -1650,6 +1886,7 @@ export type Database = {
           id?: string;
           job_id?: string;
           kind?: Database["public"]["Enums"]["inquiry_message_kind"];
+          laboratory_id?: string;
         };
         Relationships: [
           {
@@ -1666,6 +1903,13 @@ export type Database = {
             referencedRelation: "jobs";
             referencedColumns: ["id"];
           },
+          {
+            foreignKeyName: "job_inquiry_messages_laboratory_id_fkey";
+            columns: ["laboratory_id"];
+            isOneToOne: false;
+            referencedRelation: "laboratories";
+            referencedColumns: ["id"];
+          },
         ];
       };
       job_lab_instructions: {
@@ -1675,6 +1919,7 @@ export type Database = {
           id: string;
           instruction: string | null;
           job_id: string;
+          laboratory_id: string;
           updated_at: string;
         };
         ComputedFields: never;
@@ -1684,6 +1929,7 @@ export type Database = {
           id?: string;
           instruction?: string | null;
           job_id: string;
+          laboratory_id?: string;
           updated_at?: string;
         };
         Update: {
@@ -1692,6 +1938,7 @@ export type Database = {
           id?: string;
           instruction?: string | null;
           job_id?: string;
+          laboratory_id?: string;
           updated_at?: string;
         };
         Relationships: [
@@ -1709,6 +1956,13 @@ export type Database = {
             referencedRelation: "jobs";
             referencedColumns: ["id"];
           },
+          {
+            foreignKeyName: "job_lab_instructions_laboratory_id_fkey";
+            columns: ["laboratory_id"];
+            isOneToOne: false;
+            referencedRelation: "laboratories";
+            referencedColumns: ["id"];
+          },
         ];
       };
       job_patient_data: {
@@ -1718,6 +1972,7 @@ export type Database = {
           created_by: string | null;
           id: string;
           job_id: string;
+          laboratory_id: string;
           patient_name: string | null;
           patient_reference: string | null;
           updated_at: string;
@@ -1729,6 +1984,7 @@ export type Database = {
           created_by?: string | null;
           id?: string;
           job_id: string;
+          laboratory_id?: string;
           patient_name?: string | null;
           patient_reference?: string | null;
           updated_at?: string;
@@ -1739,6 +1995,7 @@ export type Database = {
           created_by?: string | null;
           id?: string;
           job_id?: string;
+          laboratory_id?: string;
           patient_name?: string | null;
           patient_reference?: string | null;
           updated_at?: string;
@@ -1758,6 +2015,13 @@ export type Database = {
             referencedRelation: "jobs";
             referencedColumns: ["id"];
           },
+          {
+            foreignKeyName: "job_patient_data_laboratory_id_fkey";
+            columns: ["laboratory_id"];
+            isOneToOne: false;
+            referencedRelation: "laboratories";
+            referencedColumns: ["id"];
+          },
         ];
       };
       job_stages: {
@@ -1772,6 +2036,7 @@ export type Database = {
           id: string;
           job_id: string;
           kind: Database["public"]["Enums"]["stage_kind"];
+          laboratory_id: string;
           name: string;
           note: string | null;
           paused_from: Database["public"]["Enums"]["stage_status"] | null;
@@ -1793,6 +2058,7 @@ export type Database = {
           id?: string;
           job_id: string;
           kind?: Database["public"]["Enums"]["stage_kind"];
+          laboratory_id?: string;
           name: string;
           note?: string | null;
           paused_from?: Database["public"]["Enums"]["stage_status"] | null;
@@ -1813,6 +2079,7 @@ export type Database = {
           id?: string;
           job_id?: string;
           kind?: Database["public"]["Enums"]["stage_kind"];
+          laboratory_id?: string;
           name?: string;
           note?: string | null;
           paused_from?: Database["public"]["Enums"]["stage_status"] | null;
@@ -1851,6 +2118,13 @@ export type Database = {
             referencedRelation: "jobs";
             referencedColumns: ["id"];
           },
+          {
+            foreignKeyName: "job_stages_laboratory_id_fkey";
+            columns: ["laboratory_id"];
+            isOneToOne: false;
+            referencedRelation: "laboratories";
+            referencedColumns: ["id"];
+          },
         ];
       };
       jobs: {
@@ -1869,6 +2143,7 @@ export type Database = {
           description: string | null;
           expected_date: string | null;
           id: string;
+          laboratory_id: string;
           needs_info: boolean;
           number: string;
           priority: Database["public"]["Enums"]["job_priority"];
@@ -1895,6 +2170,7 @@ export type Database = {
           description?: string | null;
           expected_date?: string | null;
           id?: string;
+          laboratory_id?: string;
           needs_info?: boolean;
           number: string;
           priority?: Database["public"]["Enums"]["job_priority"];
@@ -1920,6 +2196,7 @@ export type Database = {
           description?: string | null;
           expected_date?: string | null;
           id?: string;
+          laboratory_id?: string;
           needs_info?: boolean;
           number?: string;
           priority?: Database["public"]["Enums"]["job_priority"];
@@ -1931,6 +2208,13 @@ export type Database = {
           work_type_id?: string;
         };
         Relationships: [
+          {
+            foreignKeyName: "jobs_clinic_connected";
+            columns: ["laboratory_id", "clinic_id"];
+            isOneToOne: false;
+            referencedRelation: "laboratory_clinics";
+            referencedColumns: ["laboratory_id", "clinic_id"];
+          },
           {
             foreignKeyName: "jobs_clinic_id_fkey";
             columns: ["clinic_id"];
@@ -1953,6 +2237,13 @@ export type Database = {
             referencedColumns: ["id", "clinic_id"];
           },
           {
+            foreignKeyName: "jobs_laboratory_id_fkey";
+            columns: ["laboratory_id"];
+            isOneToOne: false;
+            referencedRelation: "laboratories";
+            referencedColumns: ["id"];
+          },
+          {
             foreignKeyName: "jobs_template_id_fkey";
             columns: ["template_id"];
             isOneToOne: false;
@@ -1964,6 +2255,102 @@ export type Database = {
             columns: ["work_type_id"];
             isOneToOne: false;
             referencedRelation: "work_types";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      laboratories: {
+        Row: {
+          created_at: string;
+          created_by: string | null;
+          id: string;
+          is_active: boolean;
+          name: string;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          created_by?: string | null;
+          id?: string;
+          is_active?: boolean;
+          name: string;
+          updated_at?: string;
+        };
+        Update: {
+          created_at?: string;
+          created_by?: string | null;
+          id?: string;
+          is_active?: boolean;
+          name?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "laboratories_created_by_fkey";
+            columns: ["created_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      laboratory_clinics: {
+        Row: {
+          clinic_id: string;
+          connected_at: string;
+          connected_by: string | null;
+          disconnected_at: string | null;
+          disconnected_by: string | null;
+          id: string;
+          laboratory_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          clinic_id: string;
+          connected_at?: string;
+          connected_by?: string | null;
+          disconnected_at?: string | null;
+          disconnected_by?: string | null;
+          id?: string;
+          laboratory_id: string;
+        };
+        Update: {
+          clinic_id?: string;
+          connected_at?: string;
+          connected_by?: string | null;
+          disconnected_at?: string | null;
+          disconnected_by?: string | null;
+          id?: string;
+          laboratory_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "laboratory_clinics_clinic_id_fkey";
+            columns: ["clinic_id"];
+            isOneToOne: false;
+            referencedRelation: "clinics";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "laboratory_clinics_connected_by_fkey";
+            columns: ["connected_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "laboratory_clinics_disconnected_by_fkey";
+            columns: ["disconnected_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "laboratory_clinics_laboratory_id_fkey";
+            columns: ["laboratory_id"];
+            isOneToOne: false;
+            referencedRelation: "laboratories";
             referencedColumns: ["id"];
           },
         ];
@@ -2004,6 +2391,7 @@ export type Database = {
           created_at: string;
           id: string;
           is_current: boolean;
+          laboratory_id: string | null;
           size_bytes: number;
           status: Database["public"]["Enums"]["file_upload_status"];
           storage_path: string;
@@ -2017,6 +2405,7 @@ export type Database = {
           created_at?: string;
           id?: string;
           is_current?: boolean;
+          laboratory_id?: string | null;
           size_bytes: number;
           status?: Database["public"]["Enums"]["file_upload_status"];
           storage_path: string;
@@ -2029,6 +2418,7 @@ export type Database = {
           created_at?: string;
           id?: string;
           is_current?: boolean;
+          laboratory_id?: string | null;
           size_bytes?: number;
           status?: Database["public"]["Enums"]["file_upload_status"];
           storage_path?: string;
@@ -2040,6 +2430,13 @@ export type Database = {
             columns: ["clinic_id"];
             isOneToOne: false;
             referencedRelation: "clinics";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "logos_laboratory_id_fkey";
+            columns: ["laboratory_id"];
+            isOneToOne: false;
+            referencedRelation: "laboratories";
             referencedColumns: ["id"];
           },
           {
@@ -2055,6 +2452,7 @@ export type Database = {
         Row: {
           from_purchases: boolean;
           id: string;
+          laboratory_id: string;
           lot_id: string;
           supplier: string | null;
           unit_cost: number | null;
@@ -2064,6 +2462,7 @@ export type Database = {
         Insert: {
           from_purchases?: boolean;
           id?: string;
+          laboratory_id?: string;
           lot_id: string;
           supplier?: string | null;
           unit_cost?: number | null;
@@ -2072,12 +2471,20 @@ export type Database = {
         Update: {
           from_purchases?: boolean;
           id?: string;
+          laboratory_id?: string;
           lot_id?: string;
           supplier?: string | null;
           unit_cost?: number | null;
           updated_at?: string;
         };
         Relationships: [
+          {
+            foreignKeyName: "lot_costs_laboratory_id_fkey";
+            columns: ["laboratory_id"];
+            isOneToOne: false;
+            referencedRelation: "laboratories";
+            referencedColumns: ["id"];
+          },
           {
             foreignKeyName: "lot_costs_lot_id_fkey";
             columns: ["lot_id"];
@@ -2094,6 +2501,7 @@ export type Database = {
           expired_use_allowed: boolean;
           expiry_date: string | null;
           id: string;
+          laboratory_id: string;
           lot_number: string;
           material_id: string;
           needs_review: boolean;
@@ -2109,6 +2517,7 @@ export type Database = {
           expired_use_allowed?: boolean;
           expiry_date?: string | null;
           id?: string;
+          laboratory_id?: string;
           lot_number: string;
           material_id: string;
           needs_review?: boolean;
@@ -2123,6 +2532,7 @@ export type Database = {
           expired_use_allowed?: boolean;
           expiry_date?: string | null;
           id?: string;
+          laboratory_id?: string;
           lot_number?: string;
           material_id?: string;
           needs_review?: boolean;
@@ -2140,6 +2550,13 @@ export type Database = {
             referencedColumns: ["id"];
           },
           {
+            foreignKeyName: "material_lots_laboratory_id_fkey";
+            columns: ["laboratory_id"];
+            isOneToOne: false;
+            referencedRelation: "laboratories";
+            referencedColumns: ["id"];
+          },
+          {
             foreignKeyName: "material_lots_material_id_fkey";
             columns: ["material_id"];
             isOneToOne: false;
@@ -2153,6 +2570,7 @@ export type Database = {
           created_at: string;
           created_by: string | null;
           id: string;
+          laboratory_id: string;
           lot_id: string;
           purchase_date: string;
           quantity: number;
@@ -2165,6 +2583,7 @@ export type Database = {
           created_at?: string;
           created_by?: string | null;
           id?: string;
+          laboratory_id?: string;
           lot_id: string;
           purchase_date: string;
           quantity: number;
@@ -2176,6 +2595,7 @@ export type Database = {
           created_at?: string;
           created_by?: string | null;
           id?: string;
+          laboratory_id?: string;
           lot_id?: string;
           purchase_date?: string;
           quantity?: number;
@@ -2189,6 +2609,13 @@ export type Database = {
             columns: ["created_by"];
             isOneToOne: false;
             referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "material_purchases_laboratory_id_fkey";
+            columns: ["laboratory_id"];
+            isOneToOne: false;
+            referencedRelation: "laboratories";
             referencedColumns: ["id"];
           },
           {
@@ -2215,6 +2642,7 @@ export type Database = {
           description: string | null;
           id: string;
           is_active: boolean;
+          laboratory_id: string;
           manufacturer: string | null;
           min_stock: number | null;
           name: string;
@@ -2230,6 +2658,7 @@ export type Database = {
           description?: string | null;
           id?: string;
           is_active?: boolean;
+          laboratory_id?: string;
           manufacturer?: string | null;
           min_stock?: number | null;
           name: string;
@@ -2244,6 +2673,7 @@ export type Database = {
           description?: string | null;
           id?: string;
           is_active?: boolean;
+          laboratory_id?: string;
           manufacturer?: string | null;
           min_stock?: number | null;
           name?: string;
@@ -2259,6 +2689,13 @@ export type Database = {
             referencedRelation: "profiles";
             referencedColumns: ["id"];
           },
+          {
+            foreignKeyName: "materials_laboratory_id_fkey";
+            columns: ["laboratory_id"];
+            isOneToOne: false;
+            referencedRelation: "laboratories";
+            referencedColumns: ["id"];
+          },
         ];
       };
       note_phrases: {
@@ -2268,6 +2705,7 @@ export type Database = {
           created_by: string | null;
           id: string;
           is_active: boolean;
+          laboratory_id: string;
           updated_at: string;
         };
         ComputedFields: never;
@@ -2277,6 +2715,7 @@ export type Database = {
           created_by?: string | null;
           id?: string;
           is_active?: boolean;
+          laboratory_id?: string;
           updated_at?: string;
         };
         Update: {
@@ -2285,6 +2724,7 @@ export type Database = {
           created_by?: string | null;
           id?: string;
           is_active?: boolean;
+          laboratory_id?: string;
           updated_at?: string;
         };
         Relationships: [
@@ -2293,6 +2733,13 @@ export type Database = {
             columns: ["created_by"];
             isOneToOne: false;
             referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "note_phrases_laboratory_id_fkey";
+            columns: ["laboratory_id"];
+            isOneToOne: false;
+            referencedRelation: "laboratories";
             referencedColumns: ["id"];
           },
         ];
@@ -2360,6 +2807,7 @@ export type Database = {
           created_by: string | null;
           id: string;
           job_id: string;
+          laboratory_id: string;
           payment_id: string;
         };
         ComputedFields: never;
@@ -2369,6 +2817,7 @@ export type Database = {
           created_by?: string | null;
           id?: string;
           job_id: string;
+          laboratory_id?: string;
           payment_id: string;
         };
         Update: {
@@ -2377,6 +2826,7 @@ export type Database = {
           created_by?: string | null;
           id?: string;
           job_id?: string;
+          laboratory_id?: string;
           payment_id?: string;
         };
         Relationships: [
@@ -2392,6 +2842,13 @@ export type Database = {
             columns: ["job_id"];
             isOneToOne: false;
             referencedRelation: "jobs";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "payment_allocations_laboratory_id_fkey";
+            columns: ["laboratory_id"];
+            isOneToOne: false;
+            referencedRelation: "laboratories";
             referencedColumns: ["id"];
           },
           {
@@ -2413,6 +2870,7 @@ export type Database = {
           invoice_number: string | null;
           invoice_pending: boolean;
           kind: Database["public"]["Enums"]["payment_kind"];
+          laboratory_id: string;
           method: Database["public"]["Enums"]["payment_method"];
           note: string | null;
           paid_on: string;
@@ -2429,6 +2887,7 @@ export type Database = {
           invoice_number?: string | null;
           invoice_pending?: boolean;
           kind?: Database["public"]["Enums"]["payment_kind"];
+          laboratory_id?: string;
           method: Database["public"]["Enums"]["payment_method"];
           note?: string | null;
           paid_on: string;
@@ -2444,6 +2903,7 @@ export type Database = {
           invoice_number?: string | null;
           invoice_pending?: boolean;
           kind?: Database["public"]["Enums"]["payment_kind"];
+          laboratory_id?: string;
           method?: Database["public"]["Enums"]["payment_method"];
           note?: string | null;
           paid_on?: string;
@@ -2451,6 +2911,13 @@ export type Database = {
           reverses_id?: string | null;
         };
         Relationships: [
+          {
+            foreignKeyName: "payments_clinic_connected";
+            columns: ["laboratory_id", "clinic_id"];
+            isOneToOne: false;
+            referencedRelation: "laboratory_clinics";
+            referencedColumns: ["laboratory_id", "clinic_id"];
+          },
           {
             foreignKeyName: "payments_clinic_id_fkey";
             columns: ["clinic_id"];
@@ -2463,6 +2930,13 @@ export type Database = {
             columns: ["created_by"];
             isOneToOne: false;
             referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "payments_laboratory_id_fkey";
+            columns: ["laboratory_id"];
+            isOneToOne: false;
+            referencedRelation: "laboratories";
             referencedColumns: ["id"];
           },
           {
@@ -2481,6 +2955,7 @@ export type Database = {
           description: string | null;
           id: string;
           is_active: boolean;
+          laboratory_id: string;
           name: string;
           updated_at: string;
         };
@@ -2491,6 +2966,7 @@ export type Database = {
           description?: string | null;
           id?: string;
           is_active?: boolean;
+          laboratory_id?: string;
           name: string;
           updated_at?: string;
         };
@@ -2500,6 +2976,7 @@ export type Database = {
           description?: string | null;
           id?: string;
           is_active?: boolean;
+          laboratory_id?: string;
           name?: string;
           updated_at?: string;
         };
@@ -2511,6 +2988,13 @@ export type Database = {
             referencedRelation: "profiles";
             referencedColumns: ["id"];
           },
+          {
+            foreignKeyName: "production_templates_laboratory_id_fkey";
+            columns: ["laboratory_id"];
+            isOneToOne: false;
+            referencedRelation: "laboratories";
+            referencedColumns: ["id"];
+          },
         ];
       };
       profiles: {
@@ -2520,6 +3004,7 @@ export type Database = {
           email: string;
           full_name: string;
           id: string;
+          laboratory_id: string | null;
           phone: string | null;
           requested_clinic_name: string | null;
           role: Database["public"]["Enums"]["user_role"];
@@ -2534,6 +3019,7 @@ export type Database = {
           email: string;
           full_name: string;
           id: string;
+          laboratory_id?: string | null;
           phone?: string | null;
           requested_clinic_name?: string | null;
           role?: Database["public"]["Enums"]["user_role"];
@@ -2547,6 +3033,7 @@ export type Database = {
           email?: string;
           full_name?: string;
           id?: string;
+          laboratory_id?: string | null;
           phone?: string | null;
           requested_clinic_name?: string | null;
           role?: Database["public"]["Enums"]["user_role"];
@@ -2562,6 +3049,13 @@ export type Database = {
             referencedRelation: "profiles";
             referencedColumns: ["id"];
           },
+          {
+            foreignKeyName: "profiles_laboratory_id_fkey";
+            columns: ["laboratory_id"];
+            isOneToOne: false;
+            referencedRelation: "laboratories";
+            referencedColumns: ["id"];
+          },
         ];
       };
       prototype_reviews: {
@@ -2573,6 +3067,7 @@ export type Database = {
           dentist_id: string | null;
           id: string;
           job_id: string;
+          laboratory_id: string;
           note: string | null;
           requested_at: string;
           requested_by: string | null;
@@ -2590,6 +3085,7 @@ export type Database = {
           dentist_id?: string | null;
           id?: string;
           job_id: string;
+          laboratory_id?: string;
           note?: string | null;
           requested_at?: string;
           requested_by?: string | null;
@@ -2606,6 +3102,7 @@ export type Database = {
           dentist_id?: string | null;
           id?: string;
           job_id?: string;
+          laboratory_id?: string;
           note?: string | null;
           requested_at?: string;
           requested_by?: string | null;
@@ -2651,6 +3148,13 @@ export type Database = {
             referencedColumns: ["id", "clinic_id"];
           },
           {
+            foreignKeyName: "prototype_reviews_laboratory_id_fkey";
+            columns: ["laboratory_id"];
+            isOneToOne: false;
+            referencedRelation: "laboratories";
+            referencedColumns: ["id"];
+          },
+          {
             foreignKeyName: "prototype_reviews_requested_by_fkey";
             columns: ["requested_by"];
             isOneToOne: false;
@@ -2673,6 +3177,7 @@ export type Database = {
           created_at: string;
           extension: string;
           id: string;
+          laboratory_id: string;
           mime_type: string | null;
           original_name: string;
           purchase_id: string;
@@ -2688,6 +3193,7 @@ export type Database = {
           created_at?: string;
           extension: string;
           id?: string;
+          laboratory_id?: string;
           mime_type?: string | null;
           original_name: string;
           purchase_id: string;
@@ -2702,6 +3208,7 @@ export type Database = {
           created_at?: string;
           extension?: string;
           id?: string;
+          laboratory_id?: string;
           mime_type?: string | null;
           original_name?: string;
           purchase_id?: string;
@@ -2711,6 +3218,13 @@ export type Database = {
           uploaded_by?: string | null;
         };
         Relationships: [
+          {
+            foreignKeyName: "purchase_documents_laboratory_id_fkey";
+            columns: ["laboratory_id"];
+            isOneToOne: false;
+            referencedRelation: "laboratories";
+            referencedColumns: ["id"];
+          },
           {
             foreignKeyName: "purchase_documents_purchase_id_fkey";
             columns: ["purchase_id"];
@@ -2734,6 +3248,7 @@ export type Database = {
           created_by: string | null;
           id: string;
           invoice_id: string;
+          laboratory_id: string;
           number: string;
           order_date: string;
         };
@@ -2744,6 +3259,7 @@ export type Database = {
           created_by?: string | null;
           id?: string;
           invoice_id: string;
+          laboratory_id?: string;
           number: string;
           order_date: string;
         };
@@ -2753,6 +3269,7 @@ export type Database = {
           created_by?: string | null;
           id?: string;
           invoice_id?: string;
+          laboratory_id?: string;
           number?: string;
           order_date?: string;
         };
@@ -2778,12 +3295,20 @@ export type Database = {
             referencedRelation: "invoices";
             referencedColumns: ["id"];
           },
+          {
+            foreignKeyName: "purchase_orders_laboratory_id_fkey";
+            columns: ["laboratory_id"];
+            isOneToOne: false;
+            referencedRelation: "laboratories";
+            referencedColumns: ["id"];
+          },
         ];
       };
       retention_settings: {
         Row: {
           category: Database["public"]["Enums"]["retention_category"];
           id: string;
+          laboratory_id: string;
           updated_at: string;
           updated_by: string | null;
           years: number | null;
@@ -2792,6 +3317,7 @@ export type Database = {
         Insert: {
           category: Database["public"]["Enums"]["retention_category"];
           id?: string;
+          laboratory_id?: string;
           updated_at?: string;
           updated_by?: string | null;
           years?: number | null;
@@ -2799,11 +3325,19 @@ export type Database = {
         Update: {
           category?: Database["public"]["Enums"]["retention_category"];
           id?: string;
+          laboratory_id?: string;
           updated_at?: string;
           updated_by?: string | null;
           years?: number | null;
         };
         Relationships: [
+          {
+            foreignKeyName: "retention_settings_laboratory_id_fkey";
+            columns: ["laboratory_id"];
+            isOneToOne: false;
+            referencedRelation: "laboratories";
+            referencedColumns: ["id"];
+          },
           {
             foreignKeyName: "retention_settings_updated_by_fkey";
             columns: ["updated_by"];
@@ -2820,6 +3354,7 @@ export type Database = {
           created_by: string | null;
           employee_id: string;
           id: string;
+          laboratory_id: string;
           month: string;
           note: string | null;
           paid_out: number | null;
@@ -2834,6 +3369,7 @@ export type Database = {
           created_by?: string | null;
           employee_id: string;
           id?: string;
+          laboratory_id?: string;
           month: string;
           note?: string | null;
           paid_out?: number | null;
@@ -2847,6 +3383,7 @@ export type Database = {
           created_by?: string | null;
           employee_id?: string;
           id?: string;
+          laboratory_id?: string;
           month?: string;
           note?: string | null;
           paid_out?: number | null;
@@ -2870,6 +3407,13 @@ export type Database = {
             referencedColumns: ["id"];
           },
           {
+            foreignKeyName: "salary_records_laboratory_id_fkey";
+            columns: ["laboratory_id"];
+            isOneToOne: false;
+            referencedRelation: "laboratories";
+            referencedColumns: ["id"];
+          },
+          {
             foreignKeyName: "salary_records_updated_by_fkey";
             columns: ["updated_by"];
             isOneToOne: false;
@@ -2884,6 +3428,7 @@ export type Database = {
           created_by: string | null;
           id: string;
           key: string;
+          laboratory_id: string;
           updated_at: string;
           value: NonNullable<Json>;
         };
@@ -2893,6 +3438,7 @@ export type Database = {
           created_by?: string | null;
           id?: string;
           key: string;
+          laboratory_id?: string;
           updated_at?: string;
           value: NonNullable<Json>;
         };
@@ -2901,6 +3447,7 @@ export type Database = {
           created_by?: string | null;
           id?: string;
           key?: string;
+          laboratory_id?: string;
           updated_at?: string;
           value?: NonNullable<Json>;
         };
@@ -2910,6 +3457,13 @@ export type Database = {
             columns: ["created_by"];
             isOneToOne: false;
             referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "settings_laboratory_id_fkey";
+            columns: ["laboratory_id"];
+            isOneToOne: false;
+            referencedRelation: "laboratories";
             referencedColumns: ["id"];
           },
         ];
@@ -2922,6 +3476,7 @@ export type Database = {
           id: string;
           job_id: string;
           kind: Database["public"]["Enums"]["stage_assignment_kind"];
+          laboratory_id: string;
           reason: string | null;
           stage_id: string;
           to_profile_id: string | null;
@@ -2934,6 +3489,7 @@ export type Database = {
           id?: string;
           job_id: string;
           kind: Database["public"]["Enums"]["stage_assignment_kind"];
+          laboratory_id?: string;
           reason?: string | null;
           stage_id: string;
           to_profile_id?: string | null;
@@ -2945,6 +3501,7 @@ export type Database = {
           id?: string;
           job_id?: string;
           kind?: Database["public"]["Enums"]["stage_assignment_kind"];
+          laboratory_id?: string;
           reason?: string | null;
           stage_id?: string;
           to_profile_id?: string | null;
@@ -2972,6 +3529,13 @@ export type Database = {
             referencedColumns: ["id"];
           },
           {
+            foreignKeyName: "stage_assignments_laboratory_id_fkey";
+            columns: ["laboratory_id"];
+            isOneToOne: false;
+            referencedRelation: "laboratories";
+            referencedColumns: ["id"];
+          },
+          {
             foreignKeyName: "stage_assignments_stage_id_fkey";
             columns: ["stage_id"];
             isOneToOne: false;
@@ -2993,6 +3557,7 @@ export type Database = {
           added_by: string | null;
           id: string;
           job_id: string;
+          laboratory_id: string;
           removed_at: string | null;
           removed_by: string | null;
           statement_id: string;
@@ -3003,6 +3568,7 @@ export type Database = {
           added_by?: string | null;
           id?: string;
           job_id: string;
+          laboratory_id?: string;
           removed_at?: string | null;
           removed_by?: string | null;
           statement_id: string;
@@ -3012,6 +3578,7 @@ export type Database = {
           added_by?: string | null;
           id?: string;
           job_id?: string;
+          laboratory_id?: string;
           removed_at?: string | null;
           removed_by?: string | null;
           statement_id?: string;
@@ -3029,6 +3596,13 @@ export type Database = {
             columns: ["job_id"];
             isOneToOne: false;
             referencedRelation: "jobs";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "statement_jobs_laboratory_id_fkey";
+            columns: ["laboratory_id"];
+            isOneToOne: false;
+            referencedRelation: "laboratories";
             referencedColumns: ["id"];
           },
           {
@@ -3056,6 +3630,7 @@ export type Database = {
           created_by: string | null;
           dentist_id: string;
           id: string;
+          laboratory_id: string;
           number: string;
           request_key: string;
         };
@@ -3068,6 +3643,7 @@ export type Database = {
           created_by?: string | null;
           dentist_id: string;
           id?: string;
+          laboratory_id?: string;
           number: string;
           request_key: string;
         };
@@ -3079,6 +3655,7 @@ export type Database = {
           created_by?: string | null;
           dentist_id?: string;
           id?: string;
+          laboratory_id?: string;
           number?: string;
           request_key?: string;
         };
@@ -3089,6 +3666,13 @@ export type Database = {
             isOneToOne: false;
             referencedRelation: "profiles";
             referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "statements_clinic_connected";
+            columns: ["laboratory_id", "clinic_id"];
+            isOneToOne: false;
+            referencedRelation: "laboratory_clinics";
+            referencedColumns: ["laboratory_id", "clinic_id"];
           },
           {
             foreignKeyName: "statements_clinic_id_fkey";
@@ -3111,6 +3695,13 @@ export type Database = {
             referencedRelation: "dentists";
             referencedColumns: ["id", "clinic_id"];
           },
+          {
+            foreignKeyName: "statements_laboratory_id_fkey";
+            columns: ["laboratory_id"];
+            isOneToOne: false;
+            referencedRelation: "laboratories";
+            referencedColumns: ["id"];
+          },
         ];
       };
       template_stages: {
@@ -3120,6 +3711,7 @@ export type Database = {
           description: string | null;
           id: string;
           kind: Database["public"]["Enums"]["stage_kind"];
+          laboratory_id: string;
           name: string;
           sequence: number;
           template_id: string;
@@ -3131,6 +3723,7 @@ export type Database = {
           description?: string | null;
           id?: string;
           kind?: Database["public"]["Enums"]["stage_kind"];
+          laboratory_id?: string;
           name: string;
           sequence: number;
           template_id: string;
@@ -3141,6 +3734,7 @@ export type Database = {
           description?: string | null;
           id?: string;
           kind?: Database["public"]["Enums"]["stage_kind"];
+          laboratory_id?: string;
           name?: string;
           sequence?: number;
           template_id?: string;
@@ -3151,6 +3745,13 @@ export type Database = {
             columns: ["created_by"];
             isOneToOne: false;
             referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "template_stages_laboratory_id_fkey";
+            columns: ["laboratory_id"];
+            isOneToOne: false;
+            referencedRelation: "laboratories";
             referencedColumns: ["id"];
           },
           {
@@ -3168,6 +3769,7 @@ export type Database = {
           created_by: string | null;
           id: string;
           is_active: boolean;
+          laboratory_id: string;
           name: string;
           updated_at: string;
         };
@@ -3177,6 +3779,7 @@ export type Database = {
           created_by?: string | null;
           id?: string;
           is_active?: boolean;
+          laboratory_id?: string;
           name: string;
           updated_at?: string;
         };
@@ -3185,6 +3788,7 @@ export type Database = {
           created_by?: string | null;
           id?: string;
           is_active?: boolean;
+          laboratory_id?: string;
           name?: string;
           updated_at?: string;
         };
@@ -3194,6 +3798,13 @@ export type Database = {
             columns: ["created_by"];
             isOneToOne: false;
             referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "work_types_laboratory_id_fkey";
+            columns: ["laboratory_id"];
+            isOneToOne: false;
+            referencedRelation: "laboratories";
             referencedColumns: ["id"];
           },
         ];

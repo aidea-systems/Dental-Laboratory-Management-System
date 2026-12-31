@@ -930,6 +930,12 @@ insert into tests.matrix values
   -- Personal: each person reads their own rows and nobody else's, the owner included.
   ('notifications', 'Personal: own rows only', 'some', 'some', 'some', 'none'),
   ('comment_reads', 'Personal: own rows only', 'some', 'some', 'some', 'none'),
+  -- Laboratories (20270123100000), which BUILD_PHASES 4.8 does not know: the people of a
+  -- laboratory read their own laboratory, a dentist the laboratories the clinic works
+  -- with. Which clinic works with which laboratory: the laboratory's owner and the
+  -- clinic's dentists. With one laboratory "their own" is all there is.
+  ('laboratories', 'Laboratories', 'all', 'all', 'all', 'all'),
+  ('laboratory_clinics', 'Laboratories', 'all', 'none', 'some', 'none'),
   -- The database's own bookkeeping: closed to everybody, read only inside functions.
   ('counters', 'Internal bookkeeping', 'closed', 'closed', 'closed', 'closed'),
   ('deadline_notices', 'Internal bookkeeping', 'closed', 'closed', 'closed', 'closed');
@@ -941,6 +947,8 @@ alter table tests.matrix add column admin text;
 update tests.matrix
 set admin = case
   when tbl in ('profiles', 'clinics', 'dentists', 'invitations') then 'all'
+  -- The platform's own lists: which laboratories there are and who works with whom.
+  when tbl in ('laboratories', 'laboratory_clinics') then 'all'
   -- Its own, as everybody's: an invitation of its was accepted.
   when tbl = 'notifications' then 'some'
   when owner = 'closed' then 'closed'
@@ -957,7 +965,7 @@ select set_eq(
 select set_eq(
   $$select tbl, class from tests.seen where who = 'admin'$$,
   'select tbl, admin from tests.matrix',
-  'the administrator reads accounts, clinics, dentists, invitations and its own notifications, and nothing else'
+  'the administrator reads accounts, clinics, dentists, invitations, the laboratories with their clinics and its own notifications, and nothing else'
 );
 
 select set_eq(

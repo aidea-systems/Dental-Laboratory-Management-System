@@ -401,6 +401,62 @@ wait for one another, so they are kept few.
   that were touched (`salary-month.tsx`: an untouched field has no `name`), so a second
   window is not written over with what the first one read when it opened.
 
+**Laboratories** (the owner, 2026-12-31: the platform is to hold many laboratories;
+`20270123100000_laboratories.sql` is part 1 of 5, `PROGRESS.md` lists the others).
+
+- **There is exactly one laboratory and nothing can make a second**: no function and no
+  right adds a row to `laboratories`. Keep it so until the reading functions are
+  separated and the audit proves it. Never add such a function, page or grant before.
+- Every table is one of two kinds, and `390_laboratories.test.sql` names both lists and
+  fails for a table in neither. **A table of a laboratory's work** (44 of them: jobs,
+  stages, files, materials, money, settings) has `laboratory_id uuid not null default
+private.current_laboratory_id() references laboratories`, the trigger
+  `laboratory_wall` (`private.laboratory_wall()`, before insert, update and delete),
+  the restrictive policy `<table>_laboratory_wall`, and, when it hangs on another such
+  table, `laboratory_from_parent` (before insert: it takes the parent's laboratory) and
+  `laboratory_wall_links` (`private.laboratory_links('column', 'table', …)`, one pair
+  per foreign key to another such table). A new table of this kind gets all of them in
+  its own migration. **A shared table** (`profiles`, `clinics`, `dentists`,
+  `invitations`, `logos`, `notifications`, `audit_log`, …) is named in that test's
+  list.
+- **Nothing names a laboratory**: no function has a parameter for one and no page or
+  action sends one. Whose a row is comes from the writer's account, or from the row it
+  hangs on. Never add such a parameter, and never write `laboratory_id` from the
+  application.
+- **Never a second foreign key between two tables** (`(job_id, laboratory_id)` beside
+  `job_id`): the Data API takes every foreign key for a way to join, two between the
+  same tables make every such join ambiguous, and the browser tests then fail
+  everywhere. A link that must stay inside a laboratory is a pair of
+  `laboratory_wall_links`.
+- A clinic is not a laboratory's: it is connected to it in `laboratory_clinics` (one row
+  per pair, kept after they part), and can be connected to several. A job, a price, a
+  payment, an obračun and an invoice name only a connected clinic (a foreign key).
+  `private.connected_clinic(clinic)` asks whether a clinic is the asker's laboratory's;
+  `private.clinic_laboratories()` gives the laboratories of the asker's clinic.
+- **While there is one laboratory, whatever names none belongs to it**
+  (`private.only_laboratory()`): an account that becomes an owner, a dentist's
+  inquiry, a clinic the administrator adds. With two, such a write is refused
+  (`laboratory_required`). Do not add another use of `only_laboratory()`: each one is
+  a place that a later part must replace with a real answer.
+- The wall is under the functions, not in them: a function that writes needs no check
+  of the laboratory. **A function that READS on a caller's behalf does** (it reads past
+  Row Level Security), and until part 2 none has one. A new function that returns rows
+  of a laboratory's work says `laboratory_id = private.current_laboratory_id()`.
+- What a migration fills in is kept out of the audit log (disable the table's audit
+  trigger around the UPDATE, or add the column with a constant default): the log says
+  who did what.
+- A migration is rehearsed on a database that already holds rows before it is applied
+  to the hosted project: the test database starts empty, so an UPDATE in a migration
+  touches nothing there. Apply every migration but the new one, fill the tables (the
+  fixtures of `900_permission_audit` up to "The audit itself", committed), then apply
+  the new one.
+- The types can be generated without Docker: start the throwaway database
+  (`startLocalDatabase` in `scripts/db/local-database.mjs`) and run
+  `npx supabase gen types typescript --remote=<its address> --schema public`. The
+  output differs from the hosted project's in places a migration does not touch, so
+  generate before and after the migration and apply only the difference to
+  `lib/supabase/database.types.ts`.
+
 **Database.**
 
 - Every UPDATE and DELETE has a WHERE clause, also on a table of one row
@@ -880,6 +936,14 @@ wait for one another, so they are kept few.
   changes it, and what it makes with it (an owner, a clinic, an invitation) is its own.
   `site.spec.ts` covers the website. A waiting dentist of a test's own is made at the
   Auth service (`waitingDentist` in `accounts.spec.ts`), since no page registers one.
+- `390_laboratories` covers the laboratories: the structure as the catalogue has it
+  (both lists of tables, the wall on each, every link watched), one laboratory as the
+  migration leaves it, and a second laboratory that the test makes by hand, since
+  nothing else can: what its people read of the first one's rows (nothing) and what
+  they can write to them (nothing, by any road). Its helpers `tests.sees()` and
+  `tests.sees_of(laboratory)` count what the caller reads in the 44 tables. A test
+  that counts the policies of a table counts the permissive ones
+  (`permissive = 'PERMISSIVE'`): the wall is restrictive and on every such table.
 - `340_partner_laboratory` covers the kind of a clinic and the patient that is not
   required; `350_demo_viewer` the view-only account. Its last part makes the file's own
   transaction read-only, as a request of the visitor is, so nothing can be added after

@@ -335,6 +335,82 @@ The administrator account itself is the owner's to make (`npm run setup:admin`).
    laboratories.
 5. Partner laboratories: "yes", they stay a client account marked as a laboratory.
 
+### Step 3, part 1: the structure and the wall (2026-12-31)
+
+**Built and tested on this machine. Its migration `20270123100000_laboratories.sql` is
+NOT applied to the hosted project, and the commit is not pushed: both wait for the
+owner's yes.** Nothing on any screen changes: with one laboratory the application
+behaves exactly as before (every test that passed before passes unchanged).
+
+What the migration does:
+
+- **`laboratories`**, with one row: the laboratory everything so far belongs to (its
+  name is the one on its invoices, else "Laboratorij"). No function and no right adds a
+  row to it; only a migration can.
+- **`profiles.laboratory_id`**: an owner, an employee and an accountant belong to a
+  laboratory; a dentist and the administrator to none (a check and a trigger keep it
+  so; nobody moves from one laboratory to another).
+- **`laboratory_clinics`**: which clinic works with which laboratory, one row per pair,
+  kept after they part. Every clinic there is was connected to the one laboratory; a
+  clinic an owner adds is connected to that owner's laboratory.
+- **`laboratory_id` on the 44 tables of a laboratory's work**, never sent by anybody:
+  the default is the writer's own laboratory, and a row that hangs on another (a stage
+  on its job) always takes that row's. The rows that existed were filled without an
+  UPDATE, so no trigger ran and nothing was written to the audit log.
+- **The wall.** On each of the 44 tables: a trigger that refuses a write by one
+  laboratory's person to another laboratory's row (`other_laboratory`, 42501; it runs
+  inside the functions too, so every function that writes is behind it at once), a
+  trigger that refuses a link between rows of two laboratories, and a restrictive
+  policy that hides other laboratories' rows from every direct read. A job, a price, a
+  payment, an obračun and an invoice can name only a clinic connected to the laboratory
+  (a foreign key to `laboratory_clinics`).
+- **Who reads the shared tables**: an owner reads the accounts of the own laboratory and
+  of the dentists of its clinics, its clinics and their dentists, its own invitations,
+  its own part of the audit log and its own logo, no longer "all". A dentist reads the
+  work types of the laboratories the clinic works with. The administrator reads every
+  laboratory and every connection.
+
+**While there is exactly one laboratory, whatever names none belongs to it**
+(`private.only_laboratory()`): an account that becomes an owner, a clinic the
+administrator adds, a dentist's inquiry, an account that waits for approval. That is
+what keeps today's behaviour. With a second laboratory nothing is guessed: such a write
+is refused (`laboratory_required`) until the later parts say whose it is.
+
+**Why nobody can make a second laboratory yet.** The wall covers every write and every
+direct read. It does not cover the functions that READ on a caller's behalf, because
+they read past Row Level Security. The new test file found the first examples by
+itself, with a second laboratory made by hand:
+
+- `take_stage` on a stage that is already taken answers with the name of whoever has
+  it, also to an employee of another laboratory;
+- `save_clinic_prices`, `record_payment` and the clinic's credit look at "the clinic's"
+  rows, which with a clinic that works with two laboratories are both laboratories'
+  (today the write is refused; it must work, per laboratory);
+- every list and figure of the owner (`owner_jobs`, `owner_dashboard`,
+  `finance_overview`, `monthly_results`, …) is over all rows;
+- `notify_owners` tells every owner; `production_staff` lists every employee;
+  `reassign_stage` accepts any employee;
+- job numbers, invoice numbers, obračun numbers, the settings, the details for
+  invoices, the retention periods and "the laboratory's logo" are one per database;
+- an account accepted from an invitation takes "the one laboratory", not the
+  invitation's.
+
+**The parts that follow, in order:** 2. the reading functions and the central helpers,
+with a leak audit (every function called as a second laboratory's people, before and
+after the first laboratory has data: the answers must not differ); 3. numbers, settings
+and uniqueness per laboratory; 4. the administrator's "Laboratoriji" page and
+invitations into a laboratory, which is the first moment a second laboratory can exist; 5. clinics connected by codes, "Novi upit" choosing the laboratory, a clinic editing its
+own details. Then the demo and the browser tests with two laboratories.
+
+Tests: `npm run check` pass (**700 unit tests**); `npm run test:db:lite` **41 files,
+3,306 tests** (new: `390_laboratories`, 91 tests; five files that counted policies or
+audit entries were updated; the audit `900` has lines for the two new tables); the
+whole browser suite on the real Data API program: **360 passed, 33 skipped**, as before
+the change; `npm run backup:rehearse`: 18 checks passed, with 58 tables. The migration
+was also rehearsed on a database that already held rows in every table (the hosted one
+does, the test database starts empty): it went through, changed no row count, wrote no
+audit entry and touched no `updated_at`.
+
 Also open from 2026-12-30: invite codes ("Dentist can have 6 digit invite code … that is
 how laboratory connects with him and vice versa"): raised, no questions answered yet.
 
@@ -3254,6 +3330,13 @@ instruction. P301 and P302 are the two to answer first: both are guesses.
 | P394 | The examples on the website say what the database allows, so they are kept in step with it: `READS` in `role-views.tsx` is matrix 4.8 for one job (an employee reads the clinic's name through `job_names` but no patient and no money; a doctor reads nobody of the laboratory and no material; the accountant reads the invoice with the clinic's name on it). The role example names an invented patient ("Ana Primjer"): what an employee does not read cannot be shown without one. The opening's example still names none.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
 | P395 | ESLint and Prettier leave the assistant's folders alone (`.agents`, `.claude`, `.codex`, `.github/skills`, `.github/agents`, `.github/hooks`, `.impeccable`, `.taste-skill`): the owner installed design skills there on 2026-12-31 and `npm run check` failed on their scripts. They are not committed by the assistant: whether they belong in the repository is the owner's choice.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
 | P392 | The guard test accepts a first line that keeps the checked account (`const user = await requireAnyRole(…)`): `createInvitationAction` needs to know which of the two roles is asking, to choose the form's rule. The check itself must still be the whole first statement.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| P396 | **Laboratories are separated by a column, triggers and a restrictive policy** (`20270123100000`), not by a role that owns the functions and stands under Row Level Security. A read-only look at the hosted project (2026-12-31) showed why: every function belongs to `postgres`, which skips Row Level Security there, and `postgres` cannot hand the `auth` schema on to a new role. A trigger runs inside every function, whoever owns it.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| P397 | **A link between two rows of a laboratory's work is watched by a trigger (`laboratory_wall_links`), not by a second foreign key** `(job_id, laboratory_id)`. The Data API reads every foreign key as a way to join two tables: two keys between the same two tables make every such join ambiguous, and a key of two columns would turn its one-to-one joins into lists. The trigger is as strict, because a row never changes its laboratory (`laboratory_fixed`). Only the link to `laboratory_clinics` is a foreign key: nothing joined those two tables before.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| P398 | **Nothing names a laboratory**: no function has a parameter for it and no page sends it. The column's default is the writer's own laboratory (which is also why the generated types leave it optional, so `insert({ name })` of a work type stays as it is), and a row that hangs on another takes that row's laboratory whatever it was sent with.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| P399 | **While there is exactly one laboratory, whatever names none belongs to it**; with two, such a write is refused. This keeps today's behaviour without a line of the application changing, and makes the missing pieces fail loudly instead of guessing.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| P400 | **What a migration fills in is not in the audit log** (the laboratory of every account, clinic, logo and invitation): the log says who did what, and nobody did that. The audit triggers of the two new tables are made after their first rows.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| P401 | An entry of the audit log about a shared thing (an account, a clinic) made by nobody of a laboratory has no laboratory. With one laboratory its owner reads it as before; with two, nobody would. Whether the administrator reads such entries is a question for part 4.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| P402 | **The types were generated, not typed**: `supabase gen types typescript --remote=<address of the throwaway local database>` works without Docker. Its output differs from the hosted one in places that have nothing to do with a migration, so the types were generated before and after the migration and only the difference (611 added lines, none removed) was applied to the committed file. After the migration is applied to the hosted project, `npm run db:types:remote` should give the same file.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
 | P356 | "Novi obračun" needs no details of the laboratory; "Izradi R1" does (`invoice_settings_missing`). The old address `/vlasnik/racuni/izradi` is kept for "Novi obračun".                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
 
 ## Known issues and risks

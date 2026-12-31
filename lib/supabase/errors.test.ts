@@ -20,6 +20,10 @@ describe("the codes raised by our database functions", () => {
     phone_invalid: "the form refuses the same phone numbers before the call",
     backup_status_invalid: "raised to the backup script (`npm run backup`), never to a screen",
     backup_time_invalid: "raised to the backup script (`npm run backup`), never to a screen",
+    laboratory_fixed:
+      "a row or a person moved from one laboratory to another; no screen and no function does that",
+    laboratory_required:
+      "a row that would belong to no laboratory; while there is one laboratory everything belongs to it, and nothing can make a second one yet",
   };
 
   const migrations = path.resolve(__dirname, "..", "..", "supabase", "migrations");
