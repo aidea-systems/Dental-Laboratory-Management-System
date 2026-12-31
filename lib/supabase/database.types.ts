@@ -4590,7 +4590,10 @@ export type Database = {
         Args: { p_job_id: string; p_statement_id: string };
         Returns: undefined;
       };
-      rename_laboratory: { Args: { p_laboratory_id: string; p_name: string }; Returns: undefined };
+      rename_laboratory: {
+        Args: { p_laboratory_id: string; p_name: string };
+        Returns: undefined;
+      };
       renew_invitation: {
         Args: { p_invitation_id: string; p_token_hash: string };
         Returns: undefined;

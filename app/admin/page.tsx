@@ -82,7 +82,11 @@ export default async function AdminAccountsPage() {
               <EmptyState icon={<MailPlus />} title={t("invitations.empty")} />
             </Card>
           ) : (
-            <InvitationsList invitations={invitations} laboratoryNames={laboratoryNames} />
+            <InvitationsList
+              invitations={invitations}
+              laboratoryNames={laboratoryNames}
+              renewsDentists
+            />
           )}
         </section>
       </div>

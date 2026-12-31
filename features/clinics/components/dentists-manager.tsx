@@ -8,34 +8,31 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { SectionTitle } from "@/components/layout/page-header";
-import { InviteButton } from "@/features/accounts/components/invite-button";
-import type { ClinicOption } from "@/features/accounts/queries";
 import { t, tk } from "@/lib/i18n";
+import { CONTACT_EMAIL } from "@/lib/site";
 import { setDentistActiveAction } from "../actions";
 import type { ClinicKind } from "../kind";
 import type { DentistRecord } from "../queries";
 import { DentistFormDialog } from "./dentist-form-dialog";
 
 /**
- * The dentists of one clinic, for the owner. A dentist can be on the list without a login
- * (D13); "Pozovi" turns the record into an invitation. With `readOnly` the list only
- * names them: the laboratory does not keep the clinic (it stands on its own, or the two
- * parted), and the database lets no laboratory add, invite or deactivate its people.
+ * The dentists of one clinic, for the owner. A dentist is on the list without a login
+ * (D13): the laboratory writes down whom a job is for. A sign-in is the system
+ * administrator's to give (the owner of the platform, 2026-12-31), and the list says
+ * where a doctor asks for one. With `readOnly` the list only names them: the laboratory
+ * does not keep the clinic (it stands on its own, or the two parted), and the database
+ * lets no laboratory add or deactivate its people.
  */
 export function DentistsManager({
   clinicId,
   kind,
-  clinicIsActive,
   dentists,
-  clinics,
   readOnly = false,
 }: {
   clinicId: string;
   /** A partner laboratory has contact persons where a clinic has dentists. */
   kind: ClinicKind;
-  clinicIsActive: boolean;
   dentists: DentistRecord[];
-  clinics: ClinicOption[];
   readOnly?: boolean;
 }) {
   const [dialog, setDialog] = useState<"new" | DentistRecord | null>(null);
@@ -57,6 +54,11 @@ export function DentistsManager({
       >
         {tk(kind, "dentists.title")}
       </SectionTitle>
+      {readOnly ? null : (
+        <p className="mb-4 text-slate-700">
+          {tk(kind, "dentists.accountHint", { email: CONTACT_EMAIL })}
+        </p>
+      )}
 
       {dentists.length === 0 ? (
         <Card>
@@ -89,20 +91,6 @@ export function DentistsManager({
 
                 {readOnly ? null : (
                   <div className="flex shrink-0 flex-col gap-2 sm:flex-row sm:flex-wrap sm:justify-end">
-                    {!dentist.hasAccount && dentist.isActive && clinicIsActive ? (
-                      <InviteButton
-                        clinics={clinics}
-                        label={tk(kind, "dentists.invite")}
-                        variant="secondary"
-                        preset={{
-                          clinicId,
-                          dentistId: dentist.id,
-                          fullName: dentist.fullName,
-                          email: dentist.email,
-                          phone: dentist.phone,
-                        }}
-                      />
-                    ) : null}
                     <Button variant="secondary" onClick={() => setDialog(dentist)}>
                       {t("common.edit")}
                     </Button>

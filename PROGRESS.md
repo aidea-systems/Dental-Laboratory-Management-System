@@ -337,9 +337,7 @@ The administrator account itself is the owner's to make (`npm run setup:admin`).
 
 ### Step 3, part 1: the structure and the wall (2026-12-31)
 
-**Built and tested on this machine. Its migration `20270123100000_laboratories.sql` is
-NOT applied to the hosted project, and the commit is not pushed: both wait for the
-owner's yes.** Nothing on any screen changes: with one laboratory the application
+**Built and tested on this machine. Applied to the hosted project and pushed on 2026-12-31 ("Live", below).** Nothing on any screen changes: with one laboratory the application
 behaves exactly as before (every test that passed before passes unchanged).
 
 What the migration does:
@@ -414,9 +412,7 @@ audit entry and touched no `updated_at`.
 
 ### Step 3, part 2: what a function reads is the caller's laboratory's (2026-12-31)
 
-**Built and tested on this machine. Its migration `20270124100000_laboratory_reads.sql`
-is NOT applied to the hosted project, and the commit is not pushed: both wait for the
-owner's yes, together with part 1.** Nothing on any screen changes.
+**Built and tested on this machine. Applied to the hosted project and pushed on 2026-12-31 ("Live", below).** Nothing on any screen changes.
 
 Part 1 left one road open and said so: the functions, which read past Row Level
 Security. Part 2 closes it in one way for all of them.
@@ -501,9 +497,7 @@ part 2 (nothing in the schema `public` changes shape), so
 
 ### Step 3, part 3: each laboratory's own numbers, settings and names (2026-12-31)
 
-**Built and tested on this machine. Its migration
-`20270125100000_laboratory_numbers.sql` is NOT applied to the hosted project, and the
-commit is not pushed: both wait for the owner's yes, together with parts 1 and 2.**
+**Built and tested on this machine. Applied to the hosted project and pushed on 2026-12-31 ("Live", below).**
 Nothing on any screen changes, and for the laboratory there is nothing changes at all:
 every rule below holds for its rows exactly when the old one did.
 
@@ -576,9 +570,7 @@ audit then passed on that database. The types gained the one new column
 
 ### Step 3, part 4: the administrator opens a laboratory (2026-12-31)
 
-**Built and tested on this machine. Its migration
-`20270126100000_new_laboratories.sql` is NOT applied to the hosted project, and the
-commit is not pushed: both wait for the owner's yes, together with parts 1 to 3.** For
+**Built and tested on this machine. Applied to the hosted project and pushed on 2026-12-31 ("Live", below).** For
 the laboratory there is, one thing changes: an account that somebody made without an
 invitation is now told to the administrator as well as to the owner.
 
@@ -669,9 +661,7 @@ Not tried: anything of this on the hosted project; a real phone.
 
 ### Step 3, part 5: a clinic and a laboratory find each other by code (2026-12-31)
 
-**Built and tested on this machine. Its migration `20270127100000_connections.sql` is
-NOT applied to the hosted project, and the commit is not pushed: both wait for the
-owner's yes, together with parts 1 to 4.** This is the last of the five parts of step 3,
+**Built and tested on this machine. Applied to the hosted project and pushed on 2026-12-31 ("Live", below).** This is the last of the five parts of step 3,
 and it builds the owner's five answers above (and the wish of 2026-12-30: "Dentist can
 have 6 digit invite code … that is how laboratory connects with him and vice versa").
 
@@ -765,7 +755,8 @@ Found by the tests and fixed:
   looked for "the row with JOB-0001 and that name" found both, which is the very thing
   the laboratory's name on a row is for.
 
-What is deliberately not built here (each is a question in `OWNER_TODO.md`, item 6):
+What is deliberately not built here (each was a question in `OWNER_TODO.md`; the first
+two were answered on 2026-12-31, "how a dentist gets a profile" below):
 
 - **Merging two records of one clinic** (answer 2, "links that record with the code if
   the clinic gets an account later"): when the account comes from the laboratory's own
@@ -815,8 +806,7 @@ project that happens when the migrations are applied; nothing is deleted).
 
 ### Step 4: the proof of separation (2026-12-31)
 
-**Built and tested on this machine; not pushed, and its one small migration
-(`20270128100000_logo_upload_holder.sql`) is not applied to the hosted project.** The
+**Built and tested on this machine. Applied to the hosted project and pushed on 2026-12-31 ("Live", below).** The
 plan's words were "proof of separation in the permission audit". Most of it was written
 while step 3 was built, because no part was allowed to stand without it; this step
 looked for what was still only believed, and proved or fixed it.
@@ -910,8 +900,9 @@ What this proof does not cover, said plainly:
 
 ### Step 5: the existing demo becomes laboratory one (2026-12-31)
 
-**Rehearsed on this machine; on the hosted project it happens when the six migrations
-are applied, which waits for the owner's yes.** Nothing was built for it but a name:
+**Rehearsed on this machine, and then done on the hosted project on 2026-12-31
+("Live", below): what the rehearsal said is what was found there.** Nothing was built
+for it but a name:
 the work is what part 1's migration does to a database that already holds a
 laboratory's data. It makes the one laboratory, calls it what its invoices call it,
 and says of every row and every laboratory account that it is that laboratory's. This
@@ -983,9 +974,9 @@ test looked for it. It has nothing of this work in it, passed 16 times of 16 whe
 alone and passed in the whole runs before and after; it is a test that depends on
 timing, and is written down here so that the next failure of it is not a surprise.)
 
-**The five steps of the SaaS plan are built.** What is left is the owner's: the yes for
-the push and the migrations, the administrator's account, the questions of
-`OWNER_TODO.md` item 6, and Resend.
+**The five steps of the SaaS plan are built, and live since 2026-12-31.** What is left
+is the owner's: the administrator's account and the first real laboratory
+(`OWNER_TODO.md`, "Going to production"), the questions listed there, and Resend.
 
 ### The owner's answers of 2026-12-31 (evening): how a dentist gets a profile
 
@@ -1008,6 +999,124 @@ because the sentence about dentists could be read two ways, the owner chose:
 So two of the open questions are answered and closed: **nothing merges two records of
 one clinic**, and **a clinic's doctors do not invite colleagues**: every account of a
 doctor comes from the administrator.
+
+### Live (2026-12-31, evening)
+
+Nine commits were pushed (`517fcc1..75754b7`) and the six migrations
+(`20270123100000_laboratories.sql` to `20270128100000_logo_upload_holder.sql`) applied
+to the hosted project, in that order and minutes apart: the code needs the new database
+and the old code needed the column the migrations drop. The dry run named the project
+and exactly the six files before anything was written. Nothing was deleted.
+
+Checked afterwards, reading only:
+
+- **The migrations**: 38 here, 38 there, none missing on either side.
+- **The types** generated from the hosted project (`npm run db:types:remote`) say what
+  the committed ones said. One entry is wrapped over four lines where the committed file
+  had it on one; the generated form is committed.
+- **With the server's key**: 15 logins, every one a demo's (`@lab.test`), no
+  administrator yet; 4 clinics, each kept by the laboratory; the owner, the visitor, the
+  five employees and the accountant belong to the laboratory and the seven dentists to
+  none. The key reads nothing of a laboratory's work (`laboratories` answers `42501`),
+  as it should.
+- **As the demo's view-only visitor, through the Data API**: one laboratory, called
+  "Zubotehnički laboratorij Demo"; 34 jobs, 186 stages, 9 invoices, 7 obračuni, 9
+  payments, 4 connections; `owner_jobs` gives 27 and `owner_statements` 4, the numbers
+  of the rehearsal; the laboratory's code is readable; a write is refused (`25006`).
+- **The live site** serves the new front page, and the visitor signs in on it: "Poslovi",
+  "Ordinacije" (with the laboratory's code), "Računi" and "Korisnici" open without an
+  error.
+
+**Not checked there:** the separation of two laboratories. The hosted project holds one,
+and the invented administrator who opens the second one in every test here is never made
+on a hosted project. It is the owner's first step as administrator (`OWNER_TODO.md`).
+
+### Every account of a doctor comes from the administrator (2026-12-31, evening)
+
+**Built and tested on this machine. Its migration
+`20270129100000_dentist_accounts_by_admin.sql` is NOT applied to the hosted project, and
+the commit is not pushed: both wait for the owner's yes.** It is the second of the
+owner's two answers above ("Only I create them"), built after the push as a change of
+its own. It overrides BUILD_PHASES Phase 1 ("owner invites dentists by email or copied
+link") and, for doctors, the answer "Owner keeps it, admin too".
+
+What it changes:
+
+- **The database** (`20270129100000`, two functions, no data): `create_invitation`
+  makes a doctor's invitation for the administrator alone, and an owner's gets
+  `dentist_account_by_admin`; `renew_invitation` gives an owner no new link for a
+  doctor's invitation. The parameters are the same, so the rights and the audit's doors
+  are as they were. The two checks an owner's invitation of a doctor used to pass
+  (`clinic_not_connected`, `clinic_independent`) are gone from `create_invitation`:
+  nobody reaches them.
+- **The owner's screens**: the dialog "Pozovi korisnika" offers "Zaposlenik" and
+  "Računovodstvo"; "Korisnici" says under its title that doctors' accounts come from
+  the system administrator; the list of a clinic's doctors has no "Pozovi" and says
+  where a doctor asks for an account (the website's "Registracija", the contact
+  address) and that the two then connect by code; "Nova poveznica" is not shown for a
+  doctor's invitation; the form of a doctor's record no longer says the e-mail address
+  is for inviting. The clinic's page reads one thing less (the clinics for that
+  dialog).
+- **The administrator's screens** are as they were (the dialog has the four roles and,
+  for a doctor, the clinic and "Doktor u evidenciji"). Two of its hints were wrong and
+  are corrected: "Ordinacije" said that a clinic's details are edited by the owner of a
+  laboratory (since part 5 they are the clinic's own once it has an account) and that
+  connecting other clinics "stiže uskoro" (it is built: by code, and the hint now says
+  how). **Both went live in that state today**; they are fixed with this change.
+- **Texts**: `dentists.accountHint` and its `partner` twin, `users.dentistsHint`,
+  `invitations.dentistByAdmin` (the sentence for the new code),
+  `admin.clinicsEmptyHint`; `dentists.invite` and `dentists.emailForInvite` removed;
+  the website's last section says "račun vašeg laboratorija ili vaše ordinacije",
+  because doctors are now sent to it; a partner laboratory's contact without a clinic
+  is no longer told to write to "the laboratory that invited you".
+- **The demo and the tests**: a doctor gets the account through `giveDoctorAccount`
+  (`scripts/lib/accounts.mjs`). On the local stack and in the tests the invented
+  administrator invites into the clinic the owner added (`newClinicWithDentist`,
+  `seedDemoAccounts`, the seed's `addDentist`). A hosted demo has one laboratory and no
+  administrator: there the doctor is a login that waits, marked as the seed's own so
+  that nobody is told, and the owner approves it into the clinic.
+
+What it leaves alone, on purpose (the owner's words were about who creates a doctor's
+profile): a laboratory still adds a clinic by hand and writes its doctors down as
+records without a sign-in, still deactivates the people of a clinic it keeps and
+revokes an invitation it reads; an owner still approves a login nobody invited while
+there is one laboratory; an invitation of a doctor that an owner made before stays valid
+until it expires or is revoked.
+
+**Seen while testing, and left as it is:** once there are several laboratories, the
+administrator's invitation of a doctor into a clinic that a laboratory keeps is not on
+that laboratory's list of invitations (it names no laboratory, and such an invitation
+is the administrator's to read). The owner sees the result on the clinic's page: the
+doctor it wrote down now "Ima račun".
+
+#### Test results (local, Windows, Node 24.19)
+
+- `npm run check`: pass; **718 unit tests** in 72 files (new:
+  `invitations-list.test.tsx`, the owner's list gives no new link for a doctor's
+  invitation; the invitation rules of the two dialogs).
+- `npm run test:db:lite`: **42 files, 3,503 tests pass** (`020_account_functions` 104:
+  the administrator invites the doctors, an owner's attempt and an owner's new link are
+  refused; `400_connections` 96: an invitation from the time when laboratories invited
+  is written by hand, and is still revoked when the clinic comes to stand on its own;
+  `900_permission_audit` 46, unchanged).
+- The migration applied on a database that already holds rows (the audit's fixtures):
+  no row count changed, the audit passes there.
+- The demo without an administrator, on a stack of its own: 8 checks passed (34 jobs,
+  six doctors each with one record and an account, no invitation of a doctor, nobody
+  told that a doctor waits but for the demo's own waiting dentist, the doctor signs in
+  and reads the clinic's jobs).
+- `npm run backup:rehearse` (the demo with the administrator): 18 checks passed.
+- The whole browser suite on ports 3100 and 54521: **374 passed, 35 skipped, 0
+  failed** (`accounts.spec.ts`: the owner writes a doctor down, is offered no
+  invitation and is refused from a script; the administrator invites that very record
+  and the laboratory's list then shows one doctor with an account; `admin.spec.ts`: the
+  owner's dialog has two roles; `connections.spec.ts`).
+
+#### Not verified yet
+
+- Nothing of this on the hosted project: its migration is not applied.
+- The two new hints and the changed sentences were read in the tests, not looked at by
+  a person on a phone.
 
 ## Hosted set-up (2026-12-27, after Phase 2)
 
@@ -3971,6 +4080,13 @@ instruction. P301 and P302 are the two to answer first: both are guesses.
 | P439 | **The local stack's first laboratory carries the demo's name**, given by the invented administrator through `rename_laboratory`. Not by a new function for the server: only the administrator names a laboratory.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
 | P440 | **Nothing merges a laboratory's hand-made record of a clinic with the clinic's own account** (the owner, 2026-12-31: "remove merging dentists"). The hand-made record stays the laboratory's own, with the jobs it has.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
 | P441 | **Every account of a doctor comes from the administrator** (the owner, 2026-12-31: "dentists need to create their profiles… they can reach out and i can create profile for them and they can connect via code"; in the dialog: "Only I create them"). A laboratory's owner no longer invites a doctor, and a clinic's doctors do not invite colleagues. It replaces, for doctors, the earlier "Owner keeps it, admin too", which stays for a laboratory's employees and accountant.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| P442 | An owner's invitation of a doctor is refused with a code of its own, `dentist_account_by_admin`, not with `role_not_allowed`: its sentence says who gives the account and where the doctor asks, which is what an owner with an old page open needs to read.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| P443 | **An invitation of a doctor that an owner made before is left as it is** (valid until it expires, seven days, or the owner revokes it); the owner gets no new link for it. My choice: revoking them in the migration would break links that were already sent to people, for a rule that says who makes new ones.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| P444 | **Only inviting moved to the administrator.** A laboratory still writes a clinic's doctors down, deactivates the people of a clinic it keeps and revokes invitations it reads, and an owner still approves a login nobody invited while there is one laboratory. My reading of "i can create profile for them": it is about who creates a doctor's profile.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| P445 | With several laboratories an owner does not read the administrator's invitation of a doctor into a clinic the laboratory keeps (an invitation that names no laboratory is the administrator's). Left so; the owner sees the doctor's account on the clinic's page once the invitation is accepted.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| P446 | **The demo's doctors**: invited by the invented administrator where there is one; on a hosted demo (one laboratory, no administrator) made as a login that waits and that the owner approves, marked (`onboarding`) so that no owner is told it waits. Tried on a stack of its own, since no test runs without the administrator.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| P447 | The website's last section names clinics too ("račun vašeg laboratorija ili vaše ordinacije"): the owner sends doctors to that page, and the sentence is true of what the administrator does.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| P448 | The administrator still adds a clinic and invites its doctor in two steps ("Ordinacije", then "Korisnici"). One form for both is a question in `OWNER_TODO.md`, not built.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
 | P356 | "Novi obračun" needs no details of the laboratory; "Izradi R1" does (`invoice_settings_missing`). The old address `/vlasnik/racuni/izradi` is kept for "Novi obračun".                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
 
 ## Known issues and risks

@@ -244,7 +244,7 @@
     "title": "Ordinacije",
     "new": "Nova ordinacija",
     "empty": "Još nema ordinacija.",
-    "emptyHint": "Dodajte prvu ordinaciju da biste mogli upisati i pozvati doktore.",
+    "emptyHint": "Dodajte prvu ordinaciju da biste mogli upisati njezine doktore i poslove.",
     "name": "Naziv ordinacije",
     "address": "Adresa",
     "oib": "OIB",
@@ -289,7 +289,6 @@
     "active": "Aktivan",
     "inactive": "Neaktivan",
     "edit": "Uredi doktora",
-    "invite": "Pozovi",
     "added": "Doktor je dodan.",
     "saved": "Promjene su spremljene.",
     "deactivate": "Deaktiviraj",
@@ -299,7 +298,7 @@
     "deactivateConfirm": "Deaktiviraj doktora",
     "deactivated": "Doktor je deaktiviran.",
     "activated": "Doktor je ponovno aktivan.",
-    "emailForInvite": "E-pošta je potrebna ako doktora želite pozvati u sustav."
+    "accountHint": "Doktor ovdje ne dobiva račun za prijavu. Račun mu otvara administrator sustava: uputite ga na našu web-stranicu (gumb „Registracija“) ili na {email}. Kad dobije račun, povezujete se kodom."
   },
   "users": {
     "title": "Korisnici",
@@ -315,7 +314,8 @@
     "deactivated": "Račun je deaktiviran.",
     "activated": "Račun je ponovno aktivan.",
     "cannotChangeSelf": "Vlastiti račun ne možete deaktivirati.",
-    "stateChanged": "Stanje ovog računa se u međuvremenu promijenilo. Osvježite stranicu."
+    "stateChanged": "Stanje ovog računa se u međuvremenu promijenilo. Osvježite stranicu.",
+    "dentistsHint": "Ovdje pozivate zaposlenike i računovodstvo. Račune doktora otvara administrator sustava."
   },
   "invitations": {
     "title": "Pozivnice",
@@ -357,7 +357,8 @@
     "dentistRecord": "Doktor u evidenciji",
     "newDentistRecord": "Upiši kao novog doktora",
     "done": "Gotovo",
-    "ownerHint": "Vlasnik upravlja cijelim laboratorijem i kod prve prijave postavlja prijavu u dva koraka."
+    "ownerHint": "Vlasnik upravlja cijelim laboratorijem i kod prve prijave postavlja prijavu u dva koraka.",
+    "dentistByAdmin": "Račun doktoru otvara administrator sustava. Uputite doktora na našu web-stranicu (gumb „Registracija“)."
   },
   "notifications": {
     "title": "Obavijesti",
@@ -3105,7 +3106,7 @@
     },
     "dentist": {
       "home": {
-        "noClinic": "Vaš račun trenutačno nije povezan s vašim laboratorijem. Javite se laboratoriju koji vas je pozvao.",
+        "noClinic": "Vaš račun trenutačno nije povezan s vašim laboratorijem. Javite se laboratoriju s kojim surađujete.",
         "emptyMine": "Nemate svojih poslova. Odaberite „Svi poslovi laboratorija“ da vidite poslove kolega.",
         "filterAll": "Svi poslovi laboratorija"
       },
@@ -3233,7 +3234,7 @@
       "deactivateConfirm": "Deaktiviraj kontakt osobu",
       "deactivated": "Kontakt osoba je deaktivirana.",
       "activated": "Kontakt osoba je ponovno aktivna.",
-      "emailForInvite": "E-pošta je potrebna ako kontakt osobu želite pozvati u sustav."
+      "accountHint": "Kontakt osoba ovdje ne dobiva račun za prijavu. Račun joj otvara administrator sustava: uputite je na našu web-stranicu (gumb „Registracija“) ili na {email}. Kad dobije račun, povezujete se kodom."
     },
     "connections": {
       "end": {
@@ -3291,11 +3292,11 @@
   },
   "admin": {
     "accountsHint": "Ovdje otvarate račune i upravljate njima. Poslove, datoteke i financije laboratorija ne vidite.",
-    "clinicsHint": "Ordinaciju dodajte prije nego što pozovete njezinog doktora. Podatke ordinacije poslije uređuje vlasnik laboratorija.",
+    "clinicsHint": "Ordinaciju dodajte prije nego što pozovete njezinog doktora. Kad doktor dobije račun, podatke ordinacije uređuje sam.",
     "clinicsList": "Popis ordinacija",
     "clinicLaboratories": "Radi s: {names}",
     "clinicNoLaboratory": "Bez laboratorija",
-    "clinicsUnconnectedHint": "Ordinacija bez laboratorija još ne može slati upite. Ordinaciju koju doda vlasnik laboratorija sustav odmah poveže s tim laboratorijem. Povezivanje ostalih ordinacija stiže uskoro.",
+    "clinicsUnconnectedHint": "Ordinacija bez laboratorija još ne može slati upite. S laboratorijem se povezuje kodom: doktor upisuje kod laboratorija na svojoj stranici „Ordinacija“, ili vlasnik laboratorija upisuje kod ordinacije.",
     "laboratories": {
       "title": "Laboratoriji",
       "hint": "Svaki laboratorij ima svoje poslove, ordinacije, cjenike i brojeve računa. Ovdje ga otvarate i pozivate njegovog vlasnika. Njegov rad ne vidite.",
@@ -3333,7 +3334,8 @@
       "field": "Laboratorij",
       "select": "Odaberite laboratorij",
       "required": "Odaberite laboratorij."
-    }
+    },
+    "clinicsEmptyHint": "Dodajte ordinaciju, a zatim njezinog doktora pozovite na stranici „Korisnici“."
   },
   "site": {
     "title": "Dentalni laboratorij: poslovi, izrada i naplata na jednom mjestu",
@@ -3583,7 +3585,7 @@
     },
     "access": {
       "title": "Pristup otvaramo mi",
-      "text": "Samostalne registracije nema. Javite nam se, otvorit ćemo račun vašeg laboratorija i poslati vam pozivnicu na kojoj sami birate lozinku.",
+      "text": "Samostalne registracije nema. Javite nam se, otvorit ćemo račun vašeg laboratorija ili vaše ordinacije i poslati vam pozivnicu na kojoj sami birate lozinku.",
       "button": "Pišite na {email}",
       "login": "Već imate račun? Prijavite se"
     },

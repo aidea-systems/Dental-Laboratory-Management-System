@@ -24,13 +24,17 @@ export const approveDentistSchema = z
     path: ["newClinicName"],
   });
 
-/** Whom the owner of a laboratory invites: the laboratory's people and the dentists. */
-export const invitableRoles = ["employee", "accountant", "dentist"] as const;
 /**
- * Whom the system administrator invites: those, and the owner of a laboratory. Nobody is
- * invited as an administrator (`npm run setup:admin` makes one).
+ * Whom the owner of a laboratory invites: the laboratory's own people. Not a dentist: an
+ * account of a clinic reads the clinic's jobs at every laboratory it works with, so it is
+ * the system administrator's to give (the owner of the platform, 2026-12-31).
  */
-export const adminInvitableRoles = ["owner", ...invitableRoles] as const;
+export const invitableRoles = ["employee", "accountant"] as const;
+/**
+ * Whom the system administrator invites: those, the owner of a laboratory and the
+ * dentists. Nobody is invited as an administrator (`npm run setup:admin` makes one).
+ */
+export const adminInvitableRoles = ["owner", ...invitableRoles, "dentist"] as const;
 export type InvitableRole = (typeof adminInvitableRoles)[number];
 
 /** The roles that belong to a laboratory. A dentist belongs to a clinic. */
@@ -57,13 +61,15 @@ function invitationRule<const Roles extends readonly [InvitableRole, ...Invitabl
 }
 
 /**
- * What an owner's invitation may say. The database refuses an owner's "owner" as well.
- * It says nothing about a laboratory: the invitation is for the owner's own.
+ * What an owner's invitation may say. The database refuses an owner's "owner" and an
+ * owner's "dentist" as well. It says nothing about a laboratory: the invitation is for
+ * the owner's own.
  */
 export const invitationSchema = invitationRule(invitableRoles);
 /**
- * What the system administrator's may say: the same, the owner of a laboratory, and
- * which laboratory a laboratory's person joins (the administrator belongs to none).
+ * What the system administrator's may say: the same, the owner of a laboratory, a
+ * dentist with the clinic, and which laboratory a laboratory's person joins (the
+ * administrator belongs to none).
  */
 export const adminInvitationSchema = invitationRule(adminInvitableRoles)
   .and(

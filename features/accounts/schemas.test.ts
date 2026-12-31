@@ -58,14 +58,19 @@ describe("inviting a user", () => {
     expect(invitationSchema.safeParse({ ...invitation, role: "accountant" }).success).toBe(true);
   });
 
-  it("an owner cannot invite an owner; the system administrator can", () => {
+  it("an owner cannot invite an owner or a dentist; the system administrator can", () => {
     expect(invitationSchema.safeParse({ ...invitation, role: "owner" }).success).toBe(false);
     expect(invitationSchema.safeParse({ ...invitation, role: "" }).success).toBe(false);
+    // An account of a doctor is the administrator's to give, with a clinic or without.
+    expect(invitationSchema.safeParse({ ...invitation, role: "dentist" }).success).toBe(false);
+    expect(
+      invitationSchema.safeParse({ ...invitation, role: "dentist", clinicId: CLINIC }).success,
+    ).toBe(false);
     expect(
       adminInvitationSchema.safeParse({ ...invitation, role: "owner", laboratoryId: LABORATORY })
         .success,
     ).toBe(true);
-    // The administrator's form keeps the rules of the owner's.
+    // A dentist without a clinic is refused in the administrator's form.
     expect(
       adminInvitationSchema.safeParse({ ...invitation, role: "dentist", laboratoryId: "" }).success,
     ).toBe(false);
@@ -118,11 +123,20 @@ describe("inviting a user", () => {
   });
 
   it("a dentist needs a clinic", () => {
-    const result = invitationSchema.safeParse({ ...invitation, role: "dentist" });
+    const result = adminInvitationSchema.safeParse({
+      ...invitation,
+      role: "dentist",
+      laboratoryId: "",
+    });
     if (result.success) throw new Error("expected a failure");
     expect(Object.keys(fieldErrors(result.error))).toEqual(["clinicId"]);
     expect(
-      invitationSchema.safeParse({ ...invitation, role: "dentist", clinicId: CLINIC }).success,
+      adminInvitationSchema.safeParse({
+        ...invitation,
+        role: "dentist",
+        clinicId: CLINIC,
+        laboratoryId: "",
+      }).success,
     ).toBe(true);
   });
 });

@@ -67,114 +67,131 @@ Do the steps in this order. Each one says how you know it worked.
 > and sign in as that account. `DEMO_SWITCHER` on Vercel does nothing any more and can
 > be deleted there.
 >
-> **The website, closed registration and the system administrator (2026-12-31)** are
-> built and tested on this computer. To see them: `npm run local`, then
-> http://localhost:3000 (the website; "Prijava" leads in). The invented administrator
-> there is `admin@lab.test` with the demo password, and the window prints the address
-> that shows its code. What is yours to do, in this order:
+> **The platform of many laboratories is live (2026-12-31, evening).** On your yes it
+> was pushed to GitHub and its six migrations were applied to the Supabase project.
+> Nothing of the demo was deleted: it is now one laboratory, called "Zubotehnički
+> laboratorij Demo" (as on its invoices; you can rename it on "Laboratoriji"), and every
+> clinic and the laboratory have a code. Checked afterwards, reading only: no row lost,
+> the same lists as before, the live site opens the owner's pages on the new database.
 >
-> 1. ~~Say yes to going live~~ **Done on 2026-12-31**: pushed to GitHub, and the two
->    migrations are applied to the Supabase project. Nothing of the demo was deleted.
-> 2. **Make your administrator account yourself**, in a terminal in this folder:
->    `npm run setup:admin`. It asks for your name, your e-mail address and a
->    password (12 characters at least, not shown while you type). **Choose a new
+> **Going to production: yours to do, in this order.**
+>
+> 1. **Make your administrator account**, in a terminal in this folder:
+>    `npm run setup:admin`. It first says which project it writes to (it must name
+>    `gkbahrrcbdfhziwlznpr`), then asks for your name, your e-mail address and a
+>    password (12 characters at least, typed twice, not shown). **Choose a new
 >    password: the one you wrote in the chat should be treated as known to others and
->    used nowhere.** It makes the account on the project named in `.env.local`. At your
->    first sign-in the site shows a QR picture: scan it with an authenticator
->    application, and add a second device on "Profil" soon after.
-> 3. **Switch sign-ups off in Supabase**: Authentication, Sign In / Providers, "Allow new
+>    used nowhere.** **Worked if:** it says "The system administrator … is ready."
+> 2. **Sign in on the website** ("Prijava"). The first time it shows a QR picture: scan
+>    it with an authenticator application and type the code. Add a second device on
+>    "Profil", "Uređaji za prijavu", the same day: an administrator who loses the only
+>    device is the one case nobody inside the application can help
+>    (`docs/second-step-recovery.md`).
+> 3. **Open the first real laboratory**: "Laboratoriji", "Novi laboratorij": its name,
+>    and its owner's name and e-mail address; "Otvori laboratorij". The dialog shows
+>    the invitation link: copy it and send it to the owner yourself (nothing is
+>    e-mailed until Resend is connected, section 5). The owner opens it, chooses a
+>    password and sets up their own code at the first sign-in. **The laboratory starts
+>    empty**: its owner adds work types, templates, clinics, employees and the
+>    accountant. It sees nothing of the demo laboratory, and the demo stays as it is.
+> 4. **Check the separation once on the real service.** Sign in as the demo's visitor
+>    (`gost@lab.test`, the demo password; it has no second step and can change
+>    nothing), open any job and copy its address. Then sign in as the new laboratory's
+>    owner and paste that address: it must say "Stranica ne postoji". Everything else
+>    of the proof ran on this computer, where Storage is a stand-in; nothing on the
+>    hosted project could be tried before your account existed.
+> 5. **Switch sign-ups off in Supabase**: Authentication, Sign In / Providers, "Allow new
 >    users to sign up" off. The registration page is gone, but until this switch is off
 >    somebody who knows the project's address can still make a login that waits for
 >    approval (it can read nothing). Then invite somebody once and open the link, to see
 >    that an invitation still makes its account; tell Claude if it does not.
-> 4. **Look at the new front page and read its texts.** It was made again on
+> 6. **How a doctor gets an account** (your words of 2026-12-31: the laboratory gives the
+>    doctor your website, the doctor reaches out, you create the profile, they connect
+>    by code):
+>    - The doctor writes to you: "Registracija" on the website opens a message to
+>      `info@aidea-systems.com`.
+>    - You add the clinic: "Ordinacije", "Nova ordinacija" (for a laboratory that
+>      orders work from another, choose that under "Vrsta"). It is marked "Bez
+>      laboratorija" until a code connects it.
+>    - You invite the doctor: "Korisnici", "Pozovi korisnika", "Uloga": Doktor, the
+>      clinic, the name and the e-mail address. Send the link.
+>    - The doctor signs in, opens "Ordinacija", "Poveži se s laboratorijem" and types
+>      the code the laboratory gave them (the owner reads it on "Ordinacije"). Or the
+>      other way round: the doctor reads the clinic's code on "Ordinacija" and the
+>      laboratory types it ("Poveži kodom").
+>    - A second doctor of the same clinic: the same invitation, into the same clinic.
+>    - **If the laboratory already keeps that clinic on its list, with jobs**, and the
+>      doctor should read those jobs: add no new clinic. Choose the laboratory's clinic
+>      in the invitation and, under "Doktor u evidenciji", the doctor the laboratory
+>      wrote down. A new clinic would be a second record of the same clinic, and
+>      nothing merges two records (your decision of 2026-12-31).
+> 7. **One more change waits for your yes: laboratories lose "Pozovi" for doctors**, as
+>    you chose ("Only I create them"). It is built and tested on this computer: one
+>    commit and one small migration (`20270129100000_dentist_accounts_by_admin.sql`:
+>    two functions, no data). After it an owner invites employees and the accountant
+>    only; the page of a clinic and "Korisnici" tell the owner that a doctor's account
+>    comes from you and where the doctor asks for it. **Until it is live** an owner can
+>    still invite a doctor into a clinic the laboratory added by hand. An invitation of
+>    a doctor that an owner made before stays valid until it expires (seven days) or
+>    the owner revokes it. The demo's doctors keep their accounts.
+> 8. **Look at the new front page and read its texts.** It was made again on
 >    2026-12-31 with the design skills you installed (what a laboratory gets is on the
 >    first screen). The texts are in `messages/hr.json`, the group `site`: they
 >    describe what the application does today, in Claude's Croatian; say what to
 >    change. The name on it is "Dentalni laboratorij"; say if the product has another
->    name. The examples on it are invented (JOB-0142, "Ordinacija Primjer").
-> 5. **Laboratories are separated on this computer; the hosted project waits for your
->    yes.** It was built in five parts, and **all five are built and tested
->    (2026-12-31)**: the database knows which laboratory every row belongs to, refuses a
->    write or a read across laboratories, every list and figure answers with the own
->    laboratory's rows only, each laboratory has its own numbers (jobs, obračuni,
->    invoices), settings, details for invoices and names, and **you, as administrator,
->    open a laboratory on "Laboratoriji"**: its name, and its owner's name and e-mail
->    address; you get the invitation link to send. The new laboratory is empty, and its
->    owner sees nothing of any other laboratory. When you invite an owner, an employee
->    or an accountant from "Korisnici", you choose the laboratory. A test makes a second
->    laboratory and calls all 141 functions as its people: no answer depends on the
->    first laboratory's data.
->    **Clinics and laboratories connect by code (part 5, your five answers).** Each
->    has a code of eight characters on its own page: the laboratory's owner on
->    "Ordinacije", a clinic's doctor on "Ordinacija". Typing the other side's code
->    ("Poveži kodom", "Poveži se s laboratorijem") connects the two at once; either
->    side ends it with "Prekini suradnju"; "Zamijeni kod" makes a new code. A clinic
->    with one account sees its jobs at all its laboratories, each marked with the
->    laboratory's name, and "Novi upit" asks which laboratory. A clinic changes its own
->    name, address, OIB, e-mail and phone once one of its doctors has an account.
->    **To try it:** `npm run local`, then sign in as `admin@lab.test` (the window prints
->    the address that shows its code). The demo on your computer now starts with a
->    second, empty laboratory, "Laboratorij Drugi" (owner `vlasnik2@lab.test`, the demo
->    password).
->    **To try the codes:** in `npm run local`, sign in as `doktor@lab.test`, open
->    "Ordinacija" and type the code that `vlasnik2@lab.test` reads on "Ordinacije"
->    (or the other way round).
->    **That one laboratory reads nothing of another is tested three ways** (step 4):
->    in the database for every table, every function and every stored file, and through
->    the application with a script that knows every id of another laboratory's job.
->    **Yours to decide: say yes to applying the six migrations
->    (`20270123100000_laboratories.sql`, `20270124100000_laboratory_reads.sql`,
->    `20270125100000_laboratory_numbers.sql`, `20270126100000_new_laboratories.sql`,
->    `20270127100000_connections.sql`, `20270128100000_logo_upload_holder.sql`) to the
->    Supabase project and to pushing the commits.** They delete nothing; the demo stays
->    as it is, as one laboratory, and every clinic and the laboratory get a code.
->    **This was rehearsed on a copy of the hosted state** (the same 32 migrations and
->    the demo, rebuilt on this computer): after the six migrations the laboratory is
->    called "Zubotehnički laboratorij Demo" (as on its invoices; you can rename it on
->    "Laboratoriji"), no row is lost, and the owner, an employee, the accountant, a
->    doctor, the partner laboratory's contact and the demo's visitor each read exactly
->    what they read before.
->    **`npm run demo:reset` stops working on that project once your administrator
->    account exists there**: it refuses a project with a login that is not a demo's.
->    That is on purpose; say so if you still need a way to remake the demo data.
->    **After they are applied, once:** open a second, invented laboratory as
->    administrator, sign in as its owner and paste the address of one of the demo
->    laboratory's jobs: it must say "Stranica ne postoji". Everything else of the proof
->    ran on this computer, where Storage is a stand-in.
->    **How a clinic gets onto the platform, once there are several laboratories:**
->    - **A laboratory adds it** ("Nova ordinacija") and invites its doctors. The clinic
->      is that laboratory's own until a code connects it to a second one.
->    - **Or you add it and invite its first doctor** ("Ordinacije" and "Korisnici" in
->      your area). It works with no laboratory yet ("Bez laboratorija"): its doctor
->      types a laboratory's code, or the laboratory types the clinic's.
->    - **Once a clinic works by code, its accounts are yours to give**: no laboratory
->      can add a doctor to it, invite into it or deactivate its people. That is on
->      purpose (an account of a clinic reads the clinic's jobs at every laboratory),
->      and the first question below is about it.
->    - An account that somebody made without an invitation is yours to approve or
->      reject ("Čekaju odobrenje" on your first page). Switching sign-ups off (item 3)
->      ends such accounts.
-> 6. **Questions about laboratories and clinics** (nothing waits for them):
->    - **The code has eight letters and digits, not six digits** as in your example. A
->      program can try a million six-digit codes; eight characters cannot be guessed,
->      and an account that types five wrong codes waits an hour. Say if you want it
->      shorter all the same.
->    - **Typing a code connects at once**, as you answered: the other side is told and
->      does not confirm. Whoever holds your code can connect to you, so a code is
->      given only to those you want to work with, and "Zamijeni kod" replaces it. Do
->      you want the other side to confirm instead?
->    - Nobody can change whether a clinic that works by code is an "ordinacija" or a
->      "partnerski laboratorij". Should you, as administrator?
->    - A dentist who is rejected reads "Laboratorij nije odobrio vašu registraciju. Ako
->      mislite da je to greška, javite se laboratoriju." With several laboratories it
->      is you who rejects. Should it say "Vaša registracija nije odobrena" and name
->      your contact address?
->    - Changes that belong to no laboratory (a clinic you add, a dentist's own profile)
->      are written to the audit log, but once there are two laboratories no owner reads
->      them, and the administrator has no page for the log. Do you want one?
->    - One e-mail address is one account in one laboratory: somebody who works in two
->      laboratories needs two addresses. Is that acceptable?
+>    name. The examples on it are invented (JOB-0142, "Ordinacija Primjer"). With the
+>    change of item 7 its last section says that you open the account of a laboratory
+>    or of a clinic ("vašeg laboratorija ili vaše ordinacije").
+>
+> **Good to know:**
+>
+> - **`npm run demo:reset` stops working on this project once your administrator
+>   account exists there**: it refuses a project with a login that is not a demo's.
+>   That is on purpose; say so if you still need a way to remake the demo data.
+> - **What a laboratory and a clinic do with each other.** Either side ends the work
+>   with "Prekini suradnju" (what they did together stays readable and payable) and
+>   replaces its code with "Zamijeni kod". A clinic with one account sees its jobs at
+>   all its laboratories, each marked with the laboratory's name, and "Novi upit" asks
+>   which laboratory. A clinic changes its own name, address, OIB, e-mail and phone
+>   once one of its doctors has an account. A laboratory still adds a clinic by hand
+>   ("Nova ordinacija") and writes its doctors down, for the jobs it enters itself:
+>   such a clinic has no sign-in.
+> - **Once a clinic works by code, its accounts are yours alone to close as well**: no
+>   laboratory can add a doctor to it or deactivate its people (an account of a clinic
+>   reads the clinic's jobs at every laboratory).
+> - An account that somebody made without an invitation is yours to approve or reject
+>   ("Čekaju odobrenje" on your first page). Switching sign-ups off (item 5) ends such
+>   accounts.
+> - **To try any of this on your computer:** `npm run local`, then sign in as
+>   `admin@lab.test` (the window prints the address that shows its code). The demo
+>   there starts with a second, empty laboratory, "Laboratorij Drugi" (owner
+>   `vlasnik2@lab.test`, the demo password). For the codes: sign in as
+>   `doktor@lab.test`, open "Ordinacija" and type the code that `vlasnik2@lab.test`
+>   reads on "Ordinacije".
+>
+> **Questions about laboratories and clinics** (nothing waits for them):
+>
+> - **The code has eight letters and digits, not six digits** as in your example. A
+>   program can try a million six-digit codes; eight characters cannot be guessed, and
+>   an account that types five wrong codes waits an hour. Say if you want it shorter
+>   all the same.
+> - **Typing a code connects at once**, as you answered: the other side is told and
+>   does not confirm. Whoever holds your code can connect to you, so a code is given
+>   only to those you want to work with, and "Zamijeni kod" replaces it. Do you want
+>   the other side to confirm instead?
+> - **Adding a clinic and inviting its doctor are two steps for you** (item 6). Say if
+>   you want one form that does both.
+> - Nobody can change whether a clinic that works by code is an "ordinacija" or a
+>   "partnerski laboratorij". Should you, as administrator?
+> - A dentist who is rejected reads "Laboratorij nije odobrio vašu registraciju. Ako
+>   mislite da je to greška, javite se laboratoriju." With several laboratories it is
+>   you who rejects. Should it say "Vaša registracija nije odobrena" and name your
+>   contact address?
+> - Changes that belong to no laboratory (a clinic you add, a dentist's own profile)
+>   are written to the audit log, but once there are two laboratories no owner reads
+>   them, and the administrator has no page for the log. Do you want one?
+> - One e-mail address is one account in one laboratory: somebody who works in two
+>   laboratories needs two addresses. Is that acceptable?
 
 ---
 

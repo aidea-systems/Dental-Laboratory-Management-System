@@ -38,6 +38,7 @@ const DATABASE_MESSAGES: Record<string, MessageKey> = {
   // Connections (20270127100000): a laboratory and a clinic find each other by code.
   clinic_not_connected: "connections.end.notConnected",
   clinic_independent: "connections.owner.independent",
+  dentist_account_by_admin: "invitations.dentistByAdmin",
   clinic_edits_itself: "connections.owner.ownDetails",
   clinic_without_account: "connections.end.noAccount",
   connection_not_found: "connections.end.notFound",

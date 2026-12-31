@@ -258,12 +258,23 @@ select lives_ok(
     tests.id('kept')),
   'adds a doctor to it'
 );
-select lives_ok(
-  format(
+select is(
+  tests.code(format(
     $$select public.create_invitation('doktor.pozvani@lab.test', 'dentist', 'Doktor Pozvani',
         repeat('a', 64), p_clinic_id => %L)$$,
-    tests.id('kept')),
-  'and invites one'
+    tests.id('kept'))),
+  'P0001 dentist_account_by_admin',
+  'and invites none: an account of a doctor is the administrator''s to give'
+);
+
+-- An invitation a laboratory made while laboratories still invited doctors (before
+-- 20270129100000), written by hand as such a row stands in a database that had one.
+select tests.nobody();
+insert into public.invitations
+  (email, role, full_name, clinic_id, token_hash, expires_at, laboratory_id, created_by)
+values (
+  'doktor.pozvani@lab.test', 'dentist', 'Doktor Pozvani', tests.id('kept'), repeat('a', 64),
+  now() + interval '7 days', tests.id('lab_a'), tests.u('a1')
 );
 
 -- The clinic gets an account: its first doctor.
@@ -428,14 +439,14 @@ select is(
     $$select public.create_invitation('uljez@lab.test', 'dentist', 'Doktor Uljez',
         repeat('b', 64), p_clinic_id => %L)$$,
     tests.id('kept'))),
-  'P0001 clinic_independent',
-  'invites none: an account of the clinic would read what the clinic has with the other laboratory'
+  'P0001 dentist_account_by_admin',
+  'invites none, here as anywhere: an account of the clinic reads what it has with every laboratory'
 );
 select is(
   tests.code(format(
     $$select public.renew_invitation(%L, repeat('c', 64))$$,
     (select i.id from public.invitations i where i.email = 'doktor.pozvani@lab.test'))),
-  'P0001 clinic_independent', 'gives the old link no new life'
+  'P0001 dentist_account_by_admin', 'gives the old link no new life'
 );
 select is(
   tests.code(format('select public.set_user_active(%L, false)', tests.u('e1'))),
@@ -460,7 +471,8 @@ select is(
     $$select public.create_invitation('uljez2@lab.test', 'dentist', 'Doktor Uljez',
         repeat('d', 64), p_clinic_id => %L)$$,
     tests.id('kept'))),
-  'P0001 clinic_independent', 'the laboratory that was connected by code invites nobody either'
+  'P0001 dentist_account_by_admin',
+  'the laboratory that was connected by code invites nobody either'
 );
 select is(
   (select count(*) from public.clinics c where c.id = tests.id('kept')), 1::bigint,
@@ -576,7 +588,7 @@ select is(
     $$select public.create_invitation('kasni@lab.test', 'dentist', 'Doktor Kasni',
         repeat('f', 64), p_clinic_id => %L)$$,
     tests.id('kept'))),
-  'P0001 clinic_not_connected', 'and nobody is invited into it'
+  'P0001 dentist_account_by_admin', 'and no laboratory invites into it, as into any clinic'
 );
 select is(
   (select count(*) from public.clinics c where c.id = tests.id('kept')), 1::bigint,

@@ -21,10 +21,9 @@ export default async function UsersPage() {
 
   return (
     <>
-      <PageHeader
-        title={t("users.title")}
-        action={<InviteButton clinics={clinics} label={t("invitations.new")} />}
-      />
+      <PageHeader title={t("users.title")} action={<InviteButton label={t("invitations.new")} />} />
+      {/* Why "Doktor" is not among the roles: the owner of the platform, 2026-12-31. */}
+      <p className="mb-6 text-slate-700">{t("users.dentistsHint")}</p>
       <div className="flex flex-col gap-8">
         <section>
           <SectionTitle>{t("users.accounts")}</SectionTitle>

@@ -21,10 +21,17 @@ const STATE_TONE: Record<InvitationState, BadgeTone> = {
 export function InvitationsList({
   invitations,
   laboratoryNames,
+  renewsDentists = false,
 }: {
   invitations: InvitationItem[];
   /** The system administrator's list only: the name of each laboratory. */
   laboratoryNames?: Record<string, string>;
+  /**
+   * The system administrator's list only. A new link is a new invitation, and a
+   * dentist's is the administrator's to give: an owner can still revoke one made while
+   * laboratories invited dentists, and gets no new link for it (the database refuses).
+   */
+  renewsDentists?: boolean;
 }) {
   const [link, setLink] = useState<InvitationLink | null>(null);
 
@@ -33,6 +40,7 @@ export function InvitationsList({
       <ul className="flex flex-col gap-3">
         {invitations.map((invitation) => {
           const unused = invitation.state === "open" || invitation.state === "expired";
+          const renews = renewsDentists || invitation.role !== "dentist";
 
           return (
             <li key={invitation.id}>
@@ -65,14 +73,16 @@ export function InvitationsList({
 
                 {unused ? (
                   <div className="flex shrink-0 flex-col gap-2 sm:flex-row">
-                    <ActionButton<InvitationLink>
-                      action={renewInvitationAction.bind(null, invitation.id)}
-                      onSuccess={(state) => {
-                        if (state.data) setLink(state.data);
-                      }}
-                    >
-                      {t("invitations.renew")}
-                    </ActionButton>
+                    {renews ? (
+                      <ActionButton<InvitationLink>
+                        action={renewInvitationAction.bind(null, invitation.id)}
+                        onSuccess={(state) => {
+                          if (state.data) setLink(state.data);
+                        }}
+                      >
+                        {t("invitations.renew")}
+                      </ActionButton>
+                    ) : null}
                     <ActionButton
                       action={revokeInvitationAction.bind(null, invitation.id)}
                       successMessage={t("invitations.revoked")}

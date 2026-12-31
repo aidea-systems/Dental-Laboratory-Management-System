@@ -172,6 +172,12 @@ test.describe("a clinic types a laboratory's code", () => {
       .eq("id", clinic.clinicId)
       .select("id");
     expect(renamed.data ?? []).toEqual([]);
+    const added = await first
+      .from("dentists")
+      .insert({ clinic_id: clinic.clinicId, full_name: "Doktor Uljez" })
+      .select("id");
+    expect(added.error, "a doctor added to a clinic that stands on its own").not.toBeNull();
+    // An account of a doctor is the administrator's to give, in every clinic.
     const invited = await first.rpc("create_invitation", {
       p_email: `uljez.${Date.now()}@lab.test`,
       p_role: "dentist",
@@ -179,7 +185,7 @@ test.describe("a clinic types a laboratory's code", () => {
       p_token_hash: "c".repeat(64),
       p_clinic_id: clinic.clinicId,
     });
-    expect(invited.error?.message).toBe("clinic_independent");
+    expect(invited.error?.message).toBe("dentist_account_by_admin");
     // It still opens jobs for the clinic.
     const another = await newClinicJob(first, testInfo, clinic);
     expect(another.number).toBeTruthy();

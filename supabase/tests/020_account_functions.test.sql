@@ -4,7 +4,7 @@
 
 begin;
 
-select plan(102);
+select plan(104);
 
 create schema tests;
 grant usage on schema tests to anon, authenticated, service_role;
@@ -379,6 +379,16 @@ select is(
 -- Invitations
 -- ---------------------------------------------------------------------------------------
 
+-- The system administrator: every account of a doctor is its to give (20270129100000).
+-- An owner invites the laboratory's own people.
+insert into auth.users (id, email, raw_user_meta_data, raw_app_meta_data) values (
+  '00000000-0000-0000-0000-0000000000ad', 'administrator@lab.test',
+  '{"full_name": "Administrator Test"}', '{"onboarding": "setup"}'
+);
+select tests.login_role('service_role');
+select public.bootstrap_admin('00000000-0000-0000-0000-0000000000ad');
+reset role;
+
 select tests.login_as('00000000-0000-0000-0000-0000000000a1');
 
 select throws_ok(
@@ -402,6 +412,19 @@ select throws_ok(
   'P0001', 'email_taken', 'invite: an address that already has an account is refused'
 );
 select throws_ok(
+  $$ select public.create_invitation('ana@lab.test', 'employee', 'Ana Test', repeat('1', 64),
+       '00000000-0000-0000-0000-0000000000c1') $$,
+  'P0001', 'clinic_not_allowed', 'invite: an employee has no clinic'
+);
+select throws_ok(
+  $$ select public.create_invitation('dr@lab.test', 'dentist', 'Doktor Novi', repeat('1', 64),
+       '00000000-0000-0000-0000-0000000000c1') $$,
+  'P0001', 'dentist_account_by_admin',
+  'invite: an owner invites no dentist: that account is the administrator''s to give'
+);
+
+select tests.login_as('00000000-0000-0000-0000-0000000000ad');
+select throws_ok(
   $$ select public.create_invitation('dr@lab.test', 'dentist', 'Doktor Novi', repeat('1', 64)) $$,
   'P0001', 'clinic_required', 'invite: a dentist needs a clinic'
 );
@@ -411,15 +434,11 @@ select throws_ok(
   'P0001', 'clinic_not_found', 'invite: not into a deactivated clinic'
 );
 select throws_ok(
-  $$ select public.create_invitation('ana@lab.test', 'employee', 'Ana Test', repeat('1', 64),
-       '00000000-0000-0000-0000-0000000000c1') $$,
-  'P0001', 'clinic_not_allowed', 'invite: an employee has no clinic'
-);
-select throws_ok(
   $$ select public.create_invitation('dr@lab.test', 'dentist', 'Doktor Novi', repeat('1', 64),
        '00000000-0000-0000-0000-0000000000c1', '00000000-0000-0000-0000-0000000000d2') $$,
   'P0001', 'dentist_not_linkable', 'invite: the dentist record must belong to the chosen clinic'
 );
+select tests.login_as('00000000-0000-0000-0000-0000000000a1');
 
 select lives_ok(
   $$ select public.create_invitation(' Ana@Lab.Test ', 'employee', ' Ana Test ', repeat('1', 64)) $$,
@@ -536,8 +555,9 @@ select is(
   'redeem: the owner is told the invitation was accepted'
 );
 
--- A dentist invitation tied to an existing record, an expired one, a renewed one.
-select tests.login_as('00000000-0000-0000-0000-0000000000a1');
+-- A dentist invitation tied to an existing record, an expired one, a renewed one: the
+-- administrator's. The record is one the laboratory wrote down.
+select tests.login_as('00000000-0000-0000-0000-0000000000ad');
 select lives_ok(
   $$ select public.create_invitation('dr.b@lab.test', 'dentist', 'Doktor iz B', repeat('3', 64),
        '00000000-0000-0000-0000-0000000000c2', '00000000-0000-0000-0000-0000000000d2') $$,
@@ -548,15 +568,24 @@ select lives_ok(
        '00000000-0000-0000-0000-0000000000c1') $$,
   'invite: a dentist without an existing record'
 );
+select tests.login_as('00000000-0000-0000-0000-0000000000a1');
+select throws_ok(
+  $$ select public.renew_invitation(
+       (select id from public.invitations where token_hash = repeat('4', 64)), repeat('6', 64)) $$,
+  'P0001', 'dentist_account_by_admin',
+  'renew: an owner gets no new link for a dentist: a new link is a new invitation'
+);
 select lives_ok(
   $$ select public.create_invitation('kasni@lab.test', 'accountant', 'Kasni Test', repeat('5', 64)) $$,
   'invite: an accountant'
 );
+select tests.login_as('00000000-0000-0000-0000-0000000000ad');
 select lives_ok(
   $$ select public.renew_invitation(
        (select id from public.invitations where token_hash = repeat('4', 64)), repeat('6', 64)) $$,
   'renew: gives the invitation a new token'
 );
+select tests.login_as('00000000-0000-0000-0000-0000000000a1');
 select throws_ok(
   $$ select public.renew_invitation(
        (select id from public.invitations where email = 'ana@lab.test' and used_at is not null),

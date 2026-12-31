@@ -6,7 +6,6 @@ import type { ReactNode } from "react";
 import { PageHeader } from "@/components/layout/page-header";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardTitle } from "@/components/ui/card";
-import { listClinicOptions } from "@/features/accounts/queries";
 import { ClinicActions } from "@/features/clinics/components/clinic-buttons";
 import { ClinicFacts } from "@/features/clinics/components/clinic-facts";
 import { DentistsManager } from "@/features/clinics/components/dentists-manager";
@@ -20,15 +19,16 @@ export const metadata: Metadata = { title: t("clinics.details") };
 
 export default async function ClinicPage({ params }: PageProps<"/vlasnik/ordinacije/[id]">) {
   const { id } = await params;
-  const reading = begin(() => Promise.all([getClinic(id), listClinicOptions("kept")]));
+  const reading = begin(() => getClinic(id));
   await requireRole("owner");
-  const [clinic, clinics] = await reading;
+  const clinic = await reading;
   if (!clinic) notFound();
   const kind = clinic.kind;
   // What the laboratory may still do here (the database decides the same way). It works
   // with the clinic today, or the two parted; it KEEPS a clinic it added by hand that
-  // does not stand on its own: only then are the clinic's people its to add and invite,
-  // and the details its to change until one of them has an account.
+  // does not stand on its own: only then are the clinic's people its to add, and the
+  // details its to change until one of them has an account. An account of a doctor is
+  // the system administrator's to give, in every clinic.
   const working = clinic.connection?.current === true;
   const kept = working && !clinic.standsAlone;
   const note = !working
@@ -134,9 +134,7 @@ export default async function ClinicPage({ params }: PageProps<"/vlasnik/ordinac
         <DentistsManager
           clinicId={clinic.id}
           kind={kind}
-          clinicIsActive={clinic.isActive}
           dentists={clinic.dentists}
-          clinics={clinics}
           readOnly={!kept}
         />
       </div>

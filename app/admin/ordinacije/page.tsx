@@ -13,11 +13,14 @@ import { t, tPlural } from "@/lib/i18n";
 export const metadata: Metadata = { title: t("clinics.title") };
 
 /**
- * The clinics, for the system administrator: a dentist's account belongs to one, so the
- * administrator reads the list and adds to it. It changes none: a clinic's details, its
- * dentists and everything of its work are the laboratory's. Each clinic is shown with the
- * laboratories it works with: one that works with none (a clinic the administrator added
- * while there are several laboratories) cannot send an inquiry yet, and the page says so.
+ * The clinics, for the system administrator: a dentist's account belongs to one, and
+ * every such account is the administrator's to give, so the administrator reads the list
+ * and adds to it. It changes none: a clinic's details are the clinic's own people's (or,
+ * until one of them has an account, the laboratory's that keeps it), and everything of
+ * its work is the laboratories'. Each clinic is shown with the laboratories it works
+ * with: one that works with none (a clinic the administrator added while there are
+ * several laboratories) cannot send an inquiry until a code connects it, and the page
+ * says how.
  */
 export default async function AdminClinicsPage() {
   const reading = begin(() => Promise.all([listClinics(), listClinicLaboratories()]));
@@ -37,7 +40,7 @@ export default async function AdminClinicsPage() {
           <EmptyState
             icon={<Building2 />}
             title={t("clinics.empty")}
-            description={t("clinics.emptyHint")}
+            description={t("admin.clinicsEmptyHint")}
           />
         </Card>
       ) : (

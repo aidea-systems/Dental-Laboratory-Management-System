@@ -130,14 +130,24 @@ export async function createDemoViewer({ url, secretKey, email, password, fullNa
 }
 
 /**
- * Invites someone as the signed-in owner and accepts the invitation on their behalf. Also
- * used by the e2e tests to make an employee of their own.
+ * Invites someone as the signed-in `inviter` and accepts the invitation on their behalf.
+ * The inviter is an owner for an employee or an accountant of the owner's laboratory, and
+ * the system administrator for a dentist (`giveDoctorAccount`). Also used by the e2e
+ * tests to make an employee of their own.
  */
-export async function inviteAndAccept({ admin, owner, email, password, fullName, role, clinicId }) {
+export async function inviteAndAccept({
+  admin,
+  inviter,
+  email,
+  password,
+  fullName,
+  role,
+  clinicId,
+}) {
   const token = randomBytes(32).toString("base64url");
   const tokenHash = hashInvitationToken(token);
 
-  const invited = await owner.rpc("create_invitation", {
+  const invited = await inviter.rpc("create_invitation", {
     p_email: email,
     p_role: role,
     p_full_name: fullName,
@@ -167,6 +177,60 @@ export async function inviteAndAccept({ admin, owner, email, password, fullName,
 }
 
 /**
+ * Gives a doctor an account in a clinic. Every account of a doctor comes from the system
+ * administrator (the owner of the platform, 2026-12-31): where there is one
+ * (`administrator`, its signed-in client), it invites into the clinic and the doctor
+ * accepts.
+ *
+ * A hosted demo has one laboratory and no administrator (the invented one is never made
+ * on a hosted project). There the doctor is a login that nobody invited: it waits, and
+ * the owner approves it into the clinic, which is what an owner does with such a login
+ * while there is one laboratory. The login is marked as the seed's own, so no owner is
+ * told that somebody waits.
+ */
+export async function giveDoctorAccount({
+  admin,
+  administrator,
+  owner,
+  email,
+  password,
+  fullName,
+  clinicId,
+}) {
+  if (administrator) {
+    await inviteAndAccept({
+      admin,
+      inviter: administrator,
+      email,
+      password,
+      fullName,
+      role: "dentist",
+      clinicId,
+    });
+    return;
+  }
+
+  const created = await admin.auth.admin.createUser({
+    email,
+    password,
+    email_confirm: true,
+    user_metadata: { full_name: fullName },
+    app_metadata: { onboarding: "demo" },
+  });
+  if (created.error) throw fail(`Could not create the login for ${email}`, created.error);
+  const approved = await owner.rpc("approve_dentist", {
+    p_profile_id: created.data.user.id,
+    p_clinic_id: clinicId,
+  });
+  if (approved.error) {
+    const leftover = await removeHalfMadeLogin(admin, created.data.user.id, email);
+    const error = fail(`Could not approve ${email}`, approved.error);
+    error.message += leftover;
+    throw error;
+  }
+}
+
+/**
  * One account per role plus a dentist waiting for approval, and optionally a few work types
  * and templates (`catalogue`), all invented. Safe to call
  * again: if the demo owner can already sign in, nothing is changed.
@@ -184,7 +248,9 @@ export async function inviteAndAccept({ admin, owner, email, password, fullName,
  *
  * With `sysAdmin` an invented system administrator is made too, with a device of its own
  * (`adminSecret`). For a stack on this computer and the tests only: on a hosted project
- * the administrator is a real person (`npm run setup:admin`).
+ * the administrator is a real person (`npm run setup:admin`). It is that administrator
+ * who gives the demo's dentist the account (`giveDoctorAccount`), and the answer carries
+ * its signed-in client (`administrator`) for whoever adds more dentists.
  *
  * With `laboratoryName` (and `sysAdmin`) that administrator gives the one laboratory
  * there is its name, the way the page "Laboratoriji" renames one.
@@ -235,20 +301,20 @@ export async function seedDemoAccounts({
   if (clinic.error) throw fail("Could not create the demo clinic", clinic.error);
 
   const admin = adminClient(url, secretKey);
-  const invite = (account, role, clinicId) =>
+  // The laboratory's own people are the owner's to invite.
+  const invite = (account, role) =>
     inviteAndAccept({
       admin,
-      owner,
+      inviter: owner,
       password,
       role,
-      clinicId,
+      clinicId: undefined,
       email: account.email,
       fullName: account.fullName,
     });
 
   await invite(accounts.employee, "employee");
   await invite(accounts.accountant, "accountant");
-  await invite(accounts.dentist, "dentist", clinic.data.id);
 
   // The visitor of the demo, where one is asked for.
   if (viewer) {
@@ -264,6 +330,7 @@ export async function seedDemoAccounts({
   // The invented system administrator, where one is asked for: it signs in in two steps
   // as the owner does, so it gets a device here as well.
   let adminSecondStep = null;
+  let administrator = null;
   if (sysAdmin) {
     await createAdmin({
       url,
@@ -278,6 +345,7 @@ export async function seedDemoAccounts({
     if (OWNER_SECOND_STEP) {
       adminSecondStep = await setUpSecondStep(client, { deviceName: "Demo", issuer: clinicName });
     }
+    administrator = client;
 
     // The first laboratory came from a migration, which had no name for it yet.
     if (laboratoryName) {
@@ -327,6 +395,17 @@ export async function seedDemoAccounts({
     }
   }
 
+  // The clinic's doctor: an account of a doctor is the administrator's to give.
+  await giveDoctorAccount({
+    admin,
+    administrator,
+    owner,
+    password,
+    clinicId: clinic.data.id,
+    email: accounts.dentist.email,
+    fullName: accounts.dentist.fullName,
+  });
+
   const waiting = {
     full_name: accounts.pending.fullName,
     clinic_name: accounts.pending.clinicName,
@@ -366,5 +445,6 @@ export async function seedDemoAccounts({
     ownerSecret: secondStep?.secret ?? null,
     ownerSecretUri: secondStep?.uri ?? null,
     adminSecret: adminSecondStep?.secret ?? null,
+    administrator,
   };
 }

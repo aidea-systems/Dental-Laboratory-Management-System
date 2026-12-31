@@ -11,26 +11,19 @@ import type { ClinicOption } from "../queries";
 import { invitableRoles, joinsLaboratory, type InvitableRole } from "../schemas";
 import type { InvitationLink } from "../types";
 
-/** Inviting an existing dentist record: role and clinic are already decided. */
-export interface DentistPreset {
-  clinicId: string;
-  dentistId: string;
-  fullName: string;
-  email: string | null;
-  phone: string | null;
-}
-
 export function InviteDialog({
-  clinics,
-  preset,
+  clinics = [],
   roles = invitableRoles,
   laboratories,
   onClose,
   onCreated,
 }: {
-  clinics: ClinicOption[];
-  preset?: DentistPreset;
-  /** The roles offered: the owner's three, or the system administrator's four. */
+  /**
+   * The system administrator's dialog only: the clinics a dentist can be invited into.
+   * An owner invites no dentist.
+   */
+  clinics?: ClinicOption[];
+  /** The roles offered: the owner's two, or the system administrator's four. */
   roles?: readonly InvitableRole[];
   /**
    * The system administrator's dialog only: the laboratories, one of which an owner, an
@@ -41,8 +34,8 @@ export function InviteDialog({
   onClose: () => void;
   onCreated: (link: InvitationLink) => void;
 }) {
-  const [role, setRole] = useState<string>(preset ? "dentist" : (roles[0] ?? "employee"));
-  const [clinicId, setClinicId] = useState<string>(preset?.clinicId ?? "");
+  const [role, setRole] = useState<string>(roles[0] ?? "employee");
+  const [clinicId, setClinicId] = useState<string>("");
   // With one laboratory there is nothing to choose; with several nothing is chosen for
   // the administrator.
   const [laboratoryId, setLaboratoryId] = useState<string>(
@@ -65,30 +58,22 @@ export function InviteDialog({
     >
       {(state) => (
         <>
-          {preset ? (
-            <>
-              <input type="hidden" name="role" value="dentist" />
-              <input type="hidden" name="clinicId" value={preset.clinicId} />
-              <input type="hidden" name="dentistId" value={preset.dentistId} />
-            </>
-          ) : (
-            <Select
-              label={t("invitations.role")}
-              name="role"
-              value={role}
-              onChange={(event) => setRole(event.target.value)}
-              hint={role === "owner" ? t("invitations.ownerHint") : undefined}
-              error={state.fieldErrors?.role}
-            >
-              {roles.map((option) => (
-                <option key={option} value={option}>
-                  {t(`roles.${option}`)}
-                </option>
-              ))}
-            </Select>
-          )}
+          <Select
+            label={t("invitations.role")}
+            name="role"
+            value={role}
+            onChange={(event) => setRole(event.target.value)}
+            hint={role === "owner" ? t("invitations.ownerHint") : undefined}
+            error={state.fieldErrors?.role}
+          >
+            {roles.map((option) => (
+              <option key={option} value={option}>
+                {t(`roles.${option}`)}
+              </option>
+            ))}
+          </Select>
 
-          {laboratories && !preset && joinsLaboratory(role) ? (
+          {laboratories && joinsLaboratory(role) ? (
             <Select
               label={t("admin.laboratories.field")}
               name="laboratoryId"
@@ -105,7 +90,7 @@ export function InviteDialog({
             </Select>
           ) : null}
 
-          {isDentist && !preset ? (
+          {isDentist ? (
             <>
               <Select
                 label={t("invitations.clinic")}
@@ -146,7 +131,7 @@ export function InviteDialog({
           <Input
             label={t("common.fullName")}
             name="fullName"
-            defaultValue={state.values?.fullName ?? preset?.fullName ?? ""}
+            defaultValue={state.values?.fullName ?? ""}
             error={state.fieldErrors?.fullName}
           />
           <Input
@@ -155,7 +140,7 @@ export function InviteDialog({
             type="email"
             inputMode="email"
             autoCapitalize="none"
-            defaultValue={state.values?.email ?? preset?.email ?? ""}
+            defaultValue={state.values?.email ?? ""}
             error={state.fieldErrors?.email}
           />
           <Input
@@ -164,7 +149,7 @@ export function InviteDialog({
             type="tel"
             inputMode="tel"
             optional
-            defaultValue={state.values?.phone ?? preset?.phone ?? ""}
+            defaultValue={state.values?.phone ?? ""}
             error={state.fieldErrors?.phone}
           />
         </>

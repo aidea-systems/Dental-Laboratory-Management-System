@@ -256,7 +256,7 @@ export async function newEmployee(
 
   await inviteAndAccept({
     admin: adminClient(supabaseUrl, secretKey),
-    owner,
+    inviter: owner,
     email,
     password,
     fullName: name,
@@ -285,9 +285,10 @@ export interface OwnDentist extends ClinicAndDentist {
 }
 
 /**
- * A second clinic with a dentist who can sign in: the owner adds the clinic and invites
- * the dentist to it, and the dentist accepts, the way the invitation page does it. The
- * clinic is the owner's laboratory's from the start.
+ * A second clinic with a dentist who can sign in: the owner adds the clinic, the invented
+ * system administrator invites the dentist into it (every account of a doctor is the
+ * administrator's to give), and the dentist accepts, the way the invitation page does
+ * it. The clinic is the owner's laboratory's from the start, and stays KEPT by it.
  *
  * Nobody registers by themselves, and with several laboratories a login nobody invited
  * is the administrator's to approve, into a clinic that works with no laboratory yet: a
@@ -315,7 +316,7 @@ export async function newClinicWithDentist(
 
   await inviteAndAccept({
     admin: adminClient(supabaseUrl, secretKey),
-    owner,
+    inviter: await apiSignIn(DEMO_ADMIN.email, DEMO_PASSWORD),
     email,
     password,
     fullName: dentistName,

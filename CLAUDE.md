@@ -254,7 +254,8 @@ wait for one another, so they are kept few.
   its own, `create_laboratory` and `rename_laboratory` (the page "Laboratoriji": a
   laboratory is opened together with the invitation of its first owner). Never give
   it a policy on a table of jobs, files, patients or money, and never a page that shows
-  one. Only the administrator invites an owner or deactivates one, and its invitation of a
+  one. Only the administrator invites an owner or deactivates one, only the administrator
+  invites a dentist (below), and its invitation of a
   laboratory's person names the laboratory (the list "Laboratorij" in its dialog);
   nobody is invited as an administrator; an owner reads no administrator and no invitation that makes an
   owner. One is made by `npm run setup:admin` alone (`bootstrap_admin`, the server's
@@ -265,13 +266,33 @@ wait for one another, so they are kept few.
   repository. The invented one (`DEMO_ADMIN`, `admin@lab.test`) is made on the local
   stack and in the browser tests only, never by the seed of a hosted demo.
 - **Nobody registers by themselves** (the owner, 2026-12-31): there is no registration
-  page; an account begins with an invitation from an owner or the administrator.
+  page; an account begins with an invitation: the administrator's, or, for an employee
+  or an accountant of a laboratory, its owner's.
   "Registracija" on the website and "Nemate račun?" on the login page open a message to
   the contact address (`lib/site.ts`, the one real address in the repository). The
   database still makes a waiting dentist of a login made at the Auth service directly,
   so "Čeka odobrenje" and the approving stay. Such a login belongs to no laboratory:
   the administrators are told and approve or reject it on `/admin`; an owner reads it
   and is told only while there is one laboratory.
+- **Every account of a doctor comes from the system administrator** (the owner,
+  2026-12-31: "dentists need to create their profiles… they can reach out and i can
+  create profile for them and they can connect via code"; asked: "Only I create them";
+  `20270129100000_dentist_accounts_by_admin.sql`). An owner invites the laboratory's
+  own people and no dentist: `create_invitation` and `renew_invitation` answer an
+  owner's dentist with `dentist_account_by_admin`, the owner's dialog offers
+  "Zaposlenik" and "Računovodstvo" (`invitableRoles`; the administrator's has four,
+  `adminInvitableRoles`), and the list of a clinic's doctors has no "Pozovi". A
+  laboratory still writes a clinic's doctors down as records without a sign-in (a job
+  names a doctor), deactivates the people of a clinic it keeps, and revokes an
+  invitation it reads. The page of a kept clinic and "Korisnici" say where a doctor
+  asks for an account (`dentists.accountHint`, `users.dentistsHint`: the website's
+  "Registracija", the contact address). The administrator adds the clinic on
+  "Ordinacije" and invites its doctor on "Korisnici" (it can name a record the
+  laboratory wrote down, "Doktor u evidenciji", so that there is one doctor and not
+  two), and the clinic then connects by code. **Never give an owner, or a dentist, a
+  way to make a dentist's account**, and **nothing merges two records of one clinic**
+  (the owner: "remove merging"): a laboratory's hand-made record and the clinic's own
+  account stay two.
 - **`/` is the public website** (`features/site`): one page in Croatian, prepared at
   build time, that reads no session and nothing from the database and sets no cookie.
   Keep it so. Every sentence on it is about something the application does today; a new
@@ -472,11 +493,13 @@ private.current_laboratory_id() references laboratories`, the trigger
   (`clinics.independent_since`): from its first connection by code, or from the start
   when the administrator adds it among several laboratories. A kept clinic has one
   laboratory, always (a second one frees it: the trigger `laboratory_clinics_frees`).
-  The keeping laboratory adds, invites and deactivates its doctors and says its kind
+  The keeping laboratory adds and deactivates its doctors and says its kind
   and whether it is in use (`private.keeps_clinic`, in the policies of `clinics` and
-  `dentists`). **In a clinic that stands on its own no laboratory does any of that**
-  (`clinic_independent`; only the administrator gives or closes its accounts, and the
-  open invitations a laboratory made into it are revoked when it becomes independent):
+  `dentists`); it gives none of them a sign-in, which is the administrator's in every
+  clinic. **In a clinic that stands on its own no laboratory does any of that**
+  (`clinic_independent`; only the administrator closes its accounts, and the open
+  invitations a laboratory made into it, from the time when laboratories invited
+  doctors, are revoked when it becomes independent):
   an account of a clinic reads the clinic's jobs at every laboratory, so no single
   laboratory may hand one out. Whether a clinic is kept is a fact of ITS OWN row,
   never "how many laboratories it has": a rule that looked at other laboratories'
@@ -1026,7 +1049,11 @@ private.current_laboratory_id() references laboratories`, the trigger
 - `scripts/demo/seed.mjs` makes the demo through the application's own functions, as the
   person who would do each step. Every name in it is invented and every address ends in
   `@lab.test`. It checks itself at the end (`DEMO_PROMISE`). When a phase adds something
-  worth showing, add it there, through its functions, never with an insert.
+  worth showing, add it there, through its functions, never with an insert. A doctor of
+  the demo gets the account through `giveDoctorAccount` (`scripts/lib/accounts.mjs`):
+  the invented administrator invites where there is one (the local stack, the tests);
+  a hosted demo has none and one laboratory, and there the owner approves a login that
+  waits, which is what an owner does with such a login while there is one laboratory.
 - `npm run demo:reset` is the only script that deletes on a hosted project. Its rules are
   in `scripts/demo/guard.mjs` with their own unit test: the project must be the linked
   one and hold demo logins only, and a person types the project's id. Never run it, or
@@ -1057,8 +1084,9 @@ private.current_laboratory_id() references laboratories`, the trigger
 - From Phase 4 each SRS demo scenario has its own file, `tests/e2e/scenario-N-*.spec.ts`,
   with the phase's "Done when" items beside it. Their shared locators and file helpers are
   in `tests/e2e/support/screen.ts`. A test that needs a dentist's screen makes its own
-  clinic and dentist (`newClinicWithDentist`: the owner adds the clinic and invites the
-  dentist, never a registration that the owner approves) and signs in on the login page
+  clinic and dentist (`newClinicWithDentist`: the owner adds the clinic and the invented
+  administrator invites the dentist into it, never a registration that the owner
+  approves) and signs in on the login page
   (`signInDentist`): that dentist's list holds only the test's own jobs, and the test may
   log out. The same for an employee: `newEmployee` and `signInEmployee`, with jobs from
   `newProductionJob` (urgent, so it is near the top of every list). The lists of jobs in

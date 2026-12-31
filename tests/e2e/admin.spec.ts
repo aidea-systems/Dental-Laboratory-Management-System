@@ -170,7 +170,8 @@ test.describe("an owner invited by the administrator", () => {
     );
 
     // The owner of another laboratory does not see this invitation, and is not offered
-    // the role or a choice of laboratory.
+    // the role or a choice of laboratory. An owner invites the laboratory's own people:
+    // a doctor's account is the administrator's to give.
     const ownerContext = await browser.newContext({ storageState: authFile("owner") });
     const owner = await ownerContext.newPage();
     await owner.goto("/vlasnik/korisnici");
@@ -183,7 +184,7 @@ test.describe("an owner invited by the administrator", () => {
         .getByRole("dialog", { name: "Pozovi korisnika" })
         .getByLabel("Uloga")
         .getByRole("option"),
-    ).toHaveText(["Zaposlenik", "Računovodstvo", "Doktor"]);
+    ).toHaveText(["Zaposlenik", "Računovodstvo"]);
     await expect(
       owner
         .getByRole("dialog", { name: "Pozovi korisnika" })

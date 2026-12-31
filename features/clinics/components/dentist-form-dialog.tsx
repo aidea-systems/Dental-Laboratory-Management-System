@@ -59,7 +59,6 @@ export function DentistFormDialog({
             inputMode="email"
             autoCapitalize="none"
             optional
-            hint={tk(kind, "dentists.emailForInvite")}
             defaultValue={state.values?.email ?? dentist?.email ?? ""}
             error={state.fieldErrors?.email}
           />

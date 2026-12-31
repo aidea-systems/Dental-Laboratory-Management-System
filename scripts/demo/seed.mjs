@@ -21,7 +21,12 @@ import { createClient } from "@supabase/supabase-js";
 import { randomUUID } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import sharp from "sharp";
-import { adminClient, inviteAndAccept, seedDemoAccounts } from "../lib/accounts.mjs";
+import {
+  adminClient,
+  giveDoctorAccount,
+  inviteAndAccept,
+  seedDemoAccounts,
+} from "../lib/accounts.mjs";
 import {
   DEMO_ACCOUNTS,
   DEMO_CATALOGUE,
@@ -437,7 +442,7 @@ export async function seedDemo({
   for (const person of DEMO_EMPLOYEES) {
     await inviteAndAccept({
       admin,
-      owner,
+      inviter: owner,
       password,
       role: "employee",
       clinicId: undefined,
@@ -458,12 +463,15 @@ export async function seedDemo({
   // 3. Two more clinics and four more dentists (three clinics, five dentists in all).
   log("Clinics and dentists");
   const dentists = {};
+  // The owner adds the clinic; the doctor's account is the administrator's to give
+  // (the owner of the platform, 2026-12-31). A hosted demo has no administrator: there
+  // the owner approves a login that waits (`giveDoctorAccount`).
   const addDentist = async (person, clinicId) => {
-    await inviteAndAccept({
+    await giveDoctorAccount({
       admin,
+      administrator: firstAccounts.administrator,
       owner,
       password,
-      role: "dentist",
       clinicId,
       email: person.email,
       fullName: person.fullName,

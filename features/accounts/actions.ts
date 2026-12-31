@@ -99,7 +99,8 @@ export async function createInvitationAction(
 ): Promise<FormState<InvitationLink>> {
   const user = await requireAnyRole("owner", "admin");
   const values = formValues(formData);
-  // Only the system administrator invites an owner; the database says the same.
+  // Only the system administrator invites an owner or a dentist; the database says the
+  // same.
   const isAdmin = user.role === "admin";
   const rule = isAdmin ? adminInvitationSchema : invitationSchema;
   const parsed = rule.safeParse({

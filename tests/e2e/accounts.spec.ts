@@ -1,10 +1,13 @@
 import { expect, test, type Page } from "@playwright/test";
+import { randomBytes } from "node:crypto";
+import { adminClient } from "../../scripts/lib/accounts.mjs";
 import {
   ADMIN_AUTH_FILE,
   apiClient,
   apiSignIn,
   authFile,
   DEMO_ACCOUNTS,
+  DEMO_ADMIN,
   DEMO_CLINIC,
   DEMO_PASSWORD,
   HOME,
@@ -12,6 +15,8 @@ import {
   signIn,
   typeOwnerCode,
   OWNER_SECOND_STEP,
+  secretKey,
+  supabaseUrl,
   uniqueEmail,
   type DemoRole,
 } from "./support/env";
@@ -714,7 +719,7 @@ test.describe("invitation, deactivation and reactivation", () => {
 test.describe("clinics and dentists", () => {
   test.use({ storageState: authFile("owner") });
 
-  test("the owner adds a clinic, a dentist without a login, edits, invites and deactivates", async ({
+  test("the owner adds a clinic and a dentist without a login, edits and deactivates; the account comes from the administrator", async ({
     page,
   }, testInfo) => {
     const clinicName = `Ordinacija Test ${testInfo.project.name} ${Date.now() % 100000}`;
@@ -752,16 +757,79 @@ test.describe("clinics and dentists", () => {
     await editDialog.getByRole("button", { name: "Spremi" }).click();
     await expect(dentist).toContainText("091 000 111");
 
-    // Inviting that dentist: role and clinic are already decided, the name is filled in.
-    await dentist.getByRole("button", { name: "Pozovi" }).click();
-    const inviteDialog = page.getByRole("dialog", { name: "Pozovi korisnika" });
-    await expect(inviteDialog.getByLabel("Ime i prezime")).toHaveValue(dentistName);
-    await expect(inviteDialog.getByLabel("Uloga")).toHaveCount(0);
-    await inviteDialog.getByLabel("E-pošta").fill(uniqueEmail("doktor.evidencija", testInfo));
-    await inviteDialog.getByRole("button", { name: "Izradi pozivnicu" }).click();
-    const linkDialog = page.getByRole("dialog", { name: "Pozivnica je spremna" });
-    await expect(linkDialog.getByLabel("Poveznica")).toHaveValue(/\/pozivnica\//);
-    await linkDialog.getByRole("button", { name: "Gotovo" }).click();
+    // The laboratory writes the doctor down and gives no sign-in: every account of a
+    // doctor comes from the system administrator, and the page says where to ask.
+    await expect(
+      page.getByText(/^Doktor ovdje ne dobiva račun za prijavu\. Račun mu otvara administrator/),
+    ).toBeVisible();
+    await expect(dentist.getByRole("button", { name: /Pozovi/ })).toHaveCount(0);
+    // The same from a script, with the ids the page knows.
+    const clinicId = page.url().split("/").pop() as string;
+    const owner = await apiSignIn(DEMO_ACCOUNTS.owner.email, DEMO_PASSWORD);
+    const record = await owner
+      .from("dentists")
+      .select("id")
+      .eq("clinic_id", clinicId)
+      .eq("full_name", dentistName)
+      .single();
+    expect(record.error).toBeNull();
+    const email = uniqueEmail("doktor.evidencija", testInfo);
+    // The hash of a link's secret, as the application would send it.
+    const tokenHash = randomBytes(32).toString("hex");
+    const refused = await owner.rpc("create_invitation", {
+      p_email: email,
+      p_role: "dentist",
+      p_full_name: dentistName,
+      p_token_hash: tokenHash,
+      p_clinic_id: clinicId,
+      p_dentist_id: record.data?.id as string,
+    });
+    expect(refused.error?.message).toBe("dentist_account_by_admin");
+
+    // The administrator gives that very record its account: the invitation names the
+    // clinic and the doctor the laboratory wrote down, so there is one doctor, not two.
+    const administrator = await apiSignIn(DEMO_ADMIN.email, DEMO_PASSWORD);
+    const invited = await administrator.rpc("create_invitation", {
+      p_email: email,
+      p_role: "dentist",
+      p_full_name: dentistName,
+      p_token_hash: tokenHash,
+      p_clinic_id: clinicId,
+      p_dentist_id: record.data?.id as string,
+    });
+    expect(invited.error).toBeNull();
+    // The invitation is the administrator's: the owner's list does not hold it, and the
+    // owner's script gets no new link for it. The page says who gives such accounts.
+    await page.goto("/vlasnik/korisnici");
+    await expect(page.getByText(/Račune doktora otvara administrator sustava\.$/)).toBeVisible();
+    await expect(page.getByRole("heading", { level: 2, name: "Pozivnice" })).toBeVisible();
+    await expect(page.getByText(email)).toHaveCount(0);
+    const renewed = await owner.rpc("renew_invitation", {
+      p_invitation_id: invited.data as string,
+      p_token_hash: randomBytes(32).toString("hex"),
+    });
+    expect(renewed.error?.message).toBe("invitation_closed");
+
+    // The doctor accepts, the way the invitation page does it.
+    const server = adminClient(supabaseUrl, secretKey);
+    const login = await server.auth.admin.createUser({
+      email,
+      password: PASSWORD,
+      email_confirm: true,
+      app_metadata: { onboarding: "invitation" },
+    });
+    expect(login.error).toBeNull();
+    const accepted = await server.rpc("redeem_invitation", {
+      p_token_hash: tokenHash,
+      p_user_id: login.data.user?.id as string,
+    });
+    expect(accepted.error).toBeNull();
+
+    // On the laboratory's list it is the same doctor, now with an account.
+    await page.goto(`/vlasnik/ordinacije/${clinicId}`);
+    await expect(page.getByRole("heading", { level: 1, name: clinicName })).toBeVisible();
+    await expect(dentist).toHaveCount(1);
+    await expect(dentist).toContainText("Ima račun");
 
     await dentist.getByRole("button", { name: "Deaktiviraj" }).click();
     await page
