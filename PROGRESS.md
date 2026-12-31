@@ -1033,9 +1033,10 @@ on a hosted project. It is the owner's first step as administrator (`OWNER_TODO.
 
 ### Every account of a doctor comes from the administrator (2026-12-31, evening)
 
-**Built and tested on this machine. Its migration
-`20270129100000_dentist_accounts_by_admin.sql` is NOT applied to the hosted project, and
-the commit is not pushed: both wait for the owner's yes.** It is the second of the
+**Built, tested, and live since 2026-12-31 (late evening): on the owner's yes ("yes push
+it and apply the migration") commit `733842e` was pushed and
+`20270129100000_dentist_accounts_by_admin.sql` applied to the hosted project.** It is
+the second of the
 owner's two answers above ("Only I create them"), built after the push as a change of
 its own. It overrides BUILD_PHASES Phase 1 ("owner invites dentists by email or copied
 link") and, for doctors, the answer "Owner keeps it, admin too".
@@ -1112,11 +1113,27 @@ doctor it wrote down now "Ima račun".
   and the laboratory's list then shows one doctor with an account; `admin.spec.ts`: the
   owner's dialog has two roles; `connections.spec.ts`).
 
+#### On the hosted project (2026-12-31, after the push and the migration)
+
+The dry run named the project and the one migration before anything was written.
+Checked afterwards, reading only:
+
+- 39 migrations here, 39 there; the types generated from the hosted project are the
+  committed ones.
+- The demo's view-only visitor (an owner on paper, whose requests can write nothing)
+  asked `create_invitation` for a doctor: `dentist_account_by_admin`, and the number
+  of invitations is what it was (12).
+- The live site serves the new build. Signed in there as that visitor: "Korisnici" says
+  who gives doctors' accounts and its dialog offers "Zaposlenik" and "Računovodstvo";
+  a clinic's page says where a doctor asks for an account and has no "Pozovi".
+
 #### Not verified yet
 
-- Nothing of this on the hosted project: its migration is not applied.
-- The two new hints and the changed sentences were read in the tests, not looked at by
-  a person on a phone.
+- The administrator's side on the hosted project (adding a clinic, inviting its
+  doctor, the doctor connecting by code): there is no administrator there until the
+  owner makes one. It is what the browser tests do on this machine.
+- The two new hints and the changed sentences were read in the tests and on the live
+  site by a script, not looked at by a person on a phone.
 
 ## Hosted set-up (2026-12-27, after Phase 2)
 

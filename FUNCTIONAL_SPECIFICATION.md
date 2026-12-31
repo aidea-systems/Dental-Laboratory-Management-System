@@ -109,7 +109,7 @@ Rules that hold everywhere:
   ("Korisnici"): a single-use link valid 7 days, shown once to copy or send from the
   owner's own e-mail. An invitation can be renewed or revoked.
 - **A doctor's account comes from the system administrator alone** (the owner,
-  2026-12-31; built on this computer, waits for the owner's yes to go live). An owner
+  2026-12-31; live). An owner
   invites no dentist; the page of a clinic and "Korisnici" say that a doctor asks for an
   account through the website ("Registracija") or the contact address. The
   administrator adds the clinic and invites the doctor into it, and can tie the

@@ -125,23 +125,20 @@ Do the steps in this order. Each one says how you know it worked.
 >      in the invitation and, under "Doktor u evidenciji", the doctor the laboratory
 >      wrote down. A new clinic would be a second record of the same clinic, and
 >      nothing merges two records (your decision of 2026-12-31).
-> 7. **One more change waits for your yes: laboratories lose "Pozovi" for doctors**, as
->    you chose ("Only I create them"). It is built and tested on this computer: one
->    commit and one small migration (`20270129100000_dentist_accounts_by_admin.sql`:
->    two functions, no data). After it an owner invites employees and the accountant
+> 7. ~~Say yes to laboratories losing "Pozovi" for doctors~~ **Done on 2026-12-31**
+>    (pushed, its migration applied): an owner invites employees and the accountant
 >    only; the page of a clinic and "Korisnici" tell the owner that a doctor's account
->    comes from you and where the doctor asks for it. **Until it is live** an owner can
->    still invite a doctor into a clinic the laboratory added by hand. An invitation of
->    a doctor that an owner made before stays valid until it expires (seven days) or
->    the owner revokes it. The demo's doctors keep their accounts.
+>    comes from you and where the doctor asks for it. An invitation of a doctor that an
+>    owner made before stays valid until it expires (seven days) or the owner revokes
+>    it. The demo's doctors keep their accounts.
 > 8. **Look at the new front page and read its texts.** It was made again on
 >    2026-12-31 with the design skills you installed (what a laboratory gets is on the
 >    first screen). The texts are in `messages/hr.json`, the group `site`: they
 >    describe what the application does today, in Claude's Croatian; say what to
 >    change. The name on it is "Dentalni laboratorij"; say if the product has another
->    name. The examples on it are invented (JOB-0142, "Ordinacija Primjer"). With the
->    change of item 7 its last section says that you open the account of a laboratory
->    or of a clinic ("vašeg laboratorija ili vaše ordinacije").
+>    name. The examples on it are invented (JOB-0142, "Ordinacija Primjer"). Its last
+>    section now says that you open the account of a laboratory or of a clinic ("vašeg
+>    laboratorija ili vaše ordinacije"), since doctors are sent to that page.
 >
 > **Good to know:**
 >
