@@ -6,7 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { useToast } from "@/components/ui/toast";
 import { t, tk } from "@/lib/i18n";
-import { createClinicAction, updateClinicAction } from "../actions";
+import { createClinicAction, setClinicKindAction, updateClinicAction } from "../actions";
 import { CLINIC_KINDS, toClinicKind, type ClinicKind } from "../kind";
 
 export interface ClinicFormValues {
@@ -19,17 +19,56 @@ export interface ClinicFormValues {
   phone: string | null;
 }
 
-/** Adds a clinic, or edits `clinic` when one is given. */
+/**
+ * Adds a clinic, or edits `clinic` when one is given. With `kindOnly` the form holds the
+ * kind and nothing else: the clinic's people have an account and change its name and
+ * contact themselves.
+ */
 export function ClinicFormDialog({
   clinic,
+  kindOnly = false,
   onClose,
 }: {
   clinic?: ClinicFormValues;
+  kindOnly?: boolean;
   onClose: () => void;
 }) {
   const toast = useToast();
   // Kept in state: React resets a form after its action, and the choice must stay.
   const [kind, setKind] = useState<ClinicKind>(clinic?.kind ?? "clinic");
+
+  if (clinic && kindOnly) {
+    return (
+      <FormDialog
+        title={t("connections.owner.changeKind")}
+        description={tk(clinic.kind, "connections.owner.kindOnly")}
+        submitLabel={t("common.save")}
+        action={setClinicKindAction.bind(null, clinic.id)}
+        onClose={onClose}
+        onSuccess={(state) => {
+          onClose();
+          if (state.message) toast.success(state.message);
+        }}
+      >
+        {(state) => (
+          <Select
+            label={t("clinics.kind.label")}
+            name="kind"
+            value={kind}
+            onChange={(event) => setKind(toClinicKind(event.target.value))}
+            hint={t("clinics.kind.hint")}
+            error={state.fieldErrors?.kind}
+          >
+            {CLINIC_KINDS.map((option) => (
+              <option key={option} value={option}>
+                {t(`clinics.kind.${option}`)}
+              </option>
+            ))}
+          </Select>
+        )}
+      </FormDialog>
+    );
+  }
 
   return (
     <FormDialog

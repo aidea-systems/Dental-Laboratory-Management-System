@@ -219,22 +219,26 @@ export async function countOverdueInvoices(): Promise<number> {
 
 /**
  * What the signed-in dentist's clinic may see: its records of cash always, its invoices
- * while the laboratory shows them to it (the database decides). Null when there is
- * nothing to show and invoices are not shown: the page then has no such section.
+ * while the laboratory that issued them shows them to it (the database decides, for each
+ * laboratory the clinic works with by itself). Null when there is nothing to show and no
+ * laboratory shows its invoices: the page then has no such section.
  */
 export async function listClinicInvoices(): Promise<ClinicInvoice[] | null> {
   const supabase = await createClient();
-  const [clinic, invoices] = await Promise.all([
-    supabase.from("clinics").select("shares_invoices").maybeSingle(),
+  const [connections, invoices] = await Promise.all([
+    // A dentist reads the connections of the own clinic and no other.
+    supabase.from("laboratory_clinics").select("shares_invoices"),
     supabase.rpc("clinic_invoices"),
   ]);
-  if (clinic.error) throw new Error("Could not read the clinic");
+  if (connections.error) throw new Error("Could not read the laboratories of the clinic");
   if (invoices.error) throw new Error("Could not read the invoices of the clinic");
-  if (!clinic.data?.shares_invoices && invoices.data.length === 0) return null;
+  const shown = connections.data.some((connection) => connection.shares_invoices);
+  if (!shown && invoices.data.length === 0) return null;
 
   return invoices.data.map((row) => ({
     id: row.invoice_id,
     number: row.number,
+    laboratoryName: row.laboratory_name,
     kind: row.kind === "cash" ? "cash" : "r1",
     issueDate: row.issue_date,
     dueDate: row.due_date,
@@ -268,6 +272,7 @@ export async function listClinicDebt(): Promise<ClinicDebtJob[]> {
   return data.map((row) => ({
     jobId: row.job_id,
     number: row.job_number,
+    laboratoryName: row.laboratory_name,
     workTypeName: row.work_type_name,
     price: String(row.price),
     paid: String(row.paid),

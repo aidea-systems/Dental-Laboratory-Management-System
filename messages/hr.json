@@ -403,7 +403,11 @@
       "jobOutForDelivery": "Posao {number} je poslan na dostavu.",
       "jobDeadlineApproaching": "Rok se približava: posao {number} treba biti gotov {date}.",
       "jobDeadlineOverdue": "Posao {number} kasni: rok je bio {date}.",
-      "backupFailed": "Sigurnosna kopija nije uspjela. Javite to osobi koja održava sustav."
+      "backupFailed": "Sigurnosna kopija nije uspjela. Javite to osobi koja održava sustav.",
+      "connectionMadeClinic": "Povezani ste s laboratorijem {name}. Sada mu možete slati upite.",
+      "connectionMadeOwner": "Povezani ste: {name}. Sada vam može slati upite.",
+      "connectionEndedClinic": "Laboratorij {name} prekinuo je suradnju. Dosadašnji poslovi ostaju vidljivi.",
+      "connectionEndedOwner": "Suradnja je prekinuta: {name}. Dosadašnji poslovi, računi i uplate ostaju."
     }
   },
   "profile": {
@@ -817,7 +821,6 @@
     "clinic": {
       "title": "Ordinacija",
       "colleagues": "Doktori u ordinaciji",
-      "readOnly": "Podatke o ordinaciji mijenja laboratorij. Ako nešto nije točno, javite im.",
       "link": "Podaci o ordinaciji i doktori u njoj."
     },
     "jobs": {
@@ -3109,7 +3112,6 @@
       "clinic": {
         "title": "Laboratorij",
         "colleagues": "Kontakt osobe",
-        "readOnly": "Podatke o vašem laboratoriju mijenja laboratorij kojem šaljete radove. Ako nešto nije točno, javite im.",
         "link": "Podaci o vašem laboratoriju, dugovanja, obračuni i računi."
       },
       "jobs": {
@@ -3232,6 +3234,25 @@
       "deactivated": "Kontakt osoba je deaktivirana.",
       "activated": "Kontakt osoba je ponovno aktivna.",
       "emailForInvite": "E-pošta je potrebna ako kontakt osobu želite pozvati u sustav."
+    },
+    "connections": {
+      "end": {
+        "descriptionOwner": "Za ovaj laboratorij više nećete moći otvarati poslove, a on vam neće moći slati upite. Dosadašnji poslovi, računi i uplate ostaju. Ponovno se povezujete kodom.",
+        "notConnected": "S ovim laboratorijem više ne surađujete. Povežite se ponovno njegovim kodom pa pokušajte opet."
+      },
+      "owner": {
+        "formerNote": "S ovim laboratorijem više ne surađujete. Dosadašnji poslovi, računi i uplate ostaju. Za novu suradnju povežite se ponovno kodom.",
+        "ownDetails": "Laboratorij ima svoj račun i sam uređuje svoje podatke.",
+        "standsAlone": "Ovaj laboratorij ima vlastiti pristup platformi. Sam uređuje svoje podatke, a račune njegovih kontakt osoba otvara administrator sustava.",
+        "kindOnly": "Laboratorij sam uređuje svoj naziv i kontakt. Vi određujete samo vrstu."
+      },
+      "clinic": {
+        "editTitle": "Podaci o laboratoriju"
+      },
+      "inquiry": {
+        "noLaboratoryHint": "Na stranici „Laboratorij“ upišite kod laboratorija kojem želite slati upite.",
+        "openClinic": "Otvori stranicu „Laboratorij“"
+      }
     }
   },
   "demoViewer": {
@@ -3570,6 +3591,78 @@
       "label": "Podnožje",
       "contact": "Kontakt",
       "login": "Prijava"
+    }
+  },
+  "connections": {
+    "code": {
+      "title": "Vaš kod za povezivanje",
+      "hintOwner": "Dajte ga ordinaciji ili laboratoriju koji želi naručivati kod vas. Kad ga upišu u svoj račun, povezani ste i mogu vam slati upite.",
+      "hintClinic": "Dajte ga laboratoriju s kojim želite surađivati. Kad ga upiše u svoj račun, povezani ste i možete mu slati upite.",
+      "copy": "Kopiraj kod",
+      "copied": "Kod je kopiran.",
+      "copyFailed": "Kopiranje nije uspjelo. Prepišite kod.",
+      "replace": "Zamijeni kod",
+      "replaceTitle": "Zamijeniti kod za povezivanje?",
+      "replaceDescription": "Stari kod odmah prestaje vrijediti. Tko je već povezan s vama, ostaje povezan.",
+      "replaced": "Kod je zamijenjen. Stari više ne vrijedi."
+    },
+    "connect": {
+      "openOwner": "Poveži kodom",
+      "openClinic": "Poveži se s laboratorijem",
+      "titleOwner": "Povezivanje kodom",
+      "titleClinic": "Povezivanje s laboratorijem",
+      "fieldOwner": "Kod ordinacije",
+      "fieldClinic": "Kod laboratorija",
+      "hintOwner": "Osam znakova koje vam je dala ordinacija ili partnerski laboratorij. Crtica i razmaci nisu važni.",
+      "hintClinic": "Osam znakova koje vam je dao laboratorij. Crtica i razmaci nisu važni.",
+      "submit": "Poveži",
+      "connected": "Povezani ste: {name}.",
+      "already": "Već ste povezani: {name}.",
+      "notFound": "Takav kod ne postoji. Provjerite jeste li ga točno prepisali ili zatražite novi.",
+      "tooMany": "Previše pogrešnih kodova. Pokušajte ponovno za sat vremena.",
+      "codeRequired": "Upišite kod.",
+      "codeShape": "Kod ima osam znakova. Provjerite jeste li ga cijelog prepisali."
+    },
+    "end": {
+      "button": "Prekini suradnju",
+      "title": "Prekinuti suradnju: {name}?",
+      "descriptionOwner": "Za ovu ordinaciju više nećete moći otvarati poslove, a ona vam neće moći slati upite. Dosadašnji poslovi, računi i uplate ostaju. Ponovno se povezujete kodom.",
+      "descriptionClinic": "Tom laboratoriju više nećete moći slati upite. Dosadašnji poslovi, dugovanja i računi ostaju vidljivi. Ponovno se povezujete kodom.",
+      "done": "Suradnja je prekinuta.",
+      "ended": "Suradnja prekinuta",
+      "notFound": "Ta suradnja više ne postoji ili je već prekinuta. Osvježite stranicu.",
+      "notConnected": "S ovom ordinacijom više ne surađujete. Povežite se ponovno njezinim kodom pa pokušajte opet.",
+      "noAccount": "Ova ordinacija nema svoj račun pa se ne bi mogla ponovno povezati. Ako s njom više ne radite, deaktivirajte je."
+    },
+    "laboratories": {
+      "title": "Laboratoriji",
+      "description": "Laboratoriji kojima šaljete upite. S jednim računom vidite poslove kod svih.",
+      "empty": "Još niste povezani ni s jednim laboratorijem. Upišite kod laboratorija da biste mu mogli slati upite.",
+      "former": "Dosadašnji poslovi ostaju vidljivi."
+    },
+    "owner": {
+      "formerNote": "S ovom ordinacijom više ne surađujete. Dosadašnji poslovi, računi i uplate ostaju. Za novu suradnju povežite se ponovno kodom.",
+      "ownDetails": "Ordinacija ima svoj račun i sama uređuje svoje podatke.",
+      "standsAlone": "Ova ordinacija ima vlastiti pristup platformi. Sama uređuje svoje podatke, a račune njezinih doktora otvara administrator sustava.",
+      "kindOnly": "Ordinacija sama uređuje svoj naziv i kontakt. Vi određujete samo vrstu.",
+      "changeKind": "Promijeni vrstu",
+      "independent": "Ova ordinacija ima vlastiti pristup platformi. Račune njezinih doktora otvara administrator sustava."
+    },
+    "clinic": {
+      "edit": "Uredi podatke",
+      "editTitle": "Podaci o ordinaciji",
+      "saved": "Podaci su spremljeni.",
+      "ownHint": "Ove podatke vide laboratoriji s kojima surađujete i upisuju se na račune koje vam izdaju."
+    },
+    "from": "Laboratorij: {name}",
+    "debtTo": "{name}: dugujete {amount}",
+    "inquiry": {
+      "laboratory": "Laboratorij",
+      "selectLaboratory": "Odaberite laboratorij",
+      "laboratoryRequired": "Odaberite laboratorij kojem šaljete upit.",
+      "noLaboratory": "Još niste povezani ni s jednim laboratorijem.",
+      "noLaboratoryHint": "Na stranici „Ordinacija“ upišite kod laboratorija kojem želite slati upite.",
+      "openClinic": "Otvori stranicu „Ordinacija“"
     }
   }
 }

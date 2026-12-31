@@ -481,11 +481,6 @@ export async function seedDemo({
 
   const firstClinic = await owner.from("clinics").select("id").eq("name", DEMO_CLINIC).single();
   if (firstClinic.error) throw fail("Could not find the first demo clinic", firstClinic.error);
-  const described = await owner
-    .from("clinics")
-    .update({ address: "Probna cesta 3, Rijeka", phone: "051 000 003" })
-    .eq("id", firstClinic.data.id);
-  if (described.error) throw fail("Could not describe the first clinic", described.error);
   const firstDentist = await owner
     .from("dentists")
     .select("id")
@@ -499,6 +494,14 @@ export async function seedDemo({
     api: await signIn(DEMO_ACCOUNTS.dentist.email),
     name: DEMO_ACCOUNTS.dentist.fullName,
   };
+  // The clinic's doctor has an account, so its details are the clinic's own to enter
+  // (the owner, 2026-12-31): the doctor does it, as on the page "Ordinacija".
+  const described = await dentists.doktor.api.rpc("update_my_clinic", {
+    p_name: DEMO_CLINIC,
+    p_address: "Probna cesta 3, Rijeka",
+    p_phone: "051 000 003",
+  });
+  if (described.error) throw fail("Could not describe the first clinic", described.error);
   await addDentist(SECOND_DEMO_DENTIST, firstClinic.data.id);
 
   for (const clinic of DEMO_CLINICS) {

@@ -20,13 +20,19 @@ export function NewClinicButton() {
   );
 }
 
-/** Edit, and deactivate or reactivate. Deactivating asks first; reactivating does not. */
+/**
+ * Edit, and deactivate or reactivate, for a clinic the laboratory keeps. Deactivating
+ * asks first; reactivating does not. With `kindOnly` (the clinic's people have an
+ * account) the first button changes the kind and nothing else.
+ */
 export function ClinicActions({
   clinic,
   isActive,
+  kindOnly = false,
 }: {
   clinic: ClinicFormValues;
   isActive: boolean;
+  kindOnly?: boolean;
 }) {
   const [editing, setEditing] = useState(false);
   const kind = clinic.kind;
@@ -37,7 +43,7 @@ export function ClinicActions({
         icon={<Pencil aria-hidden="true" className="size-5" />}
         onClick={() => setEditing(true)}
       >
-        {tk(kind, "clinics.edit")}
+        {kindOnly ? t("connections.owner.changeKind") : tk(kind, "clinics.edit")}
       </Button>
       {isActive ? (
         <ActionButton
@@ -60,7 +66,9 @@ export function ClinicActions({
           {tk(kind, "clinics.activate")}
         </ActionButton>
       )}
-      {editing ? <ClinicFormDialog clinic={clinic} onClose={() => setEditing(false)} /> : null}
+      {editing ? (
+        <ClinicFormDialog clinic={clinic} kindOnly={kindOnly} onClose={() => setEditing(false)} />
+      ) : null}
     </div>
   );
 }

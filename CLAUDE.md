@@ -409,8 +409,9 @@ wait for one another, so they are kept few.
 
 **Laboratories** (the owner, 2026-12-31: the platform is to hold many laboratories;
 `20270123100000_laboratories.sql` is part 1 of 5, `20270124100000_laboratory_reads.sql`
-part 2, `20270125100000_laboratory_numbers.sql` part 3 and
-`20270126100000_new_laboratories.sql` part 4; `PROGRESS.md` says what part 5 is).
+part 2, `20270125100000_laboratory_numbers.sql` part 3,
+`20270126100000_new_laboratories.sql` part 4 and `20270127100000_connections.sql`
+part 5).
 
 - **A laboratory is made by the system administrator alone** (part 4):
   `create_laboratory` (the page "Laboratoriji", `features/laboratories`) adds the row
@@ -449,21 +450,85 @@ private.current_laboratory_id() references laboratories`, the trigger
 - A clinic is not a laboratory's: it is connected to it in `laboratory_clinics` (one row
   per pair, kept after they part), and can be connected to several. A job, a price, a
   payment, an obračun and an invoice name only a connected clinic (a foreign key).
-  `private.connected_clinic(clinic)` asks whether a clinic is the asker's laboratory's;
-  `private.clinic_laboratories()` gives the laboratories of the asker's clinic.
+  `private.connected_clinic(clinic)` asks whether a clinic is the asker's laboratory's
+  or was; `private.working_with(clinic)` whether it is today;
+  `private.clinic_laboratories()` gives the laboratories the asker's clinic works with
+  today, `private.clinic_laboratories_ever()` also those it parted with.
+- **A clinic and a laboratory find each other by code** (part 5; the owner, 2026-12-31;
+  `features/connections`). Each has a code (`connection_codes`: eight characters out
+  of 32 that cannot be mistaken for one another, shown as `ABCD-EFGH`); an owner reads
+  the laboratory's on "Ordinacije", a doctor the clinic's on "Ordinacija"
+  (`my_connection_code`), and either replaces it (`replace_connection_code`).
+  `connect_by_code` connects the two at once, with no confirmation by the other side:
+  an owner types a clinic's code, a doctor a laboratory's. A code that does not exist
+  is an ANSWER (`code_not_found`), never an error, and is counted: five wrong ones an
+  hour per account (`connection_attempts`). Nobody has a right to either table, and
+  neither has a policy: never add one, and never a function that lists codes or says
+  whose a code is before it connects. `end_connection(connection)` is either side's.
+  **Whose side a call is on comes from the account**: none of the four takes a
+  parameter for a laboratory or a clinic, and the three actions are shared by both
+  roles (`requireAnyRole("owner", "dentist")`).
+- **A clinic is KEPT by the laboratory that added it by hand, or STANDS ON ITS OWN**
+  (`clinics.independent_since`): from its first connection by code, or from the start
+  when the administrator adds it among several laboratories. A kept clinic has one
+  laboratory, always (a second one frees it: the trigger `laboratory_clinics_frees`).
+  The keeping laboratory adds, invites and deactivates its doctors and says its kind
+  and whether it is in use (`private.keeps_clinic`, in the policies of `clinics` and
+  `dentists`). **In a clinic that stands on its own no laboratory does any of that**
+  (`clinic_independent`; only the administrator gives or closes its accounts, and the
+  open invitations a laboratory made into it are revoked when it becomes independent):
+  an account of a clinic reads the clinic's jobs at every laboratory, so no single
+  laboratory may hand one out. Whether a clinic is kept is a fact of ITS OWN row,
+  never "how many laboratories it has": a rule that looked at other laboratories'
+  connections would make one laboratory's answers depend on another's rows, and
+  section E fails for that.
+- **A clinic's details are its own once somebody of it has an account** (name, address,
+  OIB, e-mail, phone: `update_my_clinic`, the dentist's "Uredi podatke"; the clinic
+  comes from the account). Until then they are the keeping laboratory's. A laboratory
+  that changes them afterwards gets `clinic_edits_itself` (the trigger
+  `clinics_details`); the owner's form then holds the kind alone
+  (`setClinicKindAction`, "Promijeni vrstu"). The owner's pages decide what to show
+  from `ClinicDetail.connection`, `standsAlone` and `hasAccount`
+  (`app/vlasnik/ordinacije/[id]/page.tsx`); the database decides again.
+- **Parting ends what is new and keeps what is there.** No new job
+  (`clinic_not_connected`) and no new inquiry (the work types of a laboratory the
+  clinic left are "not found"); the jobs, obračuni, invoices and payments the two have
+  stay readable, payable and invoiceable, and the clinic keeps reading the names of
+  that laboratory and of its work types. They come back by code, into the same row. A
+  laboratory does not part with a clinic nobody signs in to
+  (`clinic_without_account`): its code is read by its own people alone, so it could
+  never come back; such a clinic is deactivated instead. A list that offers clinics
+  for something NEW (a job, an invitation) holds those the laboratory works with
+  today (`getJobFormOptions`, `listClinicOptions("kept")`); a filter over what exists
+  holds all of them.
+- **What a laboratory shows a clinic is the pair's** (`laboratory_clinics.shares_invoices`,
+  `private.shares_invoices(laboratory, clinic)`): there is no such column on `clinics`
+  any more. A new switch between a laboratory and a clinic is a column of the pair.
+- **One sign-in of a clinic reads its jobs at every laboratory** (the owner's answer 4).
+  Each laboratory numbers its jobs, obračuni and invoices by itself, so two of a
+  clinic's jobs can carry the same number: a clinic's job page always names the
+  laboratory, and its lists do when the clinic has or had more than one
+  (`ClinicDetail.laboratoryCount`; `clinic_invoices`, `clinic_statements` and
+  `clinic_debt` return `laboratory_name`). Whatever a dentist's page lists across
+  laboratories carries the laboratory's name. An inquiry goes to the laboratory of its
+  work type: "Novi upit" has a list "Laboratorij" when the clinic works with several,
+  which only narrows the work types and is not sent; `update_inquiry` refuses a work
+  type of another laboratory.
 - **While there is one laboratory, whatever names none belongs to it**
   (`private.only_laboratory()`): an account the server makes an owner
   (`bootstrap_owner`, `make_demo_viewer`), a clinic the administrator adds, an account
   that waits for approval. With two, such a write is refused (`laboratory_required`)
   or the thing is nobody's: a clinic the administrator adds works with no laboratory
-  ("Bez laboratorija" on the administrator's list, until part 5 connects clinics), and
+  ("Bez laboratorija" on the administrator's list, until its doctor types a
+  laboratory's code), and
   a login nobody invited is the administrators' alone to read, approve or reject
   ("Čekaju odobrenje" on `/admin`; they are told by `private.notify_admins`). Do not
   add another use of `only_laboratory()`: each one is a place that a later part must
   replace with a real answer. Part 3 did so for a dentist's inquiry (it goes to the
   laboratory of its work type), part 4 for an invitation (one that makes a
   laboratory's person always carries its laboratory:
-  `invitations_laboratory_by_role`).
+  `invitations_laboratory_by_role`), part 5 for a new clinic (the one place left is
+  `private.new_clinic_laboratory()`).
 - **A function reads through the views** (part 2). Each of the 44 tables, and
   `clinics`, `dentists`, `profiles`, `invitations` and `logos`, has a view of the same
   name in the schema `private`. A view of a laboratory's table holds, for a laboratory's
@@ -705,7 +770,7 @@ private.current_laboratory_id() references laboratories`, the trigger
   `private.can_read_document` and the month's ZIP, `listInvoiceFiles`, each say
   `kind = 'r1'`); **the dentists of its clinic always do**, through `clinic_invoices()`
   and `clinic_invoice_file()`, whether or not the clinic's invoices are shown to it
-  (`shares_invoices` decides about invoices only). Whatever lets the accountant read
+  (the pair's `shares_invoices` decides about invoices only). Whatever lets the accountant read
   invoices must say `kind = 'r1'`. Records have a number series of their own
   (`G-1/2027`, `private.next_cash_record_number`), so the invoices' numbers have no
   gaps; the PDF says "Ovo nije račun" in place of the sentence about VAT; a record counts
@@ -740,9 +805,10 @@ private.current_laboratory_id() references laboratories`, the trigger
   the price list, of costs or of another clinic; a dentist's job page shows no money.
 - `invoice_items` and `invoice_settings` are the owner's alone. A dentist reaches the
   clinic's invoices only through `clinic_invoices()` and `clinic_invoice_file()`, and
-  only while `clinics.shares_invoices` is on (`set_clinic_invoice_sharing`); it is on
-  from the start (the owner's words of 2026-12-29) and the owner can switch it off for a
-  clinic. Never give dentists a policy on `invoices`.
+  only while the laboratory shows them to the clinic (`laboratory_clinics.shares_invoices`,
+  `set_clinic_invoice_sharing`: each laboratory's switch about a clinic is its own); it
+  is on from the start (the owner's words of 2026-12-29) and the owner can switch it off
+  for a clinic. Never give dentists a policy on `invoices`.
 - One obračun, and so one made invoice, is one patient's with one dentist (the owner's
   words of 2026-12-29 and 2026-12-30): `create_statement` and `add_statement_jobs`
   refuse jobs of two patients (`statement_one_patient`) or two dentists
@@ -1079,8 +1145,21 @@ private.current_laboratory_id() references laboratories`, the trigger
   (`/__lite/code`). The local stack has two more helpers for tests only:
   `/__lite/age-job` (`ageJob`: a job closed years ago, for retention) and
   `/__lite/reports` (what was sent to "error monitoring").
+- `400_connections` covers the codes and the connections: who has a code and that
+  nobody reads the table, a kept clinic and its details, a doctor typing a second
+  laboratory's code, what no laboratory does in a clinic that stands on its own, each
+  laboratory's switch about invoices, parting and coming back, a clinic the
+  administrator adds, wrong codes counted, a code replaced. In the browser tests
+  (`connections.spec.ts`) a laboratory of a test's own comes from `newLaboratory` (the
+  invented administrator opens it, its owner accepts and gets a device;
+  `signInLaboratoryOwner` signs that owner in on screen). A test's own clinic
+  (`newClinicWithDentist`) is KEPT by the first laboratory until a code connects it
+  elsewhere: its name and kind are said when it is added (`{ kind, clinicName }`),
+  because the owner cannot change them once its doctor has an account. Two
+  laboratories both number from `JOB-0001`, and the first laboratory's name can be the
+  beginning of another's: compare a laboratory's name whole (`exact: true`).
 - A partner laboratory of a test's own comes from `newPartnerLaboratory` (a clinic
-  marked as one, with a contact person who signs in with `signInDentist`); a job of its
+  added as one, with a contact person who signs in with `signInDentist`); a job of its
   without a patient from `newClinicJob(…, { noPatient: true })`. The demo's visitor
   (`DEMO_VIEWER` in `scripts/lite/config.mjs`) is one shared account that can change
   nothing, so a test may sign in as it.

@@ -21,8 +21,14 @@ function isOpen(job: ClinicStatementJob): boolean {
 export function ClinicStatements({
   statements,
   kind,
+  several = false,
 }: {
   statements: ClinicStatement[];
+  /**
+   * The clinic works with more than one laboratory: each numbers its obračuni by itself,
+   * so each says whose it is.
+   */
+  several?: boolean;
   /** Who reads this: a clinic, or a partner laboratory (its obračun names no patient). */
   kind?: ClinicKind | null;
 }) {
@@ -52,6 +58,11 @@ export function ClinicStatements({
                 <Badge tone="warning">{t("statements.status.open")}</Badge>
               )}
             </div>
+            {several ? (
+              <p className="break-words text-slate-700">
+                {t("connections.from", { name: statement.laboratoryName })}
+              </p>
+            ) : null}
             {statement.patient && kind !== "laboratory" ? (
               <p className="font-medium break-words text-slate-900">
                 {t("statements.clinic.patient", { name: statement.patient })}

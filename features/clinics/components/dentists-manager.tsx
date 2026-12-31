@@ -18,7 +18,9 @@ import { DentistFormDialog } from "./dentist-form-dialog";
 
 /**
  * The dentists of one clinic, for the owner. A dentist can be on the list without a login
- * (D13); "Pozovi" turns the record into an invitation.
+ * (D13); "Pozovi" turns the record into an invitation. With `readOnly` the list only
+ * names them: the laboratory does not keep the clinic (it stands on its own, or the two
+ * parted), and the database lets no laboratory add, invite or deactivate its people.
  */
 export function DentistsManager({
   clinicId,
@@ -26,6 +28,7 @@ export function DentistsManager({
   clinicIsActive,
   dentists,
   clinics,
+  readOnly = false,
 }: {
   clinicId: string;
   /** A partner laboratory has contact persons where a clinic has dentists. */
@@ -33,6 +36,7 @@ export function DentistsManager({
   clinicIsActive: boolean;
   dentists: DentistRecord[];
   clinics: ClinicOption[];
+  readOnly?: boolean;
 }) {
   const [dialog, setDialog] = useState<"new" | DentistRecord | null>(null);
 
@@ -40,13 +44,15 @@ export function DentistsManager({
     <section>
       <SectionTitle
         action={
-          <Button
-            variant="secondary"
-            icon={<Plus aria-hidden="true" className="size-5" />}
-            onClick={() => setDialog("new")}
-          >
-            {tk(kind, "dentists.new")}
-          </Button>
+          readOnly ? null : (
+            <Button
+              variant="secondary"
+              icon={<Plus aria-hidden="true" className="size-5" />}
+              onClick={() => setDialog("new")}
+            >
+              {tk(kind, "dentists.new")}
+            </Button>
+          )
         }
       >
         {tk(kind, "dentists.title")}
@@ -81,46 +87,48 @@ export function DentistsManager({
                   </div>
                 </div>
 
-                <div className="flex shrink-0 flex-col gap-2 sm:flex-row sm:flex-wrap sm:justify-end">
-                  {!dentist.hasAccount && dentist.isActive && clinicIsActive ? (
-                    <InviteButton
-                      clinics={clinics}
-                      label={tk(kind, "dentists.invite")}
-                      variant="secondary"
-                      preset={{
-                        clinicId,
-                        dentistId: dentist.id,
-                        fullName: dentist.fullName,
-                        email: dentist.email,
-                        phone: dentist.phone,
-                      }}
-                    />
-                  ) : null}
-                  <Button variant="secondary" onClick={() => setDialog(dentist)}>
-                    {t("common.edit")}
-                  </Button>
-                  {dentist.isActive ? (
-                    <ActionButton
-                      action={setDentistActiveAction.bind(null, dentist.id, false)}
-                      successMessage={tk(kind, "dentists.deactivated")}
-                      confirm={{
-                        title: tk(kind, "dentists.deactivateTitle", { name: dentist.fullName }),
-                        description: tk(kind, "dentists.deactivateDescription"),
-                        confirmLabel: tk(kind, "dentists.deactivateConfirm"),
-                        tone: "danger",
-                      }}
-                    >
-                      {tk(kind, "dentists.deactivate")}
-                    </ActionButton>
-                  ) : (
-                    <ActionButton
-                      action={setDentistActiveAction.bind(null, dentist.id, true)}
-                      successMessage={tk(kind, "dentists.activated")}
-                    >
-                      {tk(kind, "dentists.activate")}
-                    </ActionButton>
-                  )}
-                </div>
+                {readOnly ? null : (
+                  <div className="flex shrink-0 flex-col gap-2 sm:flex-row sm:flex-wrap sm:justify-end">
+                    {!dentist.hasAccount && dentist.isActive && clinicIsActive ? (
+                      <InviteButton
+                        clinics={clinics}
+                        label={tk(kind, "dentists.invite")}
+                        variant="secondary"
+                        preset={{
+                          clinicId,
+                          dentistId: dentist.id,
+                          fullName: dentist.fullName,
+                          email: dentist.email,
+                          phone: dentist.phone,
+                        }}
+                      />
+                    ) : null}
+                    <Button variant="secondary" onClick={() => setDialog(dentist)}>
+                      {t("common.edit")}
+                    </Button>
+                    {dentist.isActive ? (
+                      <ActionButton
+                        action={setDentistActiveAction.bind(null, dentist.id, false)}
+                        successMessage={tk(kind, "dentists.deactivated")}
+                        confirm={{
+                          title: tk(kind, "dentists.deactivateTitle", { name: dentist.fullName }),
+                          description: tk(kind, "dentists.deactivateDescription"),
+                          confirmLabel: tk(kind, "dentists.deactivateConfirm"),
+                          tone: "danger",
+                        }}
+                      >
+                        {tk(kind, "dentists.deactivate")}
+                      </ActionButton>
+                    ) : (
+                      <ActionButton
+                        action={setDentistActiveAction.bind(null, dentist.id, true)}
+                        successMessage={tk(kind, "dentists.activated")}
+                      >
+                        {tk(kind, "dentists.activate")}
+                      </ActionButton>
+                    )}
+                  </div>
+                )}
               </Card>
             </li>
           ))}

@@ -124,6 +124,8 @@ export interface StatementPayment {
 export interface ClinicStatement {
   id: string;
   number: string;
+  /** The laboratory that made it: each numbers its obračuni by itself. */
+  laboratoryName: string;
   createdOn: string;
   dentistName: string;
   patient: string | null;

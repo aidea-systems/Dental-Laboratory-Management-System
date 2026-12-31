@@ -60,6 +60,7 @@ export const listClinicStatements = cache(async (): Promise<ClinicStatement[]> =
     const statement = statements.get(row.statement_id) ?? {
       id: row.statement_id,
       number: row.number,
+      laboratoryName: row.laboratory_name,
       createdOn: row.created_on,
       dentistName: row.dentist_name,
       patient: row.patient_name || null,

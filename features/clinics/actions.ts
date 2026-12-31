@@ -15,11 +15,17 @@ import {
 } from "@/lib/validation/form-state";
 import { toClinicKind } from "./kind";
 import { isUuid } from "./queries";
-import { clinicSchema, dentistSchema } from "./schemas";
+import { clinicKindSchema, clinicSchema, dentistSchema } from "./schemas";
 
 // Clinics and dentist records are plain reference data, written directly by the owner; the
 // database allows it for the owner only, stamps `created_by` itself and logs every change.
 // Tying a LOGIN to a clinic is different: that happens only inside database functions.
+//
+// Since the clinics found their laboratories by code (2026-12-31) the owner writes only
+// what the laboratory KEEPS: a clinic it added by hand, works with today, and that does
+// not stand on its own. The database refuses the rest (no row changes, or
+// `clinic_edits_itself` for the details of a clinic whose people have an account); these
+// actions only turn the refusal into a sentence.
 
 function clinicInput(formData: FormData) {
   return clinicSchema.safeParse({
@@ -74,6 +80,35 @@ export async function updateClinicAction(
   const { data, error } = await supabase
     .from("clinics")
     .update(parsed.data)
+    .eq("id", clinicId)
+    .select("id");
+  if (error) return errorState(databaseErrorMessage(error), values);
+  if (data.length === 0) return errorState(t("errors.notFoundRecord"), values);
+
+  refresh();
+  return successState(t("clinics.saved"));
+}
+
+/**
+ * The kind alone (a clinic, or a partner laboratory), for a clinic whose people have an
+ * account: its name and contact are theirs to change, what it is to this laboratory is
+ * still the laboratory's to say.
+ */
+export async function setClinicKindAction(
+  clinicId: string,
+  _previous: FormState,
+  formData: FormData,
+): Promise<FormState> {
+  await requireRole("owner");
+  const values = formValues(formData);
+  if (!isUuid(clinicId)) return errorState(t("errors.notFoundRecord"), values);
+  const parsed = clinicKindSchema.safeParse({ kind: text(formData, "kind") });
+  if (!parsed.success) return invalidState(parsed.error, values);
+
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("clinics")
+    .update({ kind: parsed.data.kind })
     .eq("id", clinicId)
     .select("id");
   if (error) return errorState(databaseErrorMessage(error), values);

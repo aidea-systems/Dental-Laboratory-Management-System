@@ -3,23 +3,47 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { PageHeader } from "@/components/layout/page-header";
 import { Badge } from "@/components/ui/badge";
-import { Card } from "@/components/ui/card";
+import { Card, CardTitle } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { NewClinicButton } from "@/features/clinics/components/clinic-buttons";
 import { listClinics } from "@/features/clinics/queries";
+import { ConnectButton } from "@/features/connections/components/connect-button";
+import { ConnectionCode } from "@/features/connections/components/connection-code";
+import { getMyCode } from "@/features/connections/queries";
 import { begin, requireRole } from "@/lib/auth/session";
 import { t, tPlural } from "@/lib/i18n";
 
 export const metadata: Metadata = { title: t("clinics.title") };
 
+// The clinics the laboratory works with, and those it parted with (their jobs, invoices
+// and payments stay, so they stay on the list, at its end). A clinic comes onto the list
+// in two ways (the owner, 2026-12-31): the laboratory adds it by hand, or the two find
+// each other by code, whichever side types the other's.
 export default async function ClinicsPage() {
-  const reading = begin(() => listClinics());
+  const reading = begin(() => Promise.all([listClinics(), getMyCode()]));
   await requireRole("owner");
-  const clinics = await reading;
+  const [all, code] = await reading;
+  const clinics = [...all].sort((a, b) => Number(b.connected) - Number(a.connected));
 
   return (
     <>
-      <PageHeader title={t("clinics.title")} action={<NewClinicButton />} />
+      <PageHeader
+        title={t("clinics.title")}
+        action={
+          <span className="flex flex-col gap-2 sm:flex-row">
+            <ConnectButton side="owner" variant="secondary" />
+            <NewClinicButton />
+          </span>
+        }
+      />
+      {code ? (
+        <Card className="mb-6" role="region" aria-label={t("connections.code.title")}>
+          <CardTitle>{t("connections.code.title")}</CardTitle>
+          <div className="mt-1">
+            <ConnectionCode code={code} side="owner" />
+          </div>
+        </Card>
+      ) : null}
       {clinics.length === 0 ? (
         <Card>
           <EmptyState
@@ -43,6 +67,9 @@ export default async function ClinicsPage() {
                       {clinic.kind === "laboratory" ? (
                         <Badge tone="info">{t("clinics.kind.laboratory")}</Badge>
                       ) : null}
+                      {clinic.connected ? null : (
+                        <Badge tone="neutral">{t("connections.end.ended")}</Badge>
+                      )}
                       {clinic.isActive ? null : (
                         <Badge tone="warning">{t("clinics.inactive")}</Badge>
                       )}

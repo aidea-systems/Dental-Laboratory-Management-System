@@ -682,6 +682,10 @@ select 'logos', m.storage_path, '{"size": 1000}' from made m;
 select public.record_backup_run(now(), 'ok', 40, 100, 6, 4096, 'audit');
 -- Phase 10: an attempt to sign in, so the counter is not empty.
 select public.record_login_attempt('password', repeat('a', 64), repeat('b', 64), false);
+-- A wrong connection code that somebody typed (part 5 of the laboratories): the function
+-- alone writes these, so the row is put here by hand.
+insert into public.connection_attempts (profile_id)
+select p.id from public.profiles p where p.role = 'owner' order by p.id limit 1;
 update public.profiles set status = 'deactivated' where id = '00000000-0000-0000-0000-0000000000a7';
 
 -- ---------------------------------------------------------------------------------------
@@ -943,6 +947,11 @@ insert into tests.matrix values
   -- clinic's dentists. With one laboratory "their own" is all there is.
   ('laboratories', 'Laboratories', 'all', 'all', 'all', 'all'),
   ('laboratory_clinics', 'Laboratories', 'all', 'none', 'some', 'none'),
+  -- The codes with which a clinic and a laboratory connect, and the wrong ones somebody
+  -- typed (20270127100000): nobody reads either. A code is read through
+  -- `my_connection_code`, by the people it belongs to.
+  ('connection_codes', 'Laboratories', 'closed', 'closed', 'closed', 'closed'),
+  ('connection_attempts', 'Laboratories', 'closed', 'closed', 'closed', 'closed'),
   -- The database's own bookkeeping: closed to everybody, read only inside functions.
   ('counters', 'Internal bookkeeping', 'closed', 'closed', 'closed', 'closed'),
   ('deadline_notices', 'Internal bookkeeping', 'closed', 'closed', 'closed', 'closed');
@@ -1207,6 +1216,14 @@ insert into tests.doors values
   ('finish_logo', 'owner,dentist', 'role'),
   ('remove_logo', 'owner,dentist', 'role'),
   ('current_logo', 'owner,dentist', 'role'),
+  -- Connecting by code (part 5): the owner's call is about the laboratory's code and
+  -- the laboratory's connections, a dentist's about the clinic's.
+  ('my_connection_code', 'owner,dentist', 'role'),
+  ('replace_connection_code', 'owner,dentist', 'role'),
+  ('connect_by_code', 'owner,dentist', 'role'),
+  ('end_connection', 'owner,dentist', 'role'),
+  -- A clinic's own details, by a doctor of it.
+  ('update_my_clinic', 'dentist', 'role'),
   -- The server's own key only (invitations and the first owner).
   ('bootstrap_owner', '', 'role'),
   -- `npm run setup:admin`: the server's key alone, like the first owner.
@@ -1484,6 +1501,7 @@ from (
   union all select 'p_cost_id', c.id, 1 from public.external_costs c
   union all select 'p_address_id', a.id, 1 from public.invoice_email_addresses a
   union all select 'p_laboratory_id', l.id, 1 from public.laboratories l
+  union all select 'p_connection_id', lc.id, 1 from public.laboratory_clinics lc
   -- A request key that was used: the same key again must not hand out what it made.
   union all select 'p_request_key', r.request_key, 1 from public.correction_requests r
   union all select 'p_request_key', e.request_key, 1 from public.invoice_emails e
@@ -1498,6 +1516,14 @@ from (
 
 -- Names that are already taken in the first laboratory: the first of each kind, then the
 -- second of each.
+--
+-- A connection code (`p_code` of `connect_by_code`) is not among them, on purpose. It is
+-- not a name that happens to be taken: it is what the first laboratory hands to whoever
+-- it wants to work with, and typing it is MEANT to give a different answer than typing
+-- nothing (the two are connected). Nobody reads a code that is not their own (the table
+-- has no right and no policy, `400_connections`), wrong tries are counted, and what a
+-- right one opens is tested there too. The call still runs here, with a code that does
+-- not exist, and must answer the same in both worlds.
 create table tests.words (param text not null, word text not null, pos integer not null);
 insert into tests.words (param, word, pos)
 select x.param, x.word, row_number() over (partition by x.param order by x.variety, x.kind)
@@ -1850,6 +1876,8 @@ as $$
     union all select 'laboratories', coalesce(jsonb_agg(md5(x::text)), '[]'::jsonb) from public.laboratories x
     union all select 'laboratory_clinics', coalesce(jsonb_agg(md5(x::text)), '[]'::jsonb) from public.laboratory_clinics x
     union all select 'login_attempts', coalesce(jsonb_agg(md5(x::text)), '[]'::jsonb) from public.login_attempts x
+    union all select 'connection_codes', coalesce(jsonb_agg(md5(x::text)), '[]'::jsonb) from public.connection_codes x
+    union all select 'connection_attempts', to_jsonb(count(*)) from public.connection_attempts
     union all select 'backup_runs', coalesce(jsonb_agg(md5(x::text)), '[]'::jsonb) from public.backup_runs x
     union all select 'audit_log', to_jsonb(count(*)) from public.audit_log
   ) t

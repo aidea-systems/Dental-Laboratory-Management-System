@@ -21,6 +21,12 @@ export interface ClinicJobListItem {
   closedReason: JobClosedReason | null;
   needsInfo: boolean;
   workTypeName: string;
+  /**
+   * The laboratory that makes it. A clinic can work with several, and each numbers its
+   * jobs by itself, so two jobs of one clinic can carry the same number.
+   */
+  laboratoryId: string;
+  laboratoryName: string;
   dentistName: string;
   /** Sent by, or registered for, the dentist who is signed in. */
   isMine: boolean;
@@ -76,7 +82,8 @@ export async function listClinicJobs(userId: string): Promise<ClinicJobListItem[
       .from("jobs")
       .select(
         `id, number, status, closed_reason, needs_info, received_date, requested_date,
-         expected_date, current_stage_name,
+         expected_date, current_stage_name, laboratory_id,
+         laboratory:laboratories!jobs_laboratory_id_fkey(name),
          dentist:dentists!jobs_dentist_in_clinic(full_name, profile_id),
          work_type:work_types!jobs_work_type_id_fkey(name)`,
       )
@@ -97,6 +104,8 @@ export async function listClinicJobs(userId: string): Promise<ClinicJobListItem[
     closedReason: job.closed_reason,
     needsInfo: job.needs_info,
     workTypeName: job.work_type.name,
+    laboratoryId: job.laboratory_id,
+    laboratoryName: job.laboratory.name,
     dentistName: job.dentist.full_name,
     isMine: job.dentist.profile_id === userId,
     receivedDate: job.received_date,
@@ -119,6 +128,7 @@ export async function getClinicJob(id: string, userId: string): Promise<ClinicJo
       .select(
         `id, number, status, closed_reason, needs_info, description, received_date,
          requested_date, expected_date, current_stage_name, archived_at, work_type_id,
+         laboratory_id, laboratory:laboratories!jobs_laboratory_id_fkey(name),
          dentist:dentists!jobs_dentist_in_clinic(full_name, profile_id),
          work_type:work_types!jobs_work_type_id_fkey(name)`,
       )
@@ -149,6 +159,8 @@ export async function getClinicJob(id: string, userId: string): Promise<ClinicJo
     needsInfo: data.needs_info,
     workTypeId: data.work_type_id,
     workTypeName: data.work_type.name,
+    laboratoryId: data.laboratory_id,
+    laboratoryName: data.laboratory.name,
     dentistName: data.dentist.full_name,
     isMine: data.dentist.profile_id === userId,
     receivedDate: data.received_date,

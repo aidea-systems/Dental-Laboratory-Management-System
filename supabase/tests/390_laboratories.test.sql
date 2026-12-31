@@ -19,7 +19,7 @@
 
 begin;
 
-select plan(150);
+select plan(151);
 
 -- ---------------------------------------------------------------------------------------
 -- Helpers (rolled back at the end)
@@ -192,7 +192,8 @@ select set_eq(
   $$select c.relname::text from pg_class c
     where c.relnamespace = 'public'::regnamespace and c.relkind = 'r'
       and c.relname not in (select tbl from tests.walled)$$,
-  $$values ('audit_log'), ('backup_runs'), ('clinics'), ('comment_reads'), ('counters'),
+  $$values ('audit_log'), ('backup_runs'), ('clinics'), ('comment_reads'),
+           ('connection_attempts'), ('connection_codes'), ('counters'),
            ('dentists'), ('invitations'), ('laboratories'), ('laboratory_clinics'),
            ('login_attempts'), ('logos'), ('notifications'), ('profiles')$$,
   'every other table is named here as shared: a new table must be one or the other'
@@ -422,7 +423,13 @@ select set_eq(
     ('dentist_account_of_my_clinics'),
     -- Who is told: the owners of the job's laboratory, whoever acts.
     ('notify_owners'), ('notify_owners_about_job'), ('notify_about_job'), ('notify_every_owner'),
-           ('notify_admins')$$,
+           ('notify_admins'),
+    -- Part 5. Who is told when a clinic and a laboratory connect or part: the other
+    -- side, which the one who acts may not read yet, or any more.
+    ('notify_clinic'), ('notify_laboratory'),
+    -- A clinic that comes to stand on its own loses the links a laboratory made into it,
+    -- whichever laboratory made them.
+    ('free_clinic')$$,
   'a function that runs with its owner''s rights reads, changes and removes a laboratory''s rows through the views; the few that do not are named here, each with its reason'
 );
 select is_empty(
@@ -1271,8 +1278,12 @@ update public.laboratory_clinics set disconnected_at = now()
 where laboratory_id = tests.id('lab_a') and clinic_id = tests.u('c2');
 select tests.login_as(tests.u('a5'));
 select is(
-  (select count(*) from public.laboratories), 1::bigint,
-  'after a clinic and a laboratory part, the dentist no longer reads that laboratory'
+  (select count(*) from public.laboratories), 2::bigint,
+  'after a clinic and a laboratory part, the dentist still reads that laboratory''s name: it is on the jobs that stay'
+);
+select is(
+  (select count(*) from public.work_types w where w.laboratory_id = tests.id('lab_a')) > 0,
+  true, 'and the names of its work types, for the same reason'
 );
 select is(
   (select count(*) from public.job_history_for_dentist(tests.id('job_a2'))) > 0,

@@ -358,6 +358,8 @@ export interface InvoiceFileList {
 export interface ClinicDebtJob {
   jobId: string;
   number: string;
+  /** Whom the clinic owes it: a clinic can work with several laboratories. */
+  laboratoryName: string;
   workTypeName: string;
   price: string;
   paid: string;
@@ -369,6 +371,8 @@ export interface ClinicDebtJob {
 export interface ClinicInvoice {
   id: string;
   number: string;
+  /** The laboratory that issued it: each numbers its invoices by itself. */
+  laboratoryName: string;
   kind: InvoiceKind;
   /** What it has been paid; null where nothing says (uploaded, or cancelled). */
   payment: InvoicePaymentState | null;

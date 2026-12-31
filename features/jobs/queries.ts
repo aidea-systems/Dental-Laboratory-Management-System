@@ -302,11 +302,21 @@ export function upcomingStagesOf(stages: JobStageItem[]): UpcomingStages {
   };
 }
 
-/** What a new job can be made of: only active clinics, dentists, work types and templates. */
+/**
+ * What a new job can be made of: only active clinics, dentists, work types and
+ * templates, and only clinics the laboratory works with today (`create_job` refuses one
+ * it parted with).
+ */
 export async function getJobFormOptions(): Promise<JobFormOptions> {
   const supabase = await createClient();
   const [clinics, dentists, workTypes, templates, stages] = await Promise.all([
-    supabase.from("clinics").select("id, name, kind").eq("is_active", true),
+    supabase
+      .from("clinics")
+      .select(
+        `id, name, kind,
+         connections:laboratory_clinics!laboratory_clinics_clinic_id_fkey(disconnected_at)`,
+      )
+      .eq("is_active", true),
     supabase.from("dentists").select("id, clinic_id, full_name").eq("is_active", true),
     supabase.from("work_types").select("id, name").eq("is_active", true),
     supabase.from("production_templates").select("id, name").eq("is_active", true),
@@ -325,6 +335,9 @@ export async function getJobFormOptions(): Promise<JobFormOptions> {
 
   return {
     clinics: clinics.data
+      .filter((clinic) =>
+        clinic.connections.some((connection) => connection.disconnected_at === null),
+      )
       .map((clinic) => ({
         id: clinic.id,
         name: clinic.name,

@@ -1,11 +1,21 @@
-import { expect, type TestInfo } from "@playwright/test";
+import { expect, type Page, type TestInfo } from "@playwright/test";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { adminClient, inviteAndAccept } from "../../../scripts/lib/accounts.mjs";
+import { randomBytes } from "node:crypto";
 import {
+  adminClient,
+  hashInvitationToken,
+  inviteAndAccept,
+} from "../../../scripts/lib/accounts.mjs";
+import { setUpSecondStep } from "../../../scripts/lib/second-step.mjs";
+import { totpCode } from "../../../scripts/lite/totp.mjs";
+import {
+  apiClient,
   apiSignIn,
   DEMO_ACCOUNTS,
+  DEMO_ADMIN,
   DEMO_CLINIC,
   DEMO_PASSWORD,
+  OWNER_SECOND_STEP,
   secretKey,
   supabaseUrl,
   uniqueEmail,
@@ -286,13 +296,20 @@ export interface OwnDentist extends ClinicAndDentist {
 export async function newClinicWithDentist(
   owner: SupabaseClient,
   testInfo: TestInfo,
+  // What the owner's form "Nova ordinacija" would say. Said when the clinic is added:
+  // once its doctor has an account, the clinic's name is its own people's to change.
+  options: { kind?: "clinic" | "laboratory"; clinicName?: string } = {},
 ): Promise<OwnDentist> {
   const email = uniqueEmail("doktor.druga", testInfo);
   const password = "Druga-ordinacija-1";
   const dentistName = uniqueName("Doktor Druge", testInfo);
-  const clinicName = uniqueName("Ordinacija Druga", testInfo);
+  const clinicName = options.clinicName ?? uniqueName("Ordinacija Druga", testInfo);
 
-  const clinic = await owner.from("clinics").insert({ name: clinicName }).select("id").single();
+  const clinic = await owner
+    .from("clinics")
+    .insert({ name: clinicName, kind: options.kind ?? "clinic" })
+    .select("id")
+    .single();
   expect(clinic.error, "the new clinic").toBeNull();
   const clinicId = clinic.data?.id as string;
 
@@ -325,6 +342,78 @@ export async function newClinicWithDentist(
   };
 }
 
+export interface OwnLaboratory {
+  id: string;
+  name: string;
+  /** For signing in on screen (`signInLaboratoryOwner`). The account is the test's own. */
+  email: string;
+  password: string;
+  /** The owner's own API session, past the second step. */
+  api: SupabaseClient;
+  /** The key of the owner's device; null while the second step is switched off. */
+  secret: string | null;
+}
+
+/**
+ * A laboratory of the test's own, with its owner: opened by the invented administrator
+ * the way the page "Laboratoriji" opens one (the laboratory and the invitation of its
+ * owner in one step), accepted the way the invitation page accepts. It is empty: no
+ * clinic, no work type, nobody but the owner. The second laboratory the stack starts
+ * with is shared and never changed; a test that needs one to change makes this.
+ */
+export async function newLaboratory(testInfo: TestInfo): Promise<OwnLaboratory> {
+  const name = uniqueName("Laboratorij Probe", testInfo);
+  const email = uniqueEmail("vlasnik.probe", testInfo);
+  const password = "Laboratorij-probe-1";
+  const token = hashInvitationToken(randomBytes(32).toString("base64url"));
+
+  const administrator = await apiSignIn(DEMO_ADMIN.email, DEMO_PASSWORD);
+  const made = await administrator.rpc("create_laboratory", {
+    p_name: name,
+    p_owner_email: email,
+    p_owner_name: uniqueName("Vlasnik Probe", testInfo),
+    p_token_hash: token,
+  });
+  expect(made.error, "create_laboratory").toBeNull();
+
+  const server = adminClient(supabaseUrl, secretKey);
+  const login = await server.auth.admin.createUser({
+    email,
+    password,
+    email_confirm: true,
+    app_metadata: { onboarding: "invitation" },
+  });
+  expect(login.error, "the new owner's login").toBeNull();
+  const accepted = await server.rpc("redeem_invitation", {
+    p_token_hash: token,
+    p_user_id: login.data.user?.id as string,
+  });
+  expect(accepted.error, "the new owner accepting").toBeNull();
+
+  const api = apiClient();
+  const signedIn = await api.auth.signInWithPassword({ email, password });
+  expect(signedIn.error, "the new owner signing in").toBeNull();
+  const device = OWNER_SECOND_STEP
+    ? await setUpSecondStep(api, { deviceName: "Proba", issuer: name })
+    : null;
+
+  return { id: made.data as string, name, email, password, api, secret: device?.secret ?? null };
+}
+
+/** Signs the owner of a test's own laboratory in on the login page: password, then code. */
+export async function signInLaboratoryOwner(page: Page, laboratory: OwnLaboratory) {
+  await page.goto("/prijava");
+  await page.getByLabel("E-pošta").fill(laboratory.email);
+  await page.getByLabel("Lozinka", { exact: true }).fill(laboratory.password);
+  await page.getByRole("button", { name: "Prijavi se" }).click();
+  if (laboratory.secret) {
+    await expect(page).toHaveURL(/\/dva-koraka/);
+    await page.getByLabel("Kod iz aplikacije").fill(totpCode(laboratory.secret));
+    await page.getByRole("button", { name: "Potvrdi", exact: true }).click();
+  }
+  await expect(page).toHaveURL(/\/vlasnik$/);
+}
+
 /**
  * A partner laboratory with a contact person who can sign in: a clinic of the test's own,
  * marked as a laboratory the way the owner's form "Vrsta" marks it.
@@ -333,17 +422,11 @@ export async function newPartnerLaboratory(
   owner: SupabaseClient,
   testInfo: TestInfo,
 ): Promise<OwnDentist> {
-  const partner = await newClinicWithDentist(owner, testInfo);
   // A name of its own, so that a test can look for a clinic's words on its screens.
-  const clinicName = uniqueName("Laboratorij Partner", testInfo);
-  const marked = await owner
-    .from("clinics")
-    .update({ kind: "laboratory", name: clinicName })
-    .eq("id", partner.clinicId)
-    .select("id");
-  expect(marked.error, "marking the clinic a laboratory").toBeNull();
-  expect(marked.data).toHaveLength(1);
-  return { ...partner, clinicName };
+  return newClinicWithDentist(owner, testInfo, {
+    kind: "laboratory",
+    clinicName: uniqueName("Laboratorij Partner", testInfo),
+  });
 }
 
 export interface NewInquiry {

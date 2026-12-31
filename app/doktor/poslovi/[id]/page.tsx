@@ -20,7 +20,7 @@ import {
   EditInquiryButton,
 } from "@/features/inquiries/components/clinic-inquiry-actions";
 import { InquiryMessages } from "@/features/inquiries/components/inquiry-messages";
-import { listInquiryMessages, listWorkTypeOptions } from "@/features/inquiries/queries";
+import { listInquiryMessages, listInquiryWorkTypes } from "@/features/inquiries/queries";
 import { getClinicJob } from "@/features/jobs/clinic-queries";
 import { ClinicStateBadge } from "@/features/jobs/components/clinic-job-row";
 import { JobStatusBadge } from "@/features/jobs/components/job-badges";
@@ -84,7 +84,7 @@ export default async function ClinicJobPage({ params }: PageProps<"/doktor/poslo
   const active = job.status !== "inquiry" && job.closedReason === null && !job.isArchived;
   const [[messages, allReviews, allCorrections], workTypes] = await Promise.all([
     beside,
-    open ? listWorkTypeOptions(job.workTypeId) : null,
+    open ? listInquiryWorkTypes(job.workTypeId, job.laboratoryId) : null,
   ]);
   const reviews = job.status === "inquiry" ? [] : allReviews;
   const corrections = job.status === "inquiry" ? [] : allCorrections;
@@ -102,6 +102,11 @@ export default async function ClinicJobPage({ params }: PageProps<"/doktor/poslo
         <h1 className="text-2xl font-semibold text-slate-900">{job.number}</h1>
         <JobStatusBadge status={job.status} />
         <ClinicStateBadge state={state} />
+        {/* Whose job it is: a clinic can work with several laboratories, and each
+            numbers its jobs by itself. */}
+        <p className="basis-full break-words text-slate-700">
+          {t("connections.from", { name: job.laboratoryName })}
+        </p>
       </div>
 
       <div className="flex flex-col gap-6">

@@ -11,6 +11,7 @@ import { ClinicActions } from "@/features/clinics/components/clinic-buttons";
 import { ClinicFacts } from "@/features/clinics/components/clinic-facts";
 import { DentistsManager } from "@/features/clinics/components/dentists-manager";
 import { getClinic } from "@/features/clinics/queries";
+import { EndConnectionButton } from "@/features/connections/components/end-connection-button";
 import { InvoiceSharing } from "@/features/invoices/components/invoice-sharing";
 import { begin, requireRole } from "@/lib/auth/session";
 import { t, tk } from "@/lib/i18n";
@@ -19,11 +20,24 @@ export const metadata: Metadata = { title: t("clinics.details") };
 
 export default async function ClinicPage({ params }: PageProps<"/vlasnik/ordinacije/[id]">) {
   const { id } = await params;
-  const reading = begin(() => Promise.all([getClinic(id), listClinicOptions()]));
+  const reading = begin(() => Promise.all([getClinic(id), listClinicOptions("kept")]));
   await requireRole("owner");
   const [clinic, clinics] = await reading;
   if (!clinic) notFound();
   const kind = clinic.kind;
+  // What the laboratory may still do here (the database decides the same way). It works
+  // with the clinic today, or the two parted; it KEEPS a clinic it added by hand that
+  // does not stand on its own: only then are the clinic's people its to add and invite,
+  // and the details its to change until one of them has an account.
+  const working = clinic.connection?.current === true;
+  const kept = working && !clinic.standsAlone;
+  const note = !working
+    ? tk(kind, "connections.owner.formerNote")
+    : clinic.standsAlone
+      ? tk(kind, "connections.owner.standsAlone")
+      : clinic.hasAccount
+        ? tk(kind, "connections.owner.ownDetails")
+        : null;
 
   // Money has pages of its own, and each of them is closed until the owner opens it.
   const links: { href: Route; title: string; description: string; icon: ReactNode }[] = [
@@ -60,15 +74,36 @@ export default async function ClinicPage({ params }: PageProps<"/vlasnik/ordinac
               {kind === "laboratory" ? (
                 <Badge tone="info">{t("clinics.kind.laboratory")}</Badge>
               ) : null}
+              {working ? null : <Badge tone="neutral">{t("connections.end.ended")}</Badge>}
               <Badge tone={clinic.isActive ? "success" : "warning"}>
                 {clinic.isActive ? tk(kind, "clinics.active") : tk(kind, "clinics.inactive")}
               </Badge>
             </span>
           </div>
           <ClinicFacts clinic={clinic} />
-          <div className="mt-5">
-            <ClinicActions clinic={clinic} isActive={clinic.isActive} />
-          </div>
+          {note ? <p className="mt-5 text-sm text-slate-600">{note}</p> : null}
+          {kept || (working && clinic.hasAccount) ? (
+            <div className="mt-5 flex flex-col gap-2 sm:flex-row sm:flex-wrap">
+              {kept ? (
+                <ClinicActions
+                  clinic={clinic}
+                  isActive={clinic.isActive}
+                  kindOnly={clinic.hasAccount}
+                />
+              ) : null}
+              {/* Only with a clinic somebody signs in to: one without an account could
+                  never come back (its code is read by its own people), so such a clinic
+                  is switched off, not left. */}
+              {working && clinic.hasAccount && clinic.connection ? (
+                <EndConnectionButton
+                  connectionId={clinic.connection.id}
+                  name={clinic.name}
+                  side="owner"
+                  kind={kind}
+                />
+              ) : null}
+            </div>
+          ) : null}
         </Card>
 
         <ul className="flex flex-col gap-2">
@@ -91,7 +126,10 @@ export default async function ClinicPage({ params }: PageProps<"/vlasnik/ordinac
           ))}
         </ul>
 
-        <InvoiceSharing clinicId={clinic.id} shared={clinic.sharesInvoices} />
+        {/* The switch is the pair's: this laboratory's invoices, shown to this clinic. */}
+        {clinic.connection ? (
+          <InvoiceSharing clinicId={clinic.id} shared={clinic.connection.sharesInvoices} />
+        ) : null}
 
         <DentistsManager
           clinicId={clinic.id}
@@ -99,6 +137,7 @@ export default async function ClinicPage({ params }: PageProps<"/vlasnik/ordinac
           clinicIsActive={clinic.isActive}
           dentists={clinic.dentists}
           clinics={clinics}
+          readOnly={!kept}
         />
       </div>
     </>

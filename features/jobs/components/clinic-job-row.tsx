@@ -28,8 +28,18 @@ export function ClinicStateBadge({ state }: { state: ClinicJobState }) {
   );
 }
 
-/** One job in a dentist's list: its number, where it stands and what is expected. */
-export function ClinicJobRow({ job }: { job: ClinicJobListItem }) {
+/**
+ * One job in a dentist's list: its number, where it stands and what is expected. With
+ * `showLaboratory` (the list holds jobs at several laboratories) also who makes it:
+ * each laboratory numbers its jobs by itself.
+ */
+export function ClinicJobRow({
+  job,
+  showLaboratory = false,
+}: {
+  job: ClinicJobListItem;
+  showLaboratory?: boolean;
+}) {
   const state = clinicJobState(job);
 
   return (
@@ -46,6 +56,11 @@ export function ClinicJobRow({ job }: { job: ClinicJobListItem }) {
               <ClinicStateBadge state={state} />
             </p>
             <p className="break-words text-slate-900">{job.workTypeName}</p>
+            {showLaboratory ? (
+              <p className="break-words text-slate-700">
+                {t("connections.from", { name: job.laboratoryName })}
+              </p>
+            ) : null}
             <p className="mt-1 flex flex-wrap gap-x-4 text-sm text-slate-600">
               <span>{t("dentist.jobs.sent", { date: formatDate(job.receivedDate) })}</span>
               {job.expectedDate ? (

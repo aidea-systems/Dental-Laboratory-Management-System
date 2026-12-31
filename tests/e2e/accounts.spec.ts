@@ -257,13 +257,19 @@ test.describe("each role has its own home screen and navigation", () => {
   test.describe("dentist pages", () => {
     test.use({ storageState: authFile("dentist") });
 
-    test("a dentist sees their own clinic, read only", async ({ page }) => {
+    // The clinic's details are its own to change once somebody of it has an account
+    // (connections.spec.ts changes those of a clinic of its own; this one is shared).
+    // Its doctors are not the clinic's to add, invite or switch off.
+    test("a dentist sees their own clinic and manages nobody in it", async ({ page }) => {
       await page.goto("/doktor/ordinacija");
+      const main = page.getByRole("main");
       await expect(page.getByRole("heading", { level: 1, name: DEMO_CLINIC })).toBeVisible();
+      await expect(main.getByText(DEMO_ACCOUNTS.dentist.fullName, { exact: true })).toBeVisible();
+      await expect(main.getByRole("button", { name: "Uredi podatke" })).toBeVisible();
+      await expect(main.getByRole("heading", { name: "Laboratoriji" })).toBeVisible();
       await expect(
-        page.getByRole("main").getByText(DEMO_ACCOUNTS.dentist.fullName, { exact: true }),
-      ).toBeVisible();
-      await expect(page.getByRole("button", { name: /Uredi/ })).toHaveCount(0);
+        main.getByRole("button", { name: /Dodaj doktora|Uredi doktora|Pozovi|Deaktiviraj/ }),
+      ).toHaveCount(0);
     });
   });
 

@@ -20,6 +20,9 @@ export const clinicSchema = z.object({
   phone: phoneField,
 });
 
+/** The kind by itself: all the owner changes of a clinic whose people have an account. */
+export const clinicKindSchema = clinicSchema.pick({ kind: true });
+
 export const dentistSchema = z.object({
   fullName: fullNameField,
   email: optionalEmailField,

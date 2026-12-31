@@ -141,10 +141,23 @@ export async function listInvitations(now: Date = new Date()): Promise<Invitatio
   });
 }
 
-export async function listClinicOptions(): Promise<ClinicOption[]> {
+/**
+ * The clinics somebody can be invited into. The administrator invites into any; an owner
+ * only into a clinic the laboratory keeps ("kept": it added the clinic by hand, works
+ * with it today, and the clinic does not stand on its own). The database refuses the
+ * rest (`clinic_independent`, `clinic_not_connected`), so the list only saves a refusal.
+ */
+export async function listClinicOptions(scope: "all" | "kept" = "all"): Promise<ClinicOption[]> {
   const supabase = await createClient();
   const [clinics, dentists] = await Promise.all([
-    supabase.from("clinics").select("id, name, kind").eq("is_active", true).order("name"),
+    supabase
+      .from("clinics")
+      .select(
+        `id, name, kind, independent_since,
+         connections:laboratory_clinics!laboratory_clinics_clinic_id_fkey(disconnected_at)`,
+      )
+      .eq("is_active", true)
+      .order("name"),
     supabase
       .from("dentists")
       .select("id, clinic_id, full_name")
@@ -155,7 +168,16 @@ export async function listClinicOptions(): Promise<ClinicOption[]> {
   if (clinics.error) throw new Error(`Could not load clinics: ${clinics.error.message}`);
   if (dentists.error) throw new Error(`Could not load dentists: ${dentists.error.message}`);
 
-  return clinics.data.map((clinic) => ({
+  const offered =
+    scope === "all"
+      ? clinics.data
+      : clinics.data.filter(
+          (clinic) =>
+            clinic.independent_since === null &&
+            clinic.connections.some((connection) => connection.disconnected_at === null),
+        );
+
+  return offered.map((clinic) => ({
     id: clinic.id,
     name: clinic.name,
     kind: toClinicKind(clinic.kind),

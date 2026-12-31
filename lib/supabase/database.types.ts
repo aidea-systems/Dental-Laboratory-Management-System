@@ -187,12 +187,12 @@ export type Database = {
           created_by: string | null;
           email: string | null;
           id: string;
+          independent_since: string | null;
           is_active: boolean;
           kind: string;
           name: string;
           oib: string | null;
           phone: string | null;
-          shares_invoices: boolean;
           updated_at: string;
         };
         ComputedFields: never;
@@ -202,12 +202,12 @@ export type Database = {
           created_by?: string | null;
           email?: string | null;
           id?: string;
+          independent_since?: string | null;
           is_active?: boolean;
           kind?: string;
           name: string;
           oib?: string | null;
           phone?: string | null;
-          shares_invoices?: boolean;
           updated_at?: string;
         };
         Update: {
@@ -216,12 +216,12 @@ export type Database = {
           created_by?: string | null;
           email?: string | null;
           id?: string;
+          independent_since?: string | null;
           is_active?: boolean;
           kind?: string;
           name?: string;
           oib?: string | null;
           phone?: string | null;
-          shares_invoices?: boolean;
           updated_at?: string;
         };
         Relationships: [
@@ -270,6 +270,83 @@ export type Database = {
             columns: ["profile_id"];
             isOneToOne: false;
             referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      connection_attempts: {
+        Row: {
+          attempted_at: string;
+          id: string;
+          profile_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          attempted_at?: string;
+          id?: string;
+          profile_id: string;
+        };
+        Update: {
+          attempted_at?: string;
+          id?: string;
+          profile_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "connection_attempts_profile_id_fkey";
+            columns: ["profile_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      connection_codes: {
+        Row: {
+          changed_at: string;
+          changed_by: string | null;
+          clinic_id: string | null;
+          code: string;
+          id: string;
+          laboratory_id: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          changed_at?: string;
+          changed_by?: string | null;
+          clinic_id?: string | null;
+          code: string;
+          id?: string;
+          laboratory_id?: string | null;
+        };
+        Update: {
+          changed_at?: string;
+          changed_by?: string | null;
+          clinic_id?: string | null;
+          code?: string;
+          id?: string;
+          laboratory_id?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "connection_codes_changed_by_fkey";
+            columns: ["changed_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "connection_codes_clinic_id_fkey";
+            columns: ["clinic_id"];
+            isOneToOne: true;
+            referencedRelation: "clinics";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "connection_codes_laboratory_id_fkey";
+            columns: ["laboratory_id"];
+            isOneToOne: true;
+            referencedRelation: "laboratories";
             referencedColumns: ["id"];
           },
         ];
@@ -2314,6 +2391,7 @@ export type Database = {
           disconnected_by: string | null;
           id: string;
           laboratory_id: string;
+          shares_invoices: boolean;
         };
         ComputedFields: never;
         Insert: {
@@ -2324,6 +2402,7 @@ export type Database = {
           disconnected_by?: string | null;
           id?: string;
           laboratory_id: string;
+          shares_invoices?: boolean;
         };
         Update: {
           clinic_id?: string;
@@ -2333,6 +2412,7 @@ export type Database = {
           disconnected_by?: string | null;
           id?: string;
           laboratory_id?: string;
+          shares_invoices?: boolean;
         };
         Relationships: [
           {
@@ -3927,6 +4007,7 @@ export type Database = {
           due_date: string;
           job_id: string;
           job_number: string;
+          laboratory_name: string;
           outstanding: number;
           overdue: boolean;
           paid: number;
@@ -3965,6 +4046,7 @@ export type Database = {
           invoice_id: string;
           issue_date: string;
           kind: string;
+          laboratory_name: string;
           number: string;
           order_number: string;
           outstanding: number;
@@ -4019,6 +4101,7 @@ export type Database = {
           job_id: string;
           job_number: string;
           job_status: Database["public"]["Enums"]["job_status"];
+          laboratory_name: string;
           number: string;
           paid: number;
           patient_name: string;
@@ -4036,6 +4119,13 @@ export type Database = {
           p_stage_id: string;
         };
         Returns: undefined;
+      };
+      connect_by_code: {
+        Args: { p_code: string };
+        Returns: {
+          outcome: string;
+          party_name: string;
+        }[];
       };
       create_clinic_order: { Args: { p_invoice_id: string }; Returns: string };
       create_invitation: {
@@ -4127,6 +4217,7 @@ export type Database = {
         Args: { p_name: string; p_template_id: string };
         Returns: string;
       };
+      end_connection: { Args: { p_connection_id: string }; Returns: undefined };
       external_conversations: {
         Args: Record<PropertyKey, never>;
         Returns: {
@@ -4341,6 +4432,7 @@ export type Database = {
           stage_name: string;
         }[];
       };
+      my_connection_code: { Args: Record<PropertyKey, never>; Returns: string };
       overdue_invoices: { Args: Record<PropertyKey, never>; Returns: string[] };
       owner_dashboard: { Args: Record<PropertyKey, never>; Returns: Json };
       owner_jobs: {
@@ -4501,6 +4593,10 @@ export type Database = {
       rename_laboratory: { Args: { p_laboratory_id: string; p_name: string }; Returns: undefined };
       renew_invitation: {
         Args: { p_invitation_id: string; p_token_hash: string };
+        Returns: undefined;
+      };
+      replace_connection_code: {
+        Args: Record<PropertyKey, never>;
         Returns: undefined;
       };
       request_correction: {
@@ -4861,6 +4957,16 @@ export type Database = {
           p_min_stock?: number;
           p_name: string;
           p_unit: string;
+        };
+        Returns: undefined;
+      };
+      update_my_clinic: {
+        Args: {
+          p_address?: string;
+          p_email?: string;
+          p_name: string;
+          p_oib?: string;
+          p_phone?: string;
         };
         Returns: undefined;
       };

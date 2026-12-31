@@ -667,8 +667,152 @@ types gained the two functions and the new parameter, generated before and after
 
 Not tried: anything of this on the hosted project; a real phone.
 
-Also open from 2026-12-30: invite codes ("Dentist can have 6 digit invite code … that is
-how laboratory connects with him and vice versa"): raised, no questions answered yet.
+### Step 3, part 5: a clinic and a laboratory find each other by code (2026-12-31)
+
+**Built and tested on this machine. Its migration `20270127100000_connections.sql` is
+NOT applied to the hosted project, and the commit is not pushed: both wait for the
+owner's yes, together with parts 1 to 4.** This is the last of the five parts of step 3,
+and it builds the owner's five answers above (and the wish of 2026-12-30: "Dentist can
+have 6 digit invite code … that is how laboratory connects with him and vice versa").
+
+For the laboratory there is, three things change on screen:
+
+- "Ordinacije" shows **the laboratory's code** ("Vaš kod za povezivanje", "Kopiraj
+  kod", "Zamijeni kod") and **"Poveži kodom"**, beside "Nova ordinacija".
+- **A clinic whose doctor has an account changes its own details** (name, address, OIB,
+  e-mail, phone): "Uredi podatke" on the doctor's page "Ordinacija". The laboratory
+  that added the clinic no longer changes them; it still says the kind ("Promijeni
+  vrstu"), switches the clinic off, and adds and invites its doctors. The sentence
+  "Podatke o ordinaciji mijenja laboratorij" is gone.
+- The doctor's page "Ordinacija" has **"Laboratoriji"**: the laboratories the clinic
+  works with, "Poveži se s laboratorijem", "Prekini suradnju", and the clinic's own
+  code. A doctor's job page names the laboratory ("Laboratorij: …").
+
+What was built, answer by answer:
+
+1. **Connecting by code.** Every laboratory and every clinic has a code of eight
+   characters, shown as `ABCD-EFGH` (the migration gives one to each there is). Typing
+   the other side's code connects the two at once: an owner types a clinic's, a doctor
+   a laboratory's, however it is written (small letters, a dash, spaces). The other
+   side is told by a notification and reads the new partner from then on. A code that
+   does not exist is said in the dialog; after five wrong codes in an hour an account
+   waits. "Zamijeni kod" makes a new one; the old stops working at once and whoever is
+   connected stays connected. Either side ends the connection ("Prekini suradnju",
+   which asks first and says what stays).
+2. **A laboratory still adds a clinic by hand**, as before, with doctors who never sign
+   in. Such a clinic is KEPT by that laboratory: it is that laboratory's alone, and the
+   laboratory adds, invites and deactivates its doctors. When the laboratory invites
+   one of them, the account belongs to that same record, so nothing needs linking. The
+   clinic's code is on the doctor's page from then on.
+3. **Who edits a clinic's details**: the clinic, once anybody of it has an account;
+   before that the laboratory that added it.
+4. **One sign-in, every laboratory.** A doctor reads the clinic's jobs at all its
+   laboratories in one list. Each laboratory numbers its jobs by itself (two of a
+   clinic's jobs can both be `JOB-0001`), so with more than one laboratory every job,
+   debt, obračun and invoice says whose it is, and the debt is added up per laboratory
+   under the total. "Novi upit" asks "Laboratorij" first and then offers only what that
+   laboratory makes. Each doctor still has a login of their own.
+5. **Partner laboratories** stay a clinic marked as a laboratory: they have a code and
+   connect in the same way, with their own words on screen.
+
+A clinic that a code connected **stands on its own** from then on (and so does one the
+administrator adds while there are several laboratories): every laboratory it works
+with reads it, opens jobs for it and invoices it, and none of them changes it, adds a
+doctor to it or invites into it; the owner's page says so ("Ova ordinacija ima vlastiti
+pristup platformi…") and the buttons are not there. Its accounts are the
+administrator's to give and to close. The reason is answer 4: an account of a clinic
+reads the clinic's jobs at EVERY laboratory, so one laboratory handing out such an
+account would let somebody of its choosing read what the clinic does with the others.
+
+**Parting ends what is new and keeps what is there**: no new job for the clinic, no new
+inquiry to the laboratory, and the laboratory leaves the clinic's "Novi upit"; the jobs,
+obračuni, invoices and payments the two have stay readable and can still be paid and
+invoiced, and the clinic keeps reading that laboratory's name on them. They come back by
+code, into the connection they had. A laboratory cannot part with a clinic nobody signs
+in to: its code is read by its own people alone, so it could never come back. Such a
+clinic is deactivated, as before.
+
+**Whether a clinic sees a laboratory's invoices is now a switch of the pair**
+("Dopusti ordinaciji da vidi račune" on the clinic's page): each laboratory decides
+about its own invoices. The migration carries every clinic's switch over to its
+connection.
+
+Found by the tests and fixed:
+
+- **The first design looked at other laboratories' connections** ("this clinic also
+  works with somebody else, so you may not invite into it"). Section E calls every
+  function as a second laboratory's people with and without the first laboratory's
+  data, and such a rule answers differently in the two. The standing of a clinic is now
+  a fact of its own row (`independent_since`), and the audit finds nothing.
+- `replace_connection_code` returned the new code, which is random: the two worlds of
+  section E got different answers. It returns nothing; the page reads the code again.
+- A doctor of a clinic with two laboratories could ask `update_inquiry` to give an
+  open inquiry a work type of the other laboratory; the function let it through and
+  the wall under it refused, with its own error. The function now says "not found",
+  as for any work type that is not there, and the form offers only the work types of
+  the inquiry's laboratory.
+- Restricting the owner's update of a clinic that has an account also refused changing
+  its kind and switching it off (two older test files). The policy now asks whether the
+  laboratory keeps the clinic, and a trigger refuses only a change of the details.
+- The demo seed had the owner enter the first clinic's address after its doctor had an
+  account; the doctor enters it now, as on "Ordinacija". The browser tests' helper for
+  a partner laboratory renamed the clinic afterwards; it adds it with its name and
+  kind.
+- An older browser test said a doctor's page "Ordinacija" is read only. It now says
+  what holds: the doctor changes the clinic's details and manages nobody in it.
+- Two laboratories both start at `JOB-0001`, and the first laboratory's name
+  ("Laboratorij") is the beginning of the test laboratory's: the browser test that
+  looked for "the row with JOB-0001 and that name" found both, which is the very thing
+  the laboratory's name on a row is for.
+
+What is deliberately not built here (each is a question in `OWNER_TODO.md`, item 6):
+
+- **Merging two records of one clinic** (answer 2, "links that record with the code if
+  the clinic gets an account later"): when the account comes from the laboratory's own
+  invitation there is one record and nothing to link, and that is built. A clinic that
+  got its account elsewhere (from the administrator) while a laboratory also keeps a
+  hand-made record of it is two records; typing its code connects the laboratory to
+  the clinic's own record, and the hand-made one stays beside it with its old jobs.
+- **A clinic's doctors inviting colleagues.** In a clinic that stands on its own only
+  the administrator gives accounts.
+- Nobody changes the kind (ordinacija or laboratorij) of a clinic that stands on its
+  own.
+- The administrator gets nothing new: no page of codes, no switch that connects.
+- **The other fallbacks of "the one laboratory" listed under part 4 are as they were**
+  (a login nobody invited that an owner reads while there is one laboratory, an owner
+  made by the server's commands, `notify_owners` from somebody of no laboratory, an
+  audit entry that names none, a logo and a profile kept in their laboratory, the
+  wall's own). With two laboratories each of them already refuses or belongs to
+  nobody. Part 5 gave a real answer to the one about a new clinic: it is now a single
+  place, `private.new_clinic_laboratory()`. Six functions still mention
+  `only_laboratory()`; step 4 is where each is looked at again.
+
+Tests: `npm run check` pass (**716 unit tests**); `npm run test:db:lite` **42 files,
+3,498 tests** (new: `400_connections`, 96 tests; `390_laboratories` now 151, with the
+two new tables among the shared ones and the names a clinic still reads after parting;
+`900` 43, with the five new functions behind their doors and the connection among the
+ids section E tries; `180`, `270` and `280` follow the switch to the pair); section E:
+141 functions called 551 ways, none answers differently; the whole browser suite in the
+two-laboratory stack: **368 passed, 33 skipped, 2 failed**, the two being one older test on both screen sizes
+that still expected the doctor's page "Ordinacija" to have no "Uredi" button; it was
+rewritten for the page as it is now, and its file and the new one run again: 75 passed,
+2 skipped (new file: `connections.spec.ts`, three
+tests on both screen sizes, each with a laboratory of its own);
+`npm run backup:rehearse`: 18 checks passed. The migration was rehearsed on a database
+that already held rows in every table, with one clinic's invoice switch turned off
+beforehand: it went through, changed no row count, touched no `updated_at`, wrote
+nothing into the audit log, gave every clinic and laboratory a code, left no clinic
+standing on its own, and the switch of every pair is what the clinic's was. The types
+gained the two tables, the five functions, `clinics.independent_since` and
+`laboratory_clinics.shares_invoices`, and lost `clinics.shares_invoices`, generated
+before and after.
+
+Not tried: anything of this on the hosted project; a real phone.
+
+**Step 3 is complete on this machine.** Next in the SaaS plan: step 4 (the proof of
+separation: section E and `390` are most of it) and step 5 (the existing demo becomes
+laboratory one: on the hosted project that happens when the five migrations are
+applied; nothing is deleted).
 
 ## Hosted set-up (2026-12-27, after Phase 2)
 
@@ -3610,6 +3754,21 @@ instruction. P301 and P302 are the two to answer first: both are guesses.
 | P417 | **The local stack and the browser tests start with a second, empty laboratory**, made through `create_laboratory` by the invented administrator. Every test then runs in the world of many laboratories, and what works only with one fails at once: it found the export's trace and the tests' own clinic helper on its first run. Never made on a hosted project.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
 | P418 | **A laboratory's name is taken once, whatever its capitals and the spaces around it** (an index on the folded name): the administrator, and later a clinic that works with several, tell laboratories apart by name.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
 | P419 | **The entries of the audit log that `record_export` wrote without a laboratory are given the exporter's laboratory by the migration**, with the log's guard off for that one statement. The alternative (leave them) would hide them from every owner the day a second laboratory is made. What an entry says is not touched.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| P420 | **A clinic is kept by the laboratory that added it by hand, or stands on its own** (`clinics.independent_since`): from its first connection by code, or from the start when the administrator adds it among several laboratories. Chosen over "a clinic is its laboratories' in common": an account of a clinic reads its jobs at every laboratory (the owner's answer 4), so a laboratory that could add an account to a shared clinic would choose who reads the others' work with it.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| P421 | **Whether a clinic is kept is a fact of its own row, never a count of its laboratories.** A rule that looked at other laboratories' connections makes one laboratory's answers depend on another's rows; section E found the first design doing that. A kept clinic has one laboratory always: a second connection frees it by a trigger.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| P422 | **In a clinic that stands on its own only the administrator gives or closes accounts**, and the open invitations a laboratory made into it are revoked when it becomes independent. Open: should its doctors invite colleagues themselves (OWNER_TODO).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| P423 | **A clinic's details are its own once somebody of it has an account** (`update_my_clinic`); the keeping laboratory's until then. The kind and whether the clinic is in use stay the keeping laboratory's: what a clinic is to a laboratory is the laboratory's to say.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| P424 | **The code is eight characters out of 32, not six digits** (the owner's example of 2026-12-30). A million six-digit codes can be tried by a program; eight of 32 are a million million, and an account gets five wrong tries an hour. No 0, O, 1 or I. Shown in two halves, accepted however it is typed.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| P425 | **Typing a code connects at once; the other side confirms nothing and is told** (the owner's answer 1). So a code is given only to somebody one wants to work with, and "Zamijeni kod" takes it back from everybody who has not used it.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| P426 | **A code that does not exist is an answer, not an error**, and nothing says whose a code is before it connects. The table of codes has no right and no policy for anybody.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| P427 | **Whether a clinic sees a laboratory's invoices is the pair's** (`laboratory_clinics.shares_invoices`); `clinics.shares_invoices` is gone. One switch for all a clinic's laboratories would have let one laboratory decide about another's invoices.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| P428 | **Parting ends what is new and keeps what is there**: no new job or inquiry; old jobs stay readable, payable and invoiceable, and the clinic keeps reading the laboratory's name on them. One row per pair: coming back reopens it.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| P429 | **A laboratory does not part with a clinic nobody signs in to**: only the clinic's own people read its code, so it could never be reconnected. Such a clinic is deactivated.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| P430 | **A clinic's job page always names its laboratory; its lists do when the clinic has or had more than one.** Each laboratory numbers by itself, so a number alone no longer says which job. Decided by the clinic's number of laboratories, not by what happens to be on the list.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| P431 | **"Novi upit" asks for the laboratory only to narrow the work types; nothing sends a laboratory.** The inquiry goes to the laboratory of its work type (part 3), and `update_inquiry` refuses a work type of another laboratory.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| P432 | **`replace_connection_code` returns nothing**: the audit compares every function's answer in two worlds, and a random code would never be the same. The page reads the code with `my_connection_code`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| P433 | **Merging a laboratory's hand-made record with a clinic's own account is not built.** A doctor invited by the laboratory is in the same record, so the usual road needs no merge. Moving jobs from one clinic record to another touches invoices that keep the clinic's details as of their day; it waits for the owner's word.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| P434 | **The administrator gets nothing new in part 5.** Connecting is the two sides' own act.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
 | P356 | "Novi obračun" needs no details of the laboratory; "Izradi R1" does (`invoice_settings_missing`). The old address `/vlasnik/racuni/izradi` is kept for "Novi obračun".                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
 
 ## Known issues and risks

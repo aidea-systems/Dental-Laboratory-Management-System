@@ -10,7 +10,11 @@ import { formatDateTime } from "@/lib/format";
 import { begin } from "@/lib/auth/session";
 import { t } from "@/lib/i18n";
 import { markAllNotificationsReadAction } from "../actions";
-import { describeNotification, materialNotificationPath } from "../describe";
+import {
+  connectionNotificationPath,
+  describeNotification,
+  materialNotificationPath,
+} from "../describe";
 import { listNotifications, type NotificationItem } from "../queries";
 
 /**
@@ -71,14 +75,16 @@ export async function NotificationsScreen({ role }: { role: keyof typeof JOB_PAT
             const unread = notification.readAt ? null : (
               <Badge tone="brand">{t("notifications.unread")}</Badge>
             );
-            // A job opens in the area of the role that reads it; a notification about
-            // materials, which only the owner gets, opens the materials.
+            // A job opens in the area of the role that reads it; a notification about a
+            // connection opens where the connections are; one about materials, which
+            // only the owner gets, opens the materials.
             const href =
               jobPath && notification.jobId
                 ? `${jobPath}/${notification.jobId}`
-                : role === "owner"
-                  ? materialNotificationPath(notification.type, notification.payload)
-                  : null;
+                : (connectionNotificationPath(role, notification.type, notification.payload) ??
+                  (role === "owner"
+                    ? materialNotificationPath(notification.type, notification.payload)
+                    : null));
             return (
               <li key={notification.id}>
                 {href ? (

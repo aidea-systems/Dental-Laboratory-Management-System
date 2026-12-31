@@ -42,6 +42,9 @@ export default async function DentistHomePage({ searchParams }: PageProps<"/dokt
   const [clinic, allJobs] = await reading;
   const onlyMine = moji === "1";
   const jobs = onlyMine ? allJobs.filter((job) => job.isMine) : allJobs;
+  // One sign-in shows the jobs at every laboratory the clinic works with (the owner,
+  // 2026-12-31); with more than one, each row says whose it is.
+  const showLaboratory = (clinic?.laboratoryCount ?? 0) > 1;
 
   const waitingForYou = jobs.filter(
     (job) => job.closedReason === null && isWaitingForClinic(clinicJobState(job)),
@@ -106,7 +109,7 @@ export default async function DentistHomePage({ searchParams }: PageProps<"/dokt
               <SectionTitle>{t("dentist.home.waitingForYou")}</SectionTitle>
               <ul className="flex flex-col gap-3">
                 {waitingForYou.map((job) => (
-                  <ClinicJobRow key={job.id} job={job} />
+                  <ClinicJobRow key={job.id} job={job} showLaboratory={showLaboratory} />
                 ))}
               </ul>
             </section>
@@ -117,7 +120,7 @@ export default async function DentistHomePage({ searchParams }: PageProps<"/dokt
               <SectionTitle>{t("dentist.home.open")}</SectionTitle>
               <ul className="flex flex-col gap-3">
                 {others.map((job) => (
-                  <ClinicJobRow key={job.id} job={job} />
+                  <ClinicJobRow key={job.id} job={job} showLaboratory={showLaboratory} />
                 ))}
               </ul>
             </section>
@@ -128,7 +131,7 @@ export default async function DentistHomePage({ searchParams }: PageProps<"/dokt
               <SectionTitle>{t("dentist.home.closed")}</SectionTitle>
               <ul className="flex flex-col gap-3">
                 {closed.map((job) => (
-                  <ClinicJobRow key={job.id} job={job} />
+                  <ClinicJobRow key={job.id} job={job} showLaboratory={showLaboratory} />
                 ))}
               </ul>
             </section>

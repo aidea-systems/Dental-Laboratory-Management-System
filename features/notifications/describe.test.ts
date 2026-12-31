@@ -1,6 +1,49 @@
 import { describe, expect, it } from "vitest";
 import { t } from "@/lib/i18n";
-import { describeNotification, materialNotificationPath } from "./describe";
+import {
+  connectionNotificationPath,
+  describeNotification,
+  materialNotificationPath,
+} from "./describe";
+
+describe("a connection made or ended", () => {
+  const clinicId = "11111111-2222-4333-8444-555555555555";
+
+  it("tells a clinic's doctor which laboratory", () => {
+    expect(describeNotification("connection_made", { laboratory_name: "Laboratorij Proba" })).toBe(
+      "Povezani ste s laboratorijem Laboratorij Proba. Sada mu možete slati upite.",
+    );
+    expect(
+      describeNotification("connection_ended", { laboratory_name: "Laboratorij Proba" }),
+    ).toContain("Laboratorij Proba");
+  });
+
+  it("tells a laboratory's owner which clinic", () => {
+    const payload = { clinic_id: clinicId, clinic_name: "Ordinacija Proba" };
+    expect(describeNotification("connection_made", payload)).toBe(
+      "Povezani ste: Ordinacija Proba. Sada vam može slati upite.",
+    );
+    expect(describeNotification("connection_ended", payload)).toContain("Ordinacija Proba");
+  });
+
+  it("leads the owner to the clinic and a doctor to the own clinic's page", () => {
+    const payload = { clinic_id: clinicId, clinic_name: "Ordinacija Proba" };
+    expect(connectionNotificationPath("owner", "connection_made", payload)).toBe(
+      `/vlasnik/ordinacije/${clinicId}`,
+    );
+    expect(connectionNotificationPath("owner", "connection_ended", { clinic_id: "x" })).toBe(
+      "/vlasnik/ordinacije",
+    );
+    expect(
+      connectionNotificationPath("dentist", "connection_ended", { laboratory_name: "L" }),
+    ).toBe("/doktor/ordinacija");
+  });
+
+  it("leads nowhere for any other notification or role", () => {
+    expect(connectionNotificationPath("owner", "inquiry_new", {})).toBeNull();
+    expect(connectionNotificationPath("employee", "connection_made", {})).toBeNull();
+  });
+});
 
 describe("describeNotification", () => {
   it("names the dentist who is waiting", () => {

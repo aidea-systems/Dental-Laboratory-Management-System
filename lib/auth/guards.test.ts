@@ -103,7 +103,7 @@ describe("server actions", () => {
   // the open inquiries of their own clinic); this list is so that opening an action to
   // another role is a decision somebody wrote down.
   const OWNER_FEATURES =
-    /features\/(accounts|clinics|corrections|delivery|export|files|finance|inquiries|invoices|jobs|materials|overview|production|retention|salaries|statements|templates|work-types)\//;
+    /features\/(accounts|clinics|connections|corrections|delivery|export|files|finance|inquiries|invoices|jobs|materials|overview|production|retention|salaries|statements|templates|work-types)\//;
   const NOT_OWNER_ONLY: Record<string, string> = {
     // A dentist sends, corrects and answers an inquiry (Phase 4).
     submitInquiryAction: 'requireRole("dentist")',
@@ -146,6 +146,14 @@ describe("server actions", () => {
     renewInvitationAction: 'requireAnyRole("owner", "admin")',
     revokeInvitationAction: 'requireAnyRole("owner", "admin")',
     createClinicAction: 'requireAnyRole("owner", "admin")',
+    // A laboratory and a clinic find each other by code (2026-12-31): an owner types a
+    // clinic's code, a doctor a laboratory's; each has a code of its own to replace, and
+    // either ends the connection. Whose side a call is on comes from the account. A
+    // clinic's own details are its people's to change, and nobody else's.
+    connectByCodeAction: 'requireAnyRole("owner", "dentist")',
+    replaceCodeAction: 'requireAnyRole("owner", "dentist")',
+    endConnectionAction: 'requireAnyRole("owner", "dentist")',
+    updateOwnClinicAction: 'requireRole("dentist")',
   };
 
   const actionFiles = [
@@ -161,6 +169,7 @@ describe("server actions", () => {
       "features/auth/actions.ts",
       "features/clinics/actions.ts",
       "features/communication/actions.ts",
+      "features/connections/actions.ts",
       "features/corrections/actions.ts",
       "features/delivery/actions.ts",
       "features/demo-viewer/actions.ts",

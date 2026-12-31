@@ -13,7 +13,9 @@ import { t } from "@/lib/i18n";
 export const metadata: Metadata = { title: t("users.title") };
 
 export default async function UsersPage() {
-  const reading = begin(() => Promise.all([listUsers(), listInvitations(), listClinicOptions()]));
+  const reading = begin(() =>
+    Promise.all([listUsers(), listInvitations(), listClinicOptions("kept")]),
+  );
   const owner = await requireRole("owner");
   const [users, invitations, clinics] = await reading;
 

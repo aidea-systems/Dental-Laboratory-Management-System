@@ -112,7 +112,7 @@ export default async function OwnerHomePage() {
       getDashboard(),
       listRecentActivity(),
       listPendingDentists(),
-      listClinicOptions(),
+      listClinicOptions("kept"),
       listOpenInquiries(),
       getBackupStatus(),
       getRetentionOverview(),

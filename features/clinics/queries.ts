@@ -10,6 +10,17 @@ export interface ClinicSummary {
   address: string | null;
   isActive: boolean;
   dentistCount: number;
+  /** The laboratory of whoever reads works with it today; false once they parted. */
+  connected: boolean;
+}
+
+/** The connection of a clinic with the laboratory of whoever reads. */
+export interface ClinicConnection {
+  id: string;
+  /** False once the two parted: what there is stays, nothing new begins. */
+  current: boolean;
+  /** Whether this laboratory shows the clinic its invoices (a switch of the pair). */
+  sharesInvoices: boolean;
 }
 
 export interface DentistRecord {
@@ -31,8 +42,26 @@ export interface ClinicDetail {
   email: string | null;
   phone: string | null;
   isActive: boolean;
-  /** Whether the clinic's dentists see the invoices issued to it (Phase 12). */
-  sharesInvoices: boolean;
+  /**
+   * The clinic stands on its own: it connected by code, or the administrator added it.
+   * No laboratory adds, invites or deactivates its people then. Otherwise the
+   * laboratory that added it by hand keeps it.
+   */
+  standsAlone: boolean;
+  /** Somebody of the clinic has a login: its details are the clinic's own to change. */
+  hasAccount: boolean;
+  /**
+   * For the owner: the connection with the owner's laboratory (the only one the
+   * database gives). A dentist reads every connection of the clinic, so for a dentist
+   * this is not asked: `listMyLaboratories` is.
+   */
+  connection: ClinicConnection | null;
+  /**
+   * For a dentist: how many laboratories the clinic works with or did. With more than
+   * one, a job, an obračun and an invoice say whose they are: each laboratory numbers
+   * its own by itself, so two of a clinic's jobs can carry the same number.
+   */
+  laboratoryCount: number;
   dentists: DentistRecord[];
 }
 
@@ -44,12 +73,19 @@ export function isUuid(value: string): boolean {
 
 /**
  * Every query here runs as the signed-in user. What comes back is decided by Row Level
- * Security: the owner gets everything, a dentist their own clinic, everyone else nothing.
+ * Security: the owner gets the clinics the laboratory works with or did, a dentist their
+ * own clinic, everyone else nothing.
  */
 export async function listClinics(): Promise<ClinicSummary[]> {
   const supabase = await createClient();
   const [clinics, dentists] = await Promise.all([
-    supabase.from("clinics").select("id, name, kind, address, is_active").order("name"),
+    supabase
+      .from("clinics")
+      .select(
+        `id, name, kind, address, is_active,
+         connections:laboratory_clinics!laboratory_clinics_clinic_id_fkey(disconnected_at)`,
+      )
+      .order("name"),
     supabase.from("dentists").select("clinic_id").eq("is_active", true),
   ]);
   if (clinics.error) throw new Error(`Could not load clinics: ${clinics.error.message}`);
@@ -67,6 +103,7 @@ export async function listClinics(): Promise<ClinicSummary[]> {
     address: clinic.address,
     isActive: clinic.is_active,
     dentistCount: counts.get(clinic.id) ?? 0,
+    connected: clinic.connections.some((connection) => connection.disconnected_at === null),
   }));
 }
 
@@ -74,8 +111,9 @@ export async function listClinics(): Promise<ClinicSummary[]> {
  * A clinic with its dentists by name, in one request. Row Level Security decides about
  * the dentists as it does about the clinic: a dentist gets those of the own clinic.
  */
-const CLINIC_WITH_DENTISTS = `id, name, kind, address, oib, email, phone, is_active, shares_invoices,
-  dentists:dentists!dentists_clinic_id_fkey(id, full_name, email, phone, is_active, profile_id)`;
+const CLINIC_WITH_DENTISTS = `id, name, kind, address, oib, email, phone, is_active, independent_since,
+  dentists:dentists!dentists_clinic_id_fkey(id, full_name, email, phone, is_active, profile_id),
+  connections:laboratory_clinics!laboratory_clinics_clinic_id_fkey(id, disconnected_at, shares_invoices)`;
 
 interface ClinicRow {
   id: string;
@@ -86,7 +124,8 @@ interface ClinicRow {
   email: string | null;
   phone: string | null;
   is_active: boolean;
-  shares_invoices: boolean;
+  independent_since: string | null;
+  connections: { id: string; disconnected_at: string | null; shares_invoices: boolean }[];
   dentists: {
     id: string;
     full_name: string;
@@ -98,6 +137,9 @@ interface ClinicRow {
 }
 
 function toClinicDetail(data: ClinicRow): ClinicDetail {
+  // One row per pair, so the owner gets one at most; the current one first all the same.
+  const connection =
+    data.connections.find((row) => row.disconnected_at === null) ?? data.connections[0] ?? null;
   return {
     id: data.id,
     name: data.name,
@@ -107,7 +149,16 @@ function toClinicDetail(data: ClinicRow): ClinicDetail {
     email: data.email,
     phone: data.phone,
     isActive: data.is_active,
-    sharesInvoices: data.shares_invoices,
+    standsAlone: data.independent_since !== null,
+    hasAccount: data.dentists.some((dentist) => dentist.profile_id !== null),
+    connection: connection
+      ? {
+          id: connection.id,
+          current: connection.disconnected_at === null,
+          sharesInvoices: connection.shares_invoices,
+        }
+      : null,
+    laboratoryCount: data.connections.length,
     dentists: data.dentists.map((dentist) => ({
       id: dentist.id,
       fullName: dentist.full_name,

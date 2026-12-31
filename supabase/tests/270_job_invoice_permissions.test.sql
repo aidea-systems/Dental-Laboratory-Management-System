@@ -97,13 +97,13 @@ insert into public.clinics (id, name, is_active) values
   ('00000000-0000-0000-0000-0000000000c1', 'Ordinacija A', true),
   ('00000000-0000-0000-0000-0000000000c2', 'Ordinacija B', true);
 select is(
-  (select bool_and(c.shares_invoices) from public.clinics c), true,
+  (select bool_and(lc.shares_invoices) from public.laboratory_clinics lc), true,
   'a clinic is shown its invoices from the start'
 );
 
 -- A clinic is shown its invoices from the start (20270115100000). This file tells the
 -- story from "not shown", so the owner's switch is off for the clinics to begin with.
-update public.clinics c set shares_invoices = false where c.shares_invoices;
+update public.laboratory_clinics lc set shares_invoices = false where lc.shares_invoices;
 insert into public.dentists (id, clinic_id, full_name, profile_id) values
   ('00000000-0000-0000-0000-0000000000d1', '00000000-0000-0000-0000-0000000000c1', 'Doktor A',
    '00000000-0000-0000-0000-0000000000a4'),
@@ -266,8 +266,8 @@ select is(
   'permission denied for table invoices', 'nor change an invoice directly'
 );
 select is(
-  tests.code($$update public.clinics set shares_invoices = true$$),
-  'permission denied for table clinics',
+  tests.code($$update public.laboratory_clinics set shares_invoices = true$$),
+  'permission denied for table laboratory_clinics',
   'nor switch a clinic''s sharing on except through the function'
 );
 select is(tests.numbers(), '1/' || to_char(current_date, 'YYYY') || ', 2/' || to_char(current_date, 'YYYY') || ', 3/' || to_char(current_date, 'YYYY'),

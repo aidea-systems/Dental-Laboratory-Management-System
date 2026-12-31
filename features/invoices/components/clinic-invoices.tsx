@@ -58,8 +58,14 @@ function OrderButton({ invoice }: { invoice: ClinicInvoice }) {
 export function ClinicInvoices({
   invoices,
   kind,
+  several = false,
 }: {
   invoices: ClinicInvoice[];
+  /**
+   * The clinic works with more than one laboratory: each numbers its invoices by itself,
+   * so a row says whose it is.
+   */
+  several?: boolean;
   /** Who reads this: a clinic, or a partner laboratory (other words, the same list). */
   kind?: ClinicKind | null;
 }) {
@@ -86,6 +92,11 @@ export function ClinicInvoices({
               ) : null}
               {invoice.voided ? <Badge tone="danger">{t("invoices.void.badge")}</Badge> : null}
             </p>
+            {several ? (
+              <p className="break-words text-slate-700">
+                {t("connections.from", { name: invoice.laboratoryName })}
+              </p>
+            ) : null}
             <p className="text-slate-700">
               {invoice.dueDate
                 ? t("invoices.clinic.dates", {

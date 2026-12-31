@@ -21,7 +21,6 @@ import { Select } from "@/components/ui/select";
 import { LoadingState } from "@/components/ui/spinner";
 import { useToast } from "@/components/ui/toast";
 import type { ClinicKind } from "@/features/clinics/kind";
-import type { Option } from "@/features/jobs/queries";
 import { formatDate, parseDate, todayInZagreb } from "@/lib/format";
 import { t, tk } from "@/lib/i18n";
 import { idleState, type FormState } from "@/lib/validation/form-state";
@@ -36,13 +35,17 @@ import {
   type InquiryField,
   type InquiryValues,
 } from "../draft";
+import type { WorkTypeOption } from "../queries";
 import type { SubmittedInquiry } from "../schemas";
 
 // "Novi upit" (SRS 4.1, Method A) in three short steps, made for a phone: what is to be
 // made, the patient, and a last look before sending. What is typed is kept on the device
 // until the inquiry is sent, so closing the page by mistake loses nothing.
 //
-// There is no field for the clinic: the database takes it from the account.
+// There is no field for the clinic: the database takes it from the account. A clinic that
+// works with several laboratories first says which one the inquiry is for; that choice
+// only narrows the kinds of work and is not sent: an inquiry goes to the laboratory of
+// its kind of work.
 
 /** Which fields each step holds: an error from the server opens the step it belongs to. */
 const STEP_FIELDS: readonly (readonly InquiryField[])[] = [
@@ -97,7 +100,7 @@ function WizardForm({
   onDone,
 }: {
   userId: string;
-  workTypes: Option[];
+  workTypes: WorkTypeOption[];
   kind: ClinicKind | null;
   initial: InquiryDraft | null;
   /** The form is finished with, sent or started over: the next one must be empty. */
@@ -113,6 +116,25 @@ function WizardForm({
     const only = workTypes.length === 1 ? (workTypes[0]?.id ?? "") : "";
     return { ...start, workTypeId: known ? start.workTypeId : only };
   });
+  // The laboratories that make something the clinic can ask for, by name.
+  const laboratories = [
+    ...new Map(
+      workTypes.map((workType) => [workType.laboratoryId, workType.laboratoryName]),
+    ).entries(),
+  ]
+    .map(([id, name]) => ({ id, name }))
+    .sort((a, b) => a.name.localeCompare(b.name, "hr"));
+  const several = laboratories.length > 1;
+  // Not kept in the draft: a kind of work says which laboratory it is of.
+  const [laboratoryId, setLaboratoryId] = useState(
+    () =>
+      workTypes.find((workType) => workType.id === values.workTypeId)?.laboratoryId ??
+      (laboratories.length === 1 ? (laboratories[0]?.id ?? "") : ""),
+  );
+  const [laboratoryError, setLaboratoryError] = useState<string>();
+  const offered = several
+    ? workTypes.filter((workType) => workType.laboratoryId === laboratoryId)
+    : workTypes;
   const [step, setStep] = useState(initial?.step ?? 0);
   // Whether this form began from a draft. Kept from the first drawing: the draft written
   // while typing must not make the notice appear half-way through.
@@ -159,6 +181,16 @@ function WizardForm({
 
   const errorOf = (field: InquiryField) => stepErrors[field] ?? state.fieldErrors?.[field];
 
+  /** Another laboratory makes other things: the kind of work is chosen again. */
+  function chooseLaboratory(id: string) {
+    setLaboratoryId(id);
+    setLaboratoryError(undefined);
+    const ofIt = workTypes.filter((workType) => workType.laboratoryId === id);
+    if (!ofIt.some((workType) => workType.id === values.workTypeId)) {
+      set("workTypeId", ofIt.length === 1 ? (ofIt[0]?.id ?? "") : "");
+    }
+  }
+
   /** What can be checked without the server, so that a mistake is shown on its own step. */
   function problemsOfStep(index: number): Partial<Record<InquiryField, string>> {
     const problems: Partial<Record<InquiryField, string>> = {};
@@ -180,8 +212,15 @@ function WizardForm({
 
   function goNext() {
     const problems = problemsOfStep(step);
+    // Without a laboratory there are no kinds of work to choose from: one sentence, at
+    // the field that is to be filled in first.
+    const noLaboratory = step === 0 && several && laboratoryId === "";
+    if (noLaboratory) delete problems.workTypeId;
+    setLaboratoryError(noLaboratory ? t("connections.inquiry.laboratoryRequired") : undefined);
     setStepErrors(problems);
-    if (Object.keys(problems).length === 0) setStep((current) => Math.min(current + 1, LAST_STEP));
+    if (!noLaboratory && Object.keys(problems).length === 0) {
+      setStep((current) => Math.min(current + 1, LAST_STEP));
+    }
   }
 
   // Enter in a one-line field means "next" until the last step. (In a larger text it is a
@@ -200,7 +239,8 @@ function WizardForm({
     goNext();
   }
 
-  const workTypeName = workTypes.find((workType) => workType.id === values.workTypeId)?.name;
+  const workType = workTypes.find((option) => option.id === values.workTypeId);
+  const workTypeName = workType?.name;
   const requested = parseDate(values.requestedDate);
   const or = (value: string) => (value.trim() === "" ? t("common.notEntered") : value.trim());
 
@@ -244,6 +284,22 @@ function WizardForm({
 
         {/* Every step stays in the form, so all of it is sent; only one is shown. */}
         <div hidden={step !== 0} className="mt-4 flex flex-col gap-4">
+          {several ? (
+            // No `name`: the choice is not sent (see the note at the top).
+            <Select
+              label={t("connections.inquiry.laboratory")}
+              placeholder={t("connections.inquiry.selectLaboratory")}
+              value={laboratoryId}
+              onChange={(event) => chooseLaboratory(event.target.value)}
+              error={laboratoryError}
+            >
+              {laboratories.map((laboratory) => (
+                <option key={laboratory.id} value={laboratory.id}>
+                  {laboratory.name}
+                </option>
+              ))}
+            </Select>
+          ) : null}
           <Select
             label={t("jobs.fields.workType")}
             name="workTypeId"
@@ -252,9 +308,9 @@ function WizardForm({
             onChange={(event) => set("workTypeId", event.target.value)}
             error={errorOf("workTypeId")}
           >
-            {workTypes.map((workType) => (
-              <option key={workType.id} value={workType.id}>
-                {workType.name}
+            {offered.map((option) => (
+              <option key={option.id} value={option.id}>
+                {option.name}
               </option>
             ))}
           </Select>
@@ -317,6 +373,13 @@ function WizardForm({
         <div hidden={step !== LAST_STEP} className="mt-4 flex flex-col gap-4">
           <CardDescription>{t("inquiries.form.reviewHint")}</CardDescription>
           <dl className="grid gap-x-6 gap-y-3 sm:grid-cols-2">
+            {several ? (
+              <div className="sm:col-span-2">
+                <ReviewLine label={t("connections.inquiry.laboratory")}>
+                  {workType?.laboratoryName ?? t("common.notEntered")}
+                </ReviewLine>
+              </div>
+            ) : null}
             <ReviewLine label={t("jobs.fields.workType")}>
               {workTypeName ?? t("common.notEntered")}
             </ReviewLine>
@@ -394,7 +457,7 @@ export function InquiryWizard({
   kind,
 }: {
   userId: string;
-  workTypes: Option[];
+  workTypes: WorkTypeOption[];
   /** A clinic, or a partner laboratory: for the second the patient is optional. */
   kind: ClinicKind | null;
 }) {

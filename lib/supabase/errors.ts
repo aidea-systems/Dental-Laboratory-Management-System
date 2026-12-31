@@ -35,6 +35,12 @@ const DATABASE_MESSAGES: Record<string, MessageKey> = {
   laboratory_not_found: "admin.laboratories.notFound",
   laboratory_name_required: "validation.required",
   laboratory_name_taken: "admin.laboratories.nameTaken",
+  // Connections (20270127100000): a laboratory and a clinic find each other by code.
+  clinic_not_connected: "connections.end.notConnected",
+  clinic_independent: "connections.owner.independent",
+  clinic_edits_itself: "connections.owner.ownDetails",
+  clinic_without_account: "connections.end.noAccount",
+  connection_not_found: "connections.end.notFound",
   // Templates and jobs (Phase 2).
   name_taken: "templates.nameTaken",
   template_not_found: "templates.notFound",

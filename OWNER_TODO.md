@@ -94,7 +94,7 @@ Do the steps in this order. Each one says how you know it worked.
 >    change. The name on it is "Dentalni laboratorij"; say if the product has another
 >    name. The examples on it are invented (JOB-0142, "Ordinacija Primjer").
 > 5. **Laboratories are separated on this computer; the hosted project waits for your
->    yes.** It is built in five parts, and **parts 1 to 4 are built and tested
+>    yes.** It was built in five parts, and **all five are built and tested
 >    (2026-12-31)**: the database knows which laboratory every row belongs to, refuses a
 >    write or a read across laboratories, every list and figure answers with the own
 >    laboratory's rows only, each laboratory has its own numbers (jobs, obračuni,
@@ -103,30 +103,62 @@ Do the steps in this order. Each one says how you know it worked.
 >    address; you get the invitation link to send. The new laboratory is empty, and its
 >    owner sees nothing of any other laboratory. When you invite an owner, an employee
 >    or an accountant from "Korisnici", you choose the laboratory. A test makes a second
->    laboratory and calls all 136 functions as its people: no answer depends on the
+>    laboratory and calls all 141 functions as its people: no answer depends on the
 >    first laboratory's data.
+>    **Clinics and laboratories connect by code (part 5, your five answers).** Each
+>    has a code of eight characters on its own page: the laboratory's owner on
+>    "Ordinacije", a clinic's doctor on "Ordinacija". Typing the other side's code
+>    ("Poveži kodom", "Poveži se s laboratorijem") connects the two at once; either
+>    side ends it with "Prekini suradnju"; "Zamijeni kod" makes a new code. A clinic
+>    with one account sees its jobs at all its laboratories, each marked with the
+>    laboratory's name, and "Novi upit" asks which laboratory. A clinic changes its own
+>    name, address, OIB, e-mail and phone once one of its doctors has an account.
 >    **To try it:** `npm run local`, then sign in as `admin@lab.test` (the window prints
 >    the address that shows its code). The demo on your computer now starts with a
 >    second, empty laboratory, "Laboratorij Drugi" (owner `vlasnik2@lab.test`, the demo
 >    password).
->    **Yours to decide: say yes to applying the four migrations
+>    **To try the codes:** in `npm run local`, sign in as `doktor@lab.test`, open
+>    "Ordinacija" and type the code that `vlasnik2@lab.test` reads on "Ordinacije"
+>    (or the other way round).
+>    **Yours to decide: say yes to applying the five migrations
 >    (`20270123100000_laboratories.sql`, `20270124100000_laboratory_reads.sql`,
->    `20270125100000_laboratory_numbers.sql`, `20270126100000_new_laboratories.sql`) to
->    the Supabase project and to pushing the commits.** They delete nothing; the demo
->    stays as it is, as one laboratory.
->    **Until part 5 (clinics connecting by code) is built, three things to mind** once
->    there is more than one laboratory:
->    - **Add a clinic as the laboratory's owner, not as administrator.** A clinic the
->      administrator adds works with no laboratory yet ("Bez laboratorija" on your
->      list) and cannot send an inquiry. A clinic an owner adds is that laboratory's at
->      once.
->    - A clinic works with one laboratory. One account that sees its jobs at several
->      laboratories is part 5.
+>    `20270125100000_laboratory_numbers.sql`, `20270126100000_new_laboratories.sql`,
+>    `20270127100000_connections.sql`) to the Supabase project and to pushing the
+>    commits.** They delete nothing; the demo stays as it is, as one laboratory, and
+>    every clinic and the laboratory get a code.
+>    **How a clinic gets onto the platform, once there are several laboratories:**
+>    - **A laboratory adds it** ("Nova ordinacija") and invites its doctors. The clinic
+>      is that laboratory's own until a code connects it to a second one.
+>    - **Or you add it and invite its first doctor** ("Ordinacije" and "Korisnici" in
+>      your area). It works with no laboratory yet ("Bez laboratorija"): its doctor
+>      types a laboratory's code, or the laboratory types the clinic's.
+>    - **Once a clinic works by code, its accounts are yours to give**: no laboratory
+>      can add a doctor to it, invite into it or deactivate its people. That is on
+>      purpose (an account of a clinic reads the clinic's jobs at every laboratory),
+>      and the first question below is about it.
 >    - An account that somebody made without an invitation is yours to approve or
->      reject ("Čekaju odobrenje" on your first page), and a clinic you approve it into
->      works with no laboratory either. Have dentists invited by the laboratory's owner
->      ("Ordinacije") instead. Switching sign-ups off (item 3) ends such accounts.
-> 6. **Three questions about laboratories** (nothing waits for them):
+>      reject ("Čekaju odobrenje" on your first page). Switching sign-ups off (item 3)
+>      ends such accounts.
+> 6. **Questions about laboratories and clinics** (nothing waits for them):
+>    - **Should a clinic's doctors invite their colleagues themselves?** Today, in a
+>      clinic that works by code, only you open accounts. A clinic could be given
+>      "Pozovi kolegu" on its page "Ordinacija".
+>    - **The code has eight letters and digits, not six digits** as in your example. A
+>      program can try a million six-digit codes; eight characters cannot be guessed,
+>      and an account that types five wrong codes waits an hour. Say if you want it
+>      shorter all the same.
+>    - **Typing a code connects at once**, as you answered: the other side is told and
+>      does not confirm. Whoever holds your code can connect to you, so a code is
+>      given only to those you want to work with, and "Zamijeni kod" replaces it. Do
+>      you want the other side to confirm instead?
+>    - **One clinic entered twice.** If a laboratory added a clinic by hand and that
+>      clinic later gets its own account from you (not from the laboratory's
+>      invitation), there are two records: the laboratory's hand-made one with its old
+>      jobs, and the clinic's own. Typing the code connects the laboratory to the
+>      clinic's own record; the old one stays beside it. Moving the old jobs across
+>      ("merging") is not built. Is it needed?
+>    - Nobody can change whether a clinic that works by code is an "ordinacija" or a
+>      "partnerski laboratorij". Should you, as administrator?
 >    - A dentist who is rejected reads "Laboratorij nije odobrio vašu registraciju. Ako
 >      mislite da je to greška, javite se laboratoriju." With several laboratories it
 >      is you who rejects. Should it say "Vaša registracija nije odobrena" and name

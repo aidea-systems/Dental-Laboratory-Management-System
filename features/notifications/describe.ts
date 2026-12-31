@@ -28,6 +28,25 @@ export function materialNotificationPath(type: string, payload: Json): string | 
 }
 
 /**
+ * Where a notification about a connection leads (a laboratory and a clinic found each
+ * other by code, or parted): for an owner the clinic's page, for a doctor the page of
+ * the own clinic, where its laboratories are listed.
+ */
+export function connectionNotificationPath(
+  role: string,
+  type: string,
+  payload: Json,
+): string | null {
+  if (type !== "connection_made" && type !== "connection_ended") return null;
+  if (role === "dentist") return "/doktor/ordinacija";
+  const clinicId = field(payload, "clinic_id");
+  if (role === "owner") {
+    return UUID.test(clinicId) ? `/vlasnik/ordinacije/${clinicId}` : "/vlasnik/ordinacije";
+  }
+  return null;
+}
+
+/**
  * The sentence shown for a notification. Types are added phase by phase; a type this
  * version does not know yet still gets a neutral sentence instead of a blank row.
  */
@@ -161,6 +180,20 @@ export function describeNotification(type: string, payload: Json): string {
         number: field(payload, "number"),
         date: formatDate(field(payload, "deadline")),
       });
+    // Connections (2026-12-31). The other side is told, and the payload names whoever
+    // acted: a laboratory for a clinic's doctors, a clinic for a laboratory's owners.
+    case "connection_made":
+      return field(payload, "laboratory_name")
+        ? t("notifications.types.connectionMadeClinic", {
+            name: field(payload, "laboratory_name"),
+          })
+        : t("notifications.types.connectionMadeOwner", { name: field(payload, "clinic_name") });
+    case "connection_ended":
+      return field(payload, "laboratory_name")
+        ? t("notifications.types.connectionEndedClinic", {
+            name: field(payload, "laboratory_name"),
+          })
+        : t("notifications.types.connectionEndedOwner", { name: field(payload, "clinic_name") });
     // Phase 10: the backup script reported a failure. The reason is in the log of backups.
     case "backup_failed":
       return t("notifications.types.backupFailed");

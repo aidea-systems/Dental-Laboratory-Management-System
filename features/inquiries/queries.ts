@@ -195,16 +195,73 @@ export async function listTemplateOptions(): Promise<(Option & { stageCount: num
     .sort(byName);
 }
 
+/** A kind of work with the laboratory that makes it: an inquiry goes to that laboratory. */
+export interface WorkTypeOption extends Option {
+  laboratoryId: string;
+  laboratoryName: string;
+}
+
+/** What "Novi upit" can be made of. */
+export interface InquiryOptions {
+  /** How many laboratories the clinic works with today; with none, nothing can be sent. */
+  laboratoryCount: number;
+  workTypes: WorkTypeOption[];
+}
+
 /**
- * The kinds of work a dentist can ask for: the active ones, plus the one an inquiry
- * already has even if it was switched off in the meantime.
+ * The kinds of work a dentist can ask for in a new inquiry: the active ones of the
+ * laboratories the clinic works with today. (The clinic still reads the names of a
+ * laboratory it parted with, for its old jobs; `submit_inquiry` sends that one nothing.)
  */
-export async function listWorkTypeOptions(currentId?: string): Promise<Option[]> {
+export async function getInquiryOptions(): Promise<InquiryOptions> {
   const supabase = await createClient();
-  const query = supabase.from("work_types").select("id, name");
-  const { data, error } = await (currentId && isUuid(currentId)
-    ? query.or(`is_active.eq.true,id.eq.${currentId}`)
-    : query.eq("is_active", true));
+  const [workTypes, connections] = await Promise.all([
+    supabase.from("work_types").select("id, name, laboratory_id").eq("is_active", true),
+    supabase
+      .from("laboratory_clinics")
+      .select("laboratory:laboratories!laboratory_clinics_laboratory_id_fkey(id, name)")
+      .is("disconnected_at", null),
+  ]);
+  if (workTypes.error) throw new Error(`Could not load work types: ${workTypes.error.message}`);
+  if (connections.error) throw new Error("Could not load the laboratories of the clinic");
+
+  const laboratories = new Map(
+    connections.data.map((row) => [row.laboratory.id, row.laboratory.name]),
+  );
+  const offered = workTypes.data
+    .flatMap((workType) => {
+      const laboratoryName = laboratories.get(workType.laboratory_id);
+      return laboratoryName === undefined
+        ? []
+        : [
+            {
+              id: workType.id,
+              name: workType.name,
+              laboratoryId: workType.laboratory_id,
+              laboratoryName,
+            },
+          ];
+    })
+    .sort(byName);
+  return { laboratoryCount: laboratories.size, workTypes: offered };
+}
+
+/**
+ * The kinds of work an open inquiry can be changed to: the active ones of its own
+ * laboratory, plus the one it has even if that was switched off in the meantime. An
+ * inquiry stays at the laboratory it was sent to (`update_inquiry` refuses another's).
+ */
+export async function listInquiryWorkTypes(
+  currentId: string,
+  laboratoryId: string,
+): Promise<Option[]> {
+  if (!isUuid(currentId) || !isUuid(laboratoryId)) return [];
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("work_types")
+    .select("id, name")
+    .eq("laboratory_id", laboratoryId)
+    .or(`is_active.eq.true,id.eq.${currentId}`);
   if (error) throw new Error(`Could not load work types: ${error.message}`);
   return data.sort(byName);
 }
