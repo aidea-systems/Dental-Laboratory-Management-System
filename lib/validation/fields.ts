@@ -98,9 +98,31 @@ export function isValidOib(value: string): boolean {
   return check === Number(value[10]);
 }
 
+/**
+ * What is wrong with an OIB, said exactly: a person who typed eleven digits is not told
+ * that an OIB has eleven digits. Null when it is right.
+ */
+export function oibProblem(value: string): string | null {
+  if (!/^[0-9]*$/.test(value)) return t("validation.oibDigits");
+  if (value.length !== 11) return t("validation.oibLength", { count: value.length });
+  return isValidOib(value) ? null : t("validation.oib");
+}
+
+/** An OIB that must be there; spaces between its digits are taken out. */
+export const oibField = z
+  .string()
+  .transform((value) => value.replace(/\s+/g, ""))
+  .superRefine((value, context) => {
+    const problem = oibProblem(value);
+    if (problem) context.addIssue({ code: "custom", message: problem });
+  });
+
 export const optionalOibField = trimmed(20)
   .transform((value) => value.replace(/\s+/g, ""))
-  .refine((value) => value === "" || isValidOib(value), t("validation.oib"))
+  .superRefine((value, context) => {
+    const problem = value === "" ? null : oibProblem(value);
+    if (problem) context.addIssue({ code: "custom", message: problem });
+  })
   .transform((value) => (value === "" ? null : value));
 
 /**

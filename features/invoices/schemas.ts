@@ -4,7 +4,7 @@ import { z } from "@/lib/validation/zod";
 import { todayInZagreb } from "@/lib/format";
 import { t } from "@/lib/i18n";
 import {
-  isValidOib,
+  oibField,
   numberField,
   optionalDateField,
   optionalText,
@@ -137,10 +137,7 @@ export const invoiceSettingsSchema = z.object({
     .trim()
     .min(1, t("invoices.errors.addressRequired"))
     .max(300, t("validation.tooLong")),
-  oib: z
-    .string()
-    .transform((value) => value.replace(/\s+/g, ""))
-    .refine(isValidOib, t("invoices.errors.oibInvalid")),
+  oib: oibField,
   iban: z
     .string()
     .transform((value) => value.replace(/\s+/g, "").toUpperCase())

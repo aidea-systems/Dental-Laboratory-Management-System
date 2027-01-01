@@ -93,7 +93,7 @@ describe("the laboratory's details for an invoice", () => {
     expect(fieldErrors(parsed.error)).toEqual({
       name: "Upišite naziv laboratorija.",
       address: "Upišite adresu laboratorija.",
-      oib: "OIB ima točno 11 znamenki. Provjerite ga.",
+      oib: "Ovaj broj nije ispravan OIB: zadnja znamenka je kontrolna i ne odgovara ostalima. Provjerite jeste li ga točno prepisali.",
       iban: "IBAN nije ispravan. Prepišite ga s izvatka banke, na primjer HR12 1001 0051 8630 0016 0.",
       paymentDays: "Rok plaćanja je cijeli broj dana, od 0 do 365.",
       numberFormat: "Oblik broja računa nije ispravan. Odaberite jedan od ponuđenih.",

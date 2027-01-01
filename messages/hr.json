@@ -91,8 +91,10 @@
     "required": "Ovo polje je obavezno.",
     "email": "Upišite ispravnu e-poštu, na primjer ime@primjer.hr.",
     "tooLong": "Tekst je predug. Skratite ga.",
-    "oib": "OIB nije ispravan. Ima 11 znamenki; provjerite jeste li točno prepisali broj.",
-    "phone": "Upišite ispravan broj telefona, na primjer 091 234 5678."
+    "oib": "Ovaj broj nije ispravan OIB: zadnja znamenka je kontrolna i ne odgovara ostalima. Provjerite jeste li ga točno prepisali.",
+    "phone": "Upišite ispravan broj telefona, na primjer 091 234 5678.",
+    "oibLength": "OIB ima točno 11 znamenki. Upisali ste {count}.",
+    "oibDigits": "OIB se sastoji samo od znamenki."
   },
   "roles": {
     "owner": "Vlasnik",

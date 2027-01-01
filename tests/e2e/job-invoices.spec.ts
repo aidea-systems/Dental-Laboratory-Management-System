@@ -1095,7 +1095,7 @@ test.describe("obračuni and the invoices made from them (Phase 12)", () => {
     await field(page, "OIB").fill("12345678901");
     await field(page, "IBAN (neobavezno)").fill("HR12");
     await button(page, "Spremi podatke za račun").click();
-    await expect(shown(page, "OIB ima točno 11 znamenki. Provjerite ga.")).toBeVisible();
+    await expect(shown(page, /^Ovaj broj nije ispravan OIB/)).toBeVisible();
     await expect(shown(page, /^IBAN nije ispravan\./, false)).toBeVisible();
     // What was typed is still there.
     await expect(field(page, "OIB")).toHaveValue("12345678901");

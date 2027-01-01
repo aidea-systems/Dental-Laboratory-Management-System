@@ -92,6 +92,13 @@ describe("field rules", () => {
 
   it("an OIB may be typed with spaces, is optional, and is checked", () => {
     expect(optionalOibField.parse("")).toBeNull();
+    // Eleven digits with a wrong check digit are not told "an OIB has eleven digits".
+    expect(optionalOibField.safeParse("1234567890").error?.issues[0]?.message).toBe(
+      t("validation.oibLength", { count: 10 }),
+    );
+    expect(optionalOibField.safeParse("1234567890A").error?.issues[0]?.message).toBe(
+      t("validation.oibDigits"),
+    );
     expect(optionalOibField.parse(" 123 456 789 03 ")).toBe("12345678903");
     expect(optionalOibField.safeParse("12345678901").error?.issues[0]?.message).toBe(
       t("validation.oib"),

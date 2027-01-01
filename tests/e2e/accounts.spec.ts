@@ -732,7 +732,7 @@ test.describe("clinics and dentists", () => {
     // Eleven digits, but the check digit is wrong.
     await clinicDialog.getByLabel("OIB").fill("12345678901");
     await clinicDialog.getByRole("button", { name: "Spremi" }).click();
-    await expect(clinicDialog.getByText("OIB nije ispravan")).toBeVisible();
+    await expect(clinicDialog.getByText(/^Ovaj broj nije ispravan OIB/)).toBeVisible();
     await clinicDialog.getByLabel("OIB").fill("12345678903");
     await clinicDialog.getByRole("button", { name: "Spremi" }).click();
     await expect(page.getByText("Ordinacija je dodana.")).toBeVisible();
