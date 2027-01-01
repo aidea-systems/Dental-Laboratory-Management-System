@@ -151,7 +151,7 @@ test.describe("logos", () => {
 
     const page = await freshWindow(browser);
     await signInDentist(page, clinic);
-    await page.goto("/doktor/ordinacija");
+    await page.goto("/doktor/racuni");
     await expect(page.getByRole("heading", { name: "Logo na narudžbenicama" })).toBeVisible();
     await expect(page.getByText("Logo još nije učitan.")).toBeVisible();
     await expect(button(page, "Ukloni logo")).toHaveCount(0);

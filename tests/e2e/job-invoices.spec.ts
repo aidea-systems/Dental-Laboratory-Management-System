@@ -465,14 +465,16 @@ test.describe("obračuni and the invoices made from them (Phase 12)", () => {
     await expect(
       theirs.getByRole("link", { name: new RegExp(`^${third.number} `) }),
     ).toHaveAttribute("href", `/doktor/poslovi/${third.id}`);
-    // The invoice is among the clinic's invoices. The debt is the invoice's two jobs and
-    // the other patient's job, which is on no obračun yet; the job paid in cash is not owed.
-    await expect(dentistPage.getByRole("region", { name: "Računi", exact: true })).toContainText(
-      `Račun ${invoiceNumber}`,
-    );
+    // The debt is the invoice's two jobs and the other patient's job, which is on no
+    // obračun yet; the job paid in cash is not owed.
     const debt = dentistPage.getByRole("region", { name: "Dugovanje prema laboratoriju" });
     await expect(debt).toContainText("Ukupno za platiti: 795,50 €");
     await expect(debt).not.toContainText(third.number);
+    // The invoice is among the clinic's invoices, on their own page.
+    await dentistPage.goto("/doktor/racuni");
+    await expect(dentistPage.getByRole("region", { name: "Računi", exact: true })).toContainText(
+      `Račun ${invoiceNumber}`,
+    );
     // Nothing of the tables themselves, and nothing of the payment, is the clinic's to read.
     for (const table of ["statements", "statement_jobs", "payments", "job_financials"] as const) {
       expect((await clinic.api.from(table).select("*")).data ?? [], `dentist: ${table}`).toEqual(
@@ -928,7 +930,8 @@ test.describe("obračuni and the invoices made from them (Phase 12)", () => {
     // Shown from the start: the invoice with its dates, its amount, what is paid, its PDF.
     const dentistPage = await freshWindow(browser);
     await signInDentist(dentistPage, clinic);
-    await dentistPage.goto("/doktor/ordinacija");
+    await dentistPage.goto("/doktor/racuni");
+    await expect(heading(dentistPage, "Računi")).toBeVisible();
     const list = dentistPage.getByRole("region", { name: "Računi", exact: true });
     await expect(list).toContainText(`Račun ${invoice.number}`);
     await expect(list).toContainText("Iznos 150,00 €");
@@ -996,8 +999,13 @@ test.describe("obračuni and the invoices made from them (Phase 12)", () => {
     await button(sharing, "Prestani prikazivati račune ordinaciji").click();
     await expect(statusWith(page, "Ordinacija više ne vidi račune.")).toBeVisible();
     await dentistPage.reload();
-    await expect(heading(dentistPage, clinic.clinicName)).toBeVisible();
-    await expect(dentistPage.getByRole("region", { name: "Računi", exact: true })).toHaveCount(0);
+    await expect(
+      list.getByText("Nijedan laboratorij s kojim radite trenutačno vam ne prikazuje račune."),
+    ).toBeVisible();
+    await expect(list).not.toContainText(`Račun ${invoice.number}`);
+    await expect(dentistPage.getByRole("heading", { name: "Logo na narudžbenicama" })).toHaveCount(
+      0,
+    );
     expect((await clinic.api.rpc("clinic_invoices")).data).toEqual([]);
     const refused = await clinic.api.rpc("clinic_invoice_file", { p_invoice_id: invoice.id });
     expect(refused.error?.message).toBe("invoice_not_found");

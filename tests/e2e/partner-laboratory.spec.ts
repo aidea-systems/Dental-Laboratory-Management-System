@@ -19,7 +19,7 @@ import {
   shown,
   signInDentist,
 } from "./support/screen";
-import { DEMO_VIEWER } from "../../scripts/lite/config.mjs";
+import { DEMO_LABORATORY, DEMO_VIEWER } from "../../scripts/lite/config.mjs";
 
 // The two things the owner ordered on 2026-12-30 for other laboratories:
 //
@@ -54,6 +54,10 @@ test.describe("a partner laboratory", () => {
     // 1. The same screens as a dentist's, with a laboratory's words.
     await signInDentist(page, partner);
     await expect(heading(page, "Moji poslovi")).toBeVisible();
+    // A job without a patient: its row names the number and the laboratory, and no more.
+    const row = page.getByRole("main").getByRole("listitem").filter({ hasText: job.number });
+    await expect(row).toContainText(`${job.number}|${DEMO_LABORATORY}`);
+    await expect(row).not.toContainText(`${DEMO_LABORATORY}|`);
     if (testInfo.project.name === "desktop") {
       await expect(navLink(page, "Laboratorij")).toBeVisible();
       await expect(navLink(page, "Ordinacija")).toHaveCount(0);

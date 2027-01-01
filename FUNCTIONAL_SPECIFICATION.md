@@ -195,6 +195,15 @@ section 4).
 - **Two-step sign-in for the owner and the system administrator** is switched on since
   2026-12-31 (section 26): after the password they type a code from an authenticator
   application. The demo's read-only visitor is not asked for one.
+- **The people of a clinic sign in in two steps as well** (the owner, 2027-01-01; built,
+  not on the live application yet): every doctor and every contact person of a partner
+  laboratory. The first sign-in (after accepting the invitation) sets the device up: a
+  QR code for an authenticator application, then six digits from it. Until that is done
+  no page of the account opens and the database gives the session nothing. Under
+  "Profil" → "Uređaji za prijavu" a doctor adds a second device and removes one. A
+  doctor who has lost every device asks the system administrator, who resets the second
+  step with a command on the server; a laboratory cannot. The employee and the
+  accountant sign in with the password alone.
 - **The website** (`/`): "Prijava" leads to the login page; a visitor who is already
   signed in is sent straight to the home of their role.
 
@@ -274,6 +283,11 @@ One menu item for the owner, "Vrste radova i predlošci", with two tabs.
   never the values.
 - Patient data and the laboratory's instruction are kept in separate tables so that the
   role that must not read one cannot.
+- **A doctor's list of jobs** ("Poslovi", since 2027-01-01): each job's first line is its
+  number, the laboratory and the patient, with a line between them
+  ("JOB-0001 | Laboratorij Demo | Ivan Horvat"); below it the status, then the work type,
+  the day it was sent and the expected day. A partner laboratory's job without a
+  patient shows the number and the laboratory. The owner's lists name no patient.
 
 ## 7. Inquiries from dentists
 
@@ -636,7 +650,9 @@ made.
 
 ## 18. What a clinic sees of money
 
-On the dentist's page "Ordinacija":
+On the dentist's pages "Ordinacija" (the debt and the obračuni) and **"Računi"** (the
+invoices and the purchase orders; a page of its own in the menu since 2027-01-01, on a
+phone reached from "Profil"):
 
 - **"Dugovanje prema laboratoriju"**: the total to pay, then each job that is not paid in
   full, with what is left (and of how much, when part is paid), its day of payment, and
@@ -646,7 +662,7 @@ On the dentist's page "Ordinacija":
   "Otvoren" or "Zatvoren", the patient, the dentist, each job (a link to it) with its
   price, what is paid of it and "Na računu 12/2027" or "Bez računa", and the totals (all,
   paid, to pay). Cancelled ones are not shown.
-- **"Računi"**: the clinic's R1 invoices (from the start;
+- **"Računi"** (the page): the clinic's R1 invoices (from the start;
   the owner can switch that off for a clinic with "Prestani prikazivati račune
   ordinaciji"), each with number, dates, amount, "Plaćeno … · preostalo …", a status
   badge, "Stornirano" where that applies, and "Preuzmi PDF".
@@ -659,7 +675,8 @@ On the dentist's page "Ordinacija":
     received as its date, the invoice's lines and total, and a reference to the invoice.
     No patient is on it.
   - One order per invoice, never changed or deleted. None for a cash document, an
-    uploaded invoice or a cancelled invoice.
+    uploaded invoice or a cancelled invoice: those have "Preuzmi PDF" alone.
+  - The clinic's logo for its orders is put in place on the same page.
   - The owner can see that an order was made; the accountant and employees see nothing
     of it.
 

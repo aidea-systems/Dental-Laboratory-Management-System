@@ -599,6 +599,8 @@ if (isMain) {
     lines.push(
       "  The owner signs in in two steps. The code an authenticator app would show:",
       `    ${stack.url}/__lite/code`,
+      "  A doctor does too. The code of the demo's doctor (another doctor: that e-mail):",
+      `    ${stack.url}/__lite/code?email=${DEMO_ACCOUNTS.dentist.email}`,
       "  The system administrator does too. Its code:",
       `    ${stack.url}/__lite/code?email=${DEMO_ADMIN.email}`,
       "  And the owner of the second laboratory:",

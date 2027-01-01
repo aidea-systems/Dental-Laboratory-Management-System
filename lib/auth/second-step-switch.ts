@@ -8,3 +8,12 @@
 //
 // No imports: scripts/lib/accounts.mjs and the browser tests read this file as well.
 export const OWNER_SECOND_STEP = true;
+
+// Who signs in in two steps where the switch is on: the owner, the system administrator
+// (2026-12-31) and the people of a clinic, a partner laboratory's contact person among
+// them (the owner, 2027-01-01: "clinic people should also have authenticator"). The
+// employee and the accountant sign in with the password alone.
+//
+// private.active_role() in the database names the same roles, and the same test compares
+// the two. To change the list, change it here AND add a migration.
+export const SECOND_STEP_ROLES = ["owner", "admin", "dentist"];

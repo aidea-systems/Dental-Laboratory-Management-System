@@ -74,6 +74,8 @@ setup("create the demo accounts and sign each one in", async ({ browser, baseURL
   // own function removes the devices (Phase 10, "a recovery procedure"), and the owner
   // sets a new one up on screen below. That is the first sign-in of a new owner too.
   await resetSecondStep({ url: supabaseUrl, secretKey, email: DEMO_ACCOUNTS.owner.email });
+  // The demo's doctor signs in in two steps too, and starts every run the same way.
+  await resetSecondStep({ url: supabaseUrl, secretKey, email: DEMO_ACCOUNTS.dentist.email });
 
   for (const role of Object.keys(DEMO_ACCOUNTS) as DemoRole[]) {
     const context = await browser.newContext({ baseURL });
@@ -92,6 +94,17 @@ setup("create the demo accounts and sign each one in", async ({ browser, baseURL
       // What an authenticator app would do with the key: remember it and show a code.
       const secret = (await page.getByTestId("second-step-secret").innerText()).trim();
       rememberOwnerSecret(secret);
+      await page.getByLabel("Kod iz aplikacije").fill(totpCode(secret));
+      await page.getByRole("button", { name: "Potvrdi i uključi" }).click();
+    }
+    if (role === "dentist" && OWNER_SECOND_STEP) {
+      // A clinic's person is asked for the same, and gets nowhere without it.
+      await expect(page).toHaveURL(/\/dva-koraka$/);
+      await page.goto("/doktor");
+      await expect(page).toHaveURL(/\/dva-koraka$/);
+      await page.getByRole("button", { name: "Započni postavljanje" }).click();
+      const secret = (await page.getByTestId("second-step-secret").innerText()).trim();
+      rememberSecret(DEMO_ACCOUNTS.dentist.email, secret);
       await page.getByLabel("Kod iz aplikacije").fill(totpCode(secret));
       await page.getByRole("button", { name: "Potvrdi i uključi" }).click();
     }

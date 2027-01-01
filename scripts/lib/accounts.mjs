@@ -4,7 +4,7 @@
 import { createClient } from "@supabase/supabase-js";
 import { createHash, randomBytes } from "node:crypto";
 import { OWNER_SECOND_STEP } from "../../lib/auth/second-step-switch.ts";
-import { setUpSecondStep } from "./second-step.mjs";
+import { finishSignIn, setUpSecondStep } from "./second-step.mjs";
 
 const noSession = { auth: { persistSession: false, autoRefreshToken: false } };
 
@@ -244,6 +244,9 @@ export async function giveDoctorAccount({
  * sends a confirmation e-mail. With `sendNoEmail` the same account is made through the
  * admin API instead (the demo on a hosted project: its addresses do not exist).
  *
+ * The demo's doctor signs in in two steps too (2027-01-01) and gets a device in the same
+ * way (`dentistSecret`).
+ *
  * With `viewer` the demo's view-only visitor is made as well (`createDemoViewer`).
  *
  * With `sysAdmin` an invented system administrator is made too, with a device of its own
@@ -429,6 +432,18 @@ export async function seedDemoAccounts({
     email: accounts.dentist.email,
     fullName: accounts.dentist.fullName,
   });
+  // The people of a clinic sign in in two steps as well (2027-01-01), so the demo's
+  // doctor gets a device here, as the owner does, and the answer carries its key.
+  let dentistSecondStep = null;
+  if (OWNER_SECOND_STEP) {
+    const doctor = publicClient(url, publishableKey);
+    const entered = await doctor.auth.signInWithPassword({
+      email: accounts.dentist.email,
+      password,
+    });
+    if (entered.error) throw fail("The demo's doctor could not sign in", entered.error);
+    dentistSecondStep = await finishSignIn(doctor, { issuer: clinicName });
+  }
 
   const waiting = {
     full_name: accounts.pending.fullName,
@@ -469,6 +484,7 @@ export async function seedDemoAccounts({
     ownerSecret: secondStep?.secret ?? null,
     ownerSecretUri: secondStep?.uri ?? null,
     adminSecret: adminSecondStep?.secret ?? null,
+    dentistSecret: dentistSecondStep?.secret ?? null,
     administrator,
   };
 }

@@ -9,11 +9,13 @@ import {
   latestRecoveryLink,
   OWNER_SECOND_STEP,
   ownerCode,
+  secretFor,
   signIn,
   typeOwnerCode,
   wrongOwnerCode,
 } from "./support/env";
-import { alertWith, statusWith } from "./support/screen";
+import { newClinicJob, newClinicWithDentist, ownerApi } from "./support/jobs";
+import { alertWith, freshWindow, statusWith } from "./support/screen";
 
 // Phase 10: the owner signs in in two steps.
 //
@@ -245,5 +247,79 @@ test.describe("the owner's devices", () => {
     if (totpCode(secret) !== ownerCode()) {
       expect(refused.error?.code).toBe("mfa_verification_failed");
     }
+  });
+});
+
+// The people of a clinic sign in in two steps as well (the owner, 2027-01-01: "clinic
+// people should also have authenticator"). A doctor's first sign-in, which sets the
+// device up, is in `auth.setup.ts` (the demo's doctor) and in `admin.spec.ts` (a doctor
+// who accepts an invitation). Here: what the password alone reaches, and the devices.
+test.describe("a clinic's person", () => {
+  test("reaches nothing with the password alone, on screen or with a script", async ({
+    browser,
+  }, testInfo) => {
+    const owner = await ownerApi();
+    const clinic = await newClinicWithDentist(owner, testInfo);
+    const job = await newClinicJob(owner, testInfo, clinic);
+
+    // A script that knows the doctor's password, and nothing of the doctor's phone.
+    const intruder = apiClient();
+    const signedIn = await intruder.auth.signInWithPassword({
+      email: clinic.email,
+      password: clinic.password,
+    });
+    expect(signedIn.error).toBeNull();
+    const level = await intruder.auth.mfa.getAuthenticatorAssuranceLevel();
+    expect(level.data?.currentLevel).toBe("aal1");
+    expect(level.data?.nextLevel).toBe("aal2");
+    for (const table of [
+      "jobs",
+      "clinics",
+      "dentists",
+      "job_patient_data",
+      "job_files",
+      "external_comments",
+      "notifications",
+      "laboratories",
+    ]) {
+      const hidden = await intruder.from(table).select("*").limit(5);
+      expect(hidden.data ?? [], `${table} with the password alone`).toEqual([]);
+    }
+    expect((await intruder.rpc("clinic_invoices")).error, "clinic_invoices").not.toBeNull();
+    expect((await intruder.rpc("clinic_debt")).error, "clinic_debt").not.toBeNull();
+    expect((await intruder.rpc("my_connection_code")).error, "my_connection_code").not.toBeNull();
+    const sent = await intruder.rpc("send_external_comment", {
+      p_job_id: job.id,
+      p_body: "Poruka bez drugog koraka.",
+    });
+    expect(sent.error, "send_external_comment").not.toBeNull();
+    // Its own account row is all it reads.
+    const own = await intruder.from("profiles").select("id");
+    expect(own.data?.length).toBe(1);
+    // The doctor, past the second step, reads the job.
+    expect((await clinic.api.from("jobs").select("id").eq("id", job.id)).data).toEqual([
+      { id: job.id },
+    ]);
+
+    // On screen: the password leads to the code, and no page of the doctor opens.
+    const page = await freshWindow(browser);
+    await signIn(page, clinic.email, clinic.password);
+    await expect(page).toHaveURL(/\/dva-koraka$/);
+    for (const address of ["/doktor", `/doktor/poslovi/${job.id}`, "/doktor/racuni"]) {
+      await page.goto(address);
+      await expect(page).toHaveURL(/\/dva-koraka/);
+    }
+    await page.getByLabel("Kod iz aplikacije").fill(totpCode(secretFor(clinic.email)));
+    await page.getByRole("button", { name: "Potvrdi", exact: true }).click();
+    await expect(page).toHaveURL(/\/doktor$/);
+
+    // The doctor's devices: the one from the first sign-in, and the warning about one.
+    await page.goto("/doktor/profil");
+    await page.getByRole("link", { name: "Uređaji za prijavu" }).click();
+    await expect(page).toHaveURL(/\/doktor\/profil\/dva-koraka$/);
+    const devices = page.getByRole("list", { name: "Uređaji" });
+    await expect(devices.getByRole("listitem")).toHaveCount(1);
+    await expect(page.getByText(/^Imate samo jedan uređaj\./)).toBeVisible();
+    await page.context().close();
   });
 });

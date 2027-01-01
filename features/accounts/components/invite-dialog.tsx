@@ -63,7 +63,13 @@ export function InviteDialog({
             name="role"
             value={role}
             onChange={(event) => setRole(event.target.value)}
-            hint={role === "owner" ? t("invitations.ownerHint") : undefined}
+            hint={
+              role === "owner"
+                ? t("invitations.ownerHint")
+                : role === "dentist"
+                  ? t("invitations.dentistHint")
+                  : undefined
+            }
             error={state.fieldErrors?.role}
           >
             {roles.map((option) => (

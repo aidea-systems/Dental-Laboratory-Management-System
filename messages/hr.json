@@ -365,7 +365,8 @@
     "newDentistRecord": "Upiši kao novog doktora",
     "done": "Gotovo",
     "ownerHint": "Vlasnik upravlja cijelim laboratorijem i kod prve prijave postavlja prijavu u dva koraka.",
-    "dentistByAdmin": "Račun doktoru otvara administrator sustava. Uputite doktora na našu web-stranicu (gumb „Registracija“)."
+    "dentistByAdmin": "Račun doktoru otvara administrator sustava. Uputite doktora na našu web-stranicu (gumb „Registracija“).",
+    "dentistHint": "Doktor kod prve prijave postavlja prijavu u dva koraka: treba mu aplikacija za kodove na mobitelu."
   },
   "notifications": {
     "title": "Obavijesti",
@@ -2136,7 +2137,9 @@
         "owed": "Za platiti {outstanding}",
         "owedOf": "Za platiti {outstanding} od {price}",
         "due": "rok plaćanja {date}"
-      }
+      },
+      "link": "Računi laboratorija i narudžbenice.",
+      "notShown": "Nijedan laboratorij s kojim radite trenutačno vam ne prikazuje račune."
     },
     "job": {
       "title": "Računi",
@@ -2308,7 +2311,7 @@
     "needed": "Za ovu radnju prvo potvrdite prijavu kodom iz aplikacije.",
     "enter": {
       "title": "Potvrdite prijavu",
-      "description": "Otvorite aplikaciju za kodove na mobitelu i upišite šest znamenki koje pokazuje za ovaj laboratorij.",
+      "description": "Otvorite aplikaciju za kodove na mobitelu i upišite šest znamenki koje pokazuje za ovaj račun.",
       "confirm": "Potvrdi",
       "lost": "Nemate više mobitel s aplikacijom? Javite se osobi koja održava sustav. Ona može poništiti drugi korak, a vi ga zatim postavljate ponovno."
     },
@@ -3126,7 +3129,7 @@
       "clinic": {
         "title": "Laboratorij",
         "colleagues": "Kontakt osobe",
-        "link": "Podaci o vašem laboratoriju, dugovanja, obračuni i računi."
+        "link": "Podaci o vašem laboratoriju, dugovanja i obračuni."
       },
       "jobs": {
         "patientNote": "Pacijent nije obavezan. Ako ga upišete, vide ga samo vlasnik laboratorija kojem šaljete rad i kontakt osobe vašeg laboratorija."
@@ -3623,7 +3626,7 @@
         },
         "twoStep": {
           "name": "Prijava u dva koraka",
-          "text": "Vlasnik se prijavljuje lozinkom i kodom s mobitela."
+          "text": "Vlasnik laboratorija i ordinacija prijavljuju se lozinkom i kodom s mobitela."
         },
         "trace": {
           "name": "Trag svake promjene",

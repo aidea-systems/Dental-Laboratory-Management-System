@@ -12,6 +12,7 @@ import {
   DEMO_PASSWORD,
   DEMO_SECOND_LABORATORY,
   OWNER_SECOND_STEP,
+  passSecondStepOnScreen,
   signIn,
   supabaseUrl,
   typeAdminCode,
@@ -169,6 +170,11 @@ test.describe("the administrator's own area", () => {
     await invited.getByLabel("Lozinka", { exact: true }).fill(PASSWORD);
     await invited.getByLabel("Ponovite lozinku").fill(PASSWORD);
     await invited.getByRole("button", { name: "Izradi račun" }).click();
+    // A clinic's person signs in in two steps: the first sign-in sets the device up.
+    await expect(invited).toHaveURL(/\/dva-koraka$/);
+    await invited.goto("/doktor");
+    await expect(invited).toHaveURL(/\/dva-koraka$/);
+    await passSecondStepOnScreen(invited, email);
     await expect(invited).toHaveURL(/\/doktor$/);
     await invited.goto("/doktor/ordinacija");
     await expect(invited.getByRole("main")).toContainText(clinicName);
@@ -221,6 +227,8 @@ test.describe("the administrator's own area", () => {
     await invited.getByLabel("Lozinka", { exact: true }).fill(PASSWORD);
     await invited.getByLabel("Ponovite lozinku").fill(PASSWORD);
     await invited.getByRole("button", { name: "Izradi račun" }).click();
+    // A partner laboratory's contact person sets a device up too.
+    await passSecondStepOnScreen(invited, contactEmail);
     await expect(invited).toHaveURL(/\/doktor$/);
     await invited.goto("/doktor/ordinacija");
     await expect(invited.getByRole("heading", { level: 1, name: "Laboratorij" })).toBeVisible();

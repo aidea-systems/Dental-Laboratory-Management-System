@@ -95,7 +95,9 @@ test.describe("scenario 3: the dentist approves a prototype", () => {
     await expect(rowOf(waiting, job.number)).toContainText("Prototip čeka vaše odobrenje");
     await page.getByRole("link", { name: /Otvori obavijesti/ }).click();
     await expect(heading(page, "Obavijesti")).toBeVisible();
-    await expect(page.getByRole("main")).not.toContainText(PATIENT);
+    // No notification names a patient. (The list of jobs, which does name the clinic's
+    // own patient since 2027-01-01, is still in the document, hidden: look at what is shown.)
+    await expect(shown(page, PATIENT, false)).toHaveCount(0);
 
     // 3. The dentist opens the job from the notification.
     await page

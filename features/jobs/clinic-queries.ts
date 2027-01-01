@@ -28,6 +28,12 @@ export interface ClinicJobListItem {
   laboratoryId: string;
   laboratoryName: string;
   dentistName: string;
+  /**
+   * The patient of the job, which the clinic's own people read (the owner, 2027-01-01:
+   * the doctor's list names the laboratory and the patient). Null for a partner
+   * laboratory's job without one.
+   */
+  patientName: string | null;
   /** Sent by, or registered for, the dentist who is signed in. */
   isMine: boolean;
   receivedDate: string;
@@ -73,6 +79,14 @@ async function jobsAwaitingApproval(jobId?: string): Promise<Set<string>> {
   return new Set(data.map((review) => review.job_id));
 }
 
+/** A job has one row of patient data at most; the Data API hands it over either way. */
+function patientOf(
+  patient: { patient_name: string | null } | { patient_name: string | null }[] | null,
+): string | null {
+  const row = Array.isArray(patient) ? (patient[0] ?? null) : patient;
+  return row?.patient_name?.trim() || null;
+}
+
 /** The jobs of the clinic that are not archived, the newest first. */
 export async function listClinicJobs(userId: string): Promise<ClinicJobListItem[]> {
   const supabase = await createClient();
@@ -83,6 +97,7 @@ export async function listClinicJobs(userId: string): Promise<ClinicJobListItem[
       .select(
         `id, number, status, closed_reason, needs_info, received_date, requested_date,
          expected_date, current_stage_name, laboratory_id,
+         patient:job_patient_data!job_patient_data_job_id_fkey(patient_name),
          laboratory:laboratories!jobs_laboratory_id_fkey(name),
          dentist:dentists!jobs_dentist_in_clinic(full_name, profile_id),
          work_type:work_types!jobs_work_type_id_fkey(name)`,
@@ -107,6 +122,7 @@ export async function listClinicJobs(userId: string): Promise<ClinicJobListItem[
     laboratoryId: job.laboratory_id,
     laboratoryName: job.laboratory.name,
     dentistName: job.dentist.full_name,
+    patientName: patientOf(job.patient),
     isMine: job.dentist.profile_id === userId,
     receivedDate: job.received_date,
     requestedDate: job.requested_date,

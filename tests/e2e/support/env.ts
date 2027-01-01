@@ -3,8 +3,8 @@ import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { expect, type Page, type TestInfo } from "@playwright/test";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
-import { passSecondStep } from "../../../scripts/lib/second-step.mjs";
-import { totpCode } from "../../../scripts/lite/totp.mjs";
+import { finishSignIn } from "../../../scripts/lib/second-step.mjs";
+import { liteTotpSecret, totpCode } from "../../../scripts/lite/totp.mjs";
 import {
   DEMO_ACCOUNTS,
   DEMO_ADMIN,
@@ -70,10 +70,10 @@ export function apiClient(): SupabaseClient {
   });
 }
 
-// The owner signs in in two steps (Phase 10), and so does the system administrator. The
-// set-up test gives each of the two invented accounts a device and keeps its key here,
-// by address, where every worker finds it; a code is made from the key the way an
-// authenticator app makes it.
+// The owner signs in in two steps (Phase 10), and so do the system administrator and the
+// people of a clinic. The set-up test gives each of the shared invented accounts a
+// device and keeps its key here, by address, where every worker finds it; a code is made
+// from the key the way an authenticator app makes it.
 const SECRETS_FILE = path.join("playwright", ".auth", "second-step.json");
 
 function secrets(): Record<string, string> {
@@ -96,6 +96,18 @@ function secretOf(email: string): string {
   return secret;
 }
 
+// The keys of the devices this worker set up for accounts of its tests' own.
+const ownSecrets = new Map<string, string>();
+
+/**
+ * The key of the first device of an account of the tests: the one this worker set up,
+ * the one the set-up test kept, or the one the local stack gives the first device of an
+ * address (it makes its keys from the address, so another worker can find it too).
+ */
+export function secretFor(email: string): string {
+  return ownSecrets.get(email) ?? secrets()[email] ?? liteTotpSecret(email);
+}
+
 /** The six digits the demo owner's authenticator app shows right now. */
 export const ownerCode = () => totpCode(secretOf(DEMO_ACCOUNTS.owner.email));
 
@@ -107,16 +119,41 @@ export const wrongOwnerCode = () => String((Number(ownerCode()) + 1) % 1_000_000
 
 /**
  * Signs in over the API, exactly as a hand-written script outside the application would.
- * For the demo owner that is two steps: the password, then a code.
+ * For an owner, the administrator and a clinic's person that is two steps: the password,
+ * then a code. An account of a test's own that has no device yet gets its first one
+ * here, which is what that person's first sign-in is.
  */
 export async function apiSignIn(email: string, password: string): Promise<SupabaseClient> {
   const client = apiClient();
   const { error } = await client.auth.signInWithPassword({ email, password });
   expect(error, `API sign-in for ${email}`).toBeNull();
-  if (OWNER_SECOND_STEP && (email === DEMO_ACCOUNTS.owner.email || email === DEMO_ADMIN.email)) {
-    await passSecondStep(client, secretOf(email));
-  }
+  const device = await finishSignIn(client, { secret: secretFor(email), deviceName: "Testovi" });
+  if (device?.fresh) ownSecrets.set(email, device.secret);
   return client;
+}
+
+/**
+ * The second step on screen, after the password, for any account of the tests that signs
+ * in in two steps: the code where the account has a device, the whole set-up where it
+ * has none yet (a person's first sign-in).
+ */
+export async function passSecondStepOnScreen(page: Page, email: string) {
+  if (!OWNER_SECOND_STEP) return;
+  await expect(page).toHaveURL(/\/dva-koraka/);
+  const code = page.getByLabel("Kod iz aplikacije");
+  const start = page.getByRole("button", { name: "Započni postavljanje" });
+  await expect(code.or(start).first()).toBeVisible();
+  if (await start.isVisible()) {
+    await start.click();
+    // What an authenticator app would do with the key: remember it and show a code.
+    const secret = (await page.getByTestId("second-step-secret").innerText()).trim();
+    ownSecrets.set(email, secret);
+    await code.fill(totpCode(secret));
+    await page.getByRole("button", { name: "Potvrdi i uključi" }).click();
+  } else {
+    await code.fill(totpCode(secretFor(email)));
+    await page.getByRole("button", { name: "Potvrdi", exact: true }).click();
+  }
 }
 
 /** The administrator's second step on screen, after the password. */

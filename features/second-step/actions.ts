@@ -24,13 +24,15 @@ import {
   type SetupStarted,
 } from "./schemas";
 
-// The owner's second step (BUILD_PHASES Phase 10). Supabase Auth holds the devices and
+// The second step (BUILD_PHASES Phase 10): the owner's, the system administrator's and,
+// from 2027-01-01, that of the people of a clinic. Supabase Auth holds the devices and
 // checks the codes; a code that is right gives the session the level `aal2`, and the
-// database gives the owner's role only to such a session (`private.active_role()`).
+// database gives such an account its role only then (`private.active_role()`).
 //
-// The first three actions are what an owner does BEFORE the second step is passed, so
-// they ask for `requireOwnerBeforeSecondStep()`. None of them reads or writes anything of
-// the laboratory: with the session they have, the database would show them nothing.
+// The first three actions are what such a person does BEFORE the second step is passed,
+// so they ask for `requireOwnerBeforeSecondStep()`. None of them reads or writes anything
+// of a laboratory or a clinic: with the session they have, the database would show them
+// nothing.
 
 /** Runs a block that talks to Auth; anything thrown becomes the plain "not available". */
 async function attempt<Result>(run: () => Promise<Result>): Promise<Result | string> {
@@ -170,7 +172,7 @@ export async function verifyCodeAction(
  * (`docs/second-step-recovery.md`), which is not something a session can do.
  */
 export async function removeDeviceAction(factorId: string): Promise<FormState> {
-  await requireAnyRole("owner", "admin");
+  await requireAnyRole("owner", "admin", "dentist");
 
   const failure = await attempt(async () => {
     const supabase = await createClient();

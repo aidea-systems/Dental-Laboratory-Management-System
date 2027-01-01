@@ -18,6 +18,7 @@ import net from "node:net";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import {
+  DEMO_ACCOUNTS,
   DEMO_ADMIN,
   DEMO_FREE_LABORATORY,
   DEMO_PASSWORD,
@@ -105,12 +106,14 @@ for (const account of stack.demo.accounts) {
 }
 lines.push(
   "",
-  "  An owner and the administrator sign in in two steps. The code an authenticator app",
-  "  would show:",
+  "  An owner, the administrator and the people of a clinic sign in in two steps. The",
+  "  code an authenticator app would show:",
   `    owner               ${stack.url}/__lite/code`,
   `    administrator       ${stack.url}/__lite/code?email=${DEMO_ADMIN.email}`,
   `    owner 2             ${stack.url}/__lite/code?email=${DEMO_SECOND_LABORATORY.owner.email}`,
   `    owner (free tier)   ${stack.url}/__lite/code?email=${DEMO_FREE_LABORATORY.owner.email}`,
+  `    doctor              ${stack.url}/__lite/code?email=${DEMO_ACCOUNTS.dentist.email}`,
+  "    any other doctor    the same address, with that doctor's e-mail after email=",
   "",
   `  E-mails are not sent. Read them at ${stack.url}/__lite/outbox`,
   `  Invoices "sent" from Računi are kept at ${stack.url}/__lite/sent-emails`,

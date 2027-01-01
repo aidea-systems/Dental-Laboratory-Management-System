@@ -1,5 +1,5 @@
 import type { Route } from "next";
-import { OWNER_SECOND_STEP } from "./second-step-switch";
+import { OWNER_SECOND_STEP, SECOND_STEP_ROLES } from "./second-step-switch";
 
 /**
  * The four roles of a laboratory, and the system administrator ("admin"): whoever runs
@@ -68,22 +68,21 @@ export function isSignedOutOnlyPath(pathname: string): boolean {
 }
 
 /**
- * Whether the second step is this account's business at all: an owner's and a system
- * administrator's, where it is switched on (OWNER_SECOND_STEP). Never the demo's visitor's: that account is shared by
- * everybody who presses "Demo", so nobody could hold its device, and its requests can
- * change nothing whatever it is signed in with. The database says the same
- * (private.active_role, 20270121100000_second_step_on.sql).
+ * Whether the second step is this account's business at all: an owner's, a system
+ * administrator's and a dentist's (SECOND_STEP_ROLES), where it is switched on
+ * (OWNER_SECOND_STEP). Never the demo's visitor's: that account is shared by everybody
+ * who presses "Demo", so nobody could hold its device, and its requests can change
+ * nothing whatever it is signed in with. The database says the same
+ * (private.active_role, 20270202100000_clinic_second_step.sql).
  */
 export function hasSecondStep(account: { role: UserRole; viewOnly?: boolean }): boolean {
-  return (
-    OWNER_SECOND_STEP && (account.role === "owner" || account.role === "admin") && !account.viewOnly
-  );
+  return OWNER_SECOND_STEP && SECOND_STEP_ROLES.includes(account.role) && !account.viewOnly;
 }
 
 /**
- * The owner signs in in two steps (BUILD_PHASES Phase 10), and so does the system
- * administrator. Until the second one is passed the session opens nothing: the database
- * gives such a session no role at all.
+ * The owner signs in in two steps (BUILD_PHASES Phase 10), and so do the system
+ * administrator and the people of a clinic. Until the second one is passed the session
+ * opens nothing: the database gives such a session no role at all.
  */
 export function needsSecondStep(account: {
   role: UserRole;

@@ -1337,11 +1337,16 @@ doctor reads the three prices and owes nothing.
 **Not verified:** anything on the hosted project (the migration is not applied
 there); a phone in the hand; "Zatraži puni paket" in a real mail program.
 
-**Waiting for the owner's yes, in this order:** the migrations
+**Applied to the hosted project on 2027-01-01** (the owner: "apply all migrations"):
 `20270130100000_invoice_jobs_in_production.sql`,
 `20270131100000_clinic_with_first_person.sql` and
-`20270201100000_laboratory_tiers.sql` applied to the hosted project (a dry run
-first), then the local commits pushed.
+`20270201100000_laboratory_tiers.sql`. The dry run named the project "Dental
+Laboratory Management System" and exactly these three; a second dry run says the remote
+database is up to date. None of them drops or revokes anything the code that is live
+uses (`create_laboratory` was made again with a defaulted `p_tier`). **The code is
+still not pushed**: the owner said "apply", not "push", so the live application runs
+the code of `81f47e7` on the newer database. Nothing of the three was looked at on the
+live site.
 
 **Not built:**
 
@@ -1363,6 +1368,100 @@ first), then the local commits pushed.
   laboratory stays as it is.
 - Open with the owner (`OWNER_TODO.md`): limits of the free tier, whether the
   application knows who pays, whether a free laboratory may add a clinic by hand.
+
+### The OIB field says what is wrong (found by the owner, 2027-01-01)
+
+The owner: "oib field isnt working, i enter 11 digits and it says (lab-settings-info za
+racun)." The field answered every wrong number with "OIB ima 11 znamenki", also one
+that has eleven digits and a wrong check digit. `oibProblem` (`lib/validation/fields.ts`)
+now says which of three things it is: something that is not a digit, the wrong number
+of digits (with how many were typed), or eleven digits whose last one does not match
+the others. The check of the last digit stays. Commit `e7cddf6`, local.
+
+### Three things for clinic people (the owner, 2027-01-01; on this computer, NOT live)
+
+The owner: "clinic people should also have authenticator, apply all migrations. create
+invoice page on sidebar of dentist profile with list of all invoices (all invoices need
+button kreiraj narudzbenicu or preuzmi narudzbenicu if they previously created it). on
+dentist profile - jobs add laboratory name and patient name on job card , add it just
+after the title separate it with | so it looks like JOB-0001 | Laboratorij xy | [a
+name] and then status of job below. keep sent date and expected finish date".
+
+**1. The authenticator** (`20270202100000_clinic_second_step.sql`; P457, P458).
+
+- The database: `private.active_role()` gives a dentist no role before the second step,
+  as it does an owner and an administrator, and `private.current_clinic_id()` and
+  `private.current_dentist_id()`, the two helpers that recognise a dentist without
+  asking for the role, answer nothing then. No policy and no other function changed:
+  every one of them asks one of the three. The audit has a twelfth identity,
+  `dentist_step1`, which reads its own account and nothing else and passes no
+  function's door; `200_second_step` has the story of a dentist with the password
+  alone.
+- The application: `SECOND_STEP_ROLES` (owner, admin, dentist) beside the switch, used
+  by `hasSecondStep`, by `requireOwnerBeforeSecondStep` and by the scripts; a unit test
+  compares the list with the roles the last `private.active_role()` names. A doctor's
+  first sign-in (after the invitation, or after being approved) is the set-up of a
+  device; "Profil" has the card "Prijava u dva koraka" and
+  `/doktor/profil/dva-koraka` lists the devices, with the same rules as the owner's
+  (never the last one removed). The administrator's invitation dialog says under
+  "Doktor" that an authenticator app is needed; the website's sentence about two steps
+  names clinics too.
+- A lost only device: the system administrator runs `npm run owner:reset-second-step`
+  with the doctor's address (the script never looked at the role);
+  `docs/second-step-recovery.md` says so. A laboratory's owner cannot.
+- **What it means for the accounts that exist**: none of them has a device, so each is
+  asked to set one up at its next sign-in and whoever signs in first holds it. On the
+  hosted demo that is every doctor (`doktor@lab.test` and the rest), which testers may
+  share (`OWNER_TODO.md`).
+- **Going live has an order**: the code first, then this migration. With the migration
+  and the old code a doctor signs in, is asked for nothing and reads nothing. With the
+  new code and the old database a doctor is asked for the device and everything works.
+- The demo and the tests: every doctor of the demo gets a device when the demo is made
+  (`finishSignIn` in `scripts/lib/second-step.mjs`, which reads from the account's own
+  row whether it signs in in two steps); `npm run local` prints where a doctor's code
+  is shown, and `npm run demo:reset` prints each doctor's key. In the browser tests
+  `apiSignIn` does the same for any account, `signInDentist` types the code, and
+  `passSecondStepOnScreen` does the set-up or the code, whichever the screen asks.
+
+**2. The doctor's page "Računi"** (`/doktor/racuni`; P459). The list of the clinic's
+invoices moved there from "Ordinacija", with the logo for purchase orders; the debt and
+the obračuni stayed. It is in the side menu under "Ordinacija" and, on a phone, a card
+on "Profil" (the bar holds four items). Every invoice has "Preuzmi PDF"; one that can
+have a purchase order has "Kreiraj narudžbenicu" or, once made, "Preuzmi
+narudžbenicu". **Not every invoice can**: `create_clinic_order` makes an order from the
+lines of an invoice made in the application, so an uploaded PDF, a cash record and a
+cancelled invoice have no such button. That rule is unchanged and the owner is told
+(`OWNER_TODO.md`). Where no laboratory shows the clinic its invoices the page says so.
+
+**3. A doctor's row of a job** (P460): "JOB-0001 | laboratory | patient" on the first
+line, the badges on the second, then the work type and the days (sent, expected). The
+patient comes with the list in the same request (`job_patient_data`, which a clinic's
+dentists read); a partner laboratory's job without a patient has two parts. The
+laboratory is on every row now, not only when the clinic has several. The owner's
+lists still name no patient.
+
+**Test results (2027-01-01, this computer).** `npm run check` passes (741 unit
+tests). `npm run test:db:lite`: 43 files, 3,606 tests. The new migration rehearsed on
+a filled database (the 42 earlier ones and the audit's fixtures in place): applied, no
+row count changed, the audit there passes (44 assertions). Browser tests, both
+projects, on their own ports (3100 and 54521): the whole suite, 386 passed, 35 skipped
+as before, 2 failed, which was one test in both projects (scenario 3 looked for no
+patient anywhere in the document while on "Obavijesti", and found the hidden list of
+jobs, which now names the clinic's own patient; it looks at what is shown now); that
+file and the second step's ran again with the new test of a clinic's person: 15
+passed, 2 skipped, none failed. The demo, started on a spare port and stopped: 34 jobs,
+seven doctors with a device; the demo's doctor, the free laboratory's doctor and the
+partner laboratory's contact person each read no job and no clinic with the password
+alone, and their jobs after the code (15, 3 and 3); the employee and the accountant are
+asked for nothing.
+
+**Not verified:** anything on the hosted project (nothing of this is there); a real
+authenticator app on a doctor's phone (the screens are the owner's, which were used
+with one); a phone in the hand for "Računi" and the new row.
+
+**Waiting for the owner's yes:** the local commits pushed to GitHub, and then, once
+the new code is live, `20270202100000_clinic_second_step.sql` applied to the hosted
+project (a dry run first). In that order.
 
 ## Hosted set-up (2026-12-27, after Phase 2)
 
@@ -4341,6 +4440,10 @@ instruction. P301 and P302 are the two to answer first: both are guesses.
 | P454 | **A free laboratory has no employees, stages, templates, materials, price list, payments, obračuni, invoices or salaries**, refused by the database (`tier_wall`). Its job has one step underneath and four statuses on screen, none of them stored.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
 | P455 | **A price is typed on every job of a free laboratory**, and **it records no payment** (the owner: "dont give them ability to upisi uplatu"). The clinic reads the price on the job; nothing of a free laboratory is counted as debt (Claude's consequence: without payments it would be owed for ever).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
 | P456 | **The owner of a free laboratory has the full menu with locked items** (the owner: "add same sidebar as paying laboratory but put a lock symbol on it so they cannot press that button"): an exception to rule 9. A locked page's address leads to "Puni paket".                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| P457 | **The people of a clinic sign in in two steps** (the owner, 2027-01-01): a dentist has no role, no clinic and no dentist record in the database before the second step; the employee and the accountant keep the password alone.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| P458 | **A doctor's lost device is reset by the system administrator** with the command that resets an owner's; no laboratory can. A button for it would put the server's key in a fourth place: the owner's to decide.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| P459 | **The clinic's invoices are a page of their own, "Računi"**; the debt and the obračuni stay on "Ordinacija". The order button is on the invoices that can have an order (made in the application, standing), as before.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| P460 | **A doctor's list of jobs names the laboratory and the patient** on the first line of each row; the owner's lists still name no patient.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
 | P356 | "Novi obračun" needs no details of the laboratory; "Izradi R1" does (`invoice_settings_missing`). The old address `/vlasnik/racuni/izradi` is kept for "Novi obračun".                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
 
 ## Known issues and risks

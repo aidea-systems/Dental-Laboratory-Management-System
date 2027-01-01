@@ -12,6 +12,7 @@ import {
   DEMO_PASSWORD,
   HOME,
   latestRecoveryLink,
+  passSecondStepOnScreen,
   signIn,
   typeOwnerCode,
   OWNER_SECOND_STEP,
@@ -119,7 +120,9 @@ test.describe("each role has its own home screen and navigation", () => {
   // The dentist's bar on a phone holds the jobs, a new inquiry, the messages and the
   // profile; "Ordinacija" is reached from "Profil" there.
   const DENTIST_NAV = {
-    desktop: ["Poslovi", "Novi upit", "Poruke", "Ordinacija", "Profil"],
+    // "Računi" is the clinic's invoices and purchase orders; on a phone it is reached
+    // from "Profil", as "Ordinacija" is.
+    desktop: ["Poslovi", "Novi upit", "Poruke", "Ordinacija", "Računi", "Profil"],
     mobile: ["Poslovi", "Novi upit", "Poruke", "Profil"],
   };
   const expectations: Record<Exclude<DemoRole, "pending">, { nav: string[]; bell: boolean }> = {
@@ -487,6 +490,8 @@ test.describe("a dentist who waits for approval", () => {
 
     // The dentist checks again and is in, with their clinic.
     await page.getByRole("link", { name: "Provjeri ponovno" }).click();
+    // Approved, the account is a clinic's person: it sets its device up first.
+    await passSecondStepOnScreen(page, email);
     await expect(page).toHaveURL(/\/doktor$/);
     await page.goto("/doktor/ordinacija");
     await expect(page.getByRole("heading", { level: 1, name: clinicName })).toBeVisible();
@@ -927,6 +932,7 @@ test.describe("password, profile and log-out", () => {
 
   test("logging out ends the session on this device", async ({ page }) => {
     await signIn(page, DEMO_ACCOUNTS.dentist.email, DEMO_PASSWORD);
+    await passSecondStepOnScreen(page, DEMO_ACCOUNTS.dentist.email);
     await expect(page).toHaveURL(/\/doktor$/);
     await page.goto("/doktor/profil");
     await page.getByRole("main").getByRole("button", { name: "Odjavi se" }).click();

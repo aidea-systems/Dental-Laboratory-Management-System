@@ -1,7 +1,7 @@
 import { randomBytes } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { expect, type Browser, type Locator, type Page } from "@playwright/test";
-import { authFile, signIn } from "./env";
+import { authFile, passSecondStepOnScreen, signIn } from "./env";
 import type { OwnDentist, OwnEmployee } from "./jobs";
 
 // What the scenario tests use to find things on a page and to hand files to it.
@@ -82,6 +82,8 @@ export async function ownerWindow(browser: Browser): Promise<Page> {
 /** Signs a test's own dentist in on the login page, as a person would. */
 export async function signInDentist(page: Page, dentist: OwnDentist) {
   await signIn(page, dentist.email, dentist.password);
+  // The people of a clinic sign in in two steps: the password, then a code.
+  await passSecondStepOnScreen(page, dentist.email);
   await expect(page).toHaveURL(/\/doktor$/);
 }
 

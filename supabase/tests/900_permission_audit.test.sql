@@ -6,10 +6,11 @@
 -- them: it takes its lists from the database's own catalog, so a table, a function, a
 -- bucket or a grant that somebody adds later and does not enter here FAILS the audit.
 --
--- How to read it. Eleven identities try everything:
+-- How to read it. Twelve identities try everything:
 --   owner, employee, dentist (of clinic A), accountant: active accounts
 --   admin: the system administrator, who is nobody of the laboratory
---   owner_step1, admin_step1: the owner and the administrator before the second step
+--   owner_step1, admin_step1, dentist_step1: the owner, the administrator and the
+--     dentist before the second step
 --   pending, rejected, deactivated: accounts that are not in use
 --   anon: nobody signed in
 -- For each table the audit records how much of it an identity can read:
@@ -110,7 +111,10 @@ insert into tests.who values
   -- The system administrator (20270122110000): accounts and nothing of the laboratory's
   -- work. And the same account with the password alone, worth as little as the owner's.
   ('admin', '00000000-0000-0000-0000-0000000000ad', 10),
-  ('admin_step1', '00000000-0000-0000-0000-0000000000ad', 11);
+  ('admin_step1', '00000000-0000-0000-0000-0000000000ad', 11),
+  -- The dentist with the password alone (20270202100000): the people of a clinic sign in
+  -- in two steps as well, and until the second one the account is worth as little.
+  ('dentist_step1', '00000000-0000-0000-0000-0000000000a4', 12);
 
 create function tests.become(p_who text) returns void
 language plpgsql
@@ -120,7 +124,7 @@ declare
 begin
   if v_user is null then
     perform tests.login_role('anon');
-  elsif p_who in ('owner_step1', 'admin_step1') then
+  elsif p_who in ('owner_step1', 'admin_step1', 'dentist_step1') then
     -- What Supabase Auth writes into the token after a password and nothing else.
     perform set_config(
       'request.jwt.claims',
@@ -830,6 +834,8 @@ select tests.become('admin');
 select tests.collect('admin');
 select tests.become('admin_step1');
 select tests.collect('admin_step1');
+select tests.become('dentist_step1');
+select tests.collect('dentist_step1');
 reset role;
 
 -- ---------------------------------------------------------------------------------------
@@ -1009,12 +1015,13 @@ select set_eq(
 -- status. This is checked in the policies, not only at login."
 select set_eq(
   $$select who, tbl, class from tests.seen
-    where who in ('pending', 'rejected', 'deactivated', 'owner_step1', 'admin_step1')
+    where who in ('pending', 'rejected', 'deactivated', 'owner_step1', 'admin_step1',
+                  'dentist_step1')
       and class not in ('none', 'closed')$$,
   $$values ('pending', 'profiles', 'some'), ('rejected', 'profiles', 'some'),
            ('deactivated', 'profiles', 'some'), ('owner_step1', 'profiles', 'some'),
-           ('admin_step1', 'profiles', 'some')$$,
-  'an account that is not in use, and the owner and the administrator before the second step, read nothing except their own account'
+           ('admin_step1', 'profiles', 'some'), ('dentist_step1', 'profiles', 'some')$$,
+  'an account that is not in use, and the owner, the administrator and a dentist before the second step, read nothing except their own account'
 );
 select is(
   (select count(*) from tests.seen where who = 'anon' and class <> 'closed'), 0::bigint,
@@ -1044,9 +1051,11 @@ select tests.become('owner_step1');
 insert into tests.own select 'owner_step1', tests.own_profile_only();
 select tests.become('admin_step1');
 insert into tests.own select 'admin_step1', tests.own_profile_only();
+select tests.become('dentist_step1');
+insert into tests.own select 'dentist_step1', tests.own_profile_only();
 reset role;
 select is(
-  (select count(*) from tests.own where ok), 8::bigint,
+  (select count(*) from tests.own where ok), 9::bigint,
   'everybody but the owner and the administrator reads exactly one account: their own'
 );
 
@@ -1289,9 +1298,10 @@ select set_eq(
 select is_empty(
   $$select c.who, c.fn, c.outcome from tests.called c
     join tests.doors d on d.fn = c.fn and d.door = 'role'
-    where c.who in ('pending', 'rejected', 'deactivated', 'owner_step1', 'admin_step1')
+    where c.who in ('pending', 'rejected', 'deactivated', 'owner_step1', 'admin_step1',
+                    'dentist_step1')
       and c.outcome <> 'refused'$$,
-  'an account that is not in use, and the owner and the administrator before the second step, are refused by every function that has a door'
+  'an account that is not in use, and the owner, the administrator and a dentist before the second step, are refused by every function that has a door'
 );
 -- The administrator: the six functions of accounts, the two of laboratories and the one
 -- that opens a clinic with its first person, and no other door of the application.

@@ -28,6 +28,7 @@ import {
   openLaboratory,
   seedDemoAccounts,
 } from "../lib/accounts.mjs";
+import { finishSignIn } from "../lib/second-step.mjs";
 import {
   DEMO_ACCOUNTS,
   DEMO_CATALOGUE,
@@ -386,10 +387,17 @@ export async function seedDemo({
 }) {
   const password = DEMO_PASSWORD;
   const admin = adminClient(url, secretKey);
+  // The people of a clinic sign in in two steps (the owner of the platform, 2027-01-01),
+  // so a doctor of the demo gets a device at the first sign-in here, and its key is kept
+  // for whoever presents the demo.
+  /** @type {Map<string, string>} */
+  const deviceKeys = new Map();
   const signIn = async (email) => {
     const client = createClient(url, publishableKey, noSession);
     const signedIn = await client.auth.signInWithPassword({ email, password });
     if (signedIn.error) throw fail(`${email} could not sign in`, signedIn.error);
+    const device = await finishSignIn(client, { secret: deviceKeys.get(email) ?? null });
+    if (device) deviceKeys.set(email, device.secret);
     return client;
   };
   /** Calls a database function and stops with a readable message when it refuses. */
@@ -429,6 +437,10 @@ export async function seedDemo({
     );
   }
   const owner = firstAccounts.owner;
+  // The first doctor got a device with the account; its key is needed to sign in again.
+  if (firstAccounts.dentistSecret) {
+    deviceKeys.set(DEMO_ACCOUNTS.dentist.email, firstAccounts.dentistSecret);
+  }
 
   const already = await owner.from("clinics").select("id").eq("name", DEMO_CLINICS[0].name);
   if (already.error) throw fail("Could not read the clinics", already.error);
@@ -1281,6 +1293,9 @@ export async function seedDemo({
       .eq("email", freeLaboratory.dentist.email)
       .single();
     if (freeDentist.error) throw fail("The free laboratory's doctor", freeDentist.error);
+    // Nothing is done as this doctor here; the sign-in gives the account its device, as
+    // every other doctor of the demo has one.
+    await signIn(freeLaboratory.dentist.email);
 
     const simpleJob = async (workType, price, patient, description) => {
       const type = await free.from("work_types").insert({ name: workType }).select("id").single();
@@ -1372,5 +1387,7 @@ export async function seedDemo({
     accounts,
     // What an authenticator app needs to give the demo owner's codes.
     ownerSecondStep: { secret: firstAccounts.ownerSecret, uri: firstAccounts.ownerSecretUri },
+    // And the same for each doctor and contact person of the demo, by address.
+    clinicSecondSteps: [...deviceKeys].map(([email, secret]) => ({ email, secret })),
   };
 }

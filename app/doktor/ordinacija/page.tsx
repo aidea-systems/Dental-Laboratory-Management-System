@@ -11,10 +11,7 @@ import { MyLaboratories } from "@/features/connections/components/my-laboratorie
 import { OwnClinicButton } from "@/features/connections/components/own-clinic-button";
 import { getMyCode, listMyLaboratories } from "@/features/connections/queries";
 import { ClinicDebt } from "@/features/invoices/components/clinic-debt";
-import { ClinicInvoices } from "@/features/invoices/components/clinic-invoices";
-import { listClinicDebt, listClinicInvoices } from "@/features/invoices/queries";
-import { LogoCard } from "@/features/logos/components/logo-card";
-import { getLogoPreview } from "@/features/logos/queries";
+import { listClinicDebt } from "@/features/invoices/queries";
 import { ClinicStatements } from "@/features/statements/components/clinic-statements";
 import { listClinicStatements } from "@/features/statements/queries";
 import { begin, requireRole } from "@/lib/auth/session";
@@ -26,22 +23,14 @@ export const metadata: Metadata = { title: t("dentist.clinic.title") };
 // other clinic's rows. The clinic's details are its own to change (the owner, 2026-12-31:
 // once a clinic has an account it edits them itself, and whoever reads this page has
 // one). Here too: the clinic's code and the laboratories it works with, each connected by
-// typing the other's code. The clinic's invoices are here only while a laboratory shows
-// them to it (Phase 12); its obračuni (the jobs of a patient put together for payment)
-// are always here.
+// typing the other's code. What the clinic owes and its obračuni (the jobs of a patient
+// put together for payment) are here; its invoices are on "Računi".
 export default async function OwnClinicPage() {
   const reading = begin(() => Promise.all([getOwnClinic(), getMyCode(), listMyLaboratories()]));
-  // Records of cash are always shown; invoices while the laboratory shows them. Asked
-  // for with the clinic; a dentist without a clinic is refused both, and they are then
-  // never looked at.
-  const money = begin(() =>
-    Promise.all([
-      listClinicInvoices(),
-      listClinicDebt(),
-      listClinicStatements(),
-      getLogoPreview("dentist"),
-    ]),
-  );
+  // What the clinic owes and its obračuni. Asked for with the clinic; a dentist without
+  // a clinic is refused both, and they are then never looked at. The invoices have a
+  // page of their own ("Računi", 2027-01-01).
+  const money = begin(() => Promise.all([listClinicDebt(), listClinicStatements()]));
   const kind = (await requireRole("dentist")).clinicKind;
   const [clinic, code, laboratories] = await reading;
 
@@ -60,7 +49,7 @@ export default async function OwnClinicPage() {
   // With more than one laboratory (today or before), what the clinic owes and what it
   // was issued says whose it is.
   const several = laboratories.length > 1;
-  const [invoices, debt, statements, logo] = await money;
+  const [debt, statements] = await money;
 
   return (
     <>
@@ -115,21 +104,6 @@ export default async function OwnClinicPage() {
           <p className="-mt-1 mb-3 text-slate-700">{tk(kind, "statements.clinic.description")}</p>
           <ClinicStatements statements={statements} kind={kind} several={several} />
         </section>
-
-        {invoices ? (
-          <section aria-label={t("invoices.clinic.title")}>
-            <SectionTitle>{t("invoices.clinic.title")}</SectionTitle>
-            <p className="-mt-1 mb-3 text-slate-700">{tk(kind, "invoices.clinic.description")}</p>
-            {/* The clinic's own logo for the purchase orders made here ("Kreiraj
-                narudžbenicu"): where there are no invoices there are no orders. Above the
-                list, so that it is found however many invoices there are. */}
-            <Card className="mb-4">
-              <CardTitle>{t("logos.orderTitle")}</CardTitle>
-              <LogoCard preview={logo} description={t("logos.orderDescription")} />
-            </Card>
-            <ClinicInvoices invoices={invoices} kind={kind} several={several} />
-          </section>
-        ) : null}
       </div>
     </>
   );

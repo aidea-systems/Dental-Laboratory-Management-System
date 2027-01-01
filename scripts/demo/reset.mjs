@@ -180,6 +180,16 @@ async function main() {
       `    ${demo.ownerSecondStep.secret}`,
       "  It belongs to a demo project with invented data only, and it is shown this once.",
     );
+    if (demo.clinicSecondSteps.length > 0) {
+      lines.push(
+        "",
+        "  The people of a clinic sign in in two steps too. The key of each, for the same",
+        "  authenticator app (one account per address):",
+        ...demo.clinicSecondSteps.map(
+          (device) => `    ${device.email.padEnd(24)} ${device.secret}`,
+        ),
+      );
+    }
   }
   console.log(lines.join("\n"), "\n");
 }

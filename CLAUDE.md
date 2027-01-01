@@ -58,7 +58,7 @@
 | `npm run backup`                  | Backs up the database and every stored file, encrypted. Needs the variables in `docs/backup-and-restore.md`                                              |
 | `npm run backup:restore`          | Restores a backup into an EMPTY project with the same migrations. Refuses anything else                                                                  |
 | `npm run backup:rehearse`         | Backup, restore and the alarm, on two local stacks with the demo. Run it after changing `scripts/backup` or adding a table                               |
-| `npm run owner:reset-second-step` | Removes the owner's devices of the second step (`docs/second-step-recovery.md`). Never without the owner asking                                          |
+| `npm run owner:reset-second-step` | Removes the devices of the second step of an owner, the administrator or a doctor (`docs/second-step-recovery.md`). Never without that person asking     |
 
 ## Conventions
 
@@ -232,6 +232,23 @@ wait for one another, so they are kept few.
   `requireAnyRole` and `requireActiveUser` send such an owner to `/dva-koraka`.
   `requireOwnerBeforeSecondStep()` is for that page and the three actions that set a
   device up or check a code, and nothing else: a test names them.
+- **The people of a clinic sign in in two steps as well** (the owner, 2027-01-01:
+  "clinic people should also have authenticator";
+  `20270202100000_clinic_second_step.sql`): every doctor and every contact person of a
+  partner laboratory. Who has a second step is `SECOND_STEP_ROLES`
+  (`lib/auth/second-step-switch.ts`: owner, admin, dentist), and the database names the
+  same roles in `private.active_role()` (a unit test compares the two); the employee
+  and the accountant sign in with the password alone. For a dentist the database has
+  two more helpers that say who is asking, `private.current_clinic_id()` and
+  `private.current_dentist_id()`, and both answer nothing before the second step: **a
+  new helper that recognises a dentist from `profiles` by itself must look at the
+  session too**, and the audit's identity `dentist_step1` fails when one does not. A
+  doctor sets the first device up at the first sign-in (after accepting the invitation,
+  or after being approved) and manages devices on `/doktor/profil/dva-koraka`. A lost
+  only device is reset by the system administrator with
+  `npm run owner:reset-second-step` and the doctor's address; a laboratory's owner
+  cannot do it. `requireOwnerBeforeSecondStep()` lets all three roles through (its name
+  is from the time of the owner alone).
 - **The demo's visitor has no second step** (`hasSecondStep` in `lib/auth/routes.ts`, and
   `or p.view_only` in `private.active_role()`): it is one login that everybody who
   presses "Demo" shares, so nobody could hold its device, and its requests change
@@ -427,6 +444,14 @@ wait for one another, so they are kept few.
   Link to a list with `jobListPath(base, { due: "overdue" })`, never with a query string
   written by hand; a control that changes a filter pushes a new address and keeps no
   state. Lists, boards, the calendar and the dashboard show no patient and no money.
+- **A doctor's own list of jobs names the laboratory and the patient** (the owner,
+  2027-01-01: "JOB-0001 | Laboratorij xy | [patient] and then status of job below"):
+  the first line of `ClinicJobRow` is the number, the laboratory and the patient with
+  `|` between them, the badges are on the next line, then the work type and the two
+  days (sent, expected). The patient is the clinic's own (`job_patient_data`, which a
+  clinic's dentists read), a partner laboratory's job without one shows two parts, and
+  the laboratory is named on every row, also when the clinic has one. The OWNER's lists
+  still show no patient.
 - A financial figure is never part of a page as it loads (BUILD_PHASES 3.4). The section
   is closed every time, and its button calls an action that reads the figures
   (`MaterialCost` in `features/materials/components/job-materials.tsx`; "Prikaži iznose"
@@ -949,9 +974,16 @@ platform"; `20270201100000_laboratory_tiers.sql`, step 1 of 3; `lib/auth/tiers.t
 - A clinic sees what it owes (the owner's words of 2026-12-29): `clinic_invoices()` gives
   each document's amount, what is paid of it and what is left, and `clinic_debt()` the
   clinic's jobs that are not paid in full (price, paid, left, day of payment). Both take
-  no clinic: it is the caller's own. The dentist's page "Ordinacija" shows them as it
-  loads (`ClinicDebt`, `ClinicInvoices`): the clinic's own debt is not the laboratory's
-  finances, so the rule of closed sections does not apply to it. Dentists still read no
+  no clinic: it is the caller's own. The dentist's pages show them as they load, the
+  debt and the obračuni on "Ordinacija" (`ClinicDebt`) and the invoices on a page of
+  their own, "Računi" (`/doktor/racuni`, `ClinicInvoices`; the owner, 2027-01-01:
+  "create invoice page on sidebar of dentist profile"): the clinic's own debt is not
+  the laboratory's finances, so the rule of closed sections does not apply to it. Each
+  invoice there that can have a purchase order has "Kreiraj narudžbenicu", or "Preuzmi
+  narudžbenicu" once it has one; an uploaded PDF, a cash record and a cancelled invoice
+  have none (`ClinicInvoice.canOrder`; the order's lines come from `invoice_items`).
+  The clinic's logo for its orders is put in place on the same page. On a phone both
+  pages are reached from "Profil". Dentists still read no
   table of money and nothing of the payments themselves (when, how, which document), of
   the price list, of costs or of another clinic; a dentist's job page shows no money.
 - `invoice_items` and `invoice_settings` are the owner's alone. A dentist reaches the
@@ -1123,7 +1155,7 @@ platform"; `20270201100000_laboratory_tiers.sql`, step 1 of 3; `lib/auth/tiers.t
   `current_logo` reads it). There are two kinds in the one table: the laboratory's
   (`clinic_id` null), which the owner puts in place on "Podaci za račun" and which is
   drawn at the top of invoices made here, and a clinic's, which a dentist of that clinic
-  puts in place on "Ordinacija" and which is drawn at the top of the purchase orders the
+  puts in place on "Računi" and which is drawn at the top of the purchase orders the
   clinic makes. **Whose logo a call is about comes from the account** (the owner's is
   the laboratory's, a dentist's the own clinic's): no function or action takes a
   parameter for it, and never add one. The owner reads every logo, a dentist the own
@@ -1290,15 +1322,22 @@ platform"; `20270201100000_laboratory_tiers.sql`, step 1 of 3; `lib/auth/tiers.t
   inside their own transaction, whatever the database says; `310_second_step_off`
   switches it off inside its own and tests that.
 - A pgTAP session is signed in with the claim `aal: 'aal2'` (`tests.login_as`): without
-  it the owner has no role. The audit's ninth identity, `owner_step1`, is the owner
-  before the second step and must read nothing.
+  it the owner, the administrator and a dentist have no role. The audit's identities
+  `owner_step1`, `admin_step1` and `dentist_step1` are those three before the second
+  step and must read nothing but their own account and pass no function's door.
 - Were the second step switched off, the browser tests would sign the owner in with the
   password alone, `typeOwnerCode` would do nothing and `second-step.spec.ts` would be
   skipped. It is on:
-- In the browser tests the demo owner's device is set up once (`auth.setup.ts`);
-  `apiSignIn` passes the second step for the owner, `typeOwnerCode(page)` types the code
-  on screen, and `npm run lite` prints the address that shows the code
-  (`/__lite/code`). The local stack has two more helpers for tests only:
+- In the browser tests the demo owner's and the demo doctor's devices are set up once,
+  on screen (`auth.setup.ts`). `apiSignIn` passes the second step for whoever has one
+  (`finishSignIn` in `scripts/lib/second-step.mjs` reads the account's own row), and
+  gives an account of a test's own its first device, so a doctor from
+  `newClinicWithDentist` has one. On screen `typeOwnerCode(page)` types the owner's
+  code, `signInDentist` a doctor's, and `passSecondStepOnScreen(page, email)` does
+  either thing for any account of the tests: the code where there is a device, the
+  whole set-up where there is none (a doctor's first sign-in after an invitation). The
+  key of a test account's first device is `secretFor(email)`. `npm run lite` prints the
+  address that shows a code (`/__lite/code`, with `?email=` for another account). The local stack has two more helpers for tests only:
   `/__lite/age-job` (`ageJob`: a job closed years ago, for retention) and
   `/__lite/reports` (what was sent to "error monitoring").
 - `400_connections` covers the codes and the connections: who has a code and that

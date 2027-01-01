@@ -34,7 +34,7 @@ const filterClasses = (active: boolean) =>
 
 // The dentist's home (SRS 8.4): the jobs of the clinic, with what the laboratory is waiting
 // for at the top. A dentist sees the jobs of colleagues in the same clinic too (D4);
-// "Samo moji" narrows the list to their own. Patient data is not shown in the list.
+// "Samo moji" narrows the list to their own. Each row names the laboratory and the patient.
 export default async function DentistHomePage({ searchParams }: PageProps<"/doktor">) {
   const { moji } = await searchParams;
   const reading = beginAs((me) => Promise.all([getOwnClinic(), listClinicJobs(me)]));
@@ -43,8 +43,7 @@ export default async function DentistHomePage({ searchParams }: PageProps<"/dokt
   const onlyMine = moji === "1";
   const jobs = onlyMine ? allJobs.filter((job) => job.isMine) : allJobs;
   // One sign-in shows the jobs at every laboratory the clinic works with (the owner,
-  // 2026-12-31); with more than one, each row says whose it is.
-  const showLaboratory = (clinic?.laboratoryCount ?? 0) > 1;
+  // 2026-12-31); each row names its laboratory and its patient (2027-01-01).
 
   const waitingForYou = jobs.filter(
     (job) => job.closedReason === null && isWaitingForClinic(clinicJobState(job)),
@@ -109,7 +108,7 @@ export default async function DentistHomePage({ searchParams }: PageProps<"/dokt
               <SectionTitle>{t("dentist.home.waitingForYou")}</SectionTitle>
               <ul className="flex flex-col gap-3">
                 {waitingForYou.map((job) => (
-                  <ClinicJobRow key={job.id} job={job} showLaboratory={showLaboratory} />
+                  <ClinicJobRow key={job.id} job={job} />
                 ))}
               </ul>
             </section>
@@ -120,7 +119,7 @@ export default async function DentistHomePage({ searchParams }: PageProps<"/dokt
               <SectionTitle>{t("dentist.home.open")}</SectionTitle>
               <ul className="flex flex-col gap-3">
                 {others.map((job) => (
-                  <ClinicJobRow key={job.id} job={job} showLaboratory={showLaboratory} />
+                  <ClinicJobRow key={job.id} job={job} />
                 ))}
               </ul>
             </section>
@@ -131,7 +130,7 @@ export default async function DentistHomePage({ searchParams }: PageProps<"/dokt
               <SectionTitle>{t("dentist.home.closed")}</SectionTitle>
               <ul className="flex flex-col gap-3">
                 {closed.map((job) => (
-                  <ClinicJobRow key={job.id} job={job} showLaboratory={showLaboratory} />
+                  <ClinicJobRow key={job.id} job={job} />
                 ))}
               </ul>
             </section>

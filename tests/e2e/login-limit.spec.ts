@@ -6,6 +6,7 @@ import {
   DEMO_PASSWORD,
   ownerCode,
   OWNER_SECOND_STEP,
+  passSecondStepOnScreen,
   signIn,
   wrongOwnerCode,
 } from "./support/env";
@@ -60,6 +61,7 @@ test("five wrong passwords, and the account waits from that address only", async
   // The dentist, from their own address, signs in as always.
   const real = await visitor(browser, baseURL);
   await signIn(real.page, dentist.email, dentist.password);
+  await passSecondStepOnScreen(real.page, dentist.email);
   await expect(real.page).toHaveURL(/\/doktor$/);
 
   await guesser.context.close();

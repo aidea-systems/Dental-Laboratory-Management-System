@@ -1,9 +1,10 @@
-// The owner's second step, for scripts: the demo seed and the tests set a device up and
-// pass a code the way an authenticator app would, and the recovery script removes the
-// devices of an owner who has lost them. Everything here goes through the same doors of
-// Supabase Auth that the application uses.
+// The second step, for scripts: the demo seed and the tests set a device up and pass a
+// code the way an authenticator app would, and the recovery script removes the devices
+// of somebody who has lost them. Everything here goes through the same doors of Supabase
+// Auth that the application uses.
 
 import { createClient } from "@supabase/supabase-js";
+import { OWNER_SECOND_STEP, SECOND_STEP_ROLES } from "../../lib/auth/second-step-switch.ts";
 import { totpCode } from "../lite/totp.mjs";
 
 const noSession = { auth: { persistSession: false, autoRefreshToken: false } };
@@ -37,6 +38,49 @@ export async function setUpSecondStep(client, { deviceName = "Demo", issuer = "D
   });
   if (verified.error) throw fail("Could not confirm the second step", verified.error);
   return { secret, uri };
+}
+
+/**
+ * What an INVENTED account does after its password, whoever it is: nothing where the
+ * account signs in with the password alone (an employee, the accountant, an account that
+ * waits or is not in use, the demo's visitor); otherwise the second step, with the key
+ * of its device (`secret`) or, where it has no device yet, by setting the first one up.
+ *
+ * Answers with the key of the device the session passed with (`fresh` says that it was
+ * set up here), or null for an account with one step. Who signs in in two steps is read
+ * from the account's own row, which is the one thing such a session reads.
+ *
+ * @param {import("@supabase/supabase-js").SupabaseClient} client
+ * @param {{ secret?: string | null, deviceName?: string, issuer?: string }} [options]
+ * @returns {Promise<{ secret: string, uri: string | null, fresh: boolean } | null>}
+ */
+export async function finishSignIn(
+  client,
+  { secret = null, deviceName = "Demo", issuer = "Demo" } = {},
+) {
+  if (!OWNER_SECOND_STEP) return null;
+  const session = await client.auth.getSession();
+  const id = session.data.session?.user.id;
+  if (!id) throw new Error("Nobody is signed in on this client");
+  const own = await client
+    .from("profiles")
+    .select("role, status, view_only")
+    .eq("id", id)
+    .maybeSingle();
+  if (own.error) throw fail("Could not read the account", own.error);
+  const account = own.data;
+  if (!account || account.status !== "active" || account.view_only) return null;
+  if (!SECOND_STEP_ROLES.includes(account.role)) return null;
+
+  const listed = await client.auth.mfa.listFactors();
+  if (listed.error) throw fail("Could not read the devices of the second step", listed.error);
+  if (listed.data.totp.length === 0) {
+    const device = await setUpSecondStep(client, { deviceName, issuer });
+    return { ...device, fresh: true };
+  }
+  if (!secret) throw new Error("This account has a device, and its key is not known here");
+  await passSecondStep(client, secret);
+  return { secret, uri: null, fresh: false };
 }
 
 /** Passes the second step of a signed-in client with the key of one of its devices. */
@@ -73,8 +117,9 @@ async function loginByEmail(admin, email) {
  * the secret key. The owner's sessions end, and the next sign-in asks them to set a device
  * up again. The password is not touched, and nothing of the laboratory is.
  *
- * Only the owner and the system administrator have a second step, so for any other
- * account there is nothing to remove and the answer is 0.
+ * The owner, the system administrator and the people of a clinic have a second step, and
+ * the same call removes the devices of any of them. For any other account there is
+ * nothing to remove and the answer is 0.
  *
  * @returns {Promise<{ removed: number, email: string }>}
  */

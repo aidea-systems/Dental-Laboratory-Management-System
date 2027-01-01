@@ -18,7 +18,19 @@ administrator who has lost every device is the one case where nobody inside the
 application can help: only whoever holds the server's secret key can run the command.
 So an administrator keeps two devices from the first day.
 
-The other roles are not asked for a second step.
+**The people of a clinic sign in the same way** (2027-01-01: every doctor, and the
+contact person of a partner laboratory). A doctor sets the first device up at the first
+sign-in, right after accepting the invitation, and adds a second one under
+Profil → Uređaji za prijavu. A doctor who has lost every device writes or calls the
+system administrator, who makes sure who is asking (step 1 below) and runs the same
+command with the doctor's e-mail address. A laboratory's owner cannot do it for a
+doctor: an account of a clinic reads the clinic's jobs at every laboratory.
+
+An account that existed before that day had no device: it is asked to set one up at its
+next sign-in, and whoever signs in first with its password holds the device. For an
+account that several people used with one password, decide who keeps it before then.
+
+The employee and the accountant are not asked for a second step.
 
 ## So that recovery is never needed
 
@@ -51,5 +63,7 @@ run (`tests/e2e/auth.setup.ts`), so it is exercised every time the tests are.
 ## For a demonstration
 
 `npm run demo` and `npm run lite` print an address, `/__lite/code`, that shows the code
-the demo owner's app would show. It exists on the local stand-in only. `npm run
-demo:reset` (a hosted demo project) prints the key to add to an authenticator app.
+the demo owner's app would show; with `?email=` and an address it shows the code of that
+account, a doctor's too (every doctor of the demo gets a device when the demo is made).
+It exists on the local stand-in only. `npm run demo:reset` (a hosted demo project)
+prints the owner's key and the key of each doctor, to add to an authenticator app.

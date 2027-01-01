@@ -28,18 +28,22 @@ export function ClinicStateBadge({ state }: { state: ClinicJobState }) {
   );
 }
 
+/** The line between the parts of a row's title. Drawn, not read out. */
+function Divider() {
+  return (
+    <span aria-hidden="true" className="font-normal text-slate-400">
+      {"|"}
+    </span>
+  );
+}
+
 /**
- * One job in a dentist's list: its number, where it stands and what is expected. With
- * `showLaboratory` (the list holds jobs at several laboratories) also who makes it:
- * each laboratory numbers its jobs by itself.
+ * One job in a dentist's list (the owner, 2027-01-01): the number, the laboratory that
+ * makes it and the patient on one line ("JOB-0001 | Laboratorij | Pacijent"), where it
+ * stands below, then the day it was sent and the day it is expected. The patient is
+ * the clinic's own; a partner laboratory's job without one leaves that part out.
  */
-export function ClinicJobRow({
-  job,
-  showLaboratory = false,
-}: {
-  job: ClinicJobListItem;
-  showLaboratory?: boolean;
-}) {
+export function ClinicJobRow({ job }: { job: ClinicJobListItem }) {
   const state = clinicJobState(job);
 
   return (
@@ -50,17 +54,22 @@ export function ClinicJobRow({
       >
         <Card className="flex min-h-16 items-center justify-between gap-3 hover:border-brand-300">
           <div className="min-w-0 flex-1">
-            <p className="flex flex-wrap items-center gap-2">
-              <span className="text-lg font-semibold text-slate-900">{job.number}</span>
+            <p className="flex flex-wrap items-baseline gap-x-2 text-lg font-semibold text-slate-900">
+              <span>{job.number}</span>
+              <Divider />
+              <span className="min-w-0 break-words">{job.laboratoryName}</span>
+              {job.patientName ? (
+                <>
+                  <Divider />
+                  <span className="min-w-0 break-words">{job.patientName}</span>
+                </>
+              ) : null}
+            </p>
+            <p className="mt-1 flex flex-wrap items-center gap-2">
               <JobStatusBadge status={job.status} />
               <ClinicStateBadge state={state} />
             </p>
-            <p className="break-words text-slate-900">{job.workTypeName}</p>
-            {showLaboratory ? (
-              <p className="break-words text-slate-700">
-                {t("connections.from", { name: job.laboratoryName })}
-              </p>
-            ) : null}
+            <p className="mt-1 break-words text-slate-900">{job.workTypeName}</p>
             <p className="mt-1 flex flex-wrap gap-x-4 text-sm text-slate-600">
               <span>{t("dentist.jobs.sent", { date: formatDate(job.receivedDate) })}</span>
               {job.expectedDate ? (

@@ -11,7 +11,7 @@
 
 begin;
 
-select plan(30);
+select plan(37);
 
 -- The owner's second step has a switch (on again since 20270121100000_second_step_on.sql).
 -- This file tests the rule as it works when switched on: it is switched on here, inside
@@ -151,18 +151,35 @@ select tests.session('00000000-0000-0000-0000-0000000000a1', 'AAL2');
 select is(private.active_role(), null, 'the level is compared exactly');
 
 -- ---------------------------------------------------------------------------------------
--- The other roles are not asked for a second step, and gain nothing by one.
+-- The employee and the accountant are not asked for a second step, and gain nothing by
+-- one. The people of a clinic are asked (20270202100000): the last part of this file.
 -- ---------------------------------------------------------------------------------------
 select tests.session('00000000-0000-0000-0000-0000000000a2', 'aal1');
 select is(private.active_role(), 'employee'::public.user_role, 'an employee with the password only is an employee');
-select tests.session('00000000-0000-0000-0000-0000000000a4', 'aal1');
-select is(private.active_role(), 'dentist'::public.user_role, 'a dentist with the password only is a dentist');
-select is(tests.reads('clinics'), 1::bigint, 'and reads the own clinic');
 select tests.session('00000000-0000-0000-0000-0000000000a8', 'aal1');
 select is(private.active_role(), 'accountant'::public.user_role, 'the accountant with the password only is the accountant');
 select tests.session('00000000-0000-0000-0000-0000000000a2', 'aal2');
 select is(private.active_role(), 'employee'::public.user_role, 'a second step does not make an employee more than an employee');
 select ok(not private.is_owner(), 'and certainly not the owner');
+
+-- ---------------------------------------------------------------------------------------
+-- A dentist signs in in two steps as well: the password alone gives no role, no clinic
+-- and no dentist record, so nothing of the clinic is read and no function answers.
+-- ---------------------------------------------------------------------------------------
+select tests.session('00000000-0000-0000-0000-0000000000a4', 'aal1');
+select is(private.active_role(), null, 'a dentist with the password only has no role');
+select is(private.current_clinic_id(), null, 'and no clinic');
+select is(tests.reads('clinics'), 0::bigint, 'reads no clinic');
+select is(tests.reads('dentists'), 0::bigint, 'and no dentist');
+select is(tests.reads('profiles'), 1::bigint, 'only the own account');
+select throws_ok(
+  $$select public.my_connection_code()$$, '42501', 'not_allowed',
+  'and the clinic''s code is not read'
+);
+select tests.session('00000000-0000-0000-0000-0000000000a4', 'aal2');
+select is(private.active_role(), 'dentist'::public.user_role, 'with the second step: a dentist');
+select isnt(private.current_clinic_id(), null, 'with a clinic');
+select is(tests.reads('clinics'), 1::bigint, 'who reads the own clinic');
 
 reset role;
 select * from finish();

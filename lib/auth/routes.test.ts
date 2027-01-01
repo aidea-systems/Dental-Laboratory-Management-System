@@ -16,8 +16,8 @@ import {
 } from "./routes";
 
 const ROLES: UserRole[] = ["owner", "employee", "dentist", "accountant", "admin"];
-/** The accounts that sign in in two steps: the owner and the system administrator. */
-const TWO_STEP: UserRole[] = ["owner", "admin"];
+/** The accounts that sign in in two steps: the owner, the administrator and a dentist. */
+const TWO_STEP: UserRole[] = ["owner", "admin", "dentist"];
 
 describe("homePathFor", () => {
   it("sends each active role to its own area", () => {
@@ -25,7 +25,7 @@ describe("homePathFor", () => {
     expect(homePathFor({ role: "employee", status: "active", secondStep: false })).toBe(
       "/zaposlenik",
     );
-    expect(homePathFor({ role: "dentist", status: "active", secondStep: false })).toBe("/doktor");
+    expect(homePathFor({ role: "dentist", status: "active", secondStep: true })).toBe("/doktor");
     expect(homePathFor({ role: "accountant", status: "active", secondStep: false })).toBe(
       "/racunovodstvo",
     );
@@ -74,7 +74,9 @@ describe("homePathFor", () => {
     expect(homePathFor(visitor)).toBe(ROLE_HOME.owner);
     // The mark changes nothing for anybody else's rule.
     expect(hasSecondStep({ role: "owner", viewOnly: false })).toBe(OWNER_SECOND_STEP);
+    expect(hasSecondStep({ role: "dentist" })).toBe(OWNER_SECOND_STEP);
     expect(hasSecondStep({ role: "employee" })).toBe(false);
+    expect(hasSecondStep({ role: "accountant" })).toBe(false);
   });
 });
 

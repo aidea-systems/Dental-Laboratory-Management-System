@@ -201,6 +201,14 @@ const NAVIGATION: Record<UserRole, NavItem[]> = {
       only: "side",
     },
     {
+      // The clinic's invoices and its purchase orders (the owner, 2027-01-01). On a
+      // phone it too is reached from "Profil".
+      href: "/doktor/racuni",
+      label: t("nav.invoices"),
+      icon: <FileText aria-hidden="true" className={icon} />,
+      only: "side",
+    },
+    {
       href: "/doktor/profil",
       label: t("nav.profile"),
       icon: <CircleUser aria-hidden="true" className={icon} />,

@@ -12,6 +12,7 @@ import {
   type AccountStatus,
   type UserRole,
 } from "./routes";
+import { SECOND_STEP_ROLES } from "./second-step-switch";
 import { LOCKED_PATH, toLaboratoryTier, type LaboratoryTier } from "./tiers";
 
 /** What the application knows about the person making this request. */
@@ -45,8 +46,9 @@ export interface SessionUser {
   laboratoryTier: LaboratoryTier | null;
   /**
    * True when this session has passed a second factor: the `aal` claim of the verified
-   * token is `aal2`. Only the owner is asked for one; for the owner, nothing opens
-   * without it, here or in the database.
+   * token is `aal2`. The owner, the system administrator and the people of a clinic
+   * are asked for one (`hasSecondStep`); for them nothing opens without it, here or in
+   * the database.
    */
   secondStep: boolean;
 }
@@ -157,14 +159,15 @@ export async function requireRole(role: UserRole): Promise<SessionUser> {
 }
 
 /**
- * An account that signs in in two steps (the owner, the system administrator), signed in
- * with the password, whether or not the second step is passed. ONLY for the page and the
- * actions of the second step itself: they are what such an account can reach before it.
- * Everything else asks `requireRole(...)`, which insists on the second step.
+ * An account that signs in in two steps (the owner, the system administrator, a
+ * dentist), signed in with the password, whether or not the second step is passed. ONLY
+ * for the page and the actions of the second step itself: they are what such an account
+ * can reach before it. Everything else asks `requireRole(...)`, which insists on the
+ * second step. (The name is from the time when only the owner had a second step.)
  */
 export async function requireOwnerBeforeSecondStep(): Promise<SessionUser> {
   const user = await requireUser();
-  if (user.status !== "active" || (user.role !== "owner" && user.role !== "admin")) {
+  if (user.status !== "active" || !SECOND_STEP_ROLES.includes(user.role)) {
     redirect(homePathFor(user));
   }
   return user;

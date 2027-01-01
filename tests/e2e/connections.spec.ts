@@ -6,6 +6,7 @@ import {
   newLaboratory,
   ownerApi,
   signInLaboratoryOwner,
+  TEST_PATIENT,
 } from "./support/jobs";
 import { uniqueName } from "./support/env";
 import {
@@ -147,11 +148,14 @@ test.describe("a clinic types a laboratory's code", () => {
     // that is why the row names the laboratory. The names are compared whole: the
     // first laboratory's can be the beginning of the other's.)
     const rows = page.getByRole("main").getByRole("listitem");
-    const of = (name: string) =>
-      rows.filter({ has: page.getByText(`Laboratorij: ${name}`, { exact: true }) });
+    const of = (name: string) => rows.filter({ has: page.getByText(name, { exact: true }) });
     await expect(of(laboratory.name)).toHaveCount(1);
     await expect(of(firstName)).toHaveCount(1);
     await expect(of(firstName)).toContainText(firstJob.number);
+    // The first line of a row: the number, the laboratory and the patient, with a line
+    // between them (the owner, 2027-01-01).
+    await expect(of(firstName)).toContainText(`${firstJob.number}|${firstName}|${TEST_PATIENT}`);
+    await expect(of(laboratory.name)).toContainText(`|${laboratory.name}|Izmišljena Pacijentica`);
 
     // The first laboratory still works with the clinic, and no longer keeps it: a clinic
     // that a code connected stands on its own.
@@ -295,7 +299,7 @@ test.describe("a laboratory types a clinic's code", () => {
       clinicPage
         .getByRole("main")
         .getByRole("listitem")
-        .filter({ hasText: `Laboratorij: ${laboratory.name}` }),
+        .filter({ has: clinicPage.getByText(laboratory.name, { exact: true }) }),
     ).toHaveCount(1);
 
     // The clinic comes back by typing the laboratory's new code, and then ends it itself.
