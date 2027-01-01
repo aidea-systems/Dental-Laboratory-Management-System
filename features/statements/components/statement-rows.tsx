@@ -53,11 +53,12 @@ function amountAsTyped(amount: string): string {
 const named = (statement: StatementRow) =>
   ` ${t("statements.list.ofStatement", { number: statement.number })}`;
 
-/** A job an invoice can be made for: finished, with a price, nothing paid, on no invoice. */
+/**
+ * A job an invoice can be made for: with a price, nothing paid, on no invoice. Finished
+ * or still in production (the owner, 2027-01-01).
+ */
 function invoiceable(job: StatementJob): boolean {
-  return (
-    !job.inProduction && job.price !== null && job.invoiceNumber === null && toCents(job.paid) === 0
-  );
+  return job.price !== null && job.invoiceNumber === null && toCents(job.paid) === 0;
 }
 
 /** The ticked jobs of a dialog, as one hidden field, and their sum. */
@@ -67,7 +68,13 @@ function JobTicks({
   onToggle,
   legend,
 }: {
-  jobs: { id: string; number: string; workType: string; price: string | null }[];
+  jobs: {
+    id: string;
+    number: string;
+    workType: string;
+    price: string | null;
+    inProduction: boolean;
+  }[];
   chosen: ReadonlySet<string>;
   onToggle: (jobId: string, on: boolean) => void;
   legend: string;
@@ -81,7 +88,12 @@ function JobTicks({
         {jobs.map((job) => (
           <li key={job.id}>
             <Checkbox
-              label={t("statements.detail.job", { number: job.number, workType: job.workType })}
+              label={t(
+                job.inProduction
+                  ? "statements.new.jobOptionInProduction"
+                  : "statements.new.jobOption",
+                { number: job.number, workType: job.workType },
+              )}
               hint={formatMoney(job.price)}
               checked={chosen.has(job.id)}
               onChange={(event) => onToggle(job.id, event.target.checked)}

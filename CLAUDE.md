@@ -803,7 +803,10 @@ private.current_laboratory_id() references laboratories`, the trigger
   lists only: a clinic is not told the laboratory's stages there.
 - An invoice made from jobs (Phase 12, `source = 'created'`) comes from `create_invoice`
   alone, **and only from an obračun** (`invoices.statement_id`): some or all of its jobs
-  that are finished, priced, on no invoice that stands and with nothing paid yet. Several
+  that are priced, on no invoice that stands and with nothing paid yet, **finished or
+  still in production** (the owner, 2027-01-01: "allow R1 for jobs in production";
+  `20270130100000_invoice_jobs_in_production.sql`). A job something was paid of gets no
+  invoice, and the day of delivery an invoice names is never in the future. Several
   invoices can come from one obračun. It is always `r1`. The
   database gives it its number (`private.next_invoice_number`, the shape from
   `invoice_settings.number_format`), today's date, and copies of the laboratory's and

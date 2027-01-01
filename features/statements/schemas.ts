@@ -82,7 +82,7 @@ export interface StatementRow {
   openCount: number;
   /** Of those, the ones a payment can be recorded for. */
   payableCount: number;
-  /** The ones an invoice can be made for: finished, with a price, nothing paid. */
+  /** The ones an invoice can be made for: with a price, nothing paid, on no invoice. */
   invoiceableCount: number;
 }
 

@@ -519,8 +519,9 @@ No amount is on the row.
   is paid of it, "Na računu 12/2027" or "Bez računa", how far it is ("Završeno",
   "Korekcija", or "U izradi: Modelacija" with the stage it is at), and the totals (all,
   paid, left). Read when opened, dropped when closed.
-- **"Izradi R1"** opens the jobs of the obračun an invoice can be made for: finished, with
-  nothing paid yet, on no invoice. The owner ticks some or all, may change the day of
+- **"Izradi R1"** opens the jobs of the obračun an invoice can be made for: with a price,
+  nothing paid yet, on no invoice; finished or still in production (the latter marked
+  "(u izradi)"). The button stays on the row while there is such a job. The owner ticks some or all, may change the day of
   payment and of delivery, adds a note, and presses "Izradi R1 račun". The other jobs stay
   on the obračun. Several invoices can be made from one obračun.
 - **"Upiši uplatu"** opens the ordinary payment form with the jobs of the obračun that are

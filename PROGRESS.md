@@ -1167,11 +1167,38 @@ beside the other reads of the row. The clinic's own list of obračuni keeps "U i
 22 passed, 2 failed in the run of both projects together and passed when run again (both
 read the laboratory's shared details for invoices while other tests save them).
 
-**Not decided, asked of the owner on 2027-01-01:** "Izradi R1" is not offered once no job
-of the obračun is finished, priced, unpaid and on no invoice. On the hosted demo that was
-O-7/2026 (the one job left is in production) and O-5/2026 (one in production, one paid
-in part). That an R1 is for a finished job only is P350, Claude's own choice; whether it
-stays is the owner's to say.
+### An R1 for a job still in production (the owner, 2027-01-01)
+
+The owner: "lets say i closed 1 job for 200€ and I still have 2 jobs that arent paid. I
+still need the button Create R1 invoice (currently button dissapears after i pay 1 job)".
+Read on the hosted demo (as the view-only visitor): on O-7/2026 the one job left was
+still in production, on O-5/2026 one was in production and one paid in part. An invoice
+was for a finished job only (P350, Claude's own half of that rule). Asked, the owner
+said: "allow R1 for jobs in production".
+
+- `20270130100000_invoice_jobs_in_production.sql`: `create_invoice` no longer raises
+  `job_not_done`, and `owner_statements` counts a job in production as one an invoice
+  can be made for. Both are the functions of `20270124100000` with one condition taken
+  out; no right and nothing stored changes, and the types are the same.
+- What stays: a job something was paid of gets no invoice (`job_already_paid`; the owner
+  agreed to that on 2026-12-30), the day of delivery is not in the future, one obračun is
+  one patient's with one dentist.
+- The screen: "Izradi R1" offers every job with a price, nothing paid and no invoice; one
+  still being made is marked "(u izradi)". The three sentences of the dialog say so.
+- Tests: `330` (an obračun of one job in production gets an R1; the counts of the owner's
+  story), `280` (an invoice of a finished and an unfinished job, tried and undone), and a
+  browser test of the owner's own case: cash for the finished job, then an R1 for the
+  one in production, which stays in production.
+- `npm run check` passes (721 unit tests); `npm run test:db:lite`: 42 files, 3,503 tests.
+- Rehearsed on a filled database: applied, no row count changed, the audit there passes
+  (44 assertions).
+- The browser tests of invoices and obračuni pass in both projects, the new one too. The
+  whole suite, run while the computer was busy with other programs: 327 passed, 49
+  failed, each at a page change that took longer than its five seconds (sign-ins that had
+  not left `/ulaz` yet), none in these tests. Run again the 49 gave 44 passed; the last
+  six passed with two workers. Nothing in them is about invoices.
+- An open question for the owner is in `OWNER_TODO.md`: such an invoice still names a day
+  of delivery, today unless another is typed, and never a later one.
 
 ## Hosted set-up (2026-12-27, after Phase 2)
 
@@ -4141,6 +4168,7 @@ instruction. P301 and P302 are the two to answer first: both are guesses.
 | P445 | With several laboratories an owner does not read the administrator's invitation of a doctor into a clinic the laboratory keeps (an invitation that names no laboratory is the administrator's). Left so; the owner sees the doctor's account on the clinic's page once the invitation is accepted.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
 | P446 | **The demo's doctors**: invited by the invented administrator where there is one; on a hosted demo (one laboratory, no administrator) made as a login that waits and that the owner approves, marked (`onboarding`) so that no owner is told it waits. Tried on a stack of its own, since no test runs without the administrator.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
 | P447 | The website's last section names clinics too ("račun vašeg laboratorija ili vaše ordinacije"): the owner sends doctors to that page, and the sentence is true of what the administrator does.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| P449 | **An R1 is made for a job in production too** (the owner, 2027-01-01: "allow R1 for jobs in production"). It replaces the first half of P350. A job with a part paid still gets none, and the day of delivery on an invoice is still not in the future: for work not delivered yet that is a question in `OWNER_TODO.md`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
 | P448 | The administrator still adds a clinic and invites its doctor in two steps ("Ordinacije", then "Korisnici"). One form for both is a question in `OWNER_TODO.md`, not built.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
 | P356 | "Novi obračun" needs no details of the laboratory; "Izradi R1" does (`invoice_settings_missing`). The old address `/vlasnik/racuni/izradi` is kept for "Novi obračun".                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
 

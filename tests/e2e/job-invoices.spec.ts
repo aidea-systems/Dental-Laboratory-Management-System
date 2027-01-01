@@ -622,24 +622,20 @@ test.describe("obračuni and the invoices made from them (Phase 12)", () => {
     // What was taken off stays in the records.
     expect(lines.data?.find((line) => line.job_id === spare.id)?.removed_at).not.toBeNull();
 
-    // An invoice is made for a finished job only: the one in production is not offered,
-    // and the database refuses it whatever is sent.
+    // An invoice can be made for the job in production as well (the owner, 2027-01-01):
+    // both are offered, and the one in production says so. Nothing is ticked for the owner.
     await row.getByRole("button", { name: `Izradi R1 obračun ${number}` }).click();
     const making = dialogNamed(page, `R1 račun iz obračuna ${number}`);
-    await expect(making.getByRole("checkbox")).toHaveCount(1);
+    await expect(making.getByRole("checkbox")).toHaveCount(2);
+    await expect(
+      making.getByRole("checkbox", {
+        name: new RegExp(`^${inProduction.number} .+\\(u izradi\\)$`),
+      }),
+    ).not.toBeChecked();
     await expect(
       making.getByRole("checkbox", { name: new RegExp(`^${done.number} `) }),
-    ).toBeChecked();
-    await expect(
-      making.getByText(/^Poslovi u izradi i poslovi za koje je već nešto plaćeno/),
-    ).toBeVisible();
+    ).not.toBeChecked();
     await button(making, "Odustani").click();
-    const early = await owner.rpc("create_invoice", {
-      p_statement_id: statementId,
-      p_job_ids: [inProduction.id],
-      p_request_key: crypto.randomUUID(),
-    });
-    expect(early.error?.message).toBe("job_not_done");
     const foreign = await owner.rpc("create_invoice", {
       p_statement_id: statementId,
       p_job_ids: [spare.id],
@@ -686,6 +682,92 @@ test.describe("obračuni and the invoices made from them (Phase 12)", () => {
     expect(width.page).toBeLessThanOrEqual(width.screen);
 
     await page.context().close();
+  });
+
+  test("after the cash for the finished job, an R1 is still made for the job in production", async ({
+    browser,
+  }, testInfo) => {
+    // The owner, 2027-01-01: "I closed 1 job … I still need the button Create R1 invoice
+    // (currently button dissapears after i pay 1 job)". The job that was left was still
+    // in production, and an invoice used to be for a finished job only.
+    test.setTimeout(300_000);
+    const owner = await ownerApi();
+    await invoiceSettings(owner);
+    const clinic = await newClinicWithDentist(owner, testInfo);
+    const done = await doneJob(owner, testInfo, clinic, 200);
+    const inProduction = await newClinicJob(owner, testInfo, clinic, {
+      stageNames: ["Izrada"],
+      patientName: PATIENT,
+    });
+    const priced = await owner.rpc("set_job_price", { p_job_id: inProduction.id, p_price: 300 });
+    expect(priced.error, "set_job_price").toBeNull();
+    const statement = await newStatement(owner, [done.id, inProduction.id]);
+    const number = statement.number;
+
+    // The cash for the finished job, as "Upiši uplatu" records it.
+    const paid = await owner.rpc("record_payment", {
+      p_clinic_id: clinic.clinicId,
+      p_amount: 200,
+      p_method: "cash",
+      p_paid_on: today(),
+      p_allocations: [{ job_id: done.id, amount: 200 }],
+      p_request_key: crypto.randomUUID(),
+      p_invoice_number: number,
+    });
+    expect(paid.error, "record_payment").toBeNull();
+
+    const page = await ownerWindow(browser);
+    await page.goto(`/vlasnik/racuni?ordinacija=${clinic.clinicId}`);
+    const row = statementCard(page, number);
+    await expect(row).toContainText("2 posla, još 1 posao za naplatu");
+
+    // The button is still there, and offers the one job that is left: ticked, since
+    // there is nothing to choose, and marked as still being made.
+    await row.getByRole("button", { name: `Izradi R1 obračun ${number}` }).click();
+    const making = dialogNamed(page, `R1 račun iz obračuna ${number}`);
+    await expect(making.getByRole("checkbox")).toHaveCount(1);
+    await expect(
+      making.getByRole("checkbox", {
+        name: new RegExp(`^${inProduction.number} .+\\(u izradi\\)$`),
+      }),
+    ).toBeChecked();
+    await expect(making.getByText("Ukupno: 300,00 €")).toBeVisible();
+    await expect(
+      making.getByText("Poslovi za koje je već nešto plaćeno ne idu na račun, pa nisu ponuđeni."),
+    ).toBeVisible();
+    await button(making, "Izradi R1 račun").click();
+    await expect(page.getByRole("status").filter({ hasText: /Račun .+ je izrađen\./ })).toBeVisible(
+      { timeout: 60_000 },
+    );
+
+    // An R1 of 300 for the job, which stays in production.
+    const [made] = await invoiceOf(owner, clinic.clinicId);
+    expect(made).toMatchObject({
+      status: "ready",
+      source: "created",
+      kind: "r1",
+      amount: 300,
+      statement_id: statement.id,
+    });
+    const items = await owner
+      .from("invoice_items")
+      .select("job_id")
+      .eq("invoice_id", made?.id as string);
+    expect(items.data?.map((item) => item.job_id)).toEqual([inProduction.id]);
+    const job = await owner.from("jobs").select("status").eq("id", inProduction.id).single();
+    expect(job.data?.status).toBe("started");
+
+    // Under the invoice the job says how far it is.
+    const card = invoiceCard(page, made?.number as string);
+    await card.getByRole("button", { name: `Poslovi na računu račun ${made?.number}` }).click();
+    await expect(
+      card
+        .getByRole("region", { name: `Poslovi na dokumentu ${made?.number}` })
+        .getByText("U izradi: Izrada", { exact: true }),
+    ).toBeVisible();
+
+    // One job paid, the other on an invoice: the obračun is closed and leaves the open ones.
+    await expect(row).toHaveCount(0);
   });
 
   test("an invoice is cancelled, never changed: it stays on both lists, its job keeps its price while invoiced and goes back to its obračun", async ({

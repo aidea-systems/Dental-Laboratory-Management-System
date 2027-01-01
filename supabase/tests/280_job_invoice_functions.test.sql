@@ -109,6 +109,25 @@ as $$
   )
 $$;
 
+-- What a call would make, without keeping it: the call, a question about what it made,
+-- and everything undone.
+create function tests.undone(p_sql text, p_question text) returns text
+language plpgsql
+as $$
+declare
+  v_answer text;
+begin
+  begin
+    execute p_sql;
+    execute p_question into v_answer;
+    raise exception using message = 'undo', errcode = 'TS001';
+  exception when sqlstate 'TS001' then
+    null;
+  end;
+  return v_answer;
+end
+$$;
+
 -- Makes the invoice and remembers it under its key.
 create function tests.make(p_key text, p_jobs text[], p_due date default null) returns uuid
 language plpgsql
@@ -403,14 +422,21 @@ update public.job_patient_data set patient_name = 'Ana Probna c1'
   where job_id in (tests.id('j8'), tests.id('j9'));
 select tests.login_as('00000000-0000-0000-0000-0000000000a1');
 
+-- The owner, 2027-01-01: an invoice is made for a job still in production as well. Tried
+-- and undone, so that the numbers below stay as they are.
 select is(
-  tests.code(tests.invoice_sql('unfinished', array['j1', 'j3'])), 'job_not_done',
-  'a job that is not finished is refused'
+  tests.undone(
+    tests.invoice_sql('unfinished', array['j1', 'j3']),
+    $$select format('%s, %s lines', i.amount,
+                    (select count(*) from public.invoice_items it where it.invoice_id = i.id))
+      from public.invoices i where i.request_key = md5('unfinished')::uuid$$
+  ),
+  '360.00, 2 lines',
+  'an invoice is made for a finished job and one that is not finished together'
 );
 select is(
-  tests.details(tests.invoice_sql('unfinished', array['j1', 'j3'])) ->> 'number',
-  (select j.number from public.jobs j where j.id = tests.id('j3')),
-  'and the refusal names it'
+  (select j.status::text from public.jobs j where j.id = tests.id('j3')), 'started',
+  'the job that is not finished stays in production'
 );
 select is(
   tests.code(tests.invoice_sql('no price', array['j4'])), 'job_has_no_price',

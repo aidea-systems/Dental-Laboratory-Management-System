@@ -47,7 +47,7 @@ const PATIENTS = [
   },
   {
     name: "Cvita Pokusna",
-    note: "two finished jobs and one still in production (it can be paid, not invoiced)",
+    note: "two finished jobs and one still in production (it can be paid or invoiced as well)",
     inProduction: 2,
     jobs: [
       ["Krunica", 150],

@@ -3036,10 +3036,10 @@
     },
     "invoice": {
       "title": "R1 račun iz obračuna {number}",
-      "hint": "Označite gotove poslove koji idu na račun. Ostali ostaju na obračunu i za njih upisujete uplatu. Račun dobiva sljedeći broj i današnji datum i više se ne može mijenjati, samo stornirati.",
+      "hint": "Označite poslove koji idu na račun, i one koji su još u izradi. Ostali ostaju na obračunu i za njih upisujete uplatu. Račun dobiva sljedeći broj i današnji datum i više se ne može mijenjati, samo stornirati.",
       "jobs": "Poslovi za račun",
-      "notOffered": "Poslovi u izradi i poslovi za koje je već nešto plaćeno ne idu na račun, pa nisu ponuđeni.",
-      "none": "Na ovom obračunu nema gotovog posla bez računa i bez uplate.",
+      "notOffered": "Poslovi za koje je već nešto plaćeno ne idu na račun, pa nisu ponuđeni.",
+      "none": "Na ovom obračunu nema posla bez računa i bez uplate.",
       "submit": "Izradi R1 račun",
       "done": "Račun {number} je izrađen."
     },

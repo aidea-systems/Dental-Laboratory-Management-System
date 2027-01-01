@@ -166,6 +166,14 @@ Do the steps in this order. Each one says how you know it worked.
 >   `doktor@lab.test`, open "Ordinacija" and type the code that `vlasnik2@lab.test`
 >   reads on "Ordinacije".
 >
+> **A question about invoices** (nothing waits for it):
+>
+> - **An R1 for a job still in production names a day of delivery** ("Datum isporuke"),
+>   like every invoice: today, unless you type an earlier day. A later day is refused.
+>   For work you have not delivered yet that date is not true. Should such an invoice be
+>   allowed a day of delivery in the future, or carry no day of delivery at all? Ask
+>   your accountant what an invoice issued before delivery must say.
+>
 > **Questions about laboratories and clinics** (nothing waits for them):
 >
 > - **The code has eight letters and digits, not six digits** as in your example. A

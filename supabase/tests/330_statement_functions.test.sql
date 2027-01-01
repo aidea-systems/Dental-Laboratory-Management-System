@@ -277,6 +277,8 @@ select public.record_payment(
   gen_random_uuid()
 );
 select tests.job('closed', 'Ivan Probni', false);
+-- Petra, of clinic B: one job, still in production.
+select tests.job('pb', 'Petra Probna', false, 'd2');
 select tests.job('nobody', 'Ivan Probni');
 -- An inquiry of clinic A.
 select tests.login_as('00000000-0000-0000-0000-0000000000a4');
@@ -427,8 +429,8 @@ select is(
   'the owner''s list names the clinic, the dentist and the patient'
 );
 select is(
-  tests.row_of('ivan', 'open'), '3/3/3/2',
-  'three jobs, all open and payable; an invoice can be made for the two that are finished'
+  tests.row_of('ivan', 'open'), '3/3/3/3',
+  'three jobs, all open and payable; an invoice can be made for each, the one in production too'
 );
 select is(
   tests.code($$select * from public.owner_statements('sve')$$), 'value_required',
@@ -503,7 +505,7 @@ select is(
   )),
   null, 'and it can be put back'
 );
-select is(tests.row_of('ivan'), '5/5/5/4', 'five jobs now, four of them finished');
+select is(tests.row_of('ivan'), '5/5/5/5', 'five jobs now, an invoice can be made for each');
 
 -- ---------------------------------------------------------------------------------------
 -- "For 2 I want an invoice": an R1 from two of its jobs
@@ -511,15 +513,6 @@ select is(tests.row_of('ivan'), '5/5/5/4', 'five jobs now, four of them finished
 
 select public.set_invoice_settings('Laboratorij Proba', 'Nepostojeća 5, Zagreb', '98765432109');
 
-select is(
-  tests.code(tests.invoice_sql('ivan', array['i1', 'i4'])), 'job_not_done',
-  'no invoice for a job that is still in production'
-);
-select is(
-  tests.details(tests.invoice_sql('ivan', array['i1', 'i4'])) ->> 'number',
-  (select j.number from public.jobs j where j.id = tests.id('i4')),
-  'the refusal names it'
-);
 select is(
   tests.code(tests.invoice_sql('ivan', array['i1', 'm1'])), 'job_not_on_statement',
   'no invoice for a job that is not on the obračun'
@@ -542,7 +535,7 @@ select is(
   tests.line('ivan', 'i1'), '100.00/0.00/1/' || tests.year(),
   'the obračun shows which invoice a job is on'
 );
-select is(tests.row_of('ivan', 'open'), '5/3/3/2', 'three jobs are left open; two of them are finished');
+select is(tests.row_of('ivan', 'open'), '5/3/3/3', 'three jobs are left open; an invoice can be made for each');
 select is(
   tests.code(tests.invoice_sql('ivan', array['i1'])), 'job_already_invoiced',
   'a job on an invoice cannot go on another'
@@ -571,7 +564,7 @@ select isnt(
   'the owner records 60 in cash for a job that stays on the obračun'
 );
 select is(tests.line('ivan', 'i3'), '100.00/60.00/-', 'the obračun shows what is paid of it');
-select is(tests.row_of('ivan', 'open'), '5/3/3/1', 'the job is still open; no invoice can be made for it any more');
+select is(tests.row_of('ivan', 'open'), '5/3/3/2', 'the job is still open; no invoice can be made for it any more');
 select is(
   tests.code(tests.invoice_sql('ivan', array['i3'])), 'job_already_paid',
   'a job something was paid of gets no invoice'
@@ -581,7 +574,7 @@ select is(
   'statement_job_paid', 'and is not taken off'
 );
 select isnt(tests.pay('i3', 40, 'O-1/' || tests.year()), null, 'the rest is paid');
-select is(tests.row_of('ivan', 'open'), '5/2/2/1', 'the job is settled: two are left');
+select is(tests.row_of('ivan', 'open'), '5/2/2/2', 'the job is settled: two are left');
 
 -- A job in production can be paid for as well.
 select isnt(tests.pay('i4', 100, 'O-1/' || tests.year()), null, 'the job in production is paid in cash');
@@ -758,6 +751,27 @@ select tests.login_as('00000000-0000-0000-0000-0000000000a5');
 select is(
   (select count(*) from public.clinic_statements()), 0::bigint,
   'the dentist of another clinic sees none of them'
+);
+
+-- ---------------------------------------------------------------------------------------
+-- An invoice for a job that is still in production (the owner, 2027-01-01)
+-- ---------------------------------------------------------------------------------------
+
+select tests.login_as('00000000-0000-0000-0000-0000000000a1');
+insert into tests.ids
+select 'petra', public.create_statement(tests.ids_of(array['pb']), gen_random_uuid());
+select is(
+  tests.row_of('petra', 'open'), '1/1/1/1',
+  'an obračun whose one job is still in production: an invoice can be made for it'
+);
+insert into tests.ids
+select 'rp', public.create_invoice(tests.id('petra'), tests.ids_of(array['pb']), gen_random_uuid());
+select is(
+  (select row(i.kind, i.amount, i.clinic_name,
+              (select j.status from public.jobs j where j.id = tests.id('pb')))::text
+   from public.invoices i where i.id = tests.id('rp')),
+  row('r1', 100.00, 'Ordinacija B', 'started')::text,
+  'the owner makes an R1 for it, and the job stays in production'
 );
 
 -- ---------------------------------------------------------------------------------------
