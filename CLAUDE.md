@@ -356,7 +356,12 @@ wait for one another, so they are kept few.
   Policy allows the application's own address and the Supabase project, nothing else: a
   script, picture, font or request from any other address is refused by the browser. A new
   outside address is a line there, and a decision. There is no nonce (the pages are partly
-  prerendered), and `eval` is forbidden.
+  prerendered), and `eval` is forbidden. A hosted project takes uploads at a second
+  address (`<project>.storage.supabase.co`): the policy gets it from
+  `resumableUploadEndpoint`, the function `sendFile` asks, so the two cannot differ. The
+  local stack has one address, so **no browser test can see a policy that refuses the
+  hosted one**: an address the browser is to reach on a hosted project is added to the
+  unit test `lib/security/headers.test.ts`.
 - `zod` is imported from `@/lib/validation/zod`, never from `"zod"` (ESLint refuses
   it): that file switches off zod's use of `new Function`, which the policy reports.
 - A route handler that answers a form POST with a redirect sends a relative `location`

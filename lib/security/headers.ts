@@ -1,11 +1,14 @@
-// The security headers of every response (BUILD_PHASES Phase 10). No imports: the file is
-// read by `next.config.ts`, which cannot use the `@/` alias.
+// The security headers of every response (BUILD_PHASES Phase 10). The file is read by
+// `next.config.ts`, which cannot use the `@/` alias: its one import is a relative one, of
+// a file that imports nothing.
 //
 // The Content Security Policy has no nonce. A nonce needs every page to be rendered on
 // request, and this application prerenders the fixed part of each page (Cache Components);
 // the Next.js guide names that combination as incompatible and gives this policy for it
 // ("Without Nonces"). What it buys: nothing is loaded from, sent to, framed by or posted to
 // an address that is not the application's own or its Supabase project.
+
+import { resumableUploadEndpoint } from "../supabase/storage";
 
 export interface SecurityOptions {
   /** The address of the Supabase project: files, pictures and uploads go there. */
@@ -28,6 +31,11 @@ export function originOf(address: string | undefined): string | null {
 export function contentSecurityPolicy({ supabaseUrl, development }: SecurityOptions): string {
   const supabase = originOf(supabaseUrl);
   const withSupabase = (sources: string[]) => (supabase ? [...sources, supabase] : sources);
+  // A hosted project takes uploads at an address of its own
+  // (`<project>.storage.supabase.co`). The policy asks the function that `sendFile` asks,
+  // so the two cannot name different addresses: without this one the browser refuses
+  // every upload (found on the live site, 2027-01-01).
+  const uploads = supabase ? new URL(resumableUploadEndpoint(supabase)).origin : null;
 
   const directives: Record<string, string[]> = {
     "default-src": ["'self'"],
@@ -38,7 +46,10 @@ export function contentSecurityPolicy({ supabaseUrl, development }: SecurityOpti
     "img-src": withSupabase(["'self'", "blob:", "data:"]),
     "font-src": ["'self'"],
     // Uploads and the files of an export go straight to Storage.
-    "connect-src": withSupabase(["'self'", ...(development ? ["ws:"] : [])]),
+    "connect-src": [
+      ...withSupabase(["'self'", ...(development ? ["ws:"] : [])]),
+      ...(uploads && uploads !== supabase ? [uploads] : []),
+    ],
     "worker-src": ["'self'"],
     "manifest-src": ["'self'"],
     "object-src": ["'none'"],

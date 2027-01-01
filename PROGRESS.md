@@ -1135,6 +1135,26 @@ Checked afterwards, reading only:
 - The two new hints and the changed sentences were read in the tests and on the live
   site by a script, not looked at by a person on a phone.
 
+### Uploads were refused on the live site (found by the owner, 2027-01-01)
+
+The owner made invoice 1/2027 on the live site; its PDF did not arrive and "Dovrši" did
+nothing. The browser's console named the cause: the Content Security Policy (Phase 10)
+allowed the project's address and not the address a hosted project takes uploads at
+(`<project>.storage.supabase.co`, used by `sendFile` since Phase 3). **Every upload from
+a browser was refused on the live site since the policy went live**: a job's file, a
+purchase document, an invoice's PDF, a logo. Nothing local could see it: the local stack
+has one address for everything, and the demo's files are stored by the seed, not by a
+browser.
+
+- `lib/security/headers.ts` now adds to `connect-src` the origin of
+  `resumableUploadEndpoint(project)`, the same function `sendFile` asks.
+- `lib/security/headers.test.ts`: for a hosted project, the local stack and a server of
+  one's own, the address an upload is sent to is one the policy allows.
+- `npm run check` passes (719 unit tests); the upload tests in the browser (files, made
+  invoices, logos; desktop) pass on a production build: 22 passed.
+- The invoice stays on the list with its number; once the fix is live "Dovrši" draws and
+  stores its PDF.
+
 ## Hosted set-up (2026-12-27, after Phase 2)
 
 - **GitHub:** private repository `aidea-systems/Dental-Laboratory-Management-System`, `main`
