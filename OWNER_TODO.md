@@ -171,33 +171,34 @@ Do the steps in this order. Each one says how you know it worked.
 >   `doktor@lab.test`, open "Ordinacija" and type the code that `vlasnik2@lab.test`
 >   reads on "Ordinacije".
 >
-> **Questions about the free tier for partner laboratories** (your message of
-> 2027-01-01; **not built, it waits for these**). You described a partner laboratory
-> as the free tier: it sends and receives work, has work, chat and inquiries, no
-> stages and no prices, and can unlock the full laboratory. Today a partner laboratory
-> is a clinic marked as a laboratory: it ORDERS work from a laboratory (inquiries,
-> jobs, files, messages, what it owes) and receives none.
+> **The free tier for partner laboratories: your answers, and what is open**
+> (2027-01-01; **not built yet, it waits for your yes to the plan**, which is in
+> `PROGRESS.md`, "The free tier").
 >
-> 1. **Receiving.** Should a partner laboratory on the free tier also receive inquiries
->    from clinics and from other laboratories? Then it needs its own list of incoming
->    work and a way to accept, refuse and mark it finished. Is "accepted, in work,
->    finished, delivered" enough, with no stages?
-> 2. **What it offers.** A clinic sends an inquiry by choosing a work type of the
->    laboratory. Does a free laboratory keep a list of work types (names only, no
->    price and no template), or does it receive free-text inquiries?
-> 3. **Its people.** One login, or can it have employees on the free tier?
-> 4. **Money.** "No pricing": nothing about money at all (no price, no obračun, no
->    invoice, nothing a clinic owes it), or may it type a price for a job?
-> 5. **Files and messages** with the clinic on a received job: as a full laboratory
->    has them?
-> 6. **Unlocking.** Who raises it to a full laboratory: you, on "Laboratoriji"? The
->    jobs it received before stay its own and continue as jobs of a full laboratory?
->    Does the person who signed in become the owner (with the second step)?
-> 7. **Both at once.** After unlocking it is a laboratory. Does it still order work
->    from other laboratories with the same login, as it did?
-> 8. **Payment.** You wrote that dentists pay for the platform too. Should the
->    application know who pays and what tier they are on (to limit something), or do
->    you keep that outside the application for now?
+> What you answered:
+>
+> - A partner laboratory on the free tier **receives** work from clinics and from other
+>   laboratories, and sends work too.
+> - It is **a laboratory without the rest**: a list of work types, inquiries, jobs, the
+>   files (STL), the patient's name, the clinic, the conversation; no employees and no
+>   detailed stages. A job has **four statuses**: accepted, in work, finished,
+>   delivered.
+> - **A price is typed on every job** (no price list).
+> - **Unlocking**: its jobs stay and its person becomes the owner of a full laboratory.
+> - It **keeps ordering work** from other laboratories with the same login afterwards.
+>
+> Still open:
+>
+> 1. **The price on the free tier.** A free laboratory records no payments (payments,
+>    obračuni and invoices are the full laboratory). So: does the clinic see the price
+>    typed on a job, and is such a job counted under "what the clinic owes"? Without a
+>    way to mark it paid it would be owed for ever. Claude's proposal: the clinic sees
+>    the price on the job, and nothing of a free laboratory is counted as debt.
+> 2. **Limits.** Does the free tier have any (jobs a month, the size of stored files)?
+>    Proposed: none for now.
+> 3. **Who pays.** You wrote that dentists pay for the platform too. Should the
+>    application know who pays (to limit something), or do you keep that outside the
+>    application for now? Proposed: outside, for now.
 >
 > **A question about invoices** (nothing waits for it):
 >

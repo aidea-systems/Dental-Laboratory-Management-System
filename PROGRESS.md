@@ -1247,6 +1247,50 @@ their mail once i as admin input their information and contact".
   prices, and that can be raised to a full laboratory. Today a partner laboratory is a
   clinic marked as a laboratory: it orders work and receives none.
 
+### The free tier: the owner's answers and the plan (2027-01-01, NOT approved, nothing built)
+
+The owner: "partner lab is essentialy free tier of this platform , that profile can
+send/receive work from dentists/labs but they dont have phases or pricing or anything
+they just have work, chat and inquires and thats it and if they enjoy the platform they
+can unlock higher tier (regular laboratory with invoices and all that we built)". Asked,
+the owner answered: it receives work too; "list of work types (everything same as
+laboratory just without worker profiles, detailed stages etc.) they get to see STL,
+patient name, clinic and have those 4 simple statuses, price (that needs to be filled
+every time so no preset cjenik)"; "they can type price"; "jobs stay and person becomes
+owner"; and it still orders from other laboratories with the same login.
+
+What follows from the answers (the plan put to the owner; it waits for a yes):
+
+- **A partner laboratory becomes a row of `laboratories` on the free tier**, and its
+  person an owner. Unlocking is then a change of the tier by the administrator: the
+  same laboratory, the same jobs, the same owner, which is the owner's answer 4 without
+  anything being moved. Today's partner laboratory (a clinic marked as a laboratory,
+  whose people are dentists' accounts) only orders.
+- **Step 1, the free laboratory receives work.** The tier; the administrator opens a
+  laboratory as full or free and unlocks one; on the free tier no invitation of an
+  employee or an accountant, no templates, materials, price list, payments, obračuni,
+  invoices, salaries. A job has one step underneath, which its owner starts and
+  finishes, so the four statuses are states the database already has (accepted: the
+  job is started; in work: its step is taken; finished: done; delivered: the delivery
+  record) and history, delivery and the archive work as they do. A price is asked for
+  when a job is made or an inquiry accepted.
+- **Step 2, ordering with the same login**, for every laboratory, free or full. The
+  laboratory gets its ordering record (a clinic marked as a laboratory, as today), made
+  with it, and its owner switches between "the laboratory" and "ordering". Read in the
+  migrations: who a caller is comes from four helpers only (`private.active_role()`,
+  `is_owner()`, `current_laboratory_id()`, `current_clinic_id()` /
+  `current_dentist_id()`; 341, 53, 74 and 18 uses), so an account that is, at any one
+  moment, wholly an owner or wholly the contact person of its ordering record needs no
+  policy and no function rewritten, and the matrix, the wall and section E hold for
+  each side as they are tested. An account that were both at once would need every
+  policy looked at again: not proposed. This step changes those helpers, the core of
+  the permissions, and gets the whole audit and a rehearsal on the hosted state.
+- **Step 3, tidying.** The administrator's "Nova ordinacija" loses the kind
+  "Partnerski laboratorij" (one is opened on "Laboratoriji"); the demo's partner
+  laboratory stays as it is.
+- Open with the owner (`OWNER_TODO.md`): what the price on a free job means to the
+  clinic, limits of the free tier, whether the application knows who pays.
+
 ## Hosted set-up (2026-12-27, after Phase 2)
 
 - **GitHub:** private repository `aidea-systems/Dental-Laboratory-Management-System`, `main`
@@ -4219,7 +4263,7 @@ instruction. P301 and P302 are the two to answer first: both are guesses.
 | P448 | ~~The administrator still adds a clinic and invites its doctor in two steps.~~ One form since 2027-01-01 (P450).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
 | P450 | **The administrator opens a clinic, or a partner laboratory, together with the invitation of its first person** (the owner, 2027-01-01), as a laboratory is opened: `create_clinic`. A further doctor, and a doctor into a clinic a laboratory keeps, is still invited on "Korisnici".                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
 | P451 | **An invitation is e-mailed where e-mail is switched on**, every kind of it, with a fixed text that names nobody; the link is still shown once to whoever invites. Claude's choice: the link's address comes from the server's settings (`SITE_URL`, Vercel's production domain) before the request's own, and a message that fails is said, not retried.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
-| P452 | The free tier (a partner laboratory that sends AND receives work, without stages and prices, and can be raised to a full laboratory) is **not built**: it changes what a partner laboratory is, and waits for the owner's answers in `OWNER_TODO.md`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| P452 | The free tier (a partner laboratory that sends AND receives work, with four statuses, a price typed per job, no employees and no stages, and that can be raised to a full laboratory) is **not built**. The owner answered the first questions on 2027-01-01; the plan in "The free tier" above waits for the owner's yes, and three questions are open in `OWNER_TODO.md`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
 | P356 | "Novi obračun" needs no details of the laboratory; "Izradi R1" does (`invoice_settings_missing`). The old address `/vlasnik/racuni/izradi` is kept for "Novi obračun".                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
 
 ## Known issues and risks
