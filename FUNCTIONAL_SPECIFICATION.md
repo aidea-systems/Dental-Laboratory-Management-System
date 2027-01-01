@@ -100,8 +100,7 @@ Rules that hold everywhere:
 - **Lists, boards, the calendar, the dashboard, notifications and history hold no patient
   and no amount of money.**
 
-**The free tier of a laboratory** (built 2027-01-01, on this computer; not on the live
-application yet). A laboratory is a full one or a partner laboratory on the free tier.
+**The free tier of a laboratory** (built 2027-01-01; live since that evening). A laboratory is a full one or a partner laboratory on the free tier.
 The system administrator says which when opening it ("Paket" in "Novi laboratorij") and
 can unlock a free one ("Otključaj puni paket"): its jobs and its owner stay, everything
 below opens, and there is no way back.
@@ -195,8 +194,8 @@ section 4).
 - **Two-step sign-in for the owner and the system administrator** is switched on since
   2026-12-31 (section 26): after the password they type a code from an authenticator
   application. The demo's read-only visitor is not asked for one.
-- **The people of a clinic sign in in two steps as well** (the owner, 2027-01-01; built,
-  not on the live application yet): every doctor and every contact person of a partner
+- **The people of a clinic sign in in two steps as well** (the owner, 2027-01-01; live):
+  every doctor and every contact person of a partner
   laboratory. The first sign-in (after accepting the invitation) sets the device up: a
   QR code for an authenticator application, then six digits from it. Until that is done
   no page of the account opens and the database gives the session nothing. Under

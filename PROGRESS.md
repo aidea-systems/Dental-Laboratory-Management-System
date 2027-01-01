@@ -1243,7 +1243,7 @@ their mail once i as admin input their information and contact".
 - **Not verified:** a real message through Resend (not connected), and the address a
   link gets on Vercel (read from its documentation, not seen).
 
-### The free tier: step 1 of 3 is built (2027-01-01, on this computer; NOT on the hosted project)
+### The free tier: step 1 of 3 is built (2027-01-01; live since that evening, "Live" below)
 
 The owner: "partner lab is essentialy free tier of this platform , that profile can
 send/receive work from dentists/labs but they dont have phases or pricing or anything
@@ -1343,10 +1343,9 @@ there); a phone in the hand; "Zatraži puni paket" in a real mail program.
 `20270201100000_laboratory_tiers.sql`. The dry run named the project "Dental
 Laboratory Management System" and exactly these three; a second dry run says the remote
 database is up to date. None of them drops or revokes anything the code that is live
-uses (`create_laboratory` was made again with a defaulted `p_tier`). **The code is
-still not pushed**: the owner said "apply", not "push", so the live application runs
-the code of `81f47e7` on the newer database. Nothing of the three was looked at on the
-live site.
+uses (`create_laboratory` was made again with a defaulted `p_tier`). The code
+followed the same evening ("Live (2027-01-01, evening)" below). Nothing of the three
+was looked at on the live site.
 
 **Not built:**
 
@@ -1378,7 +1377,7 @@ now says which of three things it is: something that is not a digit, the wrong n
 of digits (with how many were typed), or eleven digits whose last one does not match
 the others. The check of the last digit stays. Commit `e7cddf6`, local.
 
-### Three things for clinic people (the owner, 2027-01-01; on this computer, NOT live)
+### Three things for clinic people (the owner, 2027-01-01; live since that evening)
 
 The owner: "clinic people should also have authenticator, apply all migrations. create
 invoice page on sidebar of dentist profile with list of all invoices (all invoices need
@@ -1459,9 +1458,25 @@ asked for nothing.
 authenticator app on a doctor's phone (the screens are the owner's, which were used
 with one); a phone in the hand for "Računi" and the new row.
 
-**Waiting for the owner's yes:** the local commits pushed to GitHub, and then, once
-the new code is live, `20270202100000_clinic_second_step.sql` applied to the hosted
-project (a dry run first). In that order.
+### Live (2027-01-01, evening)
+
+The owner: "yes push it and apply the migration". In this order:
+
+1. The six commits `aab1d3b` to `2cfe72f` pushed to GitHub (`81f47e7..2cfe72f`).
+2. Waited for Vercel: the website served the new sentence about two steps, and
+   `/doktor/racuni` answered as a page of the application (a redirect to the login).
+3. The dry run named "Dental Laboratory Management System (gkbahrrcbdfhziwlznpr)" and
+   exactly `20270202100000_clinic_second_step.sql`; applied; a second dry run says the
+   remote database is up to date (43 migrations).
+4. Checked on the real Data API, reading only and setting no device up: the demo's
+   doctor with the password alone is at level `aal1`, has no device, and reads 0 jobs,
+   0 clinics, 0 dentists, the own account row, and is refused by `clinic_invoices`
+   (`not_allowed`).
+
+**Not verified on the live site:** a doctor's set-up of a device on a phone (nobody of
+the demo has one yet: the first to sign in sets it up and holds it), the page "Računi",
+the new row of a job, the free tier's screens, "Nova ordinacija". No browser test runs
+against the hosted project.
 
 ## Hosted set-up (2026-12-27, after Phase 2)
 

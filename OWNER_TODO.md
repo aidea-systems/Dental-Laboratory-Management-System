@@ -171,25 +171,24 @@ Do the steps in this order. Each one says how you know it worked.
 >   `doktor@lab.test`, open "Ordinacija" and type the code that `vlasnik2@lab.test`
 >   reads on "Ordinacije".
 >
-> **Waiting for your yes to go live (2027-01-01).** Built and tested on this computer,
-> and not on GitHub: an R1 for a job that is still in production; "Nova ordinacija"
-> with the invitation of its first person, and invitations by e-mail; the free tier
-> (below); the message of the OIB field; the doctor's page "Računi" and the new line of
-> a doctor's job; the authenticator for clinic people (below). **The database of the
-> first three is already applied** (you said "apply all migrations" on 2027-01-01:
-> three migrations, applied to the Supabase project that day). What is left is the
-> commits pushed to GitHub, and **one more migration, the authenticator's, which must
-> go in the same step as the push**: applied before the new code is live, a doctor
-> would sign in, be asked for no code and see empty pages.
+> **Live since 2027-01-01, evening** (you said "yes push it and apply the migration"):
+> an R1 for a job that is still in production; "Nova ordinacija" with the invitation of
+> its first person, and invitations by e-mail (sent once Resend is connected); the free
+> tier (below); the message of the OIB field; the doctor's page "Računi" and the new
+> line of a doctor's job; the authenticator for clinic people (below). The code is on
+> GitHub and Vercel, and the Supabase project has all 43 migrations. Checked on the
+> real database: a doctor's password alone now reads nothing. **Yours to try on the
+> live application**, because nothing was clicked there: a doctor's first sign-in with
+> an authenticator app, "Računi", and "Laboratoriji" → "Novi laboratorij" with "Paket".
 >
 > **The authenticator for clinic people** (2027-01-01: "clinic people should also have
-> authenticator"; built on this computer, not live yet).
+> authenticator"; live).
 >
 > - Every doctor, and every contact person of a partner laboratory, signs in with the
 >   password and a code from an authenticator app, as you and the laboratories' owners
 >   do. A new doctor sets it up right after accepting the invitation.
-> - **The accounts that exist today have no device.** From the moment this goes live,
->   each is asked to set one up at its next sign-in, and **whoever signs in first with
+> - **The accounts that exist today have no device.** Each is asked to set one up at
+>   its next sign-in, and **whoever signs in first with
 >   its password holds the device**. That holds for the demo's doctors on the live
 >   application too (`doktor@lab.test` and the others): if several people use one of
 >   them with the shared demo password, only the first gets in afterwards. Tell me if
@@ -205,7 +204,7 @@ Do the steps in this order. Each one says how you know it worked.
 >   possible; it would need the server's secret key in one more place of the
 >   application, which is yours to decide.
 >
-> **The doctor's page "Računi"** (2027-01-01; built, not live yet). In the doctor's menu,
+> **The doctor's page "Računi"** (2027-01-01; live). In the doctor's menu,
 > below "Ordinacija" (on a phone: from "Profil"). It lists the clinic's invoices from
 > every laboratory, each with "Preuzmi PDF". An invoice made in the application has
 > "Kreiraj narudžbenicu", and "Preuzmi narudžbenicu" once the order exists. **Three
@@ -219,11 +218,9 @@ Do the steps in this order. Each one says how you know it worked.
 > **A doctor's list of jobs** now reads "JOB-0001 | Laboratorij | Pacijent" on the
 > first line, the status below, then the work type and the two days.
 >
-> **The free tier for partner laboratories** (2027-01-01; **built on this computer,
-> not on the live application yet**: its database is applied, its code waits for the
-> push).
+> **The free tier for partner laboratories** (2027-01-01; live since that evening).
 >
-> How you use it, once it is live:
+> How you use it:
 >
 > - **To open a partner laboratory:** "Laboratoriji" → "Novi laboratorij" → "Paket":
 >   "Partnerski laboratorij (besplatni paket)". You type its name and its person, and
