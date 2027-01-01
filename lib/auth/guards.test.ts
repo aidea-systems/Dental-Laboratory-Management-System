@@ -145,7 +145,7 @@ describe("server actions", () => {
     createInvitationAction: 'requireAnyRole("owner", "admin")',
     renewInvitationAction: 'requireAnyRole("owner", "admin")',
     revokeInvitationAction: 'requireAnyRole("owner", "admin")',
-    createClinicAction: 'requireAnyRole("owner", "admin")',
+    openClinicAction: 'requireRole("admin")',
     // A laboratory and a clinic find each other by code (2026-12-31): an owner types a
     // clinic's code, a doctor a laboratory's; each has a code of its own to replace, and
     // either ends the connection. Whose side a call is on comes from the account. A

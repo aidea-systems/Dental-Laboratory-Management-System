@@ -330,14 +330,16 @@
     "submit": "Izradi pozivnicu",
     "linkTitle": "Pozivnica je spremna",
     "linkDescription": "Pošaljite ovu poveznicu osobi {name}. Vrijedi do {date} i može se iskoristiti jednom.",
+    "linkSent": "Pozivnica je poslana na {email}. Vrijedi do {date} i može se iskoristiti jednom. Poveznicu možete i sami kopirati.",
+    "emailFailed": "Poruka s pozivnicom nije poslana. Kopirajte poveznicu i pošaljite je sami.",
     "linkLabel": "Poveznica",
     "linkOnce": "Poveznica se prikazuje samo sada. Ako je izgubite, izradite novu.",
     "copy": "Kopiraj poveznicu",
     "copied": "Poveznica je kopirana.",
     "copyFailed": "Kopiranje nije uspjelo. Označite poveznicu i kopirajte je ručno.",
     "sendEmail": "Pošalji e-poštom",
-    "emailSubject": "Pozivnica u sustav dentalnog laboratorija",
-    "emailBody": "Poštovani,\n\npozvani ste u sustav dentalnog laboratorija. Otvorite ovu poveznicu i odaberite lozinku:\n\n{link}\n\nPoveznica vrijedi do {date} i može se iskoristiti jednom.",
+    "emailSubject": "Pozivnica u aplikaciju za dentalne laboratorije i ordinacije",
+    "emailBody": "Poštovani,\n\npozvani ste u aplikaciju za dentalne laboratorije i ordinacije. Otvorite ovu poveznicu i odaberite lozinku:\n\n{link}\n\nPoveznica vrijedi do {date} i može se iskoristiti jednom.",
     "state": {
       "open": "Aktivna",
       "expired": "Istekla",
@@ -3260,6 +3262,17 @@
         "noLaboratoryHint": "Na stranici „Laboratorij“ upišite kod laboratorija kojem želite slati upite.",
         "openClinic": "Otvori stranicu „Laboratorij“"
       }
+    },
+    "admin": {
+      "openClinic": {
+        "email": "E-pošta laboratorija",
+        "phone": "Telefon laboratorija",
+        "person": "Kontakt osoba koja se prva prijavljuje",
+        "personName": "Ime i prezime kontakt osobe",
+        "personEmail": "E-pošta kontakt osobe",
+        "personPhone": "Telefon kontakt osobe",
+        "submit": "Otvori partnerski laboratorij"
+      }
     }
   },
   "demoViewer": {
@@ -3298,7 +3311,7 @@
   },
   "admin": {
     "accountsHint": "Ovdje otvarate račune i upravljate njima. Poslove, datoteke i financije laboratorija ne vidite.",
-    "clinicsHint": "Ordinaciju dodajte prije nego što pozovete njezinog doktora. Kad doktor dobije račun, podatke ordinacije uređuje sam.",
+    "clinicsHint": "Ordinaciju ili partnerski laboratorij otvarate zajedno s pozivnicom za prvu osobu koja se prijavljuje. Kad ta osoba dobije račun, podatke uređuje sama. Daljnje doktore pozivate na stranici „Korisnici“.",
     "clinicsList": "Popis ordinacija",
     "clinicLaboratories": "Radi s: {names}",
     "clinicNoLaboratory": "Bez laboratorija",
@@ -3341,7 +3354,20 @@
       "select": "Odaberite laboratorij",
       "required": "Odaberite laboratorij."
     },
-    "clinicsEmptyHint": "Dodajte ordinaciju, a zatim njezinog doktora pozovite na stranici „Korisnici“."
+    "clinicsEmptyHint": "Otvorite ordinaciju: upišite njezine podatke i doktora koji se prvi prijavljuje. On dobiva pozivnicu.",
+    "openClinic": {
+      "title": "Nova ordinacija ili partnerski laboratorij",
+      "description": "Nastaje zajedno s pozivnicom za osobu koja se prva prijavljuje. Ta osoba na poveznici sama bira lozinku, a podatke kasnije uređuje sama.",
+      "kindHint": "Ordinacija naručuje radove za pacijente. Partnerski laboratorij je drugi laboratorij koji naručuje radove; njegovi poslovi ne moraju imati pacijenta.",
+      "email": "E-pošta ordinacije",
+      "phone": "Telefon ordinacije",
+      "person": "Doktor koji se prvi prijavljuje",
+      "personHint": "Na ovu adresu ide pozivnica.",
+      "personName": "Ime i prezime doktora",
+      "personEmail": "E-pošta doktora",
+      "personPhone": "Telefon doktora",
+      "submit": "Otvori ordinaciju"
+    }
   },
   "site": {
     "title": "Dentalni laboratorij: poslovi, izrada i naplata na jednom mjestu",

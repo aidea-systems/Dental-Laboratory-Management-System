@@ -1,7 +1,10 @@
 "use server";
 
 import { refresh } from "next/cache";
-import { requireAnyRole, requireRole } from "@/lib/auth/session";
+import { invitationLink } from "@/features/accounts/invitation-link";
+import type { InvitationLink } from "@/features/accounts/types";
+import { newInvitationToken } from "@/lib/auth/invitation-token";
+import { requireRole } from "@/lib/auth/session";
 import { t, tk } from "@/lib/i18n";
 import { databaseErrorMessage } from "@/lib/supabase/errors";
 import { createClient } from "@/lib/supabase/server";
@@ -15,7 +18,7 @@ import {
 } from "@/lib/validation/form-state";
 import { toClinicKind } from "./kind";
 import { isUuid } from "./queries";
-import { clinicKindSchema, clinicSchema, dentistSchema } from "./schemas";
+import { clinicKindSchema, clinicSchema, dentistSchema, openClinicSchema } from "./schemas";
 
 // Clinics and dentist records are plain reference data, written directly by the owner; the
 // database allows it for the owner only, stamps `created_by` itself and logs every change.
@@ -46,13 +49,12 @@ function dentistInput(formData: FormData) {
   });
 }
 
-// The system administrator adds a clinic too, so that a dentist's account it makes has
-// one to belong to (2026-12-31). Everything else about a clinic is the owner's.
+// A clinic the laboratory writes down by hand: a record, with no sign-in.
 export async function createClinicAction(
   _previous: FormState,
   formData: FormData,
 ): Promise<FormState> {
-  await requireAnyRole("owner", "admin");
+  await requireRole("owner");
   const values = formValues(formData);
   const parsed = clinicInput(formData);
   if (!parsed.success) return invalidState(parsed.error, values);
@@ -63,6 +65,51 @@ export async function createClinicAction(
 
   refresh();
   return successState(tk(parsed.data.kind, "clinics.created"));
+}
+
+/**
+ * The system administrator opens a clinic, or a partner laboratory, together with the
+ * invitation of the first person who signs in to it (the owner of the platform,
+ * 2027-01-01: as a laboratory is opened with its owner's). One step of the database: if
+ * the invitation is refused (the address has an account), no clinic is left behind.
+ */
+export async function openClinicAction(
+  _previous: FormState<InvitationLink>,
+  formData: FormData,
+): Promise<FormState<InvitationLink>> {
+  await requireRole("admin");
+  const values = formValues(formData);
+  const parsed = openClinicSchema.safeParse({
+    kind: text(formData, "kind"),
+    name: text(formData, "name"),
+    address: text(formData, "address"),
+    oib: text(formData, "oib"),
+    email: text(formData, "email"),
+    phone: text(formData, "phone"),
+    personName: text(formData, "personName"),
+    personEmail: text(formData, "personEmail"),
+    personPhone: text(formData, "personPhone"),
+  });
+  if (!parsed.success) return invalidState(parsed.error, values);
+
+  // The secret goes into the link; only its hash goes to the database.
+  const { token, tokenHash } = newInvitationToken();
+  const supabase = await createClient();
+  const { data: invitationId, error } = await supabase.rpc("create_clinic", {
+    p_name: parsed.data.name,
+    p_kind: parsed.data.kind,
+    p_person_email: parsed.data.personEmail,
+    p_person_name: parsed.data.personName,
+    p_token_hash: tokenHash,
+    p_address: parsed.data.address ?? undefined,
+    p_oib: parsed.data.oib ?? undefined,
+    p_email: parsed.data.email ?? undefined,
+    p_phone: parsed.data.phone ?? undefined,
+    p_person_phone: parsed.data.personPhone ?? undefined,
+  });
+  if (error) return errorState(databaseErrorMessage(error), values);
+
+  return invitationLink(invitationId, token);
 }
 
 export async function updateClinicAction(

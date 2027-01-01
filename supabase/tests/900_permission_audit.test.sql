@@ -1254,7 +1254,9 @@ insert into tests.doors values
   ('cancel_internal_file', 'owner,employee', 'role'),
   -- Making and renaming a laboratory: no role of a laboratory, the administrator alone.
   ('create_laboratory', '', 'role'),
-  ('rename_laboratory', '', 'role');
+  ('rename_laboratory', '', 'role'),
+  -- A clinic opened together with the invitation of its first person: the same.
+  ('create_clinic', '', 'role');
 
 select set_eq(
   'select fn from tests.calls',
@@ -1285,8 +1287,8 @@ select is_empty(
       and c.outcome <> 'refused'$$,
   'an account that is not in use, and the owner and the administrator before the second step, are refused by every function that has a door'
 );
--- The administrator: the six functions of accounts and the two of laboratories, and no
--- other door of the application.
+-- The administrator: the six functions of accounts, the two of laboratories and the one
+-- that opens a clinic with its first person, and no other door of the application.
 -- (And, like every active account, the question whether its own request is read-only.)
 select set_eq(
   $$select c.fn from tests.called c
@@ -1294,9 +1296,9 @@ select set_eq(
     where c.who = 'admin' and c.outcome <> 'refused'$$,
   $$values ('approve_dentist'), ('reject_dentist'), ('set_user_active'),
            ('create_invitation'), ('renew_invitation'), ('revoke_invitation'),
-           ('create_laboratory'), ('rename_laboratory'),
+           ('create_laboratory'), ('rename_laboratory'), ('create_clinic'),
            ('request_is_read_only')$$,
-  'the administrator gets past the doors of the six functions of accounts and the two of laboratories, and of no other'
+  'the administrator gets past the doors of the six functions of accounts, the two of laboratories and the one of clinics, and of no other'
 );
 select is(
   (select count(*) from tests.called where who = 'anon' and outcome <> 'refused'), 0::bigint,

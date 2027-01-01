@@ -6,7 +6,7 @@
 
 begin;
 
-select plan(100);
+select plan(114);
 
 create schema tests;
 grant usage on schema tests to anon, authenticated, service_role;
@@ -569,6 +569,95 @@ select lives_ok(
 select is(
   (select count(*) from public.laboratory_clinics lc where lc.clinic_id = tests.clinic('Ordinacija Nečija')),
   0::bigint, 'and that clinic works with no laboratory until it is connected to one'
+);
+reset role;
+
+-- ---------------------------------------------------------------------------------------
+-- A clinic, or a partner laboratory, opened together with its first person (2027-01-01)
+-- ---------------------------------------------------------------------------------------
+
+select tests.login_as('00000000-0000-0000-0000-0000000000a1');
+select throws_ok(
+  $$select public.create_clinic('Ordinacija Otvorena', 'clinic', 'doktor.otvoren@lab.test', 'Doktor Otvoren', repeat('e', 64))$$,
+  '42501', null, 'an owner cannot open a clinic with a sign-in'
+);
+
+select tests.login_as('00000000-0000-0000-0000-0000000000b1');
+select throws_ok(
+  $$select public.create_clinic('Ordinacija Otvorena', 'clinic', 'vlasnik@lab.test', 'Vlasnik Test', repeat('e', 64))$$,
+  'P0001', 'email_taken', 'a first person who already has an account is refused'
+);
+select is(
+  (select count(*) from public.clinics c where c.name = 'Ordinacija Otvorena'), 0::bigint,
+  'and the clinic is not left behind without anybody who could enter it'
+);
+select throws_ok(
+  $$select public.create_clinic('Ordinacija Otvorena', 'ured', 'doktor.otvoren@lab.test', 'Doktor Otvoren', repeat('e', 64))$$,
+  '23514', null, 'a kind that does not exist is refused'
+);
+select throws_ok(
+  $$select public.create_clinic('   ', 'clinic', 'doktor.otvoren@lab.test', 'Doktor Otvoren', repeat('e', 64))$$,
+  '23514', null, 'and so is a clinic without a name'
+);
+select lives_ok(
+  $$select public.create_clinic(
+      ' Ordinacija Otvorena ', 'clinic', 'Doktor.Otvoren@lab.test', 'Doktor Otvoren', repeat('e', 64),
+      p_address => 'Izmišljena 9, Zagreb', p_oib => '12345678903', p_email => ' ',
+      p_person_phone => '091 000 000'
+    )$$,
+  'the administrator opens a clinic and invites its first doctor, in one step'
+);
+select is(
+  (select row(c.kind, c.address, c.oib, c.email, c.is_active, c.independent_since is not null)::text
+   from public.clinics c where c.name = 'Ordinacija Otvorena'),
+  row('clinic', 'Izmišljena 9, Zagreb', '12345678903', null::text, true, true)::text,
+  'the clinic has what was typed, trimmed, and with two laboratories it stands on its own'
+);
+select is(
+  (select count(*) from public.laboratory_clinics lc
+   where lc.clinic_id = tests.clinic('Ordinacija Otvorena')),
+  0::bigint, 'it works with no laboratory until a code connects it'
+);
+select is(
+  (select row(i.role, i.clinic_id = tests.clinic('Ordinacija Otvorena'), i.full_name, i.phone,
+              i.laboratory_id, i.dentist_id, i.used_at)::text
+   from public.invitations i where i.email = 'doktor.otvoren@lab.test'),
+  row('dentist'::public.user_role, true, 'Doktor Otvoren', '091 000 000', null::uuid, null::uuid,
+      null::timestamptz)::text,
+  'the invitation makes a doctor of that clinic, and names no laboratory'
+);
+select lives_ok(
+  $$select public.create_clinic('Laboratorij Partner', 'laboratory', 'kontakt.partner@lab.test', 'Kontakt Partner', repeat('f', 64))$$,
+  'a partner laboratory is opened the same way, with its contact person'
+);
+select is(
+  (select c.kind || '/' || i.role::text
+   from public.clinics c join public.invitations i on i.clinic_id = c.id
+   where c.name = 'Laboratorij Partner'),
+  'laboratory/dentist', 'it is a clinic of the other kind, and its person a dentist''s account'
+);
+
+-- The first doctor accepts.
+reset role;
+insert into auth.users (id, email, raw_user_meta_data, raw_app_meta_data) values
+  ('00000000-0000-0000-0000-0000000000b7', 'doktor.otvoren@lab.test', '{"full_name": "Doktor Otvoren"}', '{"onboarding": "invitation"}');
+select tests.login_role('service_role');
+select is(
+  public.redeem_invitation(repeat('e', 64), '00000000-0000-0000-0000-0000000000b7'),
+  'dentist'::public.user_role, 'the invited doctor accepts'
+);
+reset role;
+select is(
+  (select string_agg(d.full_name || '/' || coalesce(d.profile_id::text, '-'), ', ')
+   from public.dentists d where d.clinic_id = tests.clinic('Ordinacija Otvorena')),
+  'Doktor Otvoren/00000000-0000-0000-0000-0000000000b7',
+  'and is written down as a doctor of the clinic, once, with the sign-in'
+);
+select tests.login_as('00000000-0000-0000-0000-0000000000b7');
+select is(
+  (select array[(select count(*) from public.clinics), (select count(*) from public.laboratories)]),
+  array[1, 0]::bigint[],
+  'the doctor reads the own clinic and, until a code connects them, no laboratory'
 );
 reset role;
 

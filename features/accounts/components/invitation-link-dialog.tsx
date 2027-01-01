@@ -12,8 +12,9 @@ import type { FormState } from "@/lib/validation/form-state";
 import type { InvitationLink } from "../types";
 
 /**
- * Shows a new invitation link, once. The owner copies it or opens their own mail program;
- * this application does not send e-mail by itself (BUILD_PHASES D28).
+ * Shows a new invitation link, once. Where this server sends e-mail the invitation has
+ * gone to the invited address already, and the dialog says so; where it does not, or the
+ * message failed, the person copies the link or opens their own mail program.
  */
 export function InvitationLinkDialog({
   link,
@@ -48,16 +49,22 @@ export function InvitationLinkDialog({
       open
       onClose={onClose}
       title={t("invitations.linkTitle")}
-      description={t("invitations.linkDescription", { name: link.fullName, date: validUntil })}
+      description={
+        link.emailed === "sent"
+          ? t("invitations.linkSent", { email: link.email, date: validUntil })
+          : t("invitations.linkDescription", { name: link.fullName, date: validUntil })
+      }
       footer={
         <>
           <Button onClick={copy} icon={<Copy aria-hidden="true" className="size-5" />}>
             {t("invitations.copy")}
           </Button>
-          <a href={mailto} className={buttonClasses({ variant: "secondary" })}>
-            <Mail aria-hidden="true" className="size-5" />
-            {t("invitations.sendEmail")}
-          </a>
+          {link.emailed === "sent" ? null : (
+            <a href={mailto} className={buttonClasses({ variant: "secondary" })}>
+              <Mail aria-hidden="true" className="size-5" />
+              {t("invitations.sendEmail")}
+            </a>
+          )}
           <Button variant="ghost" onClick={onClose}>
             {t("invitations.done")}
           </Button>
@@ -65,6 +72,9 @@ export function InvitationLinkDialog({
       }
     >
       <div className="flex flex-col gap-3">
+        {link.emailed === "failed" ? (
+          <FormMessage state={{ status: "error", message: t("invitations.emailFailed") }} />
+        ) : null}
         <Input
           label={t("invitations.linkLabel")}
           value={url}

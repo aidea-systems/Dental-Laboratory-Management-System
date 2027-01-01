@@ -250,9 +250,12 @@ wait for one another, so they are kept few.
   `laboratories`, `laboratory_clinics` and its own notifications to read, `clinics` to
   add to, and the six account functions
   (`approve_dentist`, `reject_dentist`, `set_user_active`, `create_invitation`,
-  `renew_invitation`, `revoke_invitation`), which it shares with the owner, and two of
-  its own, `create_laboratory` and `rename_laboratory` (the page "Laboratoriji": a
-  laboratory is opened together with the invitation of its first owner). Never give
+  `renew_invitation`, `revoke_invitation`), which it shares with the owner, and three
+  of its own: `create_laboratory` and `rename_laboratory` (the page "Laboratoriji": a
+  laboratory is opened together with the invitation of its first owner) and
+  `create_clinic` (the page "Ordinacije": a clinic or a partner laboratory is opened
+  together with the invitation of its first person, `openClinicAction`; adding a
+  clinic alone, `createClinicAction`, is the owner's). Never give
   it a policy on a table of jobs, files, patients or money, and never a page that shows
   one. Only the administrator invites an owner or deactivates one, only the administrator
   invites a dentist (below), and its invitation of a
@@ -286,13 +289,29 @@ wait for one another, so they are kept few.
   names a doctor), deactivates the people of a clinic it keeps, and revokes an
   invitation it reads. The page of a kept clinic and "Korisnici" say where a doctor
   asks for an account (`dentists.accountHint`, `users.dentistsHint`: the website's
-  "Registracija", the contact address). The administrator adds the clinic on
-  "Ordinacije" and invites its doctor on "Korisnici" (it can name a record the
+  "Registracija", the contact address). The administrator opens the clinic together
+  with the invitation of its first person on "Ordinacije" (the owner, 2027-01-01: as a
+  laboratory is opened; `create_clinic`, so there is never a clinic of the
+  administrator's that nobody can enter), and invites a further doctor, or a doctor
+  into a clinic a laboratory keeps, on "Korisnici" (there it can name a record the
   laboratory wrote down, "Doktor u evidenciji", so that there is one doctor and not
-  two), and the clinic then connects by code. **Never give an owner, or a dentist, a
+  two); the clinic then connects by code. **Never give an owner, or a dentist, a
   way to make a dentist's account**, and **nothing merges two records of one clinic**
   (the owner: "remove merging"): a laboratory's hand-made record and the clinic's own
   account stay two.
+- **An invitation is e-mailed where e-mail is switched on** (the owner, 2027-01-01:
+  "invitation link to be sent to their mail once i as admin input their information").
+  `invitationLink` (`features/accounts/invitation-link.ts`) is the one place that
+  hands an invitation over, for every action that makes or renews one: it sends the
+  message when `emailReady()`, to the invited address alone, and says in `emailed`
+  what happened (`sent`, `failed`, `off`). The link is still shown once in
+  `InvitationLinkDialog`, which says which of the three it was. The message's text is
+  fixed (`invitations.emailBody`: the link and the day it ends; never who invited, a
+  laboratory, a clinic or a name). The address the link starts with comes from
+  `siteOrigin()` (`lib/site-origin.ts`: `SITE_URL`, then Vercel's production domain,
+  then the request's `Origin`), so on the hosted application no header of a request
+  decides where a link in an e-mail leads: keep that order. A new kind of invitation
+  goes through `invitationLink`, never through `sendEmail` by itself.
 - **`/` is the public website** (`features/site`): one page in Croatian, prepared at
   build time, that reads no session and nothing from the database and sets no cookie.
   Keep it so. Every sentence on it is about something the application does today; a new

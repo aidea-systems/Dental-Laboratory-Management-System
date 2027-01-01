@@ -107,7 +107,10 @@ Rules that hold everywhere:
 - **The first owner** is created only by a command on the server (`npm run setup:owner`).
 - **Invitations.** The owner invites the laboratory's employees and its accountant
   ("Korisnici"): a single-use link valid 7 days, shown once to copy or send from the
-  owner's own e-mail. An invitation can be renewed or revoked.
+  owner's own e-mail. An invitation can be renewed or revoked. Where e-mail is switched
+  on (Resend connected; not yet on the live site) every invitation, the administrator's
+  too, is also e-mailed to the invited address (since 2027-01-01): a fixed text with
+  the link and its last day, naming nobody; the dialog says whether it was sent.
 - **A doctor's account comes from the system administrator alone** (the owner,
   2026-12-31; live). An owner
   invites no dentist; the page of a clinic and "Korisnici" say that a doctor asks for an
@@ -129,7 +132,10 @@ Rules that hold everywhere:
   employee or an accountant into a laboratory it chooses, or a dentist into a clinic;
   approves, rejects, deactivates and reactivates any account but another
   administrator's and its own; "Laboratoriji" (below); "Ordinacije" with the list of
-  clinics, the laboratories each works with, and "Nova ordinacija"; "Obavijesti" (an
+  clinics, the laboratories each works with, and "Nova ordinacija", one form that opens
+  a clinic or a partner laboratory together with the invitation of the person who
+  signs in first (since 2027-01-01; an owner's "Nova ordinacija" adds a clinic the
+  laboratory keeps, without a sign-in); "Obavijesti" (an
   invitation of its was accepted, an account waits); "Profil". It reads no job,
   patient, file, message, price, invoice or setting. Only the administrator invites or
   deactivates an owner. An owner sees no administrator. An administrator is created

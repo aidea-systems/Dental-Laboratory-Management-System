@@ -13,6 +13,7 @@ import {
   DEMO_SECOND_LABORATORY,
   OWNER_SECOND_STEP,
   signIn,
+  supabaseUrl,
   typeAdminCode,
   uniqueEmail,
   uniqueName,
@@ -26,6 +27,22 @@ import {
 // is their own.
 
 const PASSWORD = "Probna-lozinka-1";
+
+/**
+ * The invitation the application e-mailed to an address: the link in its text. The local
+ * stack stands in for the e-mail service and keeps what it is handed.
+ */
+async function emailedLink(address: string): Promise<string> {
+  const response = await fetch(`${supabaseUrl}/__lite/sent-emails`);
+  expect(response.status, "the local stack's list of e-mails").toBe(200);
+  const mails = (await response.json()) as { to: string[]; subject: string; text: string }[];
+  const mail = mails.filter((one) => one.to.includes(address)).at(-1);
+  expect(mail, `an invitation e-mailed to ${address}`).toBeDefined();
+  expect(mail?.subject).toBe("Pozivnica u aplikaciju za dentalne laboratorije i ordinacije");
+  const link = /https?:\/\/\S+\/pozivnica\/[A-Za-z0-9_-]{43}/.exec(mail?.text ?? "")?.[0];
+  expect(link, "the link in the message").toBeDefined();
+  return link as string;
+}
 const mainNav = (page: Page) => page.getByRole("navigation", { name: "Glavni izbornik" });
 
 test.describe("the administrator's own area", () => {
@@ -74,20 +91,41 @@ test.describe("the administrator's own area", () => {
     }
   });
 
-  test("adds a clinic and invites its dentist", async ({ page }, testInfo) => {
+  test("opens a clinic together with its first doctor, who gets the invitation by e-mail and gets in; then invites a second doctor", async ({
+    page,
+    browser,
+  }, testInfo) => {
     const clinicName = uniqueName("Ordinacija Admin", testInfo);
+    const firstEmail = uniqueEmail("admin.prvi.doktor", testInfo);
+    const firstName = uniqueName("Doktor Prvi", testInfo);
     const email = uniqueEmail("admin.doktor", testInfo);
 
     await page.goto("/admin/ordinacije");
     await expect(page.getByRole("heading", { level: 1, name: "Ordinacije" })).toBeVisible();
     await page.getByRole("button", { name: "Nova ordinacija" }).click();
-    const clinicDialog = page.getByRole("dialog", { name: "Nova ordinacija" });
+    const clinicDialog = page.getByRole("dialog", {
+      name: "Nova ordinacija ili partnerski laboratorij",
+    });
+    // Nothing is made without the person who signs in first.
     await clinicDialog.getByLabel("Naziv ordinacije").fill(clinicName);
-    await clinicDialog.getByRole("button", { name: "Spremi" }).click();
-    await expect(page.getByText("Ordinacija je dodana.")).toBeVisible();
+    await clinicDialog.getByRole("button", { name: "Otvori ordinaciju" }).click();
+    await expect(clinicDialog.getByText("Ovo polje je obavezno.").first()).toBeVisible();
+    await clinicDialog.getByLabel("Ime i prezime doktora").fill(firstName);
+    await clinicDialog.getByLabel("E-pošta doktora").fill(firstEmail);
+    await clinicDialog.getByRole("button", { name: "Otvori ordinaciju" }).click();
+
+    // The invitation went to the doctor's address, and its link is shown once as well.
+    const firstLink = page.getByRole("dialog", { name: "Pozivnica je spremna" });
+    await expect(firstLink).toContainText(`Pozivnica je poslana na ${firstEmail}.`);
+    const shown = await firstLink.getByLabel("Poveznica").inputValue();
+    expect(shown).toMatch(/\/pozivnica\/[A-Za-z0-9_-]{43}$/);
+    await expect(firstLink.getByRole("link", { name: "Pošalji e-poštom" })).toHaveCount(0);
+    await firstLink.getByRole("button", { name: "Gotovo" }).click();
+    expect(await emailedLink(firstEmail)).toBe(shown);
 
     const clinics = page.getByRole("list", { name: "Popis ordinacija" });
     const clinic = clinics.getByRole("listitem").filter({ hasText: clinicName });
+    // The doctor is written down when the invitation is accepted.
     await expect(clinic).toContainText("0 doktora");
     // The administrator belongs to no laboratory, so with several laboratories a clinic
     // it adds works with none yet, and the page says so. A clinic an owner added works
@@ -115,6 +153,79 @@ test.describe("the administrator's own area", () => {
     await expect(linkDialog.getByLabel("Poveznica")).toHaveValue(/\/pozivnica\/[A-Za-z0-9_-]{43}$/);
     await linkDialog.getByRole("button", { name: "Gotovo" }).click();
     await expect(page.getByRole("listitem").filter({ hasText: email })).toContainText(clinicName);
+
+    // The first doctor opens the link from the message, chooses a password and is in the
+    // clinic: its code is there, to give to a laboratory.
+    // A window of somebody who is not signed in (the tests here are the administrator's).
+    const invitedContext = await browser.newContext({
+      storageState: { cookies: [], origins: [] },
+    });
+    const invited = await invitedContext.newPage();
+    await invited.goto(shown);
+    await expect(
+      invited.getByRole("heading", { level: 1, name: `Dobro došli, ${firstName}` }),
+    ).toBeVisible();
+    await expect(invited.getByText("Uloga: Doktor")).toBeVisible();
+    await invited.getByLabel("Lozinka", { exact: true }).fill(PASSWORD);
+    await invited.getByLabel("Ponovite lozinku").fill(PASSWORD);
+    await invited.getByRole("button", { name: "Izradi račun" }).click();
+    await expect(invited).toHaveURL(/\/doktor$/);
+    await invited.goto("/doktor/ordinacija");
+    await expect(invited.getByRole("main")).toContainText(clinicName);
+    await expect(invited.getByRole("main")).toContainText(/[A-Z0-9]{4}-[A-Z0-9]{4}/);
+    await invitedContext.close();
+
+    await page.goto("/admin/ordinacije");
+    await expect(
+      page
+        .getByRole("list", { name: "Popis ordinacija" })
+        .getByRole("listitem")
+        .filter({ hasText: clinicName }),
+    ).toContainText("1 doktor");
+  });
+
+  test("opens a partner laboratory together with its contact person", async ({
+    page,
+    browser,
+  }, testInfo) => {
+    const name = uniqueName("Laboratorij Partner Admin", testInfo);
+    const contactEmail = uniqueEmail("admin.kontakt", testInfo);
+    const contactName = uniqueName("Kontakt Partnera", testInfo);
+
+    await page.goto("/admin/ordinacije");
+    await page.getByRole("button", { name: "Nova ordinacija" }).click();
+    const dialog = page.getByRole("dialog", { name: "Nova ordinacija ili partnerski laboratorij" });
+    // The words follow the kind.
+    await dialog.getByLabel("Vrsta").selectOption({ label: "Partnerski laboratorij" });
+    await dialog.getByLabel("Naziv laboratorija").fill(name);
+    await dialog.getByLabel("Ime i prezime kontakt osobe").fill(contactName);
+    await dialog.getByLabel("E-pošta kontakt osobe").fill(contactEmail);
+    await dialog.getByRole("button", { name: "Otvori partnerski laboratorij" }).click();
+
+    const linkDialog = page.getByRole("dialog", { name: "Pozivnica je spremna" });
+    await expect(linkDialog).toContainText(`Pozivnica je poslana na ${contactEmail}.`);
+    await linkDialog.getByRole("button", { name: "Gotovo" }).click();
+    const item = page
+      .getByRole("list", { name: "Popis ordinacija" })
+      .getByRole("listitem")
+      .filter({ hasText: name });
+    await expect(item).toContainText("Partnerski laboratorij");
+
+    // The contact person gets in from the message, and reads a laboratory's words.
+    // A window of somebody who is not signed in (the tests here are the administrator's).
+    const invitedContext = await browser.newContext({
+      storageState: { cookies: [], origins: [] },
+    });
+    const invited = await invitedContext.newPage();
+    await invited.goto(await emailedLink(contactEmail));
+    await invited.getByLabel("Lozinka", { exact: true }).fill(PASSWORD);
+    await invited.getByLabel("Ponovite lozinku").fill(PASSWORD);
+    await invited.getByRole("button", { name: "Izradi račun" }).click();
+    await expect(invited).toHaveURL(/\/doktor$/);
+    await invited.goto("/doktor/ordinacija");
+    await expect(invited.getByRole("heading", { level: 1, name: "Laboratorij" })).toBeVisible();
+    await expect(invited.getByRole("main")).toContainText(name);
+    await invitedContext.close();
   });
 
   test("the devices of its second step are on its profile", async ({ page }) => {

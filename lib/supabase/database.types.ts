@@ -4127,6 +4127,21 @@ export type Database = {
           party_name: string;
         }[];
       };
+      create_clinic: {
+        Args: {
+          p_address?: string;
+          p_email?: string;
+          p_kind: string;
+          p_name: string;
+          p_oib?: string;
+          p_person_email: string;
+          p_person_name: string;
+          p_person_phone?: string;
+          p_phone?: string;
+          p_token_hash: string;
+        };
+        Returns: string;
+      };
       create_clinic_order: { Args: { p_invoice_id: string }; Returns: string };
       create_invitation: {
         Args: {

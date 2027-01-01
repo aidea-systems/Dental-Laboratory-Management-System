@@ -4,7 +4,7 @@ import { PageHeader } from "@/components/layout/page-header";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
-import { NewClinicButton } from "@/features/clinics/components/clinic-buttons";
+import { OpenClinicButton } from "@/features/clinics/components/open-clinic-button";
 import { listClinics } from "@/features/clinics/queries";
 import { listClinicLaboratories } from "@/features/laboratories/queries";
 import { begin, requireRole } from "@/lib/auth/session";
@@ -15,7 +15,8 @@ export const metadata: Metadata = { title: t("clinics.title") };
 /**
  * The clinics, for the system administrator: a dentist's account belongs to one, and
  * every such account is the administrator's to give, so the administrator reads the list
- * and adds to it. It changes none: a clinic's details are the clinic's own people's (or,
+ * and opens a new one together with the invitation of its first person (a partner
+ * laboratory the same way). It changes none: a clinic's details are the clinic's own people's (or,
  * until one of them has an account, the laboratory's that keeps it), and everything of
  * its work is the laboratories'. Each clinic is shown with the laboratories it works
  * with: one that works with none (a clinic the administrator added while there are
@@ -30,7 +31,7 @@ export default async function AdminClinicsPage() {
 
   return (
     <>
-      <PageHeader title={t("clinics.title")} action={<NewClinicButton />} />
+      <PageHeader title={t("clinics.title")} action={<OpenClinicButton />} />
       <p className="mb-6 text-slate-700">{t("admin.clinicsHint")}</p>
       {someUnconnected ? (
         <p className="mb-6 text-slate-700">{t("admin.clinicsUnconnectedHint")}</p>

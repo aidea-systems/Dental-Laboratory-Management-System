@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { t } from "@/lib/i18n";
 import { fieldErrors } from "@/lib/validation/form-state";
-import { clinicSchema, dentistSchema } from "./schemas";
+import { clinicSchema, dentistSchema, openClinicSchema } from "./schemas";
 
 describe("clinic form", () => {
   it("needs only a kind and a name; everything else is stored as empty", () => {
@@ -72,5 +72,38 @@ describe("dentist form", () => {
       phone: null,
     });
     expect(dentistSchema.safeParse({ fullName: "", email: "", phone: "" }).success).toBe(false);
+  });
+});
+
+describe("the administrator's form: a clinic with its first person", () => {
+  const filled = {
+    kind: "laboratory",
+    name: "Laboratorij Partner",
+    address: "",
+    oib: "",
+    email: "",
+    phone: "",
+    personName: " Kontakt Osoba ",
+    personEmail: " Kontakt@lab.test ",
+    personPhone: "",
+  };
+
+  it("takes the clinic's details and the person the invitation goes to", () => {
+    expect(openClinicSchema.parse(filled)).toMatchObject({
+      kind: "laboratory",
+      name: "Laboratorij Partner",
+      personName: "Kontakt Osoba",
+      personPhone: null,
+    });
+    expect(openClinicSchema.parse(filled).personEmail.toLowerCase()).toBe("kontakt@lab.test");
+  });
+
+  it("is refused without the person's name or address, each with a sentence", () => {
+    const result = openClinicSchema.safeParse({ ...filled, personName: "", personEmail: "nije" });
+    expect(result.success).toBe(false);
+    if (result.success) return;
+    const errors = fieldErrors(result.error);
+    expect(errors.personName).toBe(t("validation.required"));
+    expect(errors.personEmail).toBe(t("validation.email"));
   });
 });

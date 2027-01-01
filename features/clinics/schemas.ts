@@ -2,6 +2,7 @@ import { t } from "@/lib/i18n";
 import { z } from "@/lib/validation/zod";
 import { CLINIC_KINDS } from "./kind";
 import {
+  emailField,
   fullNameField,
   optionalEmailField,
   optionalOibField,
@@ -18,6 +19,16 @@ export const clinicSchema = z.object({
   oib: optionalOibField,
   email: optionalEmailField,
   phone: phoneField,
+});
+
+/**
+ * The system administrator's form: a clinic, or a partner laboratory, together with the
+ * first person who signs in to it (2027-01-01). That person gets the invitation.
+ */
+export const openClinicSchema = clinicSchema.extend({
+  personName: fullNameField,
+  personEmail: emailField,
+  personPhone: phoneField,
 });
 
 /** The kind by itself: all the owner changes of a clinic whose people have an account. */

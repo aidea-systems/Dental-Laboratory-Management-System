@@ -89,8 +89,8 @@ Do the steps in this order. Each one says how you know it worked.
 >    (`docs/second-step-recovery.md`).
 > 3. **Open the first real laboratory**: "Laboratoriji", "Novi laboratorij": its name,
 >    and its owner's name and e-mail address; "Otvori laboratorij". The dialog shows
->    the invitation link: copy it and send it to the owner yourself (nothing is
->    e-mailed until Resend is connected, section 5). The owner opens it, chooses a
+>    the invitation link: copy it and send it to the owner yourself (until Resend is
+>    connected, section 5; from then on the invitation is e-mailed by itself). The owner opens it, chooses a
 >    password and sets up their own code at the first sign-in. **The laboratory starts
 >    empty**: its owner adds work types, templates, clinics, employees and the
 >    accountant. It sees nothing of the demo laboratory, and the demo stays as it is.
@@ -110,16 +110,21 @@ Do the steps in this order. Each one says how you know it worked.
 >    by code):
 >    - The doctor writes to you: "Registracija" on the website opens a message to
 >      `info@aidea-systems.com`.
->    - You add the clinic: "Ordinacije", "Nova ordinacija" (for a laboratory that
->      orders work from another, choose that under "Vrsta"). It is marked "Bez
->      laboratorija" until a code connects it.
->    - You invite the doctor: "Korisnici", "Pozovi korisnika", "Uloga": Doktor, the
->      clinic, the name and the e-mail address. Send the link.
+>    - You open the clinic with its first doctor in one form (since 2027-01-01, as you
+>      open a laboratory): "Ordinacije", "Nova ordinacija": the kind ("Ordinacija" or
+>      "Partnerski laboratorij"), its details, and the name and e-mail address of the
+>      person who signs in first; "Otvori ordinaciju". The dialog shows the invitation
+>      link. **Once Resend is connected (section 5) the invitation is e-mailed to that
+>      person by itself**; until then copy the link and send it. The clinic is marked
+>      "Bez laboratorija" until a code connects it.
+>    - **Open the first real laboratory (item 3) before the first clinic.** While the
+>      demo laboratory is the only one, a clinic you open is given to it.
 >    - The doctor signs in, opens "Ordinacija", "Poveži se s laboratorijem" and types
 >      the code the laboratory gave them (the owner reads it on "Ordinacije"). Or the
 >      other way round: the doctor reads the clinic's code on "Ordinacija" and the
 >      laboratory types it ("Poveži kodom").
->    - A second doctor of the same clinic: the same invitation, into the same clinic.
+>    - A second doctor of the same clinic: "Korisnici", "Pozovi korisnika", "Uloga":
+>      Doktor, the clinic, the name and the e-mail address.
 >    - **If the laboratory already keeps that clinic on its list, with jobs**, and the
 >      doctor should read those jobs: add no new clinic. Choose the laboratory's clinic
 >      in the invitation and, under "Doktor u evidenciji", the doctor the laboratory
@@ -166,6 +171,34 @@ Do the steps in this order. Each one says how you know it worked.
 >   `doktor@lab.test`, open "Ordinacija" and type the code that `vlasnik2@lab.test`
 >   reads on "Ordinacije".
 >
+> **Questions about the free tier for partner laboratories** (your message of
+> 2027-01-01; **not built, it waits for these**). You described a partner laboratory
+> as the free tier: it sends and receives work, has work, chat and inquiries, no
+> stages and no prices, and can unlock the full laboratory. Today a partner laboratory
+> is a clinic marked as a laboratory: it ORDERS work from a laboratory (inquiries,
+> jobs, files, messages, what it owes) and receives none.
+>
+> 1. **Receiving.** Should a partner laboratory on the free tier also receive inquiries
+>    from clinics and from other laboratories? Then it needs its own list of incoming
+>    work and a way to accept, refuse and mark it finished. Is "accepted, in work,
+>    finished, delivered" enough, with no stages?
+> 2. **What it offers.** A clinic sends an inquiry by choosing a work type of the
+>    laboratory. Does a free laboratory keep a list of work types (names only, no
+>    price and no template), or does it receive free-text inquiries?
+> 3. **Its people.** One login, or can it have employees on the free tier?
+> 4. **Money.** "No pricing": nothing about money at all (no price, no obračun, no
+>    invoice, nothing a clinic owes it), or may it type a price for a job?
+> 5. **Files and messages** with the clinic on a received job: as a full laboratory
+>    has them?
+> 6. **Unlocking.** Who raises it to a full laboratory: you, on "Laboratoriji"? The
+>    jobs it received before stay its own and continue as jobs of a full laboratory?
+>    Does the person who signed in become the owner (with the second step)?
+> 7. **Both at once.** After unlocking it is a laboratory. Does it still order work
+>    from other laboratories with the same login, as it did?
+> 8. **Payment.** You wrote that dentists pay for the platform too. Should the
+>    application know who pays and what tier they are on (to limit something), or do
+>    you keep that outside the application for now?
+>
 > **A question about invoices** (nothing waits for it):
 >
 > - **An R1 for a job still in production names a day of delivery** ("Datum isporuke"),
@@ -184,8 +217,6 @@ Do the steps in this order. Each one says how you know it worked.
 >   does not confirm. Whoever holds your code can connect to you, so a code is given
 >   only to those you want to work with, and "Zamijeni kod" replaces it. Do you want
 >   the other side to confirm instead?
-> - **Adding a clinic and inviting its doctor are two steps for you** (item 6). Say if
->   you want one form that does both.
 > - Nobody can change whether a clinic that works by code is an "ordinacija" or a
 >   "partnerski laboratorij". Should you, as administrator?
 > - A dentist who is rejected reads "Laboratorij nije odobrio vašu registraciju. Ako
@@ -339,8 +370,30 @@ these are done:
   the chosen invoices. An invoice names the clinic and the work, never a patient. Add
   this to what you agree with Resend about data (section 8).
 
-Not needed yet: the app does not send invitation or notification e-mails itself. If a later
-phase adds that, a line will be added here.
+**Invitations are e-mailed too, once the two values above are set (2027-01-01).** You
+asked for the invitation to go to the person's mail when you enter their details. The
+same `RESEND_API_KEY` and `EMAIL_FROM` switch it on, for every invitation: a
+laboratory's owner, a clinic's or a partner laboratory's first person, an employee, an
+accountant, a renewed invitation.
+
+- [ ] In Vercel, Settings, Environment Variables, check that "Automatically expose
+      System Environment Variables" is on (it is by default): the link in the message
+      starts with your production address, which the application reads from there.
+- [ ] When the application gets a domain of its own, add `SITE_URL` (for example
+      `https://your-domain.hr`) in the same place, so the links carry that name.
+- [ ] **Worked if:** you invite yourself at a second address of your own (for example
+      as an employee of the demo laboratory), the dialog says "Pozivnica je poslana
+      na …", the message arrives, and its link opens "Dobro došli" on your website.
+      Then revoke that invitation.
+- The message says only that the person is invited, the link and the day it ends. It
+  names no laboratory, no clinic and nobody.
+- What Resend receives: the invited person's address and that text. The link is the
+  invitation: whoever reads the message can accept it, once, until it ends.
+- If sending fails, the dialog says "Poruka s pozivnicom nije poslana" and shows the
+  link to copy; the invitation itself is made and valid.
+
+The app sends no notification e-mails. If a later phase adds that, a line will be added
+here.
 
 ## 6. Questions for the laboratory
 
