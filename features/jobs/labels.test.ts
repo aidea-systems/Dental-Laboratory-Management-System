@@ -10,9 +10,26 @@ import {
   isOpenInquiry,
   JOB_PRIORITIES,
   JOB_STATUS_TONE,
+  jobPhaseName,
   PRIORITY_TONE,
   STAGE_STATUS_TONE,
 } from "./labels";
+
+describe("how far a job is, in words", () => {
+  it("a finished job is finished, and a job being made names the stage it is at", () => {
+    expect(jobPhaseName({ status: "done", stage: null })).toBe("Završeno");
+    expect(jobPhaseName({ status: "started", stage: "Modelacija" })).toBe("U izradi: Modelacija");
+    // A stage without a name to show, and a job waiting for a decision about a correction.
+    expect(jobPhaseName({ status: "started", stage: null })).toBe("U izradi");
+    expect(jobPhaseName({ status: "correction", stage: "Modelacija" })).toBe("Korekcija");
+  });
+
+  it("every job status has such a name", () => {
+    expect(Object.keys(messages.jobs.phase).sort()).toEqual(
+      [...Object.keys(JOB_STATUS_TONE), "stage"].sort(),
+    );
+  });
+});
 
 describe("names of statuses and priorities", () => {
   it("every job status, priority and stage status has both a name and a colour", () => {

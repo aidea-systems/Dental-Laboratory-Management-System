@@ -19,6 +19,7 @@ import { fromCents, toCents } from "@/features/finance/money";
 import { INVOICE_NOTE_MAX } from "@/features/invoices/rules";
 import type { InvoiceDocument } from "@/features/invoices/schemas";
 import { storeInvoicePdf } from "@/features/invoices/store-pdf";
+import { JobPhaseBadge } from "@/features/jobs/components/job-badges";
 import { formatDate, formatMoney } from "@/lib/format";
 import { t, tPlural } from "@/lib/i18n";
 import type { FormState } from "@/lib/validation/form-state";
@@ -374,7 +375,7 @@ function JobState({ job }: { job: StatementJob }) {
   const settled = job.price !== null && toCents(job.paid) >= toCents(job.price);
   return (
     <span className="flex flex-wrap items-center gap-2">
-      {job.inProduction ? <Badge tone="info">{t("statements.detail.inProduction")}</Badge> : null}
+      <JobPhaseBadge phase={job.phase} />
       {job.invoiceNumber ? (
         <Badge tone="neutral">
           {t("statements.detail.onInvoice", { number: job.invoiceNumber })}

@@ -326,6 +326,8 @@ test.describe("obračuni and the invoices made from them (Phase 12)", () => {
     });
     await expect(invoiceJobs).toContainText(`Pacijent: ${PATIENT}`);
     await expect(invoiceJobs.getByRole("listitem")).toHaveCount(2);
+    // Each job says how far it is: both are finished.
+    await expect(invoiceJobs.getByText("Završeno", { exact: true })).toHaveCount(2);
     await expect(invoiceJobs).toContainText("Ukupno: 720,50 €");
     await ownerCard.getByRole("button", { name: `Sakrij poslove račun ${invoiceNumber}` }).click();
 
@@ -586,7 +588,9 @@ test.describe("obračuni and the invoices made from them (Phase 12)", () => {
     await row.getByRole("button", { name: `Poslovi na obračunu obračun ${number}` }).click();
     const jobsOf = row.getByRole("region", { name: `Poslovi na obračunu ${number}` });
     await expect(jobsOf.getByRole("listitem")).toHaveCount(2);
-    await expect(jobsOf.getByText("U izradi")).toHaveCount(1);
+    // Each job says how far it is: the finished one, and the other with the stage it is at.
+    await expect(jobsOf.getByText("Završeno", { exact: true })).toHaveCount(1);
+    await expect(jobsOf.getByText("U izradi: Izrada", { exact: true })).toHaveCount(1);
 
     // "Dodaj posao": the patient's other jobs that have a price. One, so it is ticked.
     await jobsOf.getByRole("button", { name: `Dodaj posao obračun ${number}` }).click();

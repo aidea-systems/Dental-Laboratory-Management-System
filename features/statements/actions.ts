@@ -119,17 +119,27 @@ export async function openStatementAction(
   if (!isUuid(statementId)) return errorState(t("statements.errors.notFound"));
 
   const supabase = await createClient();
-  const [statement, lines, settings] = await Promise.all([
+  const [statement, lines, stages, settings] = await Promise.all([
     supabase
       .from("statements")
       .select("id, number, clinic_id, dentist_id, cancelled_at")
       .eq("id", statementId)
       .maybeSingle(),
     supabase.rpc("statement_detail", { p_statement_id: statementId }),
+    // The stage each job is at, beside the other reads and not after them.
+    supabase
+      .from("statement_jobs")
+      .select("job_id, jobs(current_stage_name)")
+      .eq("statement_id", statementId)
+      .is("removed_at", null),
     getInvoiceSettings(),
   ]);
   if (statement.error) return errorState(databaseErrorMessage(statement.error));
   if (lines.error) return errorState(databaseErrorMessage(lines.error));
+  if (stages.error) return errorState(databaseErrorMessage(stages.error));
+  const stageOf = new Map(
+    stages.data.map((row) => [row.job_id, row.jobs?.current_stage_name || null]),
+  );
   const found = statement.data;
   if (!found) return errorState(t("statements.errors.notFound"));
 
@@ -153,6 +163,7 @@ export async function openStatementAction(
       number: row.job_number,
       workType: row.work_type,
       inProduction: inProduction(row.job_status),
+      phase: { status: row.job_status, stage: stageOf.get(row.job_id) ?? null },
       price: row.price === null ? null : String(row.price),
       paid: String(row.paid ?? 0),
       invoiceNumber: row.invoice_number || null,

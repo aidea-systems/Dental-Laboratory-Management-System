@@ -1,5 +1,6 @@
 import type { ClinicKind } from "@/features/clinics/kind";
 import type { OpenJob } from "@/features/finance/schemas";
+import type { JobPhase } from "@/features/jobs/labels";
 import { t } from "@/lib/i18n";
 import { optionalDateField, optionalText } from "@/lib/validation/fields";
 import { z } from "@/lib/validation/zod";
@@ -91,6 +92,8 @@ export interface StatementJob {
   number: string;
   workType: string;
   inProduction: boolean;
+  /** Finished, or the stage it is at: the owner sees how much of the obračun is not done. */
+  phase: JobPhase;
   price: string | null;
   paid: string;
   /** The invoice that stands for the job, if one does. */

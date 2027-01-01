@@ -1155,6 +1155,24 @@ browser.
 - The invoice stays on the list with its number; once the fix is live "Dovrši" draws and
   stores its PDF.
 
+### How far each job of an obračun is (the owner, 2027-01-01)
+
+"Next to JOB-0027 · Krunica, Doktor Demo there is another field with phase … so i can see
+how many jobs in obracun are unfinished." Each job under "Poslovi na obračunu" and under
+"Poslovi na računu" now carries a badge: "Završeno", "Korekcija", or "U izradi:
+Modelacija" with the stage the job is at (it replaces the badge "U izradi" that only a
+job in production had). No database change: the owner reads `jobs.current_stage_name`
+beside the other reads of the row. The clinic's own list of obračuni keeps "U izradi".
+`npm run check` passes (721 unit tests). The browser tests of invoices and obračuni:
+22 passed, 2 failed in the run of both projects together and passed when run again (both
+read the laboratory's shared details for invoices while other tests save them).
+
+**Not decided, asked of the owner on 2027-01-01:** "Izradi R1" is not offered once no job
+of the obračun is finished, priced, unpaid and on no invoice. On the hosted demo that was
+O-7/2026 (the one job left is in production) and O-5/2026 (one in production, one paid
+in part). That an R1 is for a finished job only is P350, Claude's own choice; whether it
+stays is the owner's to say.
+
 ## Hosted set-up (2026-12-27, after Phase 2)
 
 - **GitHub:** private repository `aidea-systems/Dental-Laboratory-Management-System`, `main`

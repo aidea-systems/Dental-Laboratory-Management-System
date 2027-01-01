@@ -1,4 +1,5 @@
 import type { OpenJob } from "@/features/finance/schemas";
+import type { JobPhase } from "@/features/jobs/labels";
 import { z } from "@/lib/validation/zod";
 import { todayInZagreb } from "@/lib/format";
 import { t } from "@/lib/i18n";
@@ -210,6 +211,8 @@ export interface InvoiceLine {
   jobNumber: string;
   description: string;
   dentistName: string | null;
+  /** How far the job is today; null when the job cannot be read any more. */
+  phase: JobPhase | null;
   amount: string;
 }
 

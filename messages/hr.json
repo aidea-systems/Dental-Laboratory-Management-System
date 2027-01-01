@@ -532,6 +532,13 @@
       "correction": "KOREKCIJA",
       "done": "GOTOVO"
     },
+    "phase": {
+      "inquiry": "Upit",
+      "started": "U izradi",
+      "stage": "U izradi: {stage}",
+      "correction": "Korekcija",
+      "done": "Završeno"
+    },
     "closedReason": {
       "rejected": "Odbijeno",
       "cancelled": "Otkazano"
@@ -3002,7 +3009,6 @@
     "detail": {
       "title": "Poslovi na obračunu",
       "job": "{number} · {workType}",
-      "inProduction": "U izradi",
       "price": "Cijena {price}",
       "noPrice": "Nema cijenu",
       "paid": "plaćeno {paid}",

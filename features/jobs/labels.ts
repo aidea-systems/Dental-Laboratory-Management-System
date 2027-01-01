@@ -28,6 +28,21 @@ export const JOB_STATUS_TONE: Record<JobStatus, BadgeTone> = {
   done: "success",
 };
 
+/**
+ * How far a job is, where a list of money names it (the jobs of an obračun, the jobs of
+ * an invoice): its status, and the stage it is at while it is being made.
+ */
+export interface JobPhase {
+  status: JobStatus;
+  stage: string | null;
+}
+
+/** "Završeno", "Korekcija", or "U izradi: Modelacija" with the stage the job is at. */
+export function jobPhaseName({ status, stage }: JobPhase): string {
+  if (status === "started" && stage) return t("jobs.phase.stage", { stage });
+  return t(`jobs.phase.${status}`);
+}
+
 export const PRIORITY_TONE: Record<JobPriority, BadgeTone> = {
   normal: "neutral",
   high: "warning",

@@ -508,7 +508,9 @@ export async function getInvoiceLinesAction(invoiceId: string): Promise<FormStat
     supabase.from("invoices").select("amount").eq("id", invoiceId).maybeSingle(),
     supabase
       .from("invoice_items")
-      .select("job_id, job_number, description, dentist_name, amount, position")
+      .select(
+        "job_id, job_number, description, dentist_name, amount, position, jobs(status, current_stage_name)",
+      )
       .eq("invoice_id", invoiceId)
       .order("position"),
   ]);
@@ -533,6 +535,9 @@ export async function getInvoiceLinesAction(invoiceId: string): Promise<FormStat
       jobNumber: item.job_number,
       description: item.description,
       dentistName: item.dentist_name,
+      phase: item.jobs
+        ? { status: item.jobs.status, stage: item.jobs.current_stage_name || null }
+        : null,
       amount: String(item.amount),
     })),
     total: String(invoice.data.amount),

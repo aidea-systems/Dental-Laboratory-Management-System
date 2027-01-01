@@ -516,8 +516,9 @@ clinic and the dentist, the day it was made, how many jobs it has and how many s
 No amount is on the row.
 
 - **"Poslovi na obračunu"** opens the jobs: each (a link to the job) with its price, what
-  is paid of it, "Na računu 12/2027" or "Bez računa", "U izradi" where that applies, and
-  the totals (all, paid, left). Read when opened, dropped when closed.
+  is paid of it, "Na računu 12/2027" or "Bez računa", how far it is ("Završeno",
+  "Korekcija", or "U izradi: Modelacija" with the stage it is at), and the totals (all,
+  paid, left). Read when opened, dropped when closed.
 - **"Izradi R1"** opens the jobs of the obračun an invoice can be made for: finished, with
   nothing paid yet, on no invoice. The owner ticks some or all, may change the day of
   payment and of delivery, adds a note, and presses "Izradi R1 račun". The other jobs stay
@@ -567,8 +568,8 @@ always an R1.
   the invoice's unpaid jobs ticked, their sum and the invoice's number. If everything is
   paid it says so.
 - **"Poslovi na računu"** on a document made here opens its jobs: the patient, each job
-  (a link to the job) with its price, and the total. It is read when opened and dropped
-  when closed. Only the owner has it.
+  (a link to the job) with how far it is today and its price, and the total. It is read
+  when opened and dropped when closed. Only the owner has it.
 - "Uplate ordinacije" opens the clinic's financial page.
 - "Preuzmi PDF"; "Storniraj".
 - "Preuzmi sve s popisa": one ZIP with the PDFs and a list for Excel. Cash documents are

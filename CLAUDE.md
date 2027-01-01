@@ -796,7 +796,11 @@ private.current_laboratory_id() references laboratories`, the trigger
   number. Whether it is "Zatvoren" is never stored: it is closed when every job of it is
   on an invoice that stands or paid in full. Never call it an invoice ("račun") on
   screen. The owner's list names the patient (the owner looks for "the obračun with
-  Ivan"); amounts come only when a row or one of its forms is opened.
+  Ivan"); amounts come only when a row or one of its forms is opened. Each job under an
+  obračun and under "Poslovi na računu" says how far it is (the owner, 2027-01-01:
+  `JobPhaseBadge`, `jobPhaseName` in `features/jobs/labels.ts`: "Završeno",
+  "Korekcija", or "U izradi: Modelacija" with `jobs.current_stage_name`), on the owner's
+  lists only: a clinic is not told the laboratory's stages there.
 - An invoice made from jobs (Phase 12, `source = 'created'`) comes from `create_invoice`
   alone, **and only from an obračun** (`invoices.statement_id`): some or all of its jobs
   that are finished, priced, on no invoice that stands and with nothing paid yet. Several
