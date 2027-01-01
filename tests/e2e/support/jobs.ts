@@ -362,7 +362,11 @@ export interface OwnLaboratory {
  * clinic, no work type, nobody but the owner. The second laboratory the stack starts
  * with is shared and never changed; a test that needs one to change makes this.
  */
-export async function newLaboratory(testInfo: TestInfo): Promise<OwnLaboratory> {
+export async function newLaboratory(
+  testInfo: TestInfo,
+  // "Paket" in the administrator's form: a full laboratory unless the test says free.
+  options: { tier?: "full" | "free" } = {},
+): Promise<OwnLaboratory> {
   const name = uniqueName("Laboratorij Probe", testInfo);
   const email = uniqueEmail("vlasnik.probe", testInfo);
   const password = "Laboratorij-probe-1";
@@ -374,6 +378,7 @@ export async function newLaboratory(testInfo: TestInfo): Promise<OwnLaboratory> 
     p_owner_email: email,
     p_owner_name: uniqueName("Vlasnik Probe", testInfo),
     p_token_hash: token,
+    p_tier: options.tier ?? "full",
   });
   expect(made.error, "create_laboratory").toBeNull();
 

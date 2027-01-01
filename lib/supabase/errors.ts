@@ -33,6 +33,11 @@ const DATABASE_MESSAGES: Record<string, MessageKey> = {
   // Laboratories (20270126100000): the administrator makes one and invites into one.
   laboratory_required: "admin.laboratories.required",
   laboratory_not_found: "admin.laboratories.notFound",
+  // The free tier (20270201100000): what a free laboratory cannot write, what only a
+  // free one does, and the price it types every time.
+  full_tier_required: "errors.fullTierRequired",
+  free_tier_only: "errors.freeTierOnly",
+  price_required: "errors.priceRequired",
   laboratory_name_required: "validation.required",
   laboratory_name_taken: "admin.laboratories.nameTaken",
   // Connections (20270127100000): a laboratory and a clinic find each other by code.

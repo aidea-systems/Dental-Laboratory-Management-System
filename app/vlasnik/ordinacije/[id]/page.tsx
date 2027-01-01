@@ -12,6 +12,7 @@ import { DentistsManager } from "@/features/clinics/components/dentists-manager"
 import { getClinic } from "@/features/clinics/queries";
 import { EndConnectionButton } from "@/features/connections/components/end-connection-button";
 import { InvoiceSharing } from "@/features/invoices/components/invoice-sharing";
+import { LockedPageCard } from "@/features/tiers/components/locked-page-card";
 import { begin, requireRole } from "@/lib/auth/session";
 import { t, tk } from "@/lib/i18n";
 
@@ -20,9 +21,12 @@ export const metadata: Metadata = { title: t("clinics.details") };
 export default async function ClinicPage({ params }: PageProps<"/vlasnik/ordinacije/[id]">) {
   const { id } = await params;
   const reading = begin(() => getClinic(id));
-  await requireRole("owner");
+  const owner = await requireRole("owner");
   const clinic = await reading;
   if (!clinic) notFound();
+  // A free laboratory has no price list, no payments and no invoices: the two pages of
+  // money are drawn locked, and the switch about invoices is left out.
+  const free = owner.laboratoryTier === "free";
   const kind = clinic.kind;
   // What the laboratory may still do here (the database decides the same way). It works
   // with the clinic today, or the two parted; it KEEPS a clinic it added by hand that
@@ -109,25 +113,33 @@ export default async function ClinicPage({ params }: PageProps<"/vlasnik/ordinac
         <ul className="flex flex-col gap-2">
           {links.map((link) => (
             <li key={link.href}>
-              <Link
-                href={link.href}
-                className="block rounded-2xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700"
-              >
-                <Card className="flex min-h-16 items-center gap-3 hover:border-brand-300">
-                  {link.icon}
-                  <div className="min-w-0 flex-1">
-                    <p className="font-medium text-slate-900">{link.title}</p>
-                    <p className="text-sm text-slate-600">{link.description}</p>
-                  </div>
-                  <ChevronRight aria-hidden="true" className="size-6 shrink-0 text-slate-400" />
-                </Card>
-              </Link>
+              {free ? (
+                <LockedPageCard
+                  icon={link.icon}
+                  title={link.title}
+                  description={link.description}
+                />
+              ) : (
+                <Link
+                  href={link.href}
+                  className="block rounded-2xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700"
+                >
+                  <Card className="flex min-h-16 items-center gap-3 hover:border-brand-300">
+                    {link.icon}
+                    <div className="min-w-0 flex-1">
+                      <p className="font-medium text-slate-900">{link.title}</p>
+                      <p className="text-sm text-slate-600">{link.description}</p>
+                    </div>
+                    <ChevronRight aria-hidden="true" className="size-6 shrink-0 text-slate-400" />
+                  </Card>
+                </Link>
+              )}
             </li>
           ))}
         </ul>
 
         {/* The switch is the pair's: this laboratory's invoices, shown to this clinic. */}
-        {clinic.connection ? (
+        {clinic.connection && !free ? (
           <InvoiceSharing clinicId={clinic.id} shared={clinic.connection.sharesInvoices} />
         ) : null}
 

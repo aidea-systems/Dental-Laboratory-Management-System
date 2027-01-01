@@ -1179,7 +1179,9 @@ from unnest(array[
   'void_invoice', 'job_invoices', 'invoice_payment_states', 'overdue_invoices',
   'set_clinic_invoice_sharing',
   -- Phase 14: salaries and the monthly result.
-  'salary_month', 'save_salary_month', 'monthly_results'
+  'salary_month', 'save_salary_month', 'monthly_results',
+  -- The free tier: a job with one step and a typed price, and its step taken.
+  'create_simple_job', 'accept_simple_inquiry', 'start_work'
 ]) as fn;
 insert into tests.doors values
   -- An employee completes a stage, writes to the laboratory, adds its own files, and adds a
@@ -1205,6 +1207,8 @@ insert into tests.doors values
   ('clinic_invoices', 'dentist', 'role'),
   -- and what the own clinic owes, job by job (the owner's words of 2026-12-29).
   ('clinic_debt', 'dentist', 'role'),
+  -- The price of the clinic's own job at a free laboratory.
+  ('clinic_job_price', 'dentist', 'role'),
   ('clinic_invoice_file', 'dentist', 'role'),
   -- and makes the clinic's purchase order for an invoice, and reads it back.
   -- and the clinic's own obračuni.
@@ -1256,7 +1260,9 @@ insert into tests.doors values
   ('create_laboratory', '', 'role'),
   ('rename_laboratory', '', 'role'),
   -- A clinic opened together with the invitation of its first person: the same.
-  ('create_clinic', '', 'role');
+  ('create_clinic', '', 'role'),
+  -- A free laboratory unlocked: the same.
+  ('unlock_laboratory', '', 'role');
 
 select set_eq(
   'select fn from tests.calls',
@@ -1297,8 +1303,8 @@ select set_eq(
   $$values ('approve_dentist'), ('reject_dentist'), ('set_user_active'),
            ('create_invitation'), ('renew_invitation'), ('revoke_invitation'),
            ('create_laboratory'), ('rename_laboratory'), ('create_clinic'),
-           ('request_is_read_only')$$,
-  'the administrator gets past the doors of the six functions of accounts, the two of laboratories and the one of clinics, and of no other'
+           ('unlock_laboratory'), ('request_is_read_only')$$,
+  'the administrator gets past the doors of the six functions of accounts, the three of laboratories and the one of clinics, and of no other'
 );
 select is(
   (select count(*) from tests.called where who = 'anon' and outcome <> 'refused'), 0::bigint,

@@ -3,14 +3,14 @@ import { BackLink } from "@/components/layout/back-link";
 import { PageHeader } from "@/components/layout/page-header";
 import { TemplateEditor } from "@/features/templates/components/template-editor";
 import { listStageNames } from "@/features/templates/queries";
-import { begin, requireRole } from "@/lib/auth/session";
+import { begin, requireFullTier, requireRole } from "@/lib/auth/session";
 import { t } from "@/lib/i18n";
 
 export const metadata: Metadata = { title: t("templates.new") };
 
 export default async function NewTemplatePage() {
   const reading = begin(() => listStageNames());
-  await requireRole("owner");
+  requireFullTier(await requireRole("owner"));
   const suggestions = await reading;
 
   return (

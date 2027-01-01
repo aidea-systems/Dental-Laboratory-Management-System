@@ -93,7 +93,7 @@ export default async function CalendarPage({
   const month = parseMonth(asked, today);
   const { from, to } = monthRange(month);
   const reading = begin(() => Promise.all([listJobsDue(from, to), countInquiriesToDecide()]));
-  await requireRole("owner");
+  const owner = await requireRole("owner");
   const [{ jobs, total }, toDecide] = await reading;
 
   const days = byDay(jobs);
@@ -106,7 +106,7 @@ export default async function CalendarPage({
   return (
     <Wide>
       <PageHeader title={t("jobs.title")} />
-      <JobsTabs current="calendar" toDecide={toDecide} />
+      <JobsTabs current="calendar" toDecide={toDecide} free={owner.laboratoryTier === "free"} />
       <p className="-mt-2 mb-6 text-slate-700">{t("overview.calendar.description")}</p>
 
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">

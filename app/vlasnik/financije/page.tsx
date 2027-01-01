@@ -4,7 +4,7 @@ import { FinanceTabs } from "@/components/layout/owner-sections";
 import { PageHeader } from "@/components/layout/page-header";
 import { buttonClasses } from "@/components/ui/button";
 import { FinanceOverview } from "@/features/finance/components/finance-overview";
-import { requireRole } from "@/lib/auth/session";
+import { requireFullTier, requireRole } from "@/lib/auth/session";
 import { t } from "@/lib/i18n";
 
 export const metadata: Metadata = { title: t("finance.title") };
@@ -15,7 +15,7 @@ export const metadata: Metadata = { title: t("finance.title") };
  * the owner opens the section (BUILD_PHASES 3.4).
  */
 export default async function FinancePage() {
-  await requireRole("owner");
+  requireFullTier(await requireRole("owner"));
 
   return (
     <>

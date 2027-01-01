@@ -75,7 +75,14 @@ export function preloadDeliveryCard(jobId: string) {
   void begin(() => listStaff());
 }
 
-export async function DeliveryCard({ job }: { job: CardJob }) {
+export async function DeliveryCard({
+  job,
+  simple = false,
+}: {
+  job: CardJob;
+  /** A free laboratory: its job has no stages, so the hint speaks of the work. */
+  simple?: boolean;
+}) {
   const [deliveries, staff] = await Promise.all([listDeliveries(job.id), listStaff()]);
   const current = deliveries.find((delivery) => delivery.isCurrent) ?? null;
   const earlier = deliveries.filter((delivery) => !delivery.isCurrent);
@@ -114,7 +121,9 @@ export async function DeliveryCard({ job }: { job: CardJob }) {
         ) : null}
 
         {open && job.status !== "done" ? (
-          <p className="text-slate-700">{t("delivery.waitingHint")}</p>
+          <p className="text-slate-700">
+            {simple ? t("simpleWork.deliveryWaitingHint") : t("delivery.waitingHint")}
+          </p>
         ) : null}
 
         {canMove && status !== "delivered" ? (

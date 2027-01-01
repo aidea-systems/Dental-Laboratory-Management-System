@@ -17,7 +17,15 @@ import { spawn } from "node:child_process";
 import net from "node:net";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { DEMO_PASSWORD, LITE_PORT, LITE_PUBLISHABLE_KEY, LITE_SECRET_KEY } from "./config.mjs";
+import {
+  DEMO_ADMIN,
+  DEMO_FREE_LABORATORY,
+  DEMO_PASSWORD,
+  DEMO_SECOND_LABORATORY,
+  LITE_PORT,
+  LITE_PUBLISHABLE_KEY,
+  LITE_SECRET_KEY,
+} from "./config.mjs";
 import { addTestStatements } from "../demo/test-statements.mjs";
 import { startLiteStack } from "./stack.mjs";
 
@@ -96,6 +104,13 @@ for (const account of stack.demo.accounts) {
   );
 }
 lines.push(
+  "",
+  "  An owner and the administrator sign in in two steps. The code an authenticator app",
+  "  would show:",
+  `    owner               ${stack.url}/__lite/code`,
+  `    administrator       ${stack.url}/__lite/code?email=${DEMO_ADMIN.email}`,
+  `    owner 2             ${stack.url}/__lite/code?email=${DEMO_SECOND_LABORATORY.owner.email}`,
+  `    owner (free tier)   ${stack.url}/__lite/code?email=${DEMO_FREE_LABORATORY.owner.email}`,
   "",
   `  E-mails are not sent. Read them at ${stack.url}/__lite/outbox`,
   `  Invoices "sent" from Računi are kept at ${stack.url}/__lite/sent-emails`,

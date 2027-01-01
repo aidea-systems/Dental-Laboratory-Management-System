@@ -43,14 +43,14 @@ export default async function JobsPage({ searchParams }: PageProps<"/vlasnik/pos
   const reading = begin(() =>
     Promise.all([listOwnerJobs(filters, "active"), listFilterOptions(), countInquiriesToDecide()]),
   );
-  await requireRole("owner");
+  const owner = await requireRole("owner");
   const [{ jobs, total }, options, toDecide] = await reading;
   const filtered = isFiltered(filters);
 
   return (
     <Wide>
       <PageHeader title={t("jobs.title")} action={<NewJobLink />} />
-      <JobsTabs current="jobs" toDecide={toDecide} />
+      <JobsTabs current="jobs" toDecide={toDecide} free={owner.laboratoryTier === "free"} />
       <JobFilters base={BASE} filters={filters} options={options} />
       {jobs.length === 0 ? (
         <Card>
@@ -79,6 +79,7 @@ export default async function JobsPage({ searchParams }: PageProps<"/vlasnik/pos
             base={BASE}
             filters={filters}
             today={todayInZagreb()}
+            simple={owner.laboratoryTier === "free"}
           />
         </>
       )}

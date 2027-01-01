@@ -7,7 +7,7 @@ import { Wide } from "@/components/layout/wide";
 import { buttonClasses } from "@/components/ui/button";
 import { YearResult } from "@/features/salaries/components/year-result";
 import { isUsableYear, readYear, resultPath } from "@/features/salaries/months";
-import { requireRole } from "@/lib/auth/session";
+import { requireFullTier, requireRole } from "@/lib/auth/session";
 import { todayInZagreb } from "@/lib/format";
 import { t } from "@/lib/i18n";
 
@@ -32,7 +32,7 @@ const HOW = [
 export default async function MonthlyResultPage({
   searchParams,
 }: PageProps<"/vlasnik/financije/rezultat">) {
-  await requireRole("owner");
+  requireFullTier(await requireRole("owner"));
   const today = todayInZagreb();
   const year = readYear((await searchParams).godina, today);
   const link = buttonClasses({ variant: "secondary" });

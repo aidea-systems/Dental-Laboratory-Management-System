@@ -20,14 +20,21 @@ export function FinanceTabs({ current }: { current: FinancePage }) {
 }
 
 /** "Vrste radova i predlošci": what the laboratory makes, and the stages it is made in. */
-export function CatalogueTabs({ current }: { current: CataloguePage }) {
+export function CatalogueTabs({
+  current,
+  free = false,
+}: {
+  current: CataloguePage;
+  /** A free laboratory keeps its work types; the templates are the full tier's. */
+  free?: boolean;
+}) {
   return (
     <SectionTabs
       label={t("nav.catalogue")}
       current={current as Route}
       tabs={[
         { href: "/vlasnik/vrste-radova", label: t("nav.workTypes") },
-        { href: "/vlasnik/predlosci", label: t("nav.templates") },
+        { href: "/vlasnik/predlosci", label: t("nav.templates"), locked: free },
       ]}
     />
   );

@@ -7,6 +7,7 @@ import { EmptyState } from "@/components/ui/empty-state";
 import {
   NewLaboratoryButton,
   RenameLaboratoryButton,
+  UnlockLaboratoryButton,
 } from "@/features/laboratories/components/laboratory-buttons";
 import { listLaboratories } from "@/features/laboratories/queries";
 import { begin, requireRole } from "@/lib/auth/session";
@@ -45,6 +46,9 @@ export default async function AdminLaboratoriesPage() {
                   <div className="min-w-0">
                     <p className="flex flex-wrap items-center gap-2 text-lg font-semibold text-slate-900">
                       <span className="truncate">{laboratory.name}</span>
+                      {laboratory.tier === "free" ? (
+                        <Badge tone="info">{t("admin.laboratories.freeBadge")}</Badge>
+                      ) : null}
                       {owners === "" ? (
                         <Badge tone="warning">{t("admin.laboratories.noOwner")}</Badge>
                       ) : null}
@@ -74,7 +78,10 @@ export default async function AdminLaboratoriesPage() {
                       </span>
                     </p>
                   </div>
-                  <div className="shrink-0">
+                  <div className="flex shrink-0 flex-col gap-2 sm:flex-row">
+                    {laboratory.tier === "free" ? (
+                      <UnlockLaboratoryButton id={laboratory.id} name={laboratory.name} />
+                    ) : null}
                     <RenameLaboratoryButton id={laboratory.id} name={laboratory.name} />
                   </div>
                 </Card>

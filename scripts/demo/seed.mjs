@@ -25,6 +25,7 @@ import {
   adminClient,
   giveDoctorAccount,
   inviteAndAccept,
+  openLaboratory,
   seedDemoAccounts,
 } from "../lib/accounts.mjs";
 import {
@@ -379,6 +380,9 @@ export async function seedDemo({
   sysAdmin = null,
   // A second, empty laboratory, which that administrator makes (local stack only).
   secondLaboratory = null,
+  // A partner laboratory on the free tier, with a clinic and three jobs of its own
+  // (local stack only: it too is the invented administrator's to open).
+  freeLaboratory = null,
 }) {
   const password = DEMO_PASSWORD;
   const admin = adminClient(url, secretKey);
@@ -1242,6 +1246,84 @@ export async function seedDemo({
   });
   await statementOf(partnerJobs);
 
+  // The free tier: a partner laboratory that receives work. Its owner adds a clinic by
+  // hand, the administrator gives the clinic's doctor the account, and three jobs get
+  // a typed price and stand at three of the four statuses.
+  if (sysAdmin && freeLaboratory) {
+    log("The free tier: a partner laboratory with three jobs");
+    const free = await openLaboratory({
+      admin,
+      administrator: firstAccounts.administrator,
+      url,
+      publishableKey,
+      password,
+      laboratory: { ...freeLaboratory, tier: "free" },
+    });
+    const freeClinic = await free
+      .from("clinics")
+      .insert({ name: freeLaboratory.clinic })
+      .select("id")
+      .single();
+    if (freeClinic.error) throw fail("The free laboratory's clinic", freeClinic.error);
+    await giveDoctorAccount({
+      admin,
+      administrator: firstAccounts.administrator,
+      owner: free,
+      password,
+      clinicId: freeClinic.data.id,
+      email: freeLaboratory.dentist.email,
+      fullName: freeLaboratory.dentist.fullName,
+    });
+    const freeDentist = await free
+      .from("dentists")
+      .select("id")
+      .eq("clinic_id", freeClinic.data.id)
+      .eq("email", freeLaboratory.dentist.email)
+      .single();
+    if (freeDentist.error) throw fail("The free laboratory's doctor", freeDentist.error);
+
+    const simpleJob = async (workType, price, patient, description) => {
+      const type = await free.from("work_types").insert({ name: workType }).select("id").single();
+      if (type.error) throw fail(`The work type ${workType}`, type.error);
+      return call(free, "create_simple_job", {
+        p_clinic_id: freeClinic.data.id,
+        p_dentist_id: freeDentist.data.id,
+        p_work_type_id: type.data.id,
+        p_price: price,
+        p_description: description,
+        p_patient_name: patient,
+      });
+    };
+    const finishWork = async (jobId) => {
+      const step = await free
+        .from("job_stages")
+        .select("id")
+        .eq("job_id", jobId)
+        .in("status", ["available", "in_progress"])
+        .single();
+      if (step.error) throw fail("The step of a free laboratory's job", step.error);
+      await call(free, "complete_stage", {
+        p_stage_id: step.data.id,
+        p_note: "Rad je završen.",
+        p_request_id: randomUUID(),
+        p_materials: [],
+      });
+    };
+    // Accepted; in work; delivered.
+    await simpleJob("Krunica", 120, "Ana Primjer", "Krunica 24, boja A3");
+    const inWork = await simpleJob("Most", 310.5, "Marko Uzorak", "Most 34-36");
+    await call(free, "start_work", { p_job_id: inWork });
+    const delivered = await simpleJob(
+      "Nagrizna udlaga",
+      85,
+      "Iva Pokus",
+      "Udlaga za gornju čeljust",
+    );
+    await call(free, "start_work", { p_job_id: delivered });
+    await finishWork(delivered);
+    await call(free, "mark_delivered", { p_job_id: delivered, p_method: "owner_delivery" });
+  }
+
   const accounts = [
     { role: "vlasnik", ...DEMO_ACCOUNTS.owner },
     { role: "zaposlenik", ...DEMO_ACCOUNTS.employee },
@@ -1258,6 +1340,12 @@ export async function seedDemo({
     ...(sysAdmin ? [{ role: "administrator", ...sysAdmin }] : []),
     ...(sysAdmin && secondLaboratory
       ? [{ role: "vlasnik (2. lab.)", ...secondLaboratory.owner, clinic: secondLaboratory.name }]
+      : []),
+    ...(sysAdmin && freeLaboratory
+      ? [
+          { role: "vlasnik (besplatni)", ...freeLaboratory.owner, clinic: freeLaboratory.name },
+          { role: "doktor (besplatni)", ...freeLaboratory.dentist, clinic: freeLaboratory.clinic },
+        ]
       : []),
   ].map(({ role, email, fullName, clinic }) => ({ role, email, name: fullName, clinic }));
 

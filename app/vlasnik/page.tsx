@@ -214,60 +214,63 @@ export default async function OwnerHomePage() {
         </ul>
       </section>
 
-      <div className="mb-8 grid gap-6 lg:grid-cols-2">
-        <section aria-label={t("overview.dashboard.byStage")}>
-          <SectionTitle
-            action={
-              <Link href="/vlasnik/poslovi/faze" className={sectionLink}>
-                {t("overview.views.stages")}
-              </Link>
-            }
-          >
-            {t("overview.dashboard.byStage")}
-          </SectionTitle>
-          <Card className="p-2 sm:p-3">
-            {dashboard.byStage.length === 0 ? (
-              <p className="p-2 text-slate-700">{t("overview.dashboard.byStageEmpty")}</p>
-            ) : (
-              <ul className="flex flex-col">
-                {dashboard.byStage.map((stage) => (
-                  <CountRow
-                    key={stage.key}
-                    href={jobs({ stageKey: stage.key })}
-                    name={stage.name}
-                    count={tPlural("overview.dashboard.jobsInStage", stage.count)}
-                  />
-                ))}
-              </ul>
-            )}
-          </Card>
-        </section>
-
-        <section aria-label={t("overview.dashboard.workload")}>
-          <SectionTitle>{t("overview.dashboard.workload")}</SectionTitle>
-          <Card className="p-2 sm:p-3">
-            {dashboard.workload.length === 0 ? (
-              <p className="p-2 text-slate-700">{t("overview.dashboard.workloadEmpty")}</p>
-            ) : (
-              <>
-                <p className="px-2 pt-1 pb-2 text-sm text-slate-600">
-                  {t("overview.dashboard.workloadHint")}
-                </p>
+      {/* Jobs by stage and who holds how many: a free laboratory has neither. */}
+      {user.laboratoryTier === "free" ? null : (
+        <div className="mb-8 grid gap-6 lg:grid-cols-2">
+          <section aria-label={t("overview.dashboard.byStage")}>
+            <SectionTitle
+              action={
+                <Link href="/vlasnik/poslovi/faze" className={sectionLink}>
+                  {t("overview.views.stages")}
+                </Link>
+              }
+            >
+              {t("overview.dashboard.byStage")}
+            </SectionTitle>
+            <Card className="p-2 sm:p-3">
+              {dashboard.byStage.length === 0 ? (
+                <p className="p-2 text-slate-700">{t("overview.dashboard.byStageEmpty")}</p>
+              ) : (
                 <ul className="flex flex-col">
-                  {dashboard.workload.map((person) => (
+                  {dashboard.byStage.map((stage) => (
                     <CountRow
-                      key={person.id}
-                      href={jobs({ assigneeId: person.id })}
-                      name={person.name}
-                      count={tPlural("overview.dashboard.stagesHeld", person.count)}
+                      key={stage.key}
+                      href={jobs({ stageKey: stage.key })}
+                      name={stage.name}
+                      count={tPlural("overview.dashboard.jobsInStage", stage.count)}
                     />
                   ))}
                 </ul>
-              </>
-            )}
-          </Card>
-        </section>
-      </div>
+              )}
+            </Card>
+          </section>
+
+          <section aria-label={t("overview.dashboard.workload")}>
+            <SectionTitle>{t("overview.dashboard.workload")}</SectionTitle>
+            <Card className="p-2 sm:p-3">
+              {dashboard.workload.length === 0 ? (
+                <p className="p-2 text-slate-700">{t("overview.dashboard.workloadEmpty")}</p>
+              ) : (
+                <>
+                  <p className="px-2 pt-1 pb-2 text-sm text-slate-600">
+                    {t("overview.dashboard.workloadHint")}
+                  </p>
+                  <ul className="flex flex-col">
+                    {dashboard.workload.map((person) => (
+                      <CountRow
+                        key={person.id}
+                        href={jobs({ assigneeId: person.id })}
+                        name={person.name}
+                        count={tPlural("overview.dashboard.stagesHeld", person.count)}
+                      />
+                    ))}
+                  </ul>
+                </>
+              )}
+            </Card>
+          </section>
+        </div>
+      )}
 
       <section className="mb-8" aria-label={t("inquiries.home.title")}>
         <SectionTitle

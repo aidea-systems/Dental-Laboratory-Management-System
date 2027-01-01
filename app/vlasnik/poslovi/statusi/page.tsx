@@ -34,14 +34,14 @@ export default async function StatusBoardPage() {
       countInquiriesToDecide(),
     ]),
   );
-  await requireRole("owner");
+  const owner = await requireRole("owner");
   const [columns, toDecide] = await reading;
   const today = todayInZagreb();
 
   return (
     <Wide>
       <PageHeader title={t("jobs.title")} />
-      <JobsTabs current="board" toDecide={toDecide} />
+      <JobsTabs current="board" toDecide={toDecide} free={owner.laboratoryTier === "free"} />
       <p className="-mt-2 mb-6 text-slate-700">{t("overview.board.description")}</p>
       <div className="grid items-start gap-4 sm:grid-cols-2 xl:grid-cols-4">
         {COLUMNS.map((column, index) => {

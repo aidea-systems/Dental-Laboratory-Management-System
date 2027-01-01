@@ -11,7 +11,7 @@ import {
   listMaterials,
   listMaterialSuggestions,
 } from "@/features/materials/queries";
-import { begin, requireRole } from "@/lib/auth/session";
+import { begin, requireFullTier, requireRole } from "@/lib/auth/session";
 import { formatQuantity } from "@/lib/format";
 import { t, tPlural } from "@/lib/i18n";
 
@@ -25,7 +25,7 @@ export default async function MaterialsPage() {
   const reading = begin(() =>
     Promise.all([listMaterials(), listMaterialSuggestions(), countReviewItems()]),
   );
-  await requireRole("owner");
+  requireFullTier(await requireRole("owner"));
   const [materials, suggestions, toReview] = await reading;
 
   return (

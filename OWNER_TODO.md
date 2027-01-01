@@ -171,34 +171,62 @@ Do the steps in this order. Each one says how you know it worked.
 >   `doktor@lab.test`, open "Ordinacija" and type the code that `vlasnik2@lab.test`
 >   reads on "Ordinacije".
 >
-> **The free tier for partner laboratories: your answers, and what is open**
-> (2027-01-01; **not built yet, it waits for your yes to the plan**, which is in
-> `PROGRESS.md`, "The free tier").
+> **Waiting for your yes to go live (2027-01-01).** Built and tested on this computer,
+> and on neither GitHub nor the Supabase project: an R1 for a job that is still in
+> production; "Nova ordinacija" with the invitation of its first person, and
+> invitations by e-mail; the free tier (below). Going live is three migrations applied
+> to the Supabase project, then the commits pushed to GitHub.
 >
-> What you answered:
+> **The free tier for partner laboratories** (2027-01-01; **built on this computer,
+> not on the live application yet**: it waits for your yes to apply it).
 >
-> - A partner laboratory on the free tier **receives** work from clinics and from other
->   laboratories, and sends work too.
-> - It is **a laboratory without the rest**: a list of work types, inquiries, jobs, the
->   files (STL), the patient's name, the clinic, the conversation; no employees and no
->   detailed stages. A job has **four statuses**: accepted, in work, finished,
->   delivered.
-> - **A price is typed on every job** (no price list).
-> - **Unlocking**: its jobs stay and its person becomes the owner of a full laboratory.
-> - It **keeps ordering work** from other laboratories with the same login afterwards.
+> How you use it, once it is live:
 >
-> Still open:
+> - **To open a partner laboratory:** "Laboratoriji" → "Novi laboratorij" → "Paket":
+>   "Partnerski laboratorij (besplatni paket)". You type its name and its person, and
+>   the person gets the invitation, as with every laboratory. The list marks it
+>   "Besplatni paket".
+> - **To unlock it:** "Otključaj puni paket" beside the laboratory. Its jobs, its
+>   clinics and its owner stay; employees, stages, materials, finances and invoices
+>   open. **It cannot be taken back** (a full laboratory holds invoices and payments
+>   that a free one cannot), and the button asks first.
+> - **What its owner sees:** the menu of a full laboratory, with a lock on Materijali,
+>   Financije, Zaposlenici, Brze napomene, Korisnici and the tab "Predlošci". A locked
+>   item cannot be pressed. The page "Puni paket" says what the full tier adds, and
+>   "Zatraži puni paket" there opens a message to your contact address.
+> - **What it works with:** clinics (by code, or added by hand), work types, inquiries,
+>   jobs with the files and the patient, messages with the clinic, corrections,
+>   delivery. A job has four statuses (Prihvaćeno, U izradi, Završeno, Isporučeno) and
+>   a price typed every time, on "Novi posao" and on "Prihvati upit".
+> - **No "Upiši uplatu"**, as you said: a free laboratory records no payment, no
+>   obračun and no invoice, also not by a script. So the clinic reads the price on the
+>   job, and nothing of a free laboratory is counted under what the clinic owes.
+> - Its person signs in in two steps, like every owner.
+> - **To try it on your computer:** `npm run local`, then sign in as
+>   `besplatni@lab.test` (the free laboratory's owner; the window prints the address
+>   that shows its code) and as `uzorak@lab.test` (the doctor of its clinic, who reads
+>   the prices). As `admin@lab.test`, "Laboratoriji" has the "Paket" choice and
+>   "Otključaj puni paket".
 >
-> 1. **The price on the free tier.** A free laboratory records no payments (payments,
->    obračuni and invoices are the full laboratory). So: does the clinic see the price
->    typed on a job, and is such a job counted under "what the clinic owes"? Without a
->    way to mark it paid it would be owed for ever. Claude's proposal: the clinic sees
->    the price on the job, and nothing of a free laboratory is counted as debt.
-> 2. **Limits.** Does the free tier have any (jobs a month, the size of stored files)?
->    Proposed: none for now.
-> 3. **Who pays.** You wrote that dentists pay for the platform too. Should the
+> **Not built yet, and it needs your yes first: ordering with the same login.** You
+> answered that a partner laboratory keeps ordering work from other laboratories.
+> Today the two are different accounts: a laboratory that RECEIVES work is opened on
+> "Laboratoriji" (free or full), a laboratory that only ORDERS is opened on
+> "Ordinacije" as "Partnerski laboratorij". One login for both means that the owner
+> switches between "the laboratory" and "ordering"; it changes the four functions
+> every permission in the database rests on, so it gets the whole audit and a
+> rehearsal before it goes live. Say "yes" and it is the next thing built.
+>
+> Still open (nothing waits for them):
+>
+> 1. **Limits.** Does the free tier have any (jobs a month, the size of stored files)?
+>    There are none now.
+> 2. **Who pays.** You wrote that dentists pay for the platform too. Should the
 >    application know who pays (to limit something), or do you keep that outside the
->    application for now? Proposed: outside, for now.
+>    application for now? It is outside now.
+> 3. **A clinic added by hand.** A free laboratory can add a clinic itself ("Nova
+>    ordinacija") and register jobs for it, like a full one. Say if a free laboratory
+>    should work with clinics by code only.
 >
 > **A question about invoices** (nothing waits for it):
 >

@@ -9,12 +9,12 @@ export const metadata: Metadata = { title: t("workTypes.title") };
 
 export default async function WorkTypesPage() {
   const reading = begin(() => listWorkTypes());
-  await requireRole("owner");
+  const owner = await requireRole("owner");
   const workTypes = await reading;
 
   return (
     <>
-      <CatalogueTabs current="/vlasnik/vrste-radova" />
+      <CatalogueTabs current="/vlasnik/vrste-radova" free={owner.laboratoryTier === "free"} />
       <WorkTypesManager workTypes={workTypes} />
     </>
   );

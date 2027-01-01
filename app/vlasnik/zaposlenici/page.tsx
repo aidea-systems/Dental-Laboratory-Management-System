@@ -13,7 +13,7 @@ import {
   salaryPath,
   shiftMonth,
 } from "@/features/salaries/months";
-import { requireRole } from "@/lib/auth/session";
+import { requireFullTier, requireRole } from "@/lib/auth/session";
 import { todayInZagreb } from "@/lib/format";
 import { t } from "@/lib/i18n";
 
@@ -26,7 +26,7 @@ export const metadata: Metadata = { title: t("salaries.title") };
  * (BUILD_PHASES 3.4). The month is in the address.
  */
 export default async function EmployeesPage({ searchParams }: PageProps<"/vlasnik/zaposlenici">) {
-  await requireRole("owner");
+  requireFullTier(await requireRole("owner"));
   const today = todayInZagreb();
   const month = readMonth((await searchParams).mjesec, today);
   const next = shiftMonth(month, 1);

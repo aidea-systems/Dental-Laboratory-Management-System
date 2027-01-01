@@ -85,12 +85,14 @@ function Opened({
   jobId,
   jobNumber,
   jobIsLive,
+  simple,
   finance,
   onChanged,
 }: {
   jobId: string;
   jobNumber: string;
   jobIsLive: boolean;
+  simple: boolean;
   finance: JobFinanceData;
   onChanged: () => void;
 }) {
@@ -129,10 +131,12 @@ function Opened({
             </>
           )}
         </Fact>
-        <Fact label={t("finance.job.dueDate")}>
-          {finance.dueDate ? formatDate(finance.dueDate) : t("finance.job.noDueDate")}
-        </Fact>
-        {finance.price === null || finance.status === null ? null : (
+        {simple ? null : (
+          <Fact label={t("finance.job.dueDate")}>
+            {finance.dueDate ? formatDate(finance.dueDate) : t("finance.job.noDueDate")}
+          </Fact>
+        )}
+        {simple || finance.price === null || finance.status === null ? null : (
           <>
             <Fact label={t("finance.job.paid")}>
               <span>{formatMoney(finance.paid)}</span>
@@ -151,171 +155,185 @@ function Opened({
         <Button variant="secondary" onClick={() => setDialog("price")}>
           {finance.price === null ? t("finance.job.enter") : t("finance.job.edit")}
         </Button>
-        <Link
-          href={`/vlasnik/ordinacije/${finance.clinicId}/financije` as Route}
-          className="inline-flex min-h-12 items-center rounded-xl px-2 font-medium text-brand-800 hover:underline"
-        >
-          {t("finance.job.toClinic")}
-        </Link>
+        {simple ? null : (
+          <Link
+            href={`/vlasnik/ordinacije/${finance.clinicId}/financije` as Route}
+            className="inline-flex min-h-12 items-center rounded-xl px-2 font-medium text-brand-800 hover:underline"
+          >
+            {t("finance.job.toClinic")}
+          </Link>
+        )}
       </div>
 
-      <section
-        aria-label={t("finance.job.payments")}
-        className="mt-5 border-t border-slate-200 pt-4"
-      >
-        <h3 className="font-semibold text-slate-900">{t("finance.job.payments")}</h3>
-        {finance.payments.length === 0 ? (
-          <p className="mt-2 text-slate-700">{t("finance.job.noPayments")}</p>
-        ) : (
-          <ul className="mt-2 flex flex-col gap-2">
-            {finance.payments.map((payment) => (
-              <li
-                key={payment.paymentId}
-                className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 rounded-xl bg-slate-50 px-3 py-2"
-              >
-                <span className="flex flex-wrap items-center gap-2 text-slate-900">
-                  <span className={payment.reversed ? "text-slate-600 line-through" : undefined}>
-                    {t("finance.job.payment", {
-                      date: formatDate(payment.paidOn),
-                      method: t(`finance.methods.${payment.method}`),
-                    })}
-                  </span>
-                  {payment.reversed ? (
-                    <Badge tone="warning">{t("finance.history.reversedBadge")}</Badge>
-                  ) : null}
-                </span>
-                <span
-                  className={
-                    payment.reversed
-                      ? "text-slate-600 line-through"
-                      : "font-semibold text-slate-900"
-                  }
-                >
-                  {formatMoney(payment.amount)}
-                </span>
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
-
-      <section aria-label={t("invoices.job.title")} className="mt-5 border-t border-slate-200 pt-4">
-        <h3 className="font-semibold text-slate-900">{t("invoices.job.title")}</h3>
-        {finance.invoices.length === 0 ? (
-          <p className="mt-2 text-slate-700">{t("invoices.job.none")}</p>
-        ) : (
-          <ul className="mt-2 flex flex-col gap-2">
-            {finance.invoices.map((invoice) => (
-              <li
-                key={invoice.id}
-                className="flex flex-wrap items-center gap-2 rounded-xl bg-slate-50 px-3 py-2 text-slate-900"
-              >
-                <span className={invoice.voided ? "text-slate-600 line-through" : undefined}>
-                  {t("invoices.job.entry", {
-                    number: invoice.number,
-                    date: formatDate(invoice.issueDate),
-                  })}
-                </span>
-                {invoice.voided ? (
-                  <Badge tone="danger">{t("invoices.void.badge")}</Badge>
-                ) : invoice.ready ? null : (
-                  <Badge tone="warning">{t("invoices.pending.badge")}</Badge>
-                )}
-              </li>
-            ))}
-          </ul>
-        )}
-        <p className="mt-3 text-slate-800">
-          {finance.statementNumber
-            ? t("statements.job.onStatement", { number: finance.statementNumber })
-            : t("statements.job.none")}
-        </p>
-        <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1">
-          {canSettle ? (
-            <Link
-              href={`/vlasnik/racuni/izradi?ordinacija=${finance.clinicId}&posao=${jobId}` as Route}
-              className={buttonClasses({ variant: "secondary" })}
-            >
-              {t("statements.job.make")}
-            </Link>
-          ) : null}
-          {finance.statementNumber ? (
-            <Link
-              href={invoiceListPath("/vlasnik/racuni", { clinicId: finance.clinicId }) as Route}
-              className="inline-flex min-h-12 items-center rounded-xl px-2 font-medium text-brand-800 hover:underline"
-            >
-              {t("statements.job.toList")}
-            </Link>
-          ) : null}
-          {finance.invoices.length > 0 ? (
-            <Link
-              href={invoiceListPath("/vlasnik/racuni", { clinicId: finance.clinicId }) as Route}
-              className="inline-flex min-h-12 items-center rounded-xl px-2 font-medium text-brand-800 hover:underline"
-            >
-              {t("invoices.job.toList")}
-            </Link>
-          ) : null}
-        </div>
-      </section>
-
-      <section
-        aria-label={t("finance.costs.title")}
-        className="mt-5 border-t border-slate-200 pt-4"
-      >
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <h3 className="font-semibold text-slate-900">{t("finance.costs.title")}</h3>
-          <Button
-            variant="secondary"
-            icon={<Plus aria-hidden="true" className="size-5" />}
-            onClick={() => setDialog("cost")}
+      {/* Payments, invoices, obračuni and external costs are the full tier's. */}
+      {simple ? null : (
+        <>
+          <section
+            aria-label={t("finance.job.payments")}
+            className="mt-5 border-t border-slate-200 pt-4"
           >
-            {t("finance.costs.add")}
-          </Button>
-        </div>
-        <p className="mt-1 text-sm text-slate-600">{t("finance.costs.hint")}</p>
-        {finance.costs.length === 0 ? (
-          <p className="mt-2 text-slate-700">{t("finance.costs.empty")}</p>
-        ) : (
-          <>
-            <ul className="mt-2 flex flex-col gap-2">
-              {finance.costs.map((cost) => (
-                <li
-                  key={cost.id}
-                  className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50 p-3"
-                >
-                  <div className="min-w-0">
-                    <p className="flex flex-wrap items-center gap-2">
+            <h3 className="font-semibold text-slate-900">{t("finance.job.payments")}</h3>
+            {finance.payments.length === 0 ? (
+              <p className="mt-2 text-slate-700">{t("finance.job.noPayments")}</p>
+            ) : (
+              <ul className="mt-2 flex flex-col gap-2">
+                {finance.payments.map((payment) => (
+                  <li
+                    key={payment.paymentId}
+                    className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 rounded-xl bg-slate-50 px-3 py-2"
+                  >
+                    <span className="flex flex-wrap items-center gap-2 text-slate-900">
                       <span
-                        className={
-                          cost.cancelReason === null
-                            ? "break-words text-slate-900"
-                            : "break-words text-slate-600 line-through"
-                        }
+                        className={payment.reversed ? "text-slate-600 line-through" : undefined}
                       >
-                        {`${cost.description} · ${formatMoney(cost.amount)}`}
+                        {t("finance.job.payment", {
+                          date: formatDate(payment.paidOn),
+                          method: t(`finance.methods.${payment.method}`),
+                        })}
                       </span>
-                      {cost.cancelReason === null ? null : (
-                        <Badge tone="warning">{t("finance.costs.cancelledBadge")}</Badge>
-                      )}
-                    </p>
-                    <p className="text-sm break-words text-slate-600">
-                      {cost.cancelReason === null
-                        ? formatDate(cost.costDate)
-                        : t("finance.costs.cancelledBecause", { reason: cost.cancelReason })}
-                    </p>
-                  </div>
-                  {cost.cancelReason === null ? (
-                    <CancelCostButton cost={cost} onDone={onChanged} />
-                  ) : null}
-                </li>
-              ))}
-            </ul>
-            <p className="mt-3 font-semibold text-slate-900">
-              {t("finance.costs.total", { total: formatMoney(fromCents(costTotal)) })}
+                      {payment.reversed ? (
+                        <Badge tone="warning">{t("finance.history.reversedBadge")}</Badge>
+                      ) : null}
+                    </span>
+                    <span
+                      className={
+                        payment.reversed
+                          ? "text-slate-600 line-through"
+                          : "font-semibold text-slate-900"
+                      }
+                    >
+                      {formatMoney(payment.amount)}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+
+          <section
+            aria-label={t("invoices.job.title")}
+            className="mt-5 border-t border-slate-200 pt-4"
+          >
+            <h3 className="font-semibold text-slate-900">{t("invoices.job.title")}</h3>
+            {finance.invoices.length === 0 ? (
+              <p className="mt-2 text-slate-700">{t("invoices.job.none")}</p>
+            ) : (
+              <ul className="mt-2 flex flex-col gap-2">
+                {finance.invoices.map((invoice) => (
+                  <li
+                    key={invoice.id}
+                    className="flex flex-wrap items-center gap-2 rounded-xl bg-slate-50 px-3 py-2 text-slate-900"
+                  >
+                    <span className={invoice.voided ? "text-slate-600 line-through" : undefined}>
+                      {t("invoices.job.entry", {
+                        number: invoice.number,
+                        date: formatDate(invoice.issueDate),
+                      })}
+                    </span>
+                    {invoice.voided ? (
+                      <Badge tone="danger">{t("invoices.void.badge")}</Badge>
+                    ) : invoice.ready ? null : (
+                      <Badge tone="warning">{t("invoices.pending.badge")}</Badge>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            )}
+            <p className="mt-3 text-slate-800">
+              {finance.statementNumber
+                ? t("statements.job.onStatement", { number: finance.statementNumber })
+                : t("statements.job.none")}
             </p>
-          </>
-        )}
-      </section>
+            <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1">
+              {canSettle ? (
+                <Link
+                  href={
+                    `/vlasnik/racuni/izradi?ordinacija=${finance.clinicId}&posao=${jobId}` as Route
+                  }
+                  className={buttonClasses({ variant: "secondary" })}
+                >
+                  {t("statements.job.make")}
+                </Link>
+              ) : null}
+              {finance.statementNumber ? (
+                <Link
+                  href={invoiceListPath("/vlasnik/racuni", { clinicId: finance.clinicId }) as Route}
+                  className="inline-flex min-h-12 items-center rounded-xl px-2 font-medium text-brand-800 hover:underline"
+                >
+                  {t("statements.job.toList")}
+                </Link>
+              ) : null}
+              {finance.invoices.length > 0 ? (
+                <Link
+                  href={invoiceListPath("/vlasnik/racuni", { clinicId: finance.clinicId }) as Route}
+                  className="inline-flex min-h-12 items-center rounded-xl px-2 font-medium text-brand-800 hover:underline"
+                >
+                  {t("invoices.job.toList")}
+                </Link>
+              ) : null}
+            </div>
+          </section>
+
+          <section
+            aria-label={t("finance.costs.title")}
+            className="mt-5 border-t border-slate-200 pt-4"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <h3 className="font-semibold text-slate-900">{t("finance.costs.title")}</h3>
+              <Button
+                variant="secondary"
+                icon={<Plus aria-hidden="true" className="size-5" />}
+                onClick={() => setDialog("cost")}
+              >
+                {t("finance.costs.add")}
+              </Button>
+            </div>
+            <p className="mt-1 text-sm text-slate-600">{t("finance.costs.hint")}</p>
+            {finance.costs.length === 0 ? (
+              <p className="mt-2 text-slate-700">{t("finance.costs.empty")}</p>
+            ) : (
+              <>
+                <ul className="mt-2 flex flex-col gap-2">
+                  {finance.costs.map((cost) => (
+                    <li
+                      key={cost.id}
+                      className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50 p-3"
+                    >
+                      <div className="min-w-0">
+                        <p className="flex flex-wrap items-center gap-2">
+                          <span
+                            className={
+                              cost.cancelReason === null
+                                ? "break-words text-slate-900"
+                                : "break-words text-slate-600 line-through"
+                            }
+                          >
+                            {`${cost.description} · ${formatMoney(cost.amount)}`}
+                          </span>
+                          {cost.cancelReason === null ? null : (
+                            <Badge tone="warning">{t("finance.costs.cancelledBadge")}</Badge>
+                          )}
+                        </p>
+                        <p className="text-sm break-words text-slate-600">
+                          {cost.cancelReason === null
+                            ? formatDate(cost.costDate)
+                            : t("finance.costs.cancelledBecause", { reason: cost.cancelReason })}
+                        </p>
+                      </div>
+                      {cost.cancelReason === null ? (
+                        <CancelCostButton cost={cost} onDone={onChanged} />
+                      ) : null}
+                    </li>
+                  ))}
+                </ul>
+                <p className="mt-3 font-semibold text-slate-900">
+                  {t("finance.costs.total", { total: formatMoney(fromCents(costTotal)) })}
+                </p>
+              </>
+            )}
+          </section>
+        </>
+      )}
 
       {dialog === "price" ? (
         <FormDialog
@@ -342,13 +360,15 @@ function Opened({
                 defaultValue={state.values?.price ?? moneyInput(finance.price)}
                 error={state.fieldErrors?.price}
               />
-              <DateInput
-                label={t("finance.job.dueDateField")}
-                name="dueDate"
-                optional
-                defaultValue={state.values?.dueDate ?? finance.dueDate}
-                error={state.fieldErrors?.dueDate}
-              />
+              {simple ? null : (
+                <DateInput
+                  label={t("finance.job.dueDateField")}
+                  name="dueDate"
+                  optional
+                  defaultValue={state.values?.dueDate ?? finance.dueDate}
+                  error={state.fieldErrors?.dueDate}
+                />
+              )}
             </>
           )}
         </FormDialog>
@@ -404,32 +424,40 @@ export function JobFinance({
   jobId,
   jobNumber,
   jobIsLive,
+  simple = false,
 }: {
   jobId: string;
   jobNumber: string;
   /** Not cancelled: a job in production or a finished one can go on an obračun. */
   jobIsLive: boolean;
+  /** A free laboratory: the price alone. It records no payment, cost, obračun or invoice. */
+  simple?: boolean;
 }) {
   const figures = useFigures(() => openJobFinanceAction(jobId), t("finance.loadFailed"));
+  const title = simple ? t("simpleWork.priceTitle") : t("finance.job.title");
 
   return (
-    <Card role="region" aria-label={t("finance.job.title")}>
+    <Card role="region" aria-label={title}>
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <CardTitle>{t("finance.job.title")}</CardTitle>
+        <CardTitle>{title}</CardTitle>
         <FiguresToggle
           isOpen={figures.data !== null}
           pending={figures.pending}
           onOpen={figures.open}
           onClose={figures.close}
+          showLabel={simple ? t("simpleWork.showPrice") : undefined}
         />
       </div>
-      <CardDescription className="mt-1">{t("finance.job.closedHint")}</CardDescription>
+      <CardDescription className="mt-1">
+        {simple ? t("simpleWork.priceClosedHint") : t("finance.job.closedHint")}
+      </CardDescription>
       <FiguresError message={figures.error} />
       {figures.data ? (
         <Opened
           jobId={jobId}
           jobNumber={jobNumber}
           jobIsLive={jobIsLive}
+          simple={simple}
           finance={figures.data}
           onChanged={figures.reload}
         />

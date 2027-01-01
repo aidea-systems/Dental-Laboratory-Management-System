@@ -10,7 +10,7 @@ import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { confirmLotAction, confirmMaterialAction } from "@/features/materials/actions";
 import { listReviewItems } from "@/features/materials/queries";
-import { begin, requireRole } from "@/lib/auth/session";
+import { begin, requireFullTier, requireRole } from "@/lib/auth/session";
 import { formatDate, formatQuantity } from "@/lib/format";
 import { t } from "@/lib/i18n";
 
@@ -22,7 +22,7 @@ export const metadata: Metadata = { title: t("materials.review.title") };
 // it as looked at.
 export default async function MaterialReviewPage() {
   const reading = begin(() => listReviewItems());
-  await requireRole("owner");
+  requireFullTier(await requireRole("owner"));
   const items = await reading;
 
   return (

@@ -6,6 +6,7 @@ import { parseStageList } from "@/features/templates/stage-list";
 import { requireRole } from "@/lib/auth/session";
 import { t } from "@/lib/i18n";
 import { databaseErrorMessage } from "@/lib/supabase/errors";
+import { numericParam } from "@/lib/supabase/numeric";
 import { createClient } from "@/lib/supabase/server";
 import { text } from "@/lib/validation/fields";
 import {
@@ -19,6 +20,8 @@ import {
 import {
   createJobSchema,
   createPartnerJobSchema,
+  createSimpleJobSchema,
+  createSimplePartnerJobSchema,
   updateJobSchema,
   updatePartnerJobSchema,
   type CreatedJob,
@@ -53,13 +56,68 @@ function forPartner(formData: FormData): boolean {
   return text(formData, "clinicKind") === "laboratory";
 }
 
+/** What the confirmation says: the job's number, which the database gave it. */
+async function announceCreated(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  id: string,
+): Promise<FormState<CreatedJob>> {
+  // Only to say the number in the confirmation; the job exists whether or not this works.
+  const created = await supabase.from("jobs").select("number").eq("id", id).maybeSingle();
+  const number = created.data?.number ?? null;
+
+  refresh();
+  return successState(number ? t("jobs.form.created", { number }) : t("jobs.form.createdPlain"), {
+    id,
+    number,
+  });
+}
+
+/** A job of a free laboratory: one step, and its price in the same request. */
+async function createSimpleJob(
+  formData: FormData,
+  values: Record<string, string>,
+): Promise<FormState<CreatedJob>> {
+  const parsed = (
+    forPartner(formData) ? createSimplePartnerJobSchema : createSimpleJobSchema
+  ).safeParse({
+    clinicId: text(formData, "clinicId"),
+    dentistId: text(formData, "dentistId"),
+    workTypeId: text(formData, "workTypeId"),
+    price: text(formData, "price"),
+    ...detailFields(formData),
+  });
+  if (!parsed.success) return invalidState(parsed.error, values);
+  const job = parsed.data;
+
+  const supabase = await createClient();
+  const { data: id, error } = await supabase.rpc("create_simple_job", {
+    p_clinic_id: job.clinicId,
+    p_dentist_id: job.dentistId,
+    p_work_type_id: job.workTypeId,
+    p_price: numericParam(job.price),
+    p_priority: job.priority,
+    p_requested_date: job.requestedDate ?? undefined,
+    p_expected_date: job.expectedDate ?? undefined,
+    p_description: job.description ?? undefined,
+    p_lab_instruction: job.labInstruction ?? undefined,
+    p_patient_name: job.patientName ?? undefined,
+    p_patient_reference: job.patientReference ?? undefined,
+    p_case_description: job.caseDescription ?? undefined,
+  });
+  if (error) return errorState(databaseErrorMessage(error), values);
+  return announceCreated(supabase, id);
+}
+
 /** Method B (SRS 4.1): the owner registers a job, which starts at once. */
 export async function createJobAction(
   _previous: FormState<CreatedJob>,
   formData: FormData,
 ): Promise<FormState<CreatedJob>> {
-  await requireRole("owner");
+  const owner = await requireRole("owner");
   const values = formValues(formData);
+  // The tier chooses the form: a free laboratory has no template to choose and types a
+  // price. Whether it is one is the database's to say (`free_tier_only`).
+  if (owner.laboratoryTier === "free") return createSimpleJob(formData, values);
   const parsed = (forPartner(formData) ? createPartnerJobSchema : createJobSchema).safeParse({
     clinicId: text(formData, "clinicId"),
     dentistId: text(formData, "dentistId"),
@@ -86,16 +144,7 @@ export async function createJobAction(
     p_case_description: job.caseDescription ?? undefined,
   });
   if (error) return errorState(databaseErrorMessage(error), values);
-
-  // Only to say the number in the confirmation; the job exists whether or not this works.
-  const created = await supabase.from("jobs").select("number").eq("id", id).maybeSingle();
-  const number = created.data?.number ?? null;
-
-  refresh();
-  return successState(number ? t("jobs.form.created", { number }) : t("jobs.form.createdPlain"), {
-    id,
-    number,
-  });
+  return announceCreated(supabase, id);
 }
 
 /** The owner corrects the details of a job. Status and stages are not touched. */

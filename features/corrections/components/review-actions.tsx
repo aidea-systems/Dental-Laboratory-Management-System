@@ -241,13 +241,35 @@ function ReturnFields({
   state,
   stages,
   employees,
+  simple,
 }: {
   state: FormState<ResolvedCorrection>;
   stages: PlanStage[];
   employees: Person[];
+  simple: boolean;
 }) {
   const [stageId, setStageId] = useState(state.values?.stageId ?? "");
   const [assigneeId, setAssigneeId] = useState(state.values?.assigneeId ?? NO_ASSIGNEE);
+
+  // A free laboratory: the job has one step and the laboratory one person, so there is
+  // no stage to choose and nobody to give it to. The note is what the database keeps as
+  // the instruction, which the owner alone reads there.
+  if (simple) {
+    return (
+      <>
+        <input type="hidden" name="stageId" value={stages[0]?.id ?? ""} />
+        <Textarea
+          label={t("simpleWork.correction.note")}
+          hint={t("simpleWork.correction.noteHint")}
+          name="instruction"
+          rows={4}
+          maxLength={INSTRUCTION_MAX_LENGTH}
+          defaultValue={state.values?.instruction ?? ""}
+          error={state.fieldErrors?.instruction ?? state.fieldErrors?.stageId}
+        />
+      </>
+    );
+  }
 
   return (
     <>
@@ -304,6 +326,7 @@ export function ReturnCorrectionButton({
   subject,
   stages,
   employees,
+  simple = false,
 }: {
   jobId: string;
   correctionId: string;
@@ -311,6 +334,8 @@ export function ReturnCorrectionButton({
   subject: string;
   stages: PlanStage[];
   employees: Person[];
+  /** A free laboratory: one step, no employees. */
+  simple?: boolean;
 }) {
   const toast = useToast();
   const [open, setOpen] = useState(false);
@@ -322,14 +347,14 @@ export function ReturnCorrectionButton({
         icon={<Undo2 aria-hidden="true" className="size-5" />}
         onClick={() => setOpen(true)}
       >
-        {t("corrections.open.return")}
+        {simple ? t("simpleWork.correction.return") : t("corrections.open.return")}
         <span className="sr-only">{` ${subject}`}</span>
       </Button>
       {open ? (
         <FormDialog<ResolvedCorrection>
-          title={t("corrections.return.title")}
-          description={t("corrections.return.hint")}
-          submitLabel={t("corrections.return.submit")}
+          title={simple ? t("simpleWork.correction.title") : t("corrections.return.title")}
+          description={simple ? t("simpleWork.correction.hint") : t("corrections.return.hint")}
+          submitLabel={simple ? t("simpleWork.correction.return") : t("corrections.return.submit")}
           action={returnCorrectionAction.bind(null, jobId, correctionId)}
           onClose={() => setOpen(false)}
           onSuccess={(state) => {
@@ -337,7 +362,9 @@ export function ReturnCorrectionButton({
             if (state.message) toast.success(state.message);
           }}
         >
-          {(state) => <ReturnFields state={state} stages={stages} employees={employees} />}
+          {(state) => (
+            <ReturnFields state={state} stages={stages} employees={employees} simple={simple} />
+          )}
         </FormDialog>
       ) : null}
     </>

@@ -1,6 +1,6 @@
 # Dental Laboratory Management System: what is built
 
-State on 2026-12-31 (with the public website, closed registration, the system administrator, the laboratories it opens, and clinics and laboratories that connect by code). This document describes every function
+State on 2027-01-01 (with the public website, closed registration, the system administrator, the laboratories it opens, clinics and laboratories that connect by code, and the free tier of a laboratory). This document describes every function
 the application has today, role by role and module by module. It describes what exists,
 not what was planned: the plan is `BUILD_PHASES.md`, the original requirements are the SRS,
 the history of decisions is `PROGRESS.md`, and what is still the owner's to do is
@@ -99,6 +99,41 @@ Rules that hold everywhere:
   names nobody of the laboratory.
 - **Lists, boards, the calendar, the dashboard, notifications and history hold no patient
   and no amount of money.**
+
+**The free tier of a laboratory** (built 2027-01-01, on this computer; not on the live
+application yet). A laboratory is a full one or a partner laboratory on the free tier.
+The system administrator says which when opening it ("Paket" in "Novi laboratorij") and
+can unlock a free one ("Otključaj puni paket"): its jobs and its owner stay, everything
+below opens, and there is no way back.
+
+- **What a free laboratory has:** its owner's sign-in (in two steps, as every owner),
+  clinics (by code or added by hand), work types, inquiries, jobs, the files and the
+  patient of a job, the conversation with the clinic, corrections, delivery, the
+  archive, the export and the retention settings.
+- **What it lacks:** employees and the accountant, templates and stages, materials,
+  the price list, payments ("Upiši uplatu"), external costs, obračuni, invoices,
+  invoices by e-mail, salaries and the monthly result. The database refuses each of
+  them for a free laboratory, whatever the screen shows.
+- **The owner's menu is that of a full laboratory, with a lock on what is missing.** A
+  locked item cannot be pressed. A locked page's address leads to "Puni paket", which
+  lists what the full tier adds and has "Zatraži puni paket" (a message to the contact
+  address).
+- **A job has four statuses:** Prihvaćeno, U izradi, Završeno, Isporučeno. The owner
+  moves it with "Započni rad" and "Završi rad" on the job's card "Status rada", and
+  marks the delivery on "Isporuka" as in every laboratory. The lists show the same four
+  words.
+- **A price is typed every time:** "Novi posao" and "Prihvati upit" ask for "Cijena
+  (€)" in place of the template, and refuse without it. The owner reads and changes it
+  on the job under "Cijena posla".
+- **The clinic reads the price on its job's page** ("Cijena", "Upisao ju je
+  laboratorij."). Nothing of a free laboratory is counted in what the clinic owes:
+  nobody records a payment there.
+- **A correction** the clinic asks for returns the job to "Prihvaćeno" ("Vrati u
+  izradu", with a note the owner alone reads), or is declined as everywhere.
+
+Not built yet: a laboratory ordering work from other laboratories with the same login
+(today a laboratory that only orders is still a clinic marked "Partnerski laboratorij",
+section 4).
 
 ## 3. Accounts and sign-in
 
@@ -769,6 +804,7 @@ when, and cannot be edited or deleted by anyone.
 | -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | Two-step sign-in for the owner               | Built and **switched on** (2026-12-31). It was off for the MVP from 2026-12-29.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
 | Many laboratories in one platform            | **Built, and live since 2026-12-31.** The database records which laboratory every row belongs to and which clinic works with which laboratory, refuses a write or a direct read across laboratories, every function answers with the caller's laboratory's rows only (a test calls each of them as a second laboratory's people), each laboratory has its own series of numbers, settings, details for invoices and names, and the administrator opens a laboratory together with its owner's invitation ("Laboratoriji"). A clinic and a laboratory connect by code, a clinic sees its jobs at all its laboratories with one account and chooses the laboratory on "Novi upit" (section 4). That one laboratory reads and changes nothing of another is tested in the database (every table, function and stored file) and through the application. Decided against (the owner, 2026-12-31): a clinic's doctors inviting colleagues, and merging a laboratory's hand-made record of a clinic with the clinic's own account: every account of a doctor comes from the administrator. |
+| Ordering from other laboratories, one login  | Not built (step 2 of the free tier): a laboratory's owner switching between "the laboratory" and "ordering". It changes the core of the permissions and waits for the owner's yes.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
 | Declarations (Phase 13)                      | Not started; waits for the owner's template.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
 | Phase 15                                     | Not approved.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
 | Fiscalisation, e-invoices, VAT               | Not built, by the owner's decision. Whether invoices may be issued this way is a question for the accountant.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |

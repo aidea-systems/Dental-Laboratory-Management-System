@@ -7,7 +7,7 @@ import { InvitationsList } from "@/features/accounts/components/invitations-list
 import { InviteButton } from "@/features/accounts/components/invite-button";
 import { UsersList } from "@/features/accounts/components/users-list";
 import { listClinicOptions, listInvitations, listUsers } from "@/features/accounts/queries";
-import { begin, requireRole } from "@/lib/auth/session";
+import { begin, requireFullTier, requireRole } from "@/lib/auth/session";
 import { t } from "@/lib/i18n";
 
 export const metadata: Metadata = { title: t("users.title") };
@@ -17,6 +17,7 @@ export default async function UsersPage() {
     Promise.all([listUsers(), listInvitations(), listClinicOptions("kept")]),
   );
   const owner = await requireRole("owner");
+  requireFullTier(owner);
   const [users, invitations, clinics] = await reading;
 
   return (

@@ -1,3 +1,4 @@
+import { requiredPriceField } from "@/features/finance/schemas";
 import { z } from "@/lib/validation/zod";
 import {
   optionalDateField,
@@ -43,6 +44,13 @@ const partnerDetails = { ...details, patientName: optionalText(160) };
 
 export const createPartnerJobSchema = createJobSchema.extend(partnerDetails);
 export const updatePartnerJobSchema = updateJobSchema.extend(partnerDetails);
+
+// A free laboratory (lib/auth/tiers.ts) chooses no template, the database has its one,
+// and types the price every time.
+export const createSimpleJobSchema = createJobSchema
+  .omit({ templateId: true })
+  .extend({ price: requiredPriceField });
+export const createSimplePartnerJobSchema = createSimpleJobSchema.extend(partnerDetails);
 
 /** What creating a job hands back: where to go, and the number to announce. */
 export interface CreatedJob {

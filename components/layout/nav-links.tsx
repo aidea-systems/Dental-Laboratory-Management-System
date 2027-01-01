@@ -1,9 +1,11 @@
 "use client";
 
+import { Lock } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState, type MouseEvent, type ReactNode } from "react";
+import { t } from "@/lib/i18n";
 import { cn } from "@/lib/utils/cn";
 
 export interface NavItem {
@@ -23,6 +25,12 @@ export interface NavItem {
    * a list and the pages opened from it. A beginning of an address, not always a page.
    */
   covers?: string[];
+  /**
+   * A page of the full tier, for the owner of a free laboratory (the owner of the
+   * platform, 2027-01-01: "same sidebar as paying laboratory but put a lock symbol on
+   * it so they cannot press"): the item is drawn with a lock and is no link.
+   */
+  locked?: boolean;
 }
 
 function isUnder(pathname: string, href: string): boolean {
@@ -104,6 +112,23 @@ export function NavLinks({
   return (
     <ul className="flex flex-col gap-1">
       {items.map((item) => {
+        if (item.locked) {
+          // Text, not a link and not a button: there is nothing to press. The lock is
+          // said in words too, for whoever does not see it.
+          return (
+            <li key={item.href}>
+              <span
+                data-locked="true"
+                className="flex min-h-12 cursor-not-allowed items-center gap-3 rounded-xl px-3 text-base font-medium text-slate-400"
+              >
+                {item.icon}
+                <span className="min-w-0 flex-1">{item.label}</span>
+                <Lock aria-hidden="true" className="size-4 shrink-0" />
+                <span className="sr-only">{t("tier.lockedItem")}</span>
+              </span>
+            </li>
+          );
+        }
         const active = looksActive(item);
         return (
           <li key={item.href}>

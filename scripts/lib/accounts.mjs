@@ -261,6 +261,54 @@ export async function giveDoctorAccount({
  * waits: from then on there are two laboratories, and whatever belonged to "the one
  * laboratory" belongs to nobody until somebody says whose it is.
  */
+/**
+ * A laboratory, opened as the administrator's page "Laboratoriji" opens one: the
+ * laboratory and the invitation of its owner in one step, then the owner accepts and
+ * gets a device. `tier` is "Paket" of the form: a full laboratory unless it says free.
+ * Answers with the owner's own session, past the second step. For a stack on this
+ * computer only: it needs the invented administrator.
+ */
+export async function openLaboratory({
+  admin,
+  administrator,
+  url,
+  publishableKey,
+  password,
+  laboratory,
+}) {
+  const token = randomBytes(32).toString("base64url");
+  const made = await administrator.rpc("create_laboratory", {
+    p_name: laboratory.name,
+    p_owner_email: laboratory.owner.email,
+    p_owner_name: laboratory.owner.fullName,
+    p_token_hash: hashInvitationToken(token),
+    p_tier: laboratory.tier ?? "full",
+  });
+  if (made.error) throw fail(`Could not make the laboratory ${laboratory.name}`, made.error);
+
+  const login = await admin.auth.admin.createUser({
+    email: laboratory.owner.email,
+    password,
+    email_confirm: true,
+    app_metadata: { onboarding: "invitation" },
+  });
+  if (login.error)
+    throw fail(`Could not create the login of ${laboratory.owner.email}`, login.error);
+  const accepted = await admin.rpc("redeem_invitation", {
+    p_token_hash: hashInvitationToken(token),
+    p_user_id: login.data.user.id,
+  });
+  if (accepted.error) throw fail(`${laboratory.owner.email} could not accept`, accepted.error);
+
+  const owner = publicClient(url, publishableKey);
+  const signed = await owner.auth.signInWithPassword({ email: laboratory.owner.email, password });
+  if (signed.error) throw fail(`${laboratory.owner.email} could not sign in`, signed.error);
+  if (OWNER_SECOND_STEP) {
+    await setUpSecondStep(owner, { deviceName: "Demo", issuer: laboratory.name });
+  }
+  return owner;
+}
+
 export async function seedDemoAccounts({
   url,
   publishableKey,
@@ -358,40 +406,16 @@ export async function seedDemoAccounts({
       if (renamed.error) throw fail("Could not name the laboratory", renamed.error);
     }
 
-    // The second laboratory, made as the administrator's page makes one: the laboratory
-    // and the invitation of its owner in one step, then the owner accepts.
+    // The second laboratory, made as the administrator's page makes one.
     if (secondLaboratory) {
-      const token = randomBytes(32).toString("base64url");
-      const made = await client.rpc("create_laboratory", {
-        p_name: secondLaboratory.name,
-        p_owner_email: secondLaboratory.owner.email,
-        p_owner_name: secondLaboratory.owner.fullName,
-        p_token_hash: hashInvitationToken(token),
-      });
-      if (made.error) throw fail("Could not make the second laboratory", made.error);
-
-      const login = await admin.auth.admin.createUser({
-        email: secondLaboratory.owner.email,
+      await openLaboratory({
+        admin,
+        administrator: client,
+        url,
+        publishableKey,
         password,
-        email_confirm: true,
-        app_metadata: { onboarding: "invitation" },
+        laboratory: secondLaboratory,
       });
-      if (login.error) throw fail("Could not create the second owner's login", login.error);
-      const accepted = await admin.rpc("redeem_invitation", {
-        p_token_hash: hashInvitationToken(token),
-        p_user_id: login.data.user.id,
-      });
-      if (accepted.error) throw fail("The second owner could not accept", accepted.error);
-
-      if (OWNER_SECOND_STEP) {
-        const second = publicClient(url, publishableKey);
-        const signed = await second.auth.signInWithPassword({
-          email: secondLaboratory.owner.email,
-          password,
-        });
-        if (signed.error) throw fail("The second owner could not sign in", signed.error);
-        await setUpSecondStep(second, { deviceName: "Demo", issuer: secondLaboratory.name });
-      }
     }
   }
 

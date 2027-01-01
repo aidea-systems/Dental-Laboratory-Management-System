@@ -8,7 +8,7 @@ import { buttonClasses } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { listTemplates } from "@/features/templates/queries";
-import { begin, requireRole } from "@/lib/auth/session";
+import { begin, requireFullTier, requireRole } from "@/lib/auth/session";
 import { t, tPlural } from "@/lib/i18n";
 
 export const metadata: Metadata = { title: t("templates.title") };
@@ -24,7 +24,7 @@ function NewTemplateLink() {
 
 export default async function TemplatesPage() {
   const reading = begin(() => listTemplates());
-  await requireRole("owner");
+  requireFullTier(await requireRole("owner"));
   const templates = await reading;
 
   return (

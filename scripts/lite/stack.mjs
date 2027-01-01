@@ -28,6 +28,7 @@ import {
   DEMO_SECOND_LABORATORY,
   DEMO_CATALOGUE,
   DEMO_CLINIC,
+  DEMO_FREE_LABORATORY,
   DEMO_PASSWORD,
   DEMO_VIEWER,
   LITE_JWT_SECRET,
@@ -512,6 +513,7 @@ export async function startLiteStack({
         log,
         sysAdmin: DEMO_ADMIN,
         secondLaboratory: DEMO_SECOND_LABORATORY,
+        freeLaboratory: DEMO_FREE_LABORATORY,
       });
     }
     ready = true;
@@ -601,6 +603,12 @@ if (isMain) {
       `    ${stack.url}/__lite/code?email=${DEMO_ADMIN.email}`,
       "  And the owner of the second laboratory:",
       `    ${stack.url}/__lite/code?email=${DEMO_SECOND_LABORATORY.owner.email}`,
+      ...(stack.demo
+        ? [
+            "  And the owner of the free laboratory:",
+            `    ${stack.url}/__lite/code?email=${DEMO_FREE_LABORATORY.owner.email}`,
+          ]
+        : []),
       "",
     );
   }

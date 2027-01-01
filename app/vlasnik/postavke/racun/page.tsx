@@ -6,7 +6,7 @@ import { InvoiceSettingsForm } from "@/features/invoices/components/invoice-sett
 import { getInvoiceSettings } from "@/features/invoices/queries";
 import { LogoCard } from "@/features/logos/components/logo-card";
 import { getLogoPreview } from "@/features/logos/queries";
-import { begin, requireRole } from "@/lib/auth/session";
+import { begin, requireFullTier, requireRole } from "@/lib/auth/session";
 import { t } from "@/lib/i18n";
 
 export const metadata: Metadata = { title: t("invoices.settings.title") };
@@ -15,7 +15,7 @@ export const metadata: Metadata = { title: t("invoices.settings.title") };
 // its number looks (Phase 12). An invoice that exists keeps what it said on its day.
 export default async function InvoiceSettingsPage() {
   const reading = begin(() => Promise.all([getInvoiceSettings(), getLogoPreview("owner")]));
-  await requireRole("owner");
+  requireFullTier(await requireRole("owner"));
   const [settings, logo] = await reading;
 
   return (

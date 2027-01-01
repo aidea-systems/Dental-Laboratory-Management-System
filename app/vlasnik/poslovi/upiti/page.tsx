@@ -21,7 +21,7 @@ export const metadata: Metadata = { title: t("inquiries.title") };
 // accepted leaves this list and appears among the jobs in production.
 export default async function InquiriesPage() {
   const reading = begin(() => Promise.all([listOpenInquiries(), listRejectedInquiries()]));
-  await requireRole("owner");
+  const owner = await requireRole("owner");
   const [open, rejected] = await reading;
   const toDecide = open.filter((inquiry) => !inquiry.needsInfo).length;
 
@@ -36,7 +36,7 @@ export default async function InquiriesPage() {
           </Link>
         }
       />
-      <JobsTabs current="inquiries" toDecide={toDecide} />
+      <JobsTabs current="inquiries" toDecide={toDecide} free={owner.laboratoryTier === "free"} />
 
       {open.length === 0 ? (
         <Card>

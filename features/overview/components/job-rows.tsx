@@ -4,6 +4,8 @@ import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { JobStatusBadge, PriorityBadge } from "@/features/jobs/components/job-badges";
+import { SimpleStatusBadge } from "@/features/tiers/components/simple-status-badge";
+import { simpleStatusOf } from "@/features/tiers/status";
 import { EMPTY_VALUE, formatDate } from "@/lib/format";
 import { t } from "@/lib/i18n";
 import { cn } from "@/lib/utils/cn";
@@ -89,8 +91,18 @@ function Cell({
   );
 }
 
-function JobRow({ job, today }: { job: OwnerJob; today: string }) {
+function JobRow({ job, today, simple }: { job: OwnerJob; today: string; simple: boolean }) {
   const late = isOverdue(job, today);
+  // A free laboratory reads its four statuses; what is none of them (an inquiry, a
+  // correction, a closed or archived job) is said as everywhere.
+  const simpleStatus =
+    simple && !job.closedReason && !job.archivedAt
+      ? simpleStatusOf({
+          status: job.status,
+          stageStatus: job.stageStatus,
+          delivered: job.deliveryStatus === "delivered",
+        })
+      : null;
 
   return (
     <li>
@@ -110,8 +122,14 @@ function JobRow({ job, today }: { job: OwnerJob; today: string }) {
                 {job.number}
               </span>
               <span className="flex flex-wrap items-center gap-2 2xl:order-5">
-                <JobStatusBadge status={job.status} />
-                <JobMarks job={job} />
+                {simpleStatus ? (
+                  <SimpleStatusBadge status={simpleStatus} />
+                ) : (
+                  <>
+                    <JobStatusBadge status={job.status} />
+                    <JobMarks job={job} />
+                  </>
+                )}
               </span>
               <span className="2xl:order-9">
                 {job.priority === "normal" ? (
@@ -242,6 +260,7 @@ export function JobRows({
   base,
   filters,
   today,
+  simple = false,
 }: {
   jobs: OwnerJob[];
   total: number;
@@ -249,13 +268,15 @@ export function JobRows({
   base: string;
   filters: JobFilters;
   today: string;
+  /** A free laboratory: each job says one of its four statuses. */
+  simple?: boolean;
 }) {
   return (
     <>
       <Headings base={base} filters={filters} />
       <ul className="flex flex-col gap-3 2xl:gap-2">
         {jobs.map((job) => (
-          <JobRow key={job.id} job={job} today={today} />
+          <JobRow key={job.id} job={job} today={today} simple={simple} />
         ))}
       </ul>
       <Pages base={base} filters={filters} total={total} />

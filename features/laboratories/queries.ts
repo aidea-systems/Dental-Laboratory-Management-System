@@ -1,6 +1,7 @@
 import "server-only";
 
 import type { AccountStatus } from "@/lib/auth/routes";
+import { toLaboratoryTier, type LaboratoryTier } from "@/lib/auth/tiers";
 import { createClient } from "@/lib/supabase/server";
 
 // The laboratories, for the system administrator: what an account needs to know about
@@ -14,6 +15,8 @@ export interface LaboratoryOption {
 }
 
 export interface LaboratoryItem extends LaboratoryOption {
+  /** Free: a partner laboratory, which the administrator can unlock. */
+  tier: LaboratoryTier;
   createdAt: string;
   owners: { id: string; fullName: string; status: AccountStatus }[];
   /** The people whose invitation to become an owner is still open. */
@@ -60,7 +63,7 @@ export async function listClinicLaboratories(): Promise<Record<string, string[]>
 export async function listLaboratories(now: Date = new Date()): Promise<LaboratoryItem[]> {
   const supabase = await createClient();
   const [laboratories, people, invitations, clinics] = await Promise.all([
-    supabase.from("laboratories").select("id, name, created_at").order("name"),
+    supabase.from("laboratories").select("id, name, tier, created_at").order("name"),
     supabase
       .from("profiles")
       .select("id, full_name, role, status, laboratory_id")
@@ -86,6 +89,7 @@ export async function listLaboratories(now: Date = new Date()): Promise<Laborato
     return {
       id: laboratory.id,
       name: laboratory.name,
+      tier: toLaboratoryTier(laboratory.tier) ?? "full",
       createdAt: laboratory.created_at,
       owners: own
         .filter((person) => person.role === "owner")

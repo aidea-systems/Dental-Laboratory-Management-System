@@ -66,6 +66,20 @@ export const DEMO_SECOND_LABORATORY = {
 };
 
 /**
+ * A partner laboratory on the free tier, in the full demo on this computer only
+ * (`npm run local`, `npm run demo`): the invented administrator opens it as the page
+ * "Laboratoriji" does, with "Paket" set to the free one. It has a clinic of its own with
+ * a doctor, and three jobs, one at each of the first three statuses and one delivered.
+ * The browser tests do not get it: each makes a free laboratory of its own.
+ */
+export const DEMO_FREE_LABORATORY = {
+  name: "Laboratorij Besplatni",
+  owner: { email: "besplatni@lab.test", fullName: "Vlasnik Besplatni" },
+  clinic: "Ordinacija Uzorak",
+  dentist: { email: "uzorak@lab.test", fullName: "Doktor Uzorak" },
+};
+
+/**
  * Invented work types and templates, so a job can be created right after `npm run lite`.
  * The stage lists are the two examples of SRS 6.1; a real laboratory enters its own.
  */

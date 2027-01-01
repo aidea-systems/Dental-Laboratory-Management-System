@@ -1,15 +1,36 @@
 "use client";
 
-import { Pencil, Plus } from "lucide-react";
+import { LockOpen, Pencil, Plus } from "lucide-react";
 import { useState } from "react";
+import { ActionButton } from "@/components/ui/action-button";
 import { Button } from "@/components/ui/button";
 import { FormDialog } from "@/components/ui/form-dialog";
 import { Input } from "@/components/ui/input";
+import { Select } from "@/components/ui/select";
 import { useToast } from "@/components/ui/toast";
 import { InvitationLinkDialog } from "@/features/accounts/components/invitation-link-dialog";
 import type { InvitationLink } from "@/features/accounts/types";
 import { t } from "@/lib/i18n";
-import { createLaboratoryAction, renameLaboratoryAction } from "../actions";
+import type { FormState } from "@/lib/validation/form-state";
+import { createLaboratoryAction, renameLaboratoryAction, unlockLaboratoryAction } from "../actions";
+
+/** The tier, kept in state: a select loses its choice when the form comes back with an error. */
+function TierSelect({ state }: { state: FormState<InvitationLink> }) {
+  const [tier, setTier] = useState(state.values?.tier ?? "full");
+  return (
+    <Select
+      label={t("admin.laboratories.tier")}
+      name="tier"
+      hint={t("admin.laboratories.tierHint")}
+      value={tier}
+      onChange={(event) => setTier(event.target.value)}
+      error={state.fieldErrors?.tier}
+    >
+      <option value="full">{t("admin.laboratories.tierFull")}</option>
+      <option value="free">{t("admin.laboratories.tierFree")}</option>
+    </Select>
+  );
+}
 
 /**
  * Opens the form of a new laboratory, then shows the link of its owner's invitation: the
@@ -34,6 +55,7 @@ export function NewLaboratoryButton() {
         >
           {(state) => (
             <>
+              <TierSelect state={state} />
               <Input
                 label={t("admin.laboratories.name")}
                 name="name"
@@ -72,6 +94,28 @@ export function NewLaboratoryButton() {
         <InvitationLinkDialog link={step} onClose={() => setStep("closed")} />
       ) : null}
     </>
+  );
+}
+
+/**
+ * Makes a free laboratory a full one. Asked first: there is no way back (a full
+ * laboratory holds employees, invoices and payments that a free one cannot).
+ */
+export function UnlockLaboratoryButton({ id, name }: { id: string; name: string }) {
+  return (
+    <ActionButton
+      icon={<LockOpen aria-hidden="true" className="size-5" />}
+      action={unlockLaboratoryAction.bind(null, id)}
+      successMessage={t("admin.laboratories.unlocked")}
+      confirm={{
+        title: t("admin.laboratories.unlockTitle"),
+        description: t("admin.laboratories.unlockDescription", { name }),
+        confirmLabel: t("admin.laboratories.unlockConfirm"),
+      }}
+    >
+      {t("admin.laboratories.unlock")}
+      <span className="sr-only"> {name}</span>
+    </ActionButton>
   );
 }
 

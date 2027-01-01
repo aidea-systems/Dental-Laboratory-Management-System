@@ -25,8 +25,10 @@ import { LogoutButton } from "@/features/auth/components/logout-button";
 import { DemoLink } from "@/features/demo-viewer/components/demo-link";
 import { NotificationBell } from "@/features/notifications/components/notification-bell";
 import { unreadNotificationCount } from "@/features/notifications/queries";
+import { TierNotice } from "@/features/tiers/components/tier-notice";
 import type { UserRole } from "@/lib/auth/routes";
 import { requireRole } from "@/lib/auth/session";
+import { isFullTierPath } from "@/lib/auth/tiers";
 import { t, tk } from "@/lib/i18n";
 import { NavLinks, type NavItem } from "./nav-links";
 
@@ -271,12 +273,18 @@ async function Shell({ role, children }: { role: UserRole; children: ReactNode }
   const user = await requireRole(role);
   // A partner laboratory is a dentist's account with other words (features/clinics/kind.ts).
   const kind = role === "dentist" ? user.clinicKind : null;
+  // A free laboratory has the menu of a full one, with the paid parts locked.
+  const free = role === "owner" && user.laboratoryTier === "free";
   const items =
     kind === "laboratory"
       ? NAVIGATION[role].map((item) =>
           item.href === CLINIC_PAGE ? { ...item, label: tk(kind, "nav.clinic") } : item,
         )
-      : NAVIGATION[role];
+      : free
+        ? NAVIGATION[role].map((item) =>
+            isFullTierPath(item.href) ? { ...item, locked: true } : item,
+          )
+        : NAVIGATION[role];
   const notificationsPath = NOTIFICATIONS_PATH[role];
   const unread = notificationsPath ? await unreadNotificationCount().catch(() => 0) : 0;
 
@@ -289,6 +297,7 @@ async function Shell({ role, children }: { role: UserRole; children: ReactNode }
         </div>
         <nav aria-label={t("nav.main")} className="flex-1 px-3">
           <NavLinks items={items} variant="side" />
+          {free ? <TierNotice className="mt-4" /> : null}
         </nav>
         <div className="flex flex-col gap-3 border-t border-slate-200 p-4">
           <p className="truncate text-sm font-medium text-slate-800">{user.fullName}</p>

@@ -39,13 +39,13 @@ export default async function ArchivePage({ searchParams }: PageProps<"/vlasnik/
       countInquiriesToDecide(),
     ]),
   );
-  await requireRole("owner");
+  const owner = await requireRole("owner");
   const [{ jobs, total }, options, toDecide] = await reading;
 
   return (
     <Wide>
       <PageHeader title={t("jobs.title")} />
-      <JobsTabs current="archive" toDecide={toDecide} />
+      <JobsTabs current="archive" toDecide={toDecide} free={owner.laboratoryTier === "free"} />
       <p className="-mt-2 mb-6 text-slate-700">{t("overview.archive.description")}</p>
       <JobFilters base={BASE} filters={filters} options={options} archive />
       {jobs.length === 0 ? (
@@ -75,6 +75,7 @@ export default async function ArchivePage({ searchParams }: PageProps<"/vlasnik/
             base={BASE}
             filters={filters}
             today={todayInZagreb()}
+            simple={owner.laboratoryTier === "free"}
           />
         </>
       )}

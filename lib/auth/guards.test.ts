@@ -2,6 +2,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { ROLE_HOME, type UserRole } from "./routes";
+import { FULL_TIER_AREAS, LOCKED_PATH } from "./tiers";
 
 // Standing guards, read from the source files themselves.
 //
@@ -78,6 +79,43 @@ describe("role areas", () => {
   }
 });
 
+describe("the pages of the full tier", () => {
+  // The owner of a free laboratory sees the items of the paid parts locked. A locked
+  // item is not a wall: the address can be typed. So every page of such an area sends a
+  // free laboratory's owner to the page that says what the full tier holds. (The
+  // database refuses the writes regardless, and a free laboratory has no such rows.)
+  const area = path.join(root, "app", "vlasnik");
+  const pages = filesUnder(area, (name) => name === "page.tsx");
+  const addressOf = (page: string) =>
+    `/${relative(page)
+      .replace(/^app\//, "")
+      .replace(/\/?page\.tsx$/, "")}`;
+  const inFullTier = (address: string) =>
+    FULL_TIER_AREAS.some((full) => address === full || address.startsWith(`${full}/`));
+
+  it("each area named in the list exists", () => {
+    const addresses = pages.map(addressOf);
+    for (const full of FULL_TIER_AREAS) {
+      expect(
+        addresses.some((address) => address === full || address.startsWith(`${full}/`)),
+        full,
+      ).toBe(true);
+    }
+  });
+
+  it("a page of the full tier turns a free laboratory away, and no other page does", () => {
+    for (const page of pages) {
+      const source = readFileSync(page, "utf8");
+      expect(source.includes("requireFullTier("), relative(page)).toBe(inFullTier(addressOf(page)));
+    }
+  });
+
+  it("the page a free laboratory is sent to is not one of them", () => {
+    expect(inFullTier(LOCKED_PATH)).toBe(false);
+    expect(pages.map(addressOf)).toContain(LOCKED_PATH);
+  });
+});
+
 describe("server actions", () => {
   // Actions a signed-out visitor must be able to call, each with what protects it instead.
   const PUBLIC_ACTIONS: Record<string, string> = {
@@ -103,7 +141,7 @@ describe("server actions", () => {
   // the open inquiries of their own clinic); this list is so that opening an action to
   // another role is a decision somebody wrote down.
   const OWNER_FEATURES =
-    /features\/(accounts|clinics|connections|corrections|delivery|export|files|finance|inquiries|invoices|jobs|materials|overview|production|retention|salaries|statements|templates|work-types)\//;
+    /features\/(accounts|clinics|connections|corrections|delivery|export|files|finance|inquiries|invoices|jobs|materials|overview|production|retention|salaries|statements|templates|tiers|work-types)\//;
   const NOT_OWNER_ONLY: Record<string, string> = {
     // A dentist sends, corrects and answers an inquiry (Phase 4).
     submitInquiryAction: 'requireRole("dentist")',
@@ -190,6 +228,7 @@ describe("server actions", () => {
       "features/second-step/actions.ts",
       "features/statements/actions.ts",
       "features/templates/actions.ts",
+      "features/tiers/actions.ts",
       "features/work-types/actions.ts",
     ]);
   });

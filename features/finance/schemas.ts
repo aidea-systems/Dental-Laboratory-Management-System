@@ -42,6 +42,16 @@ const withinLimit = (value: string | null) => value === null || Number(value) < 
 const aboveZero = (value: string) => toCents(value) > 0;
 const notInFuture = (value: string | null) => value === null || value <= todayInZagreb();
 
+/**
+ * A price that must be typed: a free laboratory has no price list, so a job of its gets
+ * its price when it is registered or its inquiry accepted (the owner of the platform,
+ * 2027-01-01).
+ */
+export const requiredPriceField = numberField({ maxDecimals: 2 }).refine(
+  withinLimit,
+  t("finance.errors.amountTooLarge"),
+);
+
 /** The price of a job and the day it is due. An empty price means "not priced". */
 export const jobPriceSchema = z.object({
   price: optionalNumberField({ maxDecimals: 2 }).refine(

@@ -12,8 +12,10 @@ export const metadata: Metadata = { title: t("jobs.new") };
 
 export default async function NewJobPage() {
   const reading = begin(() => getJobFormOptions());
-  await requireRole("owner");
+  const owner = await requireRole("owner");
   const options = await reading;
+  // A free laboratory makes its jobs with one step: no template is asked for.
+  const simple = owner.laboratoryTier === "free";
 
   // A job needs a dentist of a clinic, a work type and a template. Until all three exist,
   // the page says what is missing and where to add it, instead of a form that cannot work.
@@ -32,7 +34,7 @@ export default async function NewJobPage() {
       link: t("nav.workTypes"),
     });
   }
-  if (options.templates.length === 0) {
+  if (!simple && options.templates.length === 0) {
     missing.push({
       text: t("jobs.form.setupTemplate"),
       href: "/vlasnik/predlosci",
@@ -63,7 +65,7 @@ export default async function NewJobPage() {
           </ul>
         </Card>
       ) : (
-        <NewJobForm options={options} />
+        <NewJobForm options={options} simple={simple} />
       )}
     </>
   );

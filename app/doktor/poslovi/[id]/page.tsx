@@ -21,7 +21,7 @@ import {
 } from "@/features/inquiries/components/clinic-inquiry-actions";
 import { InquiryMessages } from "@/features/inquiries/components/inquiry-messages";
 import { listInquiryMessages, listInquiryWorkTypes } from "@/features/inquiries/queries";
-import { getClinicJob } from "@/features/jobs/clinic-queries";
+import { getClinicJob, getClinicJobPrice } from "@/features/jobs/clinic-queries";
 import { ClinicStateBadge } from "@/features/jobs/components/clinic-job-row";
 import { JobStatusBadge } from "@/features/jobs/components/job-badges";
 import { deliveryMethodName } from "@/features/delivery/labels";
@@ -32,7 +32,7 @@ import {
   isOpenInquiry,
 } from "@/features/jobs/labels";
 import { begin, beginAs, requireRole } from "@/lib/auth/session";
-import { EMPTY_VALUE, formatDate, formatDateTime } from "@/lib/format";
+import { EMPTY_VALUE, formatDate, formatDateTime, formatMoney } from "@/lib/format";
 import { t, tk } from "@/lib/i18n";
 import { cn } from "@/lib/utils/cn";
 
@@ -66,6 +66,9 @@ export default async function ClinicJobPage({ params }: PageProps<"/doktor/poslo
       listInquiryMessages(id, "dentist"),
       listReviews(id, "dentist"),
       listCorrections(id, "dentist"),
+      // Only a free laboratory's job has a price here (the function says nothing of any
+      // other): what the clinic owes a full laboratory is on "Ordinacija".
+      getClinicJobPrice(id),
     ]),
   );
   preloadClinicJobFiles(id);
@@ -82,7 +85,7 @@ export default async function ClinicJobPage({ params }: PageProps<"/doktor/poslo
   // Past the inquiry, and neither closed nor archived: the clinic can write to the
   // laboratory and ask for a correction, also after the work is done (D18).
   const active = job.status !== "inquiry" && job.closedReason === null && !job.isArchived;
-  const [[messages, allReviews, allCorrections], workTypes] = await Promise.all([
+  const [[messages, allReviews, allCorrections, price], workTypes] = await Promise.all([
     beside,
     open ? listInquiryWorkTypes(job.workTypeId, job.laboratoryId) : null,
   ]);
@@ -182,6 +185,14 @@ export default async function ClinicJobPage({ params }: PageProps<"/doktor/poslo
             <Fact label={tk(kind, "jobs.fields.dentist")}>{job.dentistName}</Fact>
             <Fact label={t("dentist.jobs.sentLabel")}>{formatDate(job.receivedDate)}</Fact>
             <Fact label={t("inquiries.form.requestedDate")}>{formatDate(job.requestedDate)}</Fact>
+            {price === null ? null : (
+              <Fact label={t("simpleWork.clinicPrice")}>
+                {formatMoney(price)}
+                <span className="block text-sm text-slate-600">
+                  {t("simpleWork.clinicPriceHint")}
+                </span>
+              </Fact>
+            )}
             <Fact label={t("jobs.fields.description")} wide>
               {job.description}
             </Fact>

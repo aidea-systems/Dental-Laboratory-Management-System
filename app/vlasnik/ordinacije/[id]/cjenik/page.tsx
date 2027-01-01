@@ -4,7 +4,7 @@ import { BackLink } from "@/components/layout/back-link";
 import { PageHeader } from "@/components/layout/page-header";
 import { getClinic } from "@/features/clinics/queries";
 import { PriceList } from "@/features/finance/components/price-list";
-import { begin, requireRole } from "@/lib/auth/session";
+import { begin, requireFullTier, requireRole } from "@/lib/auth/session";
 import { t } from "@/lib/i18n";
 
 export const metadata: Metadata = { title: t("finance.prices.pageTitle") };
@@ -15,7 +15,7 @@ export default async function ClinicPricesPage({
 }: PageProps<"/vlasnik/ordinacije/[id]/cjenik">) {
   const { id } = await params;
   const reading = begin(() => getClinic(id));
-  await requireRole("owner");
+  requireFullTier(await requireRole("owner"));
   const clinic = await reading;
   if (!clinic) notFound();
 

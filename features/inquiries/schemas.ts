@@ -1,4 +1,5 @@
 import { z } from "@/lib/validation/zod";
+import { requiredPriceField } from "@/features/finance/schemas";
 import { t } from "@/lib/i18n";
 import {
   optionalDateField,
@@ -35,6 +36,11 @@ export const acceptInquirySchema = z.object({
   priority: z.enum(["normal", "high", "urgent"]),
   labInstruction: optionalText(4000),
 });
+
+/** A free laboratory accepts: no template to choose, and the price every time. */
+export const acceptSimpleInquirySchema = acceptInquirySchema
+  .omit({ templateId: true })
+  .extend({ price: requiredPriceField });
 
 /** A question to the clinic, the clinic's answer, or the reason of a rejection. */
 export const inquiryMessageSchema = z.object({ message: requiredText(2000) });

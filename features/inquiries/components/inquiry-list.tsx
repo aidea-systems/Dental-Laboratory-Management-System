@@ -1,8 +1,9 @@
-import { ChevronRight, Hourglass } from "lucide-react";
+import { ChevronRight, Hourglass, Lock } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
+import { isFullTierPath } from "@/lib/auth/tiers";
 import { formatDate } from "@/lib/format";
 import { t, tPlural } from "@/lib/i18n";
 import { cn } from "@/lib/utils/cn";
@@ -91,7 +92,16 @@ const VIEWS: { view: JobsView; href: Route; label: string }[] = [
  * number is how many inquiries wait for the owner's decision; it is read out in full, not
  * as a bare digit.
  */
-export function JobsTabs({ current, toDecide }: { current: JobsView; toDecide: number }) {
+export function JobsTabs({
+  current,
+  toDecide,
+  free = false,
+}: {
+  current: JobsView;
+  toDecide: number;
+  /** A free laboratory: its jobs have no stages, so the board of stages is locked. */
+  free?: boolean;
+}) {
   return (
     <nav aria-label={t("inquiries.tabs.label")} className="mb-6">
       {/* `relative`: the row scrolls sideways on a phone, and the label for screen readers
@@ -100,19 +110,31 @@ export function JobsTabs({ current, toDecide }: { current: JobsView; toDecide: n
       <ul className="relative flex gap-1 overflow-x-auto rounded-xl bg-slate-200 p-1">
         {VIEWS.map(({ view, href, label }) => (
           <li key={view} className="flex flex-1">
-            <Link
-              href={href}
-              aria-current={current === view ? "page" : undefined}
-              className={tabClasses(current === view)}
-            >
-              {label}
-              {view === "inquiries" && toDecide > 0 ? (
-                <Badge tone="warning">
-                  <span aria-hidden="true">{toDecide}</span>
-                  <span className="sr-only">{tPlural("inquiries.tabs.toDecide", toDecide)}</span>
-                </Badge>
-              ) : null}
-            </Link>
+            {free && isFullTierPath(href) ? (
+              // Text with a lock: there is nothing to press (lib/auth/tiers.ts).
+              <span
+                data-locked="true"
+                className={cn(tabClasses(false), "cursor-not-allowed text-slate-400")}
+              >
+                {label}
+                <Lock aria-hidden="true" className="size-4 shrink-0" />
+                <span className="sr-only">{t("tier.lockedItem")}</span>
+              </span>
+            ) : (
+              <Link
+                href={href}
+                aria-current={current === view ? "page" : undefined}
+                className={tabClasses(current === view)}
+              >
+                {label}
+                {view === "inquiries" && toDecide > 0 ? (
+                  <Badge tone="warning">
+                    <span aria-hidden="true">{toDecide}</span>
+                    <span className="sr-only">{tPlural("inquiries.tabs.toDecide", toDecide)}</span>
+                  </Badge>
+                ) : null}
+              </Link>
+            )}
           </li>
         ))}
       </ul>

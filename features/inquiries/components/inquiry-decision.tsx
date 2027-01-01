@@ -7,7 +7,7 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { DateInput } from "@/components/ui/date-input";
 import { FormDialog } from "@/components/ui/form-dialog";
-import { Textarea } from "@/components/ui/input";
+import { Input, Textarea } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { useToast } from "@/components/ui/toast";
 import { JOB_PRIORITIES } from "@/features/jobs/labels";
@@ -34,10 +34,12 @@ function AcceptFields({
   state,
   inquiry,
   templates,
+  simple,
 }: {
   state: FormState;
   inquiry: InquiryToDecide;
   templates: Template[];
+  simple: boolean;
 }) {
   // Kept in state: a select does not keep its choice when the form comes back with an error.
   const [templateId, setTemplateId] = useState(
@@ -47,21 +49,35 @@ function AcceptFields({
 
   return (
     <>
-      <Select
-        label={t("jobs.fields.template")}
-        name="templateId"
-        placeholder={t("jobs.form.selectTemplate")}
-        hint={t("jobs.form.templateHint")}
-        value={templateId}
-        onChange={(event) => setTemplateId(event.target.value)}
-        error={state.fieldErrors?.templateId}
-      >
-        {templates.map((template) => (
-          <option key={template.id} value={template.id}>
-            {`${template.name} (${tPlural("templates.stageCount", template.stageCount)})`}
-          </option>
-        ))}
-      </Select>
+      {simple ? (
+        // A free laboratory has no templates and no price list: the price is typed.
+        <Input
+          label={t("simpleWork.priceField")}
+          name="price"
+          hint={t("simpleWork.priceHint")}
+          inputMode="decimal"
+          autoComplete="off"
+          maxLength={20}
+          defaultValue={state.values?.price ?? ""}
+          error={state.fieldErrors?.price}
+        />
+      ) : (
+        <Select
+          label={t("jobs.fields.template")}
+          name="templateId"
+          placeholder={t("jobs.form.selectTemplate")}
+          hint={t("jobs.form.templateHint")}
+          value={templateId}
+          onChange={(event) => setTemplateId(event.target.value)}
+          error={state.fieldErrors?.templateId}
+        >
+          {templates.map((template) => (
+            <option key={template.id} value={template.id}>
+              {`${template.name} (${tPlural("templates.stageCount", template.stageCount)})`}
+            </option>
+          ))}
+        </Select>
+      )}
       <DateInput
         label={t("jobs.fields.expectedDate")}
         name="expectedDate"
@@ -104,10 +120,14 @@ function AcceptFields({
 export function InquiryDecision({
   inquiry,
   templates,
+  simple = false,
 }: {
   inquiry: InquiryToDecide;
   templates: Template[];
+  /** A free laboratory: no template to choose, and a price to type. */
+  simple?: boolean;
 }) {
+  const noTemplates = !simple && templates.length === 0;
   const router = useRouter();
   const toast = useToast();
   const [open, setOpen] = useState<Decision | null>(null);
@@ -129,7 +149,7 @@ export function InquiryDecision({
       <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
         <Button
           icon={<Check aria-hidden="true" className="size-5" />}
-          disabled={templates.length === 0}
+          disabled={noTemplates}
           onClick={() => setOpen("accept")}
         >
           {t("inquiries.accept.button")}
@@ -149,7 +169,7 @@ export function InquiryDecision({
           {t("inquiries.reject.button")}
         </Button>
       </div>
-      {templates.length === 0 ? (
+      {noTemplates ? (
         <p className="mt-3 text-slate-700">
           {`${t("inquiries.accept.noTemplates")} `}
           <Link href="/vlasnik/predlosci" className="font-medium text-brand-800 underline">
@@ -161,13 +181,17 @@ export function InquiryDecision({
       {open === "accept" ? (
         <FormDialog
           title={t("inquiries.accept.title", { number: inquiry.number })}
-          description={t("inquiries.accept.description")}
+          description={
+            simple ? t("simpleWork.acceptDescription") : t("inquiries.accept.description")
+          }
           submitLabel={t("inquiries.accept.submit")}
           action={acceptInquiryAction.bind(null, inquiry.id)}
           onClose={close}
           onSuccess={done}
         >
-          {(state) => <AcceptFields state={state} inquiry={inquiry} templates={templates} />}
+          {(state) => (
+            <AcceptFields state={state} inquiry={inquiry} templates={templates} simple={simple} />
+          )}
         </FormDialog>
       ) : null}
 

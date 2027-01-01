@@ -35,6 +35,7 @@ export async function createLaboratoryAction(
   await requireRole("admin");
   const values = formValues(formData);
   const parsed = newLaboratorySchema.safeParse({
+    tier: text(formData, "tier"),
     name: text(formData, "name"),
     ownerName: text(formData, "ownerName"),
     ownerEmail: text(formData, "ownerEmail"),
@@ -51,10 +52,27 @@ export async function createLaboratoryAction(
     p_owner_name: parsed.data.ownerName,
     p_token_hash: tokenHash,
     p_owner_phone: parsed.data.ownerPhone ?? undefined,
+    p_tier: parsed.data.tier,
   });
   if (error) return errorState(databaseErrorMessage(error), values);
 
   return invitationLink(invitationId, token);
+}
+
+/**
+ * A free laboratory becomes a full one: its jobs and its owner stay, and everything the
+ * free tier lacks opens. There is no way back, and the button asks first.
+ */
+export async function unlockLaboratoryAction(laboratoryId: string): Promise<FormState> {
+  await requireRole("admin");
+  if (!isUuid(laboratoryId)) return errorState(t("admin.laboratories.notFound"));
+
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("unlock_laboratory", { p_laboratory_id: laboratoryId });
+  if (error) return errorState(databaseErrorMessage(error));
+
+  refresh();
+  return successState(t("admin.laboratories.unlocked"));
 }
 
 export async function renameLaboratoryAction(

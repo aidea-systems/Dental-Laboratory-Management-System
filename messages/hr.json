@@ -67,7 +67,10 @@
     "deliveryStatusInvalid": "Taj status ne odgovara načinu isporuke ili stanju posla. Osvježite stranicu i pokušajte ponovno.",
     "warningDaysInvalid": "Upišite cijeli broj dana, od 0 do 30.",
     "deliveryNothingGiven": "Odaberite način ili status isporuke pa pokušajte ponovno.",
-    "viewOnly": "Ovo je demo: ovdje se ništa ne može mijenjati."
+    "viewOnly": "Ovo je demo: ovdje se ništa ne može mijenjati.",
+    "fullTierRequired": "To je dio punog paketa, a laboratorij koristi besplatni.",
+    "freeTierOnly": "Laboratorij sada ima puni paket. Osvježite stranicu.",
+    "priceRequired": "Upišite cijenu posla."
   },
   "validation": {
     "number": {
@@ -3352,7 +3355,18 @@
       "notFound": "Laboratorij nije pronađen. Osvježite stranicu i pokušajte ponovno.",
       "field": "Laboratorij",
       "select": "Odaberite laboratorij",
-      "required": "Odaberite laboratorij."
+      "required": "Odaberite laboratorij.",
+      "tier": "Paket",
+      "tierHint": "Besplatni paket: upiti, poslovi s jednim korakom, datoteke, poruke i cijena po poslu. Bez zaposlenika, faza, materijala, uplata i računa.",
+      "tierFull": "Puni laboratorij",
+      "tierFree": "Partnerski laboratorij (besplatni paket)",
+      "tierRequired": "Odaberite paket.",
+      "freeBadge": "Besplatni paket",
+      "unlock": "Otključaj puni paket",
+      "unlockTitle": "Otključati puni paket?",
+      "unlockDescription": "Laboratorij {name} dobiva zaposlenike, faze, materijale, financije i račune. Njegovi poslovi i vlasnik ostaju. Ovo se ne može vratiti.",
+      "unlockConfirm": "Otključaj",
+      "unlocked": "Laboratorij sada ima puni paket."
     },
     "clinicsEmptyHint": "Otvorite ordinaciju: upišite njezine podatke i doktora koji se prvi prijavljuje. On dobiva pozivnicu.",
     "openClinic": {
@@ -3698,5 +3712,93 @@
       "noLaboratoryHint": "Na stranici „Ordinacija“ upišite kod laboratorija kojem želite slati upite.",
       "openClinic": "Otvori stranicu „Ordinacija“"
     }
+  },
+  "tier": {
+    "lockedItem": "zaključano, dio punog paketa",
+    "notice": {
+      "title": "Besplatni paket",
+      "text": "Stavke s lokotom dio su punog paketa.",
+      "link": "Što donosi puni paket"
+    },
+    "page": {
+      "title": "Puni paket",
+      "back": "Natrag na početnu",
+      "freeTitle": "Vaš laboratorij koristi besplatni paket",
+      "freeLead": "Primate upite, vodite poslove, razmjenjujete datoteke i poruke s naručiteljima i upisujete cijenu svakog posla. Puni paket dodaje:",
+      "parts": {
+        "staff": {
+          "title": "Zaposlenici i faze izrade",
+          "text": "Svaki posao prolazi kroz vaše faze. Zaposlenici ih preuzimaju i završavaju na svom zaslonu, a vi vidite tko što radi."
+        },
+        "templates": {
+          "title": "Predlošci faza",
+          "text": "Faze svake vrste rada složite jednom i birate ih pri otvaranju posla."
+        },
+        "materials": {
+          "title": "Materijali i LOT-ovi",
+          "text": "Zaliha, nabave i utrošak materijala po poslu, s LOT brojevima."
+        },
+        "finance": {
+          "title": "Cjenik, uplate i dugovanja",
+          "text": "Cjenik za svaku ordinaciju, upis uplata i pregled tko koliko duguje."
+        },
+        "invoices": {
+          "title": "Obračuni i računi",
+          "text": "Obračuni po pacijentu, R1 računi iz poslova i pristup za računovodstvo."
+        },
+        "salaries": {
+          "title": "Plaće i mjesečni rezultat",
+          "text": "Plaće zaposlenika i pregled prihoda i troškova po mjesecima."
+        }
+      },
+      "ctaTitle": "Otključajte puni paket",
+      "ctaHint": "Pišite nam i otključat ćemo vaš laboratorij. Vaši poslovi, naručitelji i podaci ostaju kakvi jesu.",
+      "cta": "Zatraži puni paket",
+      "subject": "Puni paket za laboratorij",
+      "fullTitle": "Vaš laboratorij ima puni paket",
+      "fullText": "Sve je otključano: zaposlenici i faze, predlošci, materijali, financije, računi i plaće."
+    }
+  },
+  "simpleWork": {
+    "title": "Status rada",
+    "status": {
+      "accepted": "Prihvaćeno",
+      "in_work": "U izradi",
+      "finished": "Završeno",
+      "delivered": "Isporučeno"
+    },
+    "now": {
+      "accepted": "Posao je prihvaćen. Kad počnete raditi, pritisnite „Započni rad”.",
+      "in_work": "Posao je u izradi. Kad je rad gotov, pritisnite „Završi rad”.",
+      "finished": "Rad je završen. Isporuku označite na kartici „Isporuka”.",
+      "delivered": "Rad je isporučen.",
+      "correction": "Posao je u korekciji. Na vrhu stranice vratite ga u izradu ili odbijte korekciju."
+    },
+    "passed": "(prošlo)",
+    "current": "(sada)",
+    "start": "Započni rad",
+    "started": "Rad je započet.",
+    "finish": "Završi rad",
+    "finished": "Rad je završen.",
+    "finishTitle": "Završiti rad?",
+    "finishDescription": "Posao postaje završen i čeka isporuku.",
+    "finishNote": "Rad je završen.",
+    "nothingToFinish": "Ovaj posao nema rad koji se može završiti. Osvježite stranicu.",
+    "priceField": "Cijena (€)",
+    "priceHint": "Upisujete je za svaki posao. Vidi je i naručitelj, uz posao.",
+    "acceptDescription": "Upit postaje posao i naručitelj dobiva obavijest. Cijenu vidi uz posao.",
+    "priceClosedHint": "Cijena posla. Vidi je i naručitelj, uz posao.",
+    "clinicPrice": "Cijena",
+    "clinicPriceHint": "Upisao ju je laboratorij.",
+    "priceTitle": "Cijena posla",
+    "deliveryWaitingHint": "Status se sam mijenja u „Gotovo u laboratoriju“ kad završite rad. Način isporuke možete odabrati već sada.",
+    "correction": {
+      "return": "Vrati u izradu",
+      "title": "Vrati posao u izradu",
+      "hint": "Posao se vraća na „Prihvaćeno” i radite ga ponovno. Napišite što treba ispraviti.",
+      "note": "Što treba ispraviti",
+      "noteHint": "Bilješka za vas. Naručitelj je ne vidi."
+    },
+    "showPrice": "Prikaži cijenu"
   }
 }

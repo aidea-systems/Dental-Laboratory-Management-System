@@ -9,7 +9,7 @@ import { InvoiceList, readInvoiceList } from "@/features/invoices/components/inv
 import { parseInvoiceFilters } from "@/features/invoices/filters";
 import { readStatementList, StatementList } from "@/features/statements/components/statement-list";
 import { parseStatementScope } from "@/features/statements/queries";
-import { requireRole } from "@/lib/auth/session";
+import { requireFullTier, requireRole } from "@/lib/auth/session";
 import { t } from "@/lib/i18n";
 
 export const metadata: Metadata = { title: t("invoices.title") };
@@ -53,7 +53,7 @@ export default async function OwnerInvoicesPage({ searchParams }: PageProps<"/vl
   const scope = parseStatementScope(params.obracuni);
   const reading = readInvoiceList(filters, "owner");
   const statements = readStatementList(scope, filters.clinicId);
-  await requireRole("owner");
+  requireFullTier(await requireRole("owner"));
 
   return (
     <Wide>

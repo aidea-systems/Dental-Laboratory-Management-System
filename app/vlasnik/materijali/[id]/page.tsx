@@ -26,7 +26,7 @@ import {
   TRANSACTION_LIST_LIMIT,
 } from "@/features/materials/queries";
 import { unitName } from "@/features/materials/rules";
-import { begin, requireRole } from "@/lib/auth/session";
+import { begin, requireFullTier, requireRole } from "@/lib/auth/session";
 import {
   formatDate,
   formatDateTime,
@@ -62,7 +62,7 @@ function signed(value: number, unit: string): string {
 export default async function MaterialPage({ params }: PageProps<"/vlasnik/materijali/[id]">) {
   const { id } = await params;
   const reading = begin(() => Promise.all([getMaterial(id), listMaterialSuggestions()]));
-  await requireRole("owner");
+  requireFullTier(await requireRole("owner"));
   const [detail, suggestions] = await reading;
   if (!detail) notFound();
   const { material, lots, purchases, transactions } = detail;

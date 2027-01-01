@@ -185,3 +185,16 @@ export async function getClinicJob(id: string, userId: string): Promise<ClinicJo
     })),
   };
 }
+
+/**
+ * The price a free laboratory typed on the clinic's own job; null for every other job.
+ * A full laboratory's prices are on the clinic's page of what it owes, with what was
+ * paid: a free one records no payments, so its price is said beside the job instead.
+ */
+export async function getClinicJobPrice(jobId: string): Promise<number | null> {
+  if (!isUuid(jobId)) return null;
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("clinic_job_price", { p_job_id: jobId });
+  if (error) throw new Error("Could not read the price of the job");
+  return data;
+}

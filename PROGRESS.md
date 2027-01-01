@@ -1242,12 +1242,8 @@ their mail once i as admin input their information and contact".
   passes. Browser tests of the administrator and of accounts: pass in both projects.
 - **Not verified:** a real message through Resend (not connected), and the address a
   link gets on Vercel (read from its documentation, not seen).
-- **Not built, and not to be built without the owner's answers** (`OWNER_TODO.md`): a
-  partner laboratory as a free tier that also RECEIVES work, with no stages and no
-  prices, and that can be raised to a full laboratory. Today a partner laboratory is a
-  clinic marked as a laboratory: it orders work and receives none.
 
-### The free tier: the owner's answers and the plan (2027-01-01, NOT approved, nothing built)
+### The free tier: step 1 of 3 is built (2027-01-01, on this computer; NOT on the hosted project)
 
 The owner: "partner lab is essentialy free tier of this platform , that profile can
 send/receive work from dentists/labs but they dont have phases or pricing or anything
@@ -1257,23 +1253,98 @@ the owner answered: it receives work too; "list of work types (everything same a
 laboratory just without worker profiles, detailed stages etc.) they get to see STL,
 patient name, clinic and have those 4 simple statuses, price (that needs to be filled
 every time so no preset cjenik)"; "they can type price"; "jobs stay and person becomes
-owner"; and it still orders from other laboratories with the same login.
+owner"; and it still orders from other laboratories with the same login. Then, about
+the plan: "dont give them ability to upisi uplatu, we want to push them into becoming
+paying customer, add same sidebar as paying laboratory but put a lock symbol on it so
+they cannot press that button". That was taken as the go-ahead for step 1.
 
-What follows from the answers (the plan put to the owner; it waits for a yes):
+**The shape.** A partner laboratory that receives work is a row of `laboratories` with
+`tier = 'free'`, and its person an owner. Unlocking is a change of that one value by
+the administrator: the same laboratory, the same jobs, the same owner (the owner's
+answer 4, with nothing moved).
 
-- **A partner laboratory becomes a row of `laboratories` on the free tier**, and its
-  person an owner. Unlocking is then a change of the tier by the administrator: the
-  same laboratory, the same jobs, the same owner, which is the owner's answer 4 without
-  anything being moved. Today's partner laboratory (a clinic marked as a laboratory,
-  whose people are dentists' accounts) only orders.
-- **Step 1, the free laboratory receives work.** The tier; the administrator opens a
-  laboratory as full or free and unlocks one; on the free tier no invitation of an
-  employee or an accountant, no templates, materials, price list, payments, obračuni,
-  invoices, salaries. A job has one step underneath, which its owner starts and
-  finishes, so the four statuses are states the database already has (accepted: the
-  job is started; in work: its step is taken; finished: done; delivered: the delivery
-  record) and history, delivery and the archive work as they do. A price is asked for
-  when a job is made or an inquiry accepted.
+**Step 1, built** (`20270201100000_laboratory_tiers.sql`, `lib/auth/tiers.ts`,
+`features/tiers`):
+
+- **The database.** `laboratories.tier` (`full` unless said otherwise).
+  `create_laboratory` takes the tier; `unlock_laboratory` (administrator only) makes a
+  free laboratory full, once, with an audit entry. The trigger `tier_wall` refuses a
+  free laboratory's row on the table each paid part begins with (materials, price
+  list, payments, external costs, obračuni, invoices, saved e-mail addresses, salaries,
+  the details for invoices, templates and their stages); an employee and an accountant
+  cannot be invited into it; a job of it cannot get a second stage. A free laboratory
+  starts with one template of one step ("Izrada"), which nobody of it can change.
+  `create_simple_job` and `accept_simple_inquiry` are the ordinary two with that
+  template and a required price; `start_work` takes the one step for the owner;
+  "finished" is the ordinary `complete_stage`. `clinic_job_price` tells a clinic the
+  price of its job at a free laboratory, and `clinic_debt()` leaves such jobs out.
+- **The four statuses are not stored**: accepted is the started job whose step waits,
+  in work the step its owner took, finished the job that is done, delivered its
+  delivery record. So history, delivery, the archive, corrections and what the clinic
+  reads work as in every laboratory.
+- **The owner's screens.** The menu of a full laboratory with a lock on what the free
+  tier lacks (text with a lock, never a link or a button), also on "Više", "Postavke",
+  the tab "Predlošci", the board "Faze" and the two money pages of a clinic; the first
+  page without its cards "Poslovi po fazama" and "Zaposlenici"; a note "Besplatni paket"
+  under the menu; the page "Puni paket" (`/vlasnik/paket`), where a typed address of a
+  locked page leads. "Novi posao" and "Prihvati upit" ask for "Cijena (€)" in place of
+  the template. The job's page has "Status rada" (the four statuses, "Započni rad",
+  "Završi rad") in place of the stages, "Cijena posla" (the price and "Promijeni
+  cijenu", nothing of payments) in place of "Financije posla", no materials, no
+  assignments and no conversation with employees; "Vrati u izradu" on a correction asks
+  for a note and no stage. The lists say the four statuses.
+- **The clinic** reads "Cijena" on its job's page, and owes a free laboratory nothing
+  on "Ordinacija".
+- **The administrator**: "Paket" in "Novi laboratorij", the badge "Besplatni paket" on
+  the list, "Otključaj puni paket" with a confirmation that says it cannot be undone.
+- **The demo on this computer** (`npm run local`) has a free laboratory,
+  "Laboratorij Besplatni" (`besplatni@lab.test`), with a clinic, a doctor
+  (`uzorak@lab.test`) and three jobs. A hosted demo does not get it (no invented
+  administrator there).
+
+**Claude's choices in step 1** (say if any should be otherwise):
+
+- The free laboratory's person signs in in two steps, like every owner.
+- A clinic can ask a free laboratory for a correction; the job then returns to
+  "Prihvaćeno".
+- A free laboratory can add a clinic by hand as well as by code, and register a job
+  for it itself ("everything same as laboratory").
+- Unlocking has no way back: a full laboratory holds invoices and payments that a
+  free one cannot.
+- "Brze napomene" and "Korisnici" are locked too: the first are notes for "Završi
+  fazu", the second lists employees and the accountant.
+- The export, the retention periods and the second step's devices stay open.
+
+**Tests.** `410_tiers` (82 assertions, the story above in the database);
+`390_laboratories` names `unlock_laboratory` as the third function with a parameter
+for a laboratory; `900_permission_audit` has the five new doors, and section E finds
+nothing. `lib/auth/guards.test.ts` compares `FULL_TIER_AREAS` with the owner's pages.
+`tiers.spec.ts`: four browser tests in both projects (locked menu and addresses; a job
+with a price through the four statuses, no payment, what the clinic reads; an inquiry
+accepted with a price and a correction; the administrator opening and unlocking).
+
+**Test results (2027-01-01, this computer).** `npm run check` passes (740 unit
+tests). `npm run test:db:lite`: 43 files, 3,599 tests. Rehearsed on a filled database
+(every earlier migration and the audit's fixtures in place, then this one): applied,
+no row count changed, the audit there passes (44 assertions). Browser tests, both
+projects, on their own ports (3100 and 54521): the whole suite in two runs, 99 and 288
+passed, 35 skipped as before, none failed; after the last edits (the board of stages
+locked, the first page without its two cards of stages and employees, the demo's free
+laboratory) the thirteen files they touch ran again: 130 passed, 11 skipped, none
+failed. The demo, started on a spare port: the free laboratory has its three jobs, its
+doctor reads the three prices and owes nothing.
+
+**Not verified:** anything on the hosted project (the migration is not applied
+there); a phone in the hand; "Zatraži puni paket" in a real mail program.
+
+**Waiting for the owner's yes, in this order:** the migrations
+`20270130100000_invoice_jobs_in_production.sql`,
+`20270131100000_clinic_with_first_person.sql` and
+`20270201100000_laboratory_tiers.sql` applied to the hosted project (a dry run
+first), then the local commits pushed.
+
+**Not built:**
+
 - **Step 2, ordering with the same login**, for every laboratory, free or full. The
   laboratory gets its ordering record (a clinic marked as a laboratory, as today), made
   with it, and its owner switches between "the laboratory" and "ordering". Read in the
@@ -1284,12 +1355,14 @@ What follows from the answers (the plan put to the owner; it waits for a yes):
   policy and no function rewritten, and the matrix, the wall and section E hold for
   each side as they are tested. An account that were both at once would need every
   policy looked at again: not proposed. This step changes those helpers, the core of
-  the permissions, and gets the whole audit and a rehearsal on the hosted state.
+  the permissions, and gets the whole audit and a rehearsal on the hosted state. **It
+  waits for the owner's yes.** Until then a laboratory that only ORDERS is still a
+  clinic marked "Partnerski laboratorij", with a separate login.
 - **Step 3, tidying.** The administrator's "Nova ordinacija" loses the kind
   "Partnerski laboratorij" (one is opened on "Laboratoriji"); the demo's partner
   laboratory stays as it is.
-- Open with the owner (`OWNER_TODO.md`): what the price on a free job means to the
-  clinic, limits of the free tier, whether the application knows who pays.
+- Open with the owner (`OWNER_TODO.md`): limits of the free tier, whether the
+  application knows who pays, whether a free laboratory may add a clinic by hand.
 
 ## Hosted set-up (2026-12-27, after Phase 2)
 
@@ -4263,7 +4336,11 @@ instruction. P301 and P302 are the two to answer first: both are guesses.
 | P448 | ~~The administrator still adds a clinic and invites its doctor in two steps.~~ One form since 2027-01-01 (P450).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
 | P450 | **The administrator opens a clinic, or a partner laboratory, together with the invitation of its first person** (the owner, 2027-01-01), as a laboratory is opened: `create_clinic`. A further doctor, and a doctor into a clinic a laboratory keeps, is still invited on "Korisnici".                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
 | P451 | **An invitation is e-mailed where e-mail is switched on**, every kind of it, with a fixed text that names nobody; the link is still shown once to whoever invites. Claude's choice: the link's address comes from the server's settings (`SITE_URL`, Vercel's production domain) before the request's own, and a message that fails is said, not retried.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
-| P452 | The free tier (a partner laboratory that sends AND receives work, with four statuses, a price typed per job, no employees and no stages, and that can be raised to a full laboratory) is **not built**. The owner answered the first questions on 2027-01-01; the plan in "The free tier" above waits for the owner's yes, and three questions are open in `OWNER_TODO.md`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| P452 | ~~The free tier is not built.~~ Step 1 is built (P453 to P456); steps 2 and 3 wait.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| P453 | **A partner laboratory that receives work is a laboratory on the free tier** (`laboratories.tier`), opened and unlocked by the administrator alone; unlocking keeps its jobs and its owner and has no way back (the owner, 2027-01-01: "jobs stay and person becomes owner"; the one-way rule is Claude's).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| P454 | **A free laboratory has no employees, stages, templates, materials, price list, payments, obračuni, invoices or salaries**, refused by the database (`tier_wall`). Its job has one step underneath and four statuses on screen, none of them stored.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| P455 | **A price is typed on every job of a free laboratory**, and **it records no payment** (the owner: "dont give them ability to upisi uplatu"). The clinic reads the price on the job; nothing of a free laboratory is counted as debt (Claude's consequence: without payments it would be owed for ever).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| P456 | **The owner of a free laboratory has the full menu with locked items** (the owner: "add same sidebar as paying laboratory but put a lock symbol on it so they cannot press that button"): an exception to rule 9. A locked page's address leads to "Puni paket".                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
 | P356 | "Novi obračun" needs no details of the laboratory; "Izradi R1" does (`invoice_settings_missing`). The old address `/vlasnik/racuni/izradi` is kept for "Novi obračun".                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
 
 ## Known issues and risks

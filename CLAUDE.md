@@ -28,7 +28,9 @@
    version are in `node_modules/next/dist/docs/`. Do not rely on memory for auth, storage or
    proxy setup.
 8. Invented data only. No real patient names, photos or scans anywhere.
-9. Never show a feature that does not work. Hide it or label it "Uskoro".
+9. Never show a feature that does not work. Hide it or label it "Uskoro". (The one
+   exception is the owner's own, 2027-01-01: the owner of a free laboratory sees the
+   items of the paid parts with a lock, "Tiers" below.)
 
 ## Commands
 
@@ -250,9 +252,10 @@ wait for one another, so they are kept few.
   `laboratories`, `laboratory_clinics` and its own notifications to read, `clinics` to
   add to, and the six account functions
   (`approve_dentist`, `reject_dentist`, `set_user_active`, `create_invitation`,
-  `renew_invitation`, `revoke_invitation`), which it shares with the owner, and three
-  of its own: `create_laboratory` and `rename_laboratory` (the page "Laboratoriji": a
-  laboratory is opened together with the invitation of its first owner) and
+  `renew_invitation`, `revoke_invitation`), which it shares with the owner, and four
+  of its own: `create_laboratory`, `rename_laboratory` and `unlock_laboratory` (the
+  page "Laboratoriji": a laboratory is opened together with the invitation of its first
+  owner, as a full one or on the free tier, and a free one is unlocked) and
   `create_clinic` (the page "Ordinacije": a clinic or a partner laboratory is opened
   together with the invitation of its first person, `openClinicAction`; adding a
   clinic alone, `createClinicAction`, is the owner's). Never give
@@ -481,12 +484,12 @@ private.current_laboratory_id() references laboratories`, the trigger
   list.
 - **Nothing names a laboratory**: whose a row is comes from the writer's account, or
   from the row it hangs on. Never add a parameter for a laboratory, and never write
-  `laboratory_id` from the application. The two exceptions are the administrator's,
+  `laboratory_id` from the application. The three exceptions are the administrator's,
   who belongs to no laboratory: `create_invitation(p_laboratory_id)` for an owner, an
   employee or an accountant (refused from anybody else, and for a dentist:
   `laboratory_not_allowed`; an owner's invitation is for the owner's own laboratory
-  and says nothing about it), and `rename_laboratory`. `390` names the two and fails
-  for a third.
+  and says nothing about it), `rename_laboratory` and `unlock_laboratory`. `390`
+  names the three and fails for a fourth.
 - **Never a second foreign key between two tables** (`(job_id, laboratory_id)` beside
   `job_id`): the Data API takes every foreign key for a way to join, two between the
   same tables make every such join ambiguous, and the browser tests then fail
@@ -689,6 +692,82 @@ private.current_laboratory_id() references laboratories`, the trigger
   owner approving a login nobody invited; the trace of an export). A hosted demo keeps
   one laboratory: `scripts/demo/reset.mjs` passes neither the invented administrator
   nor the second laboratory.
+
+**Tiers** (the owner, 2027-01-01: "partner lab is essentialy free tier of this
+platform"; `20270201100000_laboratory_tiers.sql`, step 1 of 3; `lib/auth/tiers.ts`,
+`features/tiers`).
+
+- **A laboratory is `full` or `free`** (`laboratories.tier`). A free one is a partner
+  laboratory that RECEIVES work: its person is an owner, and it has clinics (by code or
+  added by hand), work types, inquiries, jobs, files, the patient, the conversation
+  with the clinic, delivery and the archive. It has **no** employees, accountant,
+  templates, stages, materials, price list, payments, obračuni, invoices, e-mailed
+  invoices or salaries. Only the administrator says which a laboratory is
+  (`create_laboratory(…, p_tier)`) and only the administrator changes it, one way:
+  `unlock_laboratory` makes a free one full, its jobs and its owner stay (the owner:
+  "jobs stay and person becomes owner"), and nothing makes a full one free.
+- **The database refuses, in one place per table: the trigger `tier_wall`**
+  (`private.full_tier_only()`, the error `full_tier_required`) on the table every paid
+  part begins with: `materials`, `clinic_prices`, `payments`, `external_costs`,
+  `statements`, `invoices`, `invoice_email_addresses`, `salary_records`,
+  `invoice_settings` (its update), `production_templates` and `template_stages`.
+  `invitations_tier` refuses an employee and an accountant, and
+  `private.one_step_when_free()` a second stage of a job. **A new paid table gets a
+  `tier_wall`** in its own migration, and a line in `410_tiers`. Never check the tier
+  in a function to allow or refuse what a trigger already decides, and never give a
+  paid function a branch for the free tier.
+- **A job of a free laboratory has one step**, copied from the one template the
+  laboratory starts with (`private.start_laboratory()`: "Izrada"; nobody of the
+  laboratory can change it). So everything a job is (history, delivery, archive,
+  corrections, what the clinic reads) works as in every laboratory, and **the four
+  statuses are never stored**: `simpleStatusOf` (`features/tiers/status.ts`) reads
+  them from what the database has (accepted: the job is started and its step waits;
+  in work: its owner took the step; finished: the job is done; delivered: the delivery
+  record). Never add a column or a table for them.
+- **A price is typed every time** (the owner: "price (that needs to be filled every
+  time so no preset cjenik)"): `create_simple_job` and `accept_simple_inquiry` are
+  `create_job` and `accept_inquiry` with the laboratory's one template and a required
+  price (`price_required`), and `start_work` takes the one step for the owner. The
+  three answer a full laboratory's owner with `free_tier_only`. The owner's actions
+  (`createJobAction`, `acceptInquiryAction`) choose the function by
+  `SessionUser.laboratoryTier`; "Završi rad" is the ordinary `complete_stage` with no
+  material and a fixed note.
+- **A free laboratory records no payment** (the owner: "dont give them ability to
+  upisi uplatu, we want to push them into becoming paying customer"). So nothing of it
+  is ever "owed": the clinic reads the price beside the job (`clinic_job_price`, which
+  answers for a free laboratory's job alone) and `clinic_debt()` leaves a free
+  laboratory's jobs out. The owner's job page shows the price and "Promijeni cijenu"
+  behind the usual button, and nothing else of money (`JobFinance simple`).
+- **The owner of a free laboratory has the menu of a full one, with a lock on what
+  the free tier lacks** (the owner: "add same sidebar as paying laboratory but put a
+  lock symbol on it so they cannot press that button"). A locked item is TEXT with a
+  lock and the words "zaključano, dio punog paketa" for a screen reader: never a link
+  and never a button (`NavItem.locked`, `SectionTab.locked`, `LockedPageCard`, the
+  tab "Faze" of `JobsTabs`). The first page leaves out the two cards that count stages
+  and employees.
+  Which pages are locked is `FULL_TIER_AREAS` (`lib/auth/tiers.ts`), and **every page
+  under one of them calls `requireFullTier(…)` with what its role check returns**: a
+  typed address leads a free laboratory's owner to `/vlasnik/paket`, which says what
+  the full tier adds and how to ask for it (a message to the contact address).
+  `lib/auth/guards.test.ts` compares the list with the pages both ways. A new page of
+  a paid part goes under an area of the list, or the list gets a line.
+- **`SessionUser.laboratoryTier` chooses what is shown and which function is
+  called, and is never a right**: the database decides. A part of the owner's screens
+  that differs on the free tier takes a `simple` prop (`NewJobForm`, `InquiryDecision`,
+  `JobFinance`, `JobRows`, `DeliveryCard`, `ReturnCorrectionButton`), and its words
+  are under `simpleWork.*` and `tier.*` in `messages/hr.json`: they speak of "rad"
+  and "naručitelj", never of stages, templates or employees.
+- **The demo on this computer has a free laboratory** (`DEMO_FREE_LABORATORY` in
+  `scripts/lite/config.mjs`: "Laboratorij Besplatni", `besplatni@lab.test`, with a
+  clinic, a doctor and three jobs), opened by the invented administrator in
+  `scripts/demo/seed.mjs` (`openLaboratory` in `scripts/lib/accounts.mjs`). So
+  `npm run local` shows the tier. The browser tests do not get it, and a hosted demo
+  never does: it has no invented administrator.
+- **Steps 2 and 3 are not built** (PROGRESS, "The free tier"): ordering from other
+  laboratories with the same login, and the administrator's clinic form without the
+  kind "Partnerski laboratorij". Until then a partner laboratory that only ORDERS is
+  still a clinic marked as a laboratory (above), and the two are different things with
+  one name: the free tier is a row of `laboratories`.
 
 **Database.**
 
@@ -1235,6 +1314,16 @@ private.current_laboratory_id() references laboratories`, the trigger
   because the owner cannot change them once its doctor has an account. Two
   laboratories both number from `JOB-0001`, and the first laboratory's name can be the
   beginning of another's: compare a laboratory's name whole (`exact: true`).
+- `410_tiers` covers the tiers as one story: the administrator opens a free and a full
+  laboratory, what the free one starts with, every paid table refused
+  (`tests.inside_as`, as a function would write that forgot the tier), a job with a
+  price and one step through the four statuses, an inquiry accepted with a price, a
+  correction, what the clinic reads of the price and of its debt, and the unlocking
+  (who may, the audit entry, the jobs and the owner that stay, the paid parts open).
+  In the browser tests (`tiers.spec.ts`) a free laboratory of a test's own comes from
+  `newLaboratory(testInfo, { tier: "free" })`; its clinic and doctor from
+  `newClinicWithDentist(laboratory.api, testInfo)`. A locked item is found as
+  `[data-locked="true"]`.
 - `separation.spec.ts` is the proof of separation seen through the application, as
   `scenario-8-permissions.spec.ts` is for the roles: a script of another laboratory's
   owner that knows every id of the first laboratory's job, clinic, file, invoice and

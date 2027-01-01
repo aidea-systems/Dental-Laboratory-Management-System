@@ -304,8 +304,8 @@ select set_eq(
     from pg_proc p, unnest(p.proargnames[1:p.pronargs]) as a (name)
     where p.pronamespace = 'public'::regnamespace and p.prokind = 'f'
       and a.name ~ 'laborator'$$,
-  $$values ('create_invitation'), ('rename_laboratory')$$,
-  'nothing names a laboratory in a parameter but the administrator''s invitation and the renaming: whose a row is comes from the account'
+  $$values ('create_invitation'), ('rename_laboratory'), ('unlock_laboratory')$$,
+  'nothing names a laboratory in a parameter but the administrator''s invitation, the renaming and the unlocking: whose a row is comes from the account'
 );
 
 select is_empty(

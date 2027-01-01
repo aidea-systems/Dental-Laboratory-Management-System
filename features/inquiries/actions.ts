@@ -6,6 +6,7 @@ import { isUuid } from "@/features/clinics/queries";
 import { getSessionUser, requireRole } from "@/lib/auth/session";
 import { t } from "@/lib/i18n";
 import { databaseErrorMessage } from "@/lib/supabase/errors";
+import { numericParam } from "@/lib/supabase/numeric";
 import { createClient } from "@/lib/supabase/server";
 import { text } from "@/lib/validation/fields";
 import {
@@ -17,6 +18,7 @@ import {
 } from "@/lib/validation/form-state";
 import {
   acceptInquirySchema,
+  acceptSimpleInquirySchema,
   inquiryMessageSchema,
   inquirySchema,
   partnerInquirySchema,
@@ -150,9 +152,32 @@ export async function acceptInquiryAction(
   _previous: FormState,
   formData: FormData,
 ): Promise<FormState> {
-  await requireRole("owner");
+  const owner = await requireRole("owner");
   const values = formValues(formData);
   if (!isUuid(jobId)) return errorState(t("errors.notFoundRecord"), values);
+  // The tier chooses the form: a free laboratory types a price and chooses no template.
+  if (owner.laboratoryTier === "free") {
+    const simple = acceptSimpleInquirySchema.safeParse({
+      price: text(formData, "price"),
+      expectedDate: text(formData, "expectedDate"),
+      priority: text(formData, "priority"),
+      labInstruction: text(formData, "labInstruction"),
+    });
+    if (!simple.success) return invalidState(simple.error, values);
+
+    const supabase = await createClient();
+    const { error } = await supabase.rpc("accept_simple_inquiry", {
+      p_job_id: jobId,
+      p_price: numericParam(simple.data.price),
+      p_expected_date: simple.data.expectedDate ?? undefined,
+      p_priority: simple.data.priority,
+      p_lab_instruction: simple.data.labInstruction ?? undefined,
+    });
+    if (error) return errorState(databaseErrorMessage(error), values);
+
+    refresh();
+    return successState(t("inquiries.accept.done"));
+  }
   const parsed = acceptInquirySchema.safeParse({
     templateId: text(formData, "templateId"),
     expectedDate: text(formData, "expectedDate"),

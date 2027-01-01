@@ -12,6 +12,7 @@ import {
   type AccountStatus,
   type UserRole,
 } from "./routes";
+import { LOCKED_PATH, toLaboratoryTier, type LaboratoryTier } from "./tiers";
 
 /** What the application knows about the person making this request. */
 export interface SessionUser {
@@ -35,6 +36,13 @@ export interface SessionUser {
    * every request of such an account read-only (20270118100000_demo_viewer.sql).
    */
   viewOnly: boolean;
+  /**
+   * For a laboratory's person: the tier of the laboratory (`lib/auth/tiers.ts`). It
+   * chooses what is shown (locked items, the simple job), and is no right to anything:
+   * the database refuses what a free laboratory cannot write. Null for a dentist and
+   * the administrator.
+   */
+  laboratoryTier: LaboratoryTier | null;
   /**
    * True when this session has passed a second factor: the `aal` claim of the verified
    * token is `aal2`. Only the owner is asked for one; for the owner, nothing opens
@@ -78,7 +86,8 @@ export const getSessionUser = cache(async (): Promise<SessionUser | null> => {
     // gives them to a dentist only; every other role gets none.
     .select(
       `id, email, full_name, phone, role, status, requested_clinic_name, view_only,
-       dentist:dentists!dentists_profile_id_fkey(clinic:clinics(kind))`,
+       dentist:dentists!dentists_profile_id_fkey(clinic:clinics(kind)),
+       laboratory:laboratories!profiles_laboratory_id_fkey(tier)`,
     )
     .eq("id", userId)
     .maybeSingle();
@@ -102,6 +111,7 @@ export const getSessionUser = cache(async (): Promise<SessionUser | null> => {
       requestedClinicName: null,
       clinicKind: null,
       viewOnly: false,
+      laboratoryTier: null,
       secondStep,
     };
   }
@@ -119,6 +129,7 @@ export const getSessionUser = cache(async (): Promise<SessionUser | null> => {
         ? toClinicKind(profile.dentist.clinic.kind)
         : null,
     viewOnly: profile.view_only,
+    laboratoryTier: toLaboratoryTier(profile.laboratory?.tier),
     secondStep,
   };
 });
@@ -170,6 +181,15 @@ export async function requireAnyRole(...roles: UserRole[]): Promise<SessionUser>
     redirect(homePathFor(user));
   }
   return user;
+}
+
+/**
+ * For a page of the full tier, on the line after its role check: the owner of a free
+ * laboratory is sent to the page that says what the full tier holds. It chooses what is
+ * shown; an action behind such a page is refused by the database (`full_tier_required`).
+ */
+export function requireFullTier(user: SessionUser): void {
+  if (user.laboratoryTier === "free") redirect(LOCKED_PATH);
 }
 
 /** An active user of any role. For pages every role has, such as the profile. */

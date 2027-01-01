@@ -6,6 +6,7 @@ import { useActionState, useEffect, useRef, useState } from "react";
 import { Button, buttonClasses } from "@/components/ui/button";
 import { Card, CardDescription, CardTitle } from "@/components/ui/card";
 import { FormMessage } from "@/components/ui/form-message";
+import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { useToast } from "@/components/ui/toast";
 import { t, tk, tPlural } from "@/lib/i18n";
@@ -20,7 +21,15 @@ function onlyId(options: { id: string }[]): string {
   return options.length === 1 ? (options[0]?.id ?? "") : "";
 }
 
-function CreateForm({ options, onCreated }: { options: JobFormOptions; onCreated: () => void }) {
+function CreateForm({
+  options,
+  simple,
+  onCreated,
+}: {
+  options: JobFormOptions;
+  simple: boolean;
+  onCreated: () => void;
+}) {
   const router = useRouter();
   const toast = useToast();
   const [state, formAction, pending] = useActionState<FormState<CreatedJob>, FormData>(
@@ -114,22 +123,38 @@ function CreateForm({ options, onCreated }: { options: JobFormOptions; onCreated
               </option>
             ))}
           </Select>
-          <Select
-            label={t("jobs.fields.template")}
-            name="templateId"
-            placeholder={t("jobs.form.selectTemplate")}
-            value={templateId}
-            onChange={(event) => setTemplateId(event.target.value)}
-            error={state.fieldErrors?.templateId}
-          >
-            {options.templates.map((template) => (
-              <option key={template.id} value={template.id}>
-                {`${template.name} (${tPlural("templates.stageCount", template.stageCount)})`}
-              </option>
-            ))}
-          </Select>
+          {simple ? (
+            // A free laboratory has no templates and no price list: the price is typed.
+            <Input
+              label={t("simpleWork.priceField")}
+              name="price"
+              hint={t("simpleWork.priceHint")}
+              inputMode="decimal"
+              autoComplete="off"
+              maxLength={20}
+              defaultValue={state.values?.price ?? ""}
+              error={state.fieldErrors?.price}
+            />
+          ) : (
+            <Select
+              label={t("jobs.fields.template")}
+              name="templateId"
+              placeholder={t("jobs.form.selectTemplate")}
+              value={templateId}
+              onChange={(event) => setTemplateId(event.target.value)}
+              error={state.fieldErrors?.templateId}
+            >
+              {options.templates.map((template) => (
+                <option key={template.id} value={template.id}>
+                  {`${template.name} (${tPlural("templates.stageCount", template.stageCount)})`}
+                </option>
+              ))}
+            </Select>
+          )}
         </div>
-        <p className="mt-3 text-sm text-slate-600">{t("jobs.form.templateHint")}</p>
+        {simple ? null : (
+          <p className="mt-3 text-sm text-slate-600">{t("jobs.form.templateHint")}</p>
+        )}
       </Card>
 
       <Card>
@@ -174,13 +199,21 @@ function CreateForm({ options, onCreated }: { options: JobFormOptions; onCreated
  * is created the form is therefore replaced by a fresh one, so "Novi posao" opens empty
  * the next time.
  */
-export function NewJobForm({ options }: { options: JobFormOptions }) {
+export function NewJobForm({
+  options,
+  simple = false,
+}: {
+  options: JobFormOptions;
+  /** A free laboratory: no template to choose, and a price to type. */
+  simple?: boolean;
+}) {
   const [version, setVersion] = useState(0);
 
   return (
     <CreateForm
       key={version}
       options={options}
+      simple={simple}
       onCreated={() => setVersion((current) => current + 1)}
     />
   );

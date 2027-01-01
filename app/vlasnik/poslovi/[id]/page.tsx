@@ -59,7 +59,10 @@ import {
   nextStageOf,
   type StaffMember,
 } from "@/features/production/queries";
+import { listDeliveries } from "@/features/delivery/queries";
 import { listStageNames } from "@/features/templates/queries";
+import { SimpleWork } from "@/features/tiers/components/simple-work";
+import { simpleStatusOf } from "@/features/tiers/status";
 import { begin, beginAs, requireRole } from "@/lib/auth/session";
 import { EMPTY_VALUE, formatDate, formatDateTime } from "@/lib/format";
 import { t, tk } from "@/lib/i18n";
@@ -133,6 +136,9 @@ export default async function JobPage({ params }: PageProps<"/vlasnik/poslovi/[i
   const owner = await requireRole("owner");
   const job = await reading;
   if (!job) notFound();
+  // A free laboratory (lib/auth/tiers.ts): a job has one step and four statuses, and
+  // nothing of employees, materials, payments or invoices.
+  const simple = owner.laboratoryTier === "free";
   // A job of a partner laboratory is told in its words: "Laboratorij", "Kontakt osoba".
   const kind = job.clinicKind;
 
@@ -175,6 +181,16 @@ export default async function JobPage({ params }: PageProps<"/vlasnik/poslovi/[i
   // until it is archived (D18).
   const canRecordCorrection = !isInquiry && job.canEdit;
   const upcoming = upcomingStagesOf(job.stages);
+  // Of the four statuses, "delivered" is the delivery record's: the read the delivery
+  // card started is shared here.
+  const deliveries = simple && !isInquiry ? await listDeliveries(job.id) : [];
+  const activeStep =
+    [...job.stages].reverse().find((stage) => stage.status !== "superseded") ?? null;
+  const simpleStatus = simpleStatusOf({
+    status: job.status,
+    stageStatus: activeStep?.status ?? null,
+    delivered: deliveries.some((record) => record.isCurrent && record.status === "delivered"),
+  });
   const nextStage = nextStageOf(job.stages);
   const next = nextStage ? { name: nextStage.name, kind: nextStage.kind } : null;
   const hasPatientData = Boolean(job.patientName || job.patientReference || job.caseDescription);
@@ -183,6 +199,7 @@ export default async function JobPage({ params }: PageProps<"/vlasnik/poslovi/[i
   const delivery =
     isInquiry || job.closedReason ? null : (
       <DeliveryCard
+        simple={simple}
         job={{
           id: job.id,
           number: job.number,
@@ -225,7 +242,7 @@ export default async function JobPage({ params }: PageProps<"/vlasnik/poslovi/[i
             <CardDescription className="mt-1 mb-4">
               {job.needsInfo ? t("inquiries.decide.waitingHint") : t("inquiries.decide.hint")}
             </CardDescription>
-            <InquiryDecision inquiry={job} templates={templates} />
+            <InquiryDecision inquiry={job} templates={templates} simple={simple} />
           </Card>
         ) : null}
 
@@ -267,6 +284,7 @@ export default async function JobPage({ params }: PageProps<"/vlasnik/poslovi/[i
                         subject={subject}
                         stages={plan}
                         employees={people(assignableStaff(staff ?? []))}
+                        simple={simple}
                       />
                       <DeclineCorrectionButton
                         jobId={job.id}
@@ -292,7 +310,7 @@ export default async function JobPage({ params }: PageProps<"/vlasnik/poslovi/[i
             <Fact label={tk(kind, "jobs.fields.clinic")}>{job.clinicName}</Fact>
             <Fact label={tk(kind, "jobs.fields.dentist")}>{job.dentistName}</Fact>
             <Fact label={t("jobs.fields.workType")}>{job.workTypeName}</Fact>
-            {isInquiry ? null : (
+            {isInquiry || simple ? null : (
               <>
                 <Fact label={t("jobs.fields.template")}>{job.templateName}</Fact>
                 <Fact label={t("jobs.fields.currentStage")}>{job.currentStageName}</Fact>
@@ -355,7 +373,13 @@ export default async function JobPage({ params }: PageProps<"/vlasnik/poslovi/[i
         {isInquiry ? null : <InternalFiles jobId={job.id} canAdd={job.canEdit} />}
 
         {/* An inquiry has no stages: they are copied from a template when it is accepted. */}
-        {job.stages.length === 0 ? null : (
+        {job.stages.length === 0 ? null : simple ? (
+          <SimpleWork
+            jobId={job.id}
+            status={simpleStatus}
+            canAct={job.canEditStages && !job.closedReason}
+          />
+        ) : (
           <Card>
             <div className="flex flex-wrap items-center justify-between gap-3">
               <CardTitle>{t("jobs.card.stages")}</CardTitle>
@@ -479,7 +503,7 @@ export default async function JobPage({ params }: PageProps<"/vlasnik/poslovi/[i
           </Card>
         )}
 
-        {usedMaterials && materialOptions ? (
+        {usedMaterials && materialOptions && !simple ? (
           <JobMaterials
             jobId={job.id}
             stages={job.stages.map((stage) => ({ id: stage.id, name: stage.name }))}
@@ -492,12 +516,17 @@ export default async function JobPage({ params }: PageProps<"/vlasnik/poslovi/[i
         ) : null}
 
         {isInquiry ? null : (
-          <JobFinance jobId={job.id} jobNumber={job.number} jobIsLive={!job.closedReason} />
+          <JobFinance
+            jobId={job.id}
+            jobNumber={job.number}
+            jobIsLive={!job.closedReason}
+            simple={simple}
+          />
         )}
 
         {job.status === "done" ? null : delivery}
 
-        {assignments ? <AssignmentHistory assignments={assignments} /> : null}
+        {assignments && !simple ? <AssignmentHistory assignments={assignments} /> : null}
 
         {isInquiry ? null : (
           <ReviewHistory reviews={reviews} corrections={corrections}>
@@ -524,7 +553,15 @@ export default async function JobPage({ params }: PageProps<"/vlasnik/poslovi/[i
               canSend={job.canEdit}
               kind={kind}
             />
-            <InternalThread jobId={job.id} viewer="owner" userId={owner.id} canSend={job.canEdit} />
+            {/* A free laboratory is its owner alone: there is nobody to write to. */}
+            {simple ? null : (
+              <InternalThread
+                jobId={job.id}
+                viewer="owner"
+                userId={owner.id}
+                canSend={job.canEdit}
+              />
+            )}
           </>
         )}
 
