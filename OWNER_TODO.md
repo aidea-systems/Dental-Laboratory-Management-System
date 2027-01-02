@@ -181,9 +181,10 @@ Do the steps in this order. Each one says how you know it worked.
 > live application**, because nothing was clicked there: a doctor's first sign-in with
 > an authenticator app, "Računi", and "Laboratoriji" → "Novi laboratorij" with "Paket".
 >
-> **Built and tested on this computer (2027-01-02), NOT live yet: it waits for your
-> yes to push it and apply its migration** (`20270208100000_money_by_kind.sql`): **a
-> line per kind of work on the obračun, and the place and date on the declaration.**
+> **Live since 2027-01-02** (you said "yes push it and apply the migration"; the
+> Supabase project has all 49 migrations): **a line per kind of work on the obračun,
+> and the place and date on the declaration.** Yours to try on the live application,
+> because nothing was clicked there.
 >
 > - **"Poslovi na obračunu"** shows a job with several kinds as a line per kind, each
 >   with its own amount, and each says by itself "Bez računa", "Na računu 3/2027" or

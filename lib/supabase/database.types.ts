@@ -4924,7 +4924,12 @@ export type Database = {
         Returns: number;
       };
       save_declaration: {
-        Args: { p_invoice_id: string; p_issued_on?: string; p_number: number; p_place?: string };
+        Args: {
+          p_invoice_id: string;
+          p_issued_on?: string;
+          p_number: number;
+          p_place?: string;
+        };
         Returns: number;
       };
       save_invoice_email_address: { Args: { p_email: string }; Returns: string };

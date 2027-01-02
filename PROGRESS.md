@@ -1885,7 +1885,7 @@ where Vercel builds.
 - `FUNCTIONAL_SPECIFICATION.md` and `CLAUDE.md` describe it; `OWNER_TODO.md` lists the
   choices for the owner to confirm.
 
-### Money by kind of work, and the declaration's place and day (2027-01-02; built and tested, NOT pushed, its migration NOT applied)
+### Money by kind of work, and the declaration's place and day (2027-01-02; live: pushed, its migration applied)
 
 The owner, with a picture of obračun O-3/2027 (one job, three kinds, one line of
 7.700,00 €):
@@ -1996,15 +1996,23 @@ number, place, day)`. The dialog has "Mjesto" and "Datum" beside the number, and
   job with two kinds ("Karlo Probni": a bridge and two crowns), untouched, to try the
   story on with `npm run local`.
 - The types file was extended with the difference between the generator's output
-  before and after the migration (a throwaway database). To be generated again from
-  the hosted project once the migration is applied there.
+  before and after the migration (a throwaway database). Generated again from the
+  hosted project after the migration was applied there: the same, but for how one line
+  is wrapped.
+
+**Live (2027-01-02, the owner: "yes push it and apply the migration").** The dry run
+named the project "Dental Laboratory Management System" and this one migration;
+`20270208100000_money_by_kind.sql` was then applied (before the push: the new code asks
+for columns the old database did not have, while the old code runs on the new
+database), the hosted project holds 49 migrations, the same as the repository, and the
+commits were pushed to GitHub, from where Vercel builds.
 
 **Not done, not verified.**
 
-- **Not pushed and not applied**: the hosted project holds 48 migrations, this is the
-  49th. Until it is applied the live application must not get this code (its pages ask
-  for columns the hosted database does not have yet): push and apply go together.
-- Nothing was tried on a real phone.
+- Nothing was tried on the hosted application itself after the push (no browser test
+  runs against the hosted project); the owner looks at it there.
+- Nothing was tried on a real phone. The hosted demo does not get the new obračun of
+  the job with two kinds unless it is made again (which needs the owner's yes).
 - The owner's page of a job does not show payments kind by kind (decision 8).
 
 ## Hosted set-up (2026-12-27, after Phase 2)
