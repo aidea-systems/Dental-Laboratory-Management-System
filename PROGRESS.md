@@ -2015,7 +2015,7 @@ commits were pushed to GitHub, from where Vercel builds.
   the job with two kinds unless it is made again (which needs the owner's yes).
 - The owner's page of a job does not show payments kind by kind (decision 8).
 
-### The purchase order is made from the job; "Završeni poslovi"; the declaration's place is fixed (2027-01-02; built and tested, NOT live)
+### The purchase order is made from the job; "Završeni poslovi"; the declaration's place is fixed (2027-01-02; live the same day)
 
 The owner:
 
@@ -2162,12 +2162,21 @@ in `features/statements`, `features/invoices`, `features/declarations`,
 - `npm run backup:rehearse`: 18 of 18 checks (62 tables, 2,491 rows, 13 files restored
   identically), with the demo made by the changed seed (two orders made from jobs).
 - The types file was extended with the difference between the generator's output
-  before and after the migration (a throwaway database).
+  before and after the migration (a throwaway database), and then generated from the
+  hosted project after the migration was applied there: the same, but for how two
+  entries are wrapped.
+
+**Live (2027-01-02, the owner: "yes push it and apply the migration").** The dry run
+named the project "Dental Laboratory Management System" and this one migration;
+`20270209100000_orders_from_jobs.sql` was then applied (before the push: the new code
+asks for functions the old database did not have), the hosted project holds 50
+migrations, the same as the repository, and the commits were pushed to GitHub, from
+where Vercel builds.
 
 **Not done, not verified.**
 
-- **Not live**: nothing is pushed and the migration is not applied to the hosted
-  project; both wait for the owner's yes.
+- Nothing was tried on the hosted application itself after the push (no browser test
+  runs against the hosted project); the owner looks at it there.
 - Nothing was tried on a real phone.
 - The hosted demo gets no order made from a job unless a doctor makes one there, or the
   demo is made again (which needs the owner's yes for that run).

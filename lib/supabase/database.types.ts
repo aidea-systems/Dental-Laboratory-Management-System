@@ -4293,7 +4293,10 @@ export type Database = {
           unallocated: number;
         }[];
       };
-      clinic_settled_jobs: { Args: Record<PropertyKey, never>; Returns: string[] };
+      clinic_settled_jobs: {
+        Args: Record<PropertyKey, never>;
+        Returns: string[];
+      };
       clinic_statements: {
         Args: Record<PropertyKey, never>;
         Returns: {
@@ -4964,11 +4967,7 @@ export type Database = {
         Returns: number;
       };
       save_declaration: {
-        Args: {
-          p_invoice_id: string;
-          p_issued_on?: string;
-          p_number: number;
-        };
+        Args: { p_invoice_id: string; p_issued_on?: string; p_number: number };
         Returns: number;
       };
       save_invoice_email_address: { Args: { p_email: string }; Returns: string };

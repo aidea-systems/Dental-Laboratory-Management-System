@@ -181,10 +181,10 @@ Do the steps in this order. Each one says how you know it worked.
 > live application**, because nothing was clicked there: a doctor's first sign-in with
 > an authenticator app, "Računi", and "Laboratoriji" → "Novi laboratorij" with "Paket".
 >
-> **Built on 2027-01-02, NOT live yet** (waits for your yes to push it and to apply
-> its one migration, `20270209100000_orders_from_jobs.sql`): **the narudžbenica is made
-> from the job, before the invoice; "Završeni poslovi" for the doctor; the place of
-> the izjava is fixed.** To try it on your computer: `npm run local`.
+> **Live since 2027-01-02** (you said "yes push it and apply the migration"; the
+> Supabase project has all 50 migrations): **the narudžbenica is made from the job,
+> before the invoice; "Završeni poslovi" for the doctor; the place of the izjava is
+> fixed.** Yours to try on the live application, because nothing was clicked there.
 >
 > - **The doctor's page of a job** has a new box, **"Narudžbenice"**, with "Kreiraj
 >   narudžbenicu": the doctor ticks the kinds of work of that job (for example the
