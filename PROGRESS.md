@@ -1885,6 +1885,128 @@ where Vercel builds.
 - `FUNCTIONAL_SPECIFICATION.md` and `CLAUDE.md` describe it; `OWNER_TODO.md` lists the
   choices for the owner to confirm.
 
+### Money by kind of work, and the declaration's place and day (2027-01-02; built and tested, NOT pushed, its migration NOT applied)
+
+The owner, with a picture of obračun O-3/2027 (one job, three kinds, one line of
+7.700,00 €):
+
+> "everything is good (izjava and racun) but on owner-financije-racuni-obracun it
+> shouldnt be one line it should list all jobs individually so obracun o-3 should have 3
+> lines for vrste radova it shouldnt be 1 line saying allon4 allon5 allon6 it should
+> have 3 lines. because he can talk to dentist and then dentist says okay create invoice
+> for allon4 and allon5 but allon6 i will pay in cash. in that case owner goes to upisi
+> uplatu , selects allon6 and enters amount. After doing that payment he should see that
+> allon6 is paid he clicks on Izradi r1 and then r1 invoice is created with unpaid items
+> (in this case allon4 and allon5). After that invoice is made he can click on preuzmi
+> izjavu and that izjava will be filled only with items that are on the invoice, in this
+> case allon4 and allon5 and their items. also on izjava for field mjesto,datum choose
+> city from laboratory address and choose today date (owner should also be able to edit
+> izjava after creating it (same as izjava number)."
+
+Nothing was asked back: the words say what is wanted. The choices made where they leave
+room are listed for the owner in `OWNER_TODO.md` and below.
+
+**What was built** (`20270208100000_money_by_kind.sql`; `features/finance`,
+`features/statements`, `features/invoices`, `features/declarations`).
+
+- **A part of a job.** A job whose price is known kind by kind has a part per kind;
+  every other job has one part. Nothing is stored about a part: `private.job_parts`
+  works out each part's amount, what was paid of it and the invoice that covers it, and
+  `private.statement_lines` gives an obračun its lines from it. Two facts are stored,
+  where each already belonged: `payment_allocations.work_type_id` (the kind an amount
+  pays), and the kinds an invoice's row of a job prints (`invoice_items.lines`, there
+  since the invoice got a line per kind).
+- **The obračun.** `statement_detail`, `clinic_statements` and `clinic_open_jobs` return
+  a row per part (a new column `work_type_id`); the counts on the list of obračuni
+  still count jobs. "Ukloni" takes a job off as a whole, and is on its first line.
+- **The payment.** `record_payment` and `allocate_credit` take `"work_type_id"` in a
+  row of the allocations; `reverse_payment` takes back what each kind got. A payment
+  that names no kind, on a job with parts, counts towards its kinds in the order of the
+  list. The form's ticks are the parts.
+- **The invoice.** `create_invoice(…, p_parts)`: the lines that were ticked. A job can
+  be on several invoices that stand, each with other kinds, so the unique index "one
+  standing invoice per job" is gone and the function keeps "one per part". The row of
+  `invoice_items` names the kinds this invoice covers and their sum. What an invoice
+  has been paid (`invoice_payment_states`, `clinic_invoices`, `overdue_invoices`) is the
+  payments of the kinds it covers. The purchase order and the declaration already read
+  the invoice's printed lines, so they hold the invoiced kinds alone with no change of
+  their own; the declaration's materials are those of the stages of those kinds.
+- **The declaration's place and day.** `declarations.place` and `.issued_on`;
+  `declaration_document` proposes the city of the issuer's address on the invoice
+  (`private.city_of`) and today, or returns what was saved; `save_declaration(invoice,
+number, place, day)`. The dialog has "Mjesto" and "Datum" beside the number, and the
+  sheet writes "Split, 02.01.2027." into the form's field for "(Mjesto, datum)".
+- New refusals, each with its Croatian sentence: `job_kinds_invoiced` (the kinds of a
+  job on a standing invoice cannot change), `invoice_parts_changed`,
+  `allocation_kind_unknown`, `declaration_place_invalid`, `declaration_date_invalid`.
+
+**Decisions** (for the owner to confirm; `OWNER_TODO.md` has them in plain words).
+
+1. A job is a line per kind only while its price is known kind by kind; a job with one
+   figure typed for all its kinds stays one line.
+2. A kind something was paid of gets no invoice (the rule a job had).
+3. One job can be on several invoices, each with other kinds.
+4. The kinds of a job on an invoice that stands cannot be changed.
+5. Invoices made before keep all their kinds; no row of money was rewritten by the
+   migration (it adds two columns, an index, and replaces functions).
+6. In "Izradi R1" the lines of one job start ticked; with several jobs none does, as
+   before.
+7. "Edit the declaration" is the dialog of its number, with the place and the day.
+8. The owner's page of a job still shows what was paid of the job as a whole.
+
+**Found by the tests and fixed.**
+
+- `create_invoice` answered "not on the obračun" for a call that named an invoiced job
+  and a job of another obračun, where it always said "already invoiced": the order of
+  the two checks was put back (`280`, assertion 41).
+- With a job's kinds as separate lines, "Izradi R1" opened with nothing ticked, where
+  the same job had started ticked as one line (`job-work-types.spec.ts`): the lines of
+  one job start ticked.
+- `owner_statements` would have counted lines where its texts say jobs ("još 1 posao za
+  naplatu"): it counts distinct jobs.
+
+**Test results (this computer).**
+
+- `npm run check`: lint, types, formatting, 790 unit tests (11 new: a part's key, the
+  shares of a payment by kind, the lines sent to "Izradi R1", which kinds an invoice's
+  row covers, the declaration's place and day as typed and on the sheet, and the drawn
+  PDF with "Zagreb, 02.01.2027." inside the form's field "(Mjesto, datum)").
+- `npm run test:db:lite`: 47 files, 3,815 tests, none failed. New: `450_money_by_kind`
+  (40 assertions, the owner's story step by step: three kinds, cash for the third, an
+  invoice of the two others and of a second job, what that invoice is paid, the order's
+  and the declaration's lines, parts named one by one, a job on two invoices, a payment
+  that names no kind, reversals, a price below what a kind was paid, a price as one
+  figure). `430_declarations` has 48 (9 new: the place and day proposed, saved, kept
+  when the number alone changes, the audit entry, what is refused, how a city is read
+  from an address). `900_permission_audit` (46) and `390_laboratories` (151) pass with
+  the new column, functions and parameter.
+- Browser tests, the whole suite, both projects: 410 passed, 35 skipped, none failed.
+  New: `money-by-kind.spec.ts`, the story on screen: three lines on the obračun, "Upiši
+  uplatu" with the third kind alone, "Izradi R1" offering the other two, the invoice's
+  PDF, "Poslovi na računu", the invoice's own "Upiši uplatu", the declaration's dialog
+  (place and day proposed, required, changed, saved, changed again) and its PDF, the
+  closed obračun, the clinic's view and its purchase order's PDF. A first run of the
+  related specs had three tests failing on both projects: two expectations of tests (a
+  reworded sentence; an amount field has no thousands separator) and the ticks above.
+- The migration rehearsed on a database that already holds rows (the audit's fixtures):
+  applied, no row count changed, `profiles.updated_at` untouched, the audit afterwards
+  44 assertions, none failed.
+- `npm run backup:rehearse`: 18 of 18 checks (62 tables, 2,489 rows, 13 files restored
+  identically), with the demo made by the changed seed: it now has an obračun of the
+  job with two kinds ("Karlo Probni": a bridge and two crowns), untouched, to try the
+  story on with `npm run local`.
+- The types file was extended with the difference between the generator's output
+  before and after the migration (a throwaway database). To be generated again from
+  the hosted project once the migration is applied there.
+
+**Not done, not verified.**
+
+- **Not pushed and not applied**: the hosted project holds 48 migrations, this is the
+  49th. Until it is applied the live application must not get this code (its pages ask
+  for columns the hosted database does not have yet): push and apply go together.
+- Nothing was tried on a real phone.
+- The owner's page of a job does not show payments kind by kind (decision 8).
+
 ## Hosted set-up (2026-12-27, after Phase 2)
 
 - **GitHub:** private repository `aidea-systems/Dental-Laboratory-Management-System`, `main`

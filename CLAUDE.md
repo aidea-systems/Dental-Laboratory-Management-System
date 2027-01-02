@@ -938,6 +938,29 @@ quantity, work_type:work_types(name))`, written out in the select (the types are
   price as before. The split counts only while it names exactly the job's kinds and
   adds up to the price (`private.price_lines_of`): after a kind is added or taken off
   the price stands and is one amount again, until the owner types the amounts.
+- **Money is counted by PART of a job** (the owner, 2027-01-02: "obracun o-3 should
+  have 3 lines for vrste radova … dentist says okay create invoice for allon4 and
+  allon5 but allon6 i will pay in cash"; `20270208100000_money_by_kind.sql`). A job
+  whose price is known kind by kind has a part per kind; every other job (one kind, or
+  one figure typed for all) has one part, the job. **Nothing is stored about a part**:
+  `private.job_parts(jobs)` works them out (amount, paid, the invoice that covers it),
+  and `private.statement_lines` is the obračun's view of them. Two facts are stored,
+  each where it already belonged: `payment_allocations.work_type_id` (the kind an
+  amount pays; nothing there pays the job as a whole, and on a job with parts such an
+  amount counts towards its kinds in the order of the list), and the kinds an
+  invoice's row of a job prints (`invoice_items.lines`; `private.item_covers(lines,
+kind)`: a row without lines covers the job). So a job can be on several invoices
+  that stand, each with other kinds: there is no rule "one invoice per job" in the
+  table any more, `create_invoice` keeps "one invoice per part". In the application a
+  part is known by `partKey(jobId, workTypeId)` (`features/finance/money.ts`:
+  `OpenJob.key`, `StatementJob.key`); the payment form's shares keep the field name
+  `jobId` and hold the key, and `sharesJson` sends `workTypeId` where the share is a
+  kind's. `coversKind` (`features/invoices/schemas.ts`) is `item_covers` for the one
+  place the application asks it (which open parts an invoice's "Upiši uplatu"
+  offers). A kind's amount cannot go below what was paid of that kind
+  (`price_below_paid`), and **the kinds of a job on an invoice that stands cannot
+  change** (`job_kinds_invoiced`): cancel the invoice first. A new list that shows
+  money of jobs shows parts, never a job's kinds in one line with one amount.
 - **A stage is done for a kind, or for the whole job** (the owner: "worker … needs to
   be able to select vrsta rada hes working on … and then those materials should be on
   izjava next to allon4"): `job_stages.work_type_id`, written by
@@ -1034,12 +1057,18 @@ quantity, work_type:work_types(name))`, written out in the select (the types are
   "Korekcija", or "U izradi: Modelacija" with `jobs.current_stage_name`), on the owner's
   lists only: a clinic is not told the laboratory's stages there.
 - An invoice made from jobs (Phase 12, `source = 'created'`) comes from `create_invoice`
-  alone, **and only from an obračun** (`invoices.statement_id`): some or all of its jobs
-  that are priced, on no invoice that stands and with nothing paid yet, **finished or
-  still in production** (the owner, 2027-01-01: "allow R1 for jobs in production";
-  `20270130100000_invoice_jobs_in_production.sql`). A job something was paid of gets no
-  invoice, and the day of delivery an invoice names is never in the future. Several
-  invoices can come from one obračun. It is always `r1`. The
+  alone, **and only from an obračun** (`invoices.statement_id`): some or all of its
+  lines (a job, or a kind of a job priced kind by kind: "Money is counted by PART",
+  above) that are priced, on no invoice that stands and with nothing paid yet,
+  **finished or still in production** (the owner, 2027-01-01: "allow R1 for jobs in
+  production"; `20270130100000_invoice_jobs_in_production.sql`). A line something was
+  paid of gets no invoice, and the day of delivery an invoice names is never in the
+  future. Several invoices can come from one obračun. "Izradi R1" sends the lines that
+  were ticked as `p_parts` (`[{"job_id", "work_type_id"}]`, in the hidden field
+  `parts`, read by `readInvoiceParts`) beside `p_job_ids`, which stays and is the jobs
+  those lines are of; a call without `p_parts` takes every line of the named jobs that
+  can still go on an invoice. A line that is not there any more (the price was typed
+  as one figure meanwhile) is refused with `invoice_parts_changed`. It is always `r1`. The
   database gives it its number (`private.next_invoice_number`, the shape from
   `invoice_settings.number_format`), today's date, and copies of the laboratory's and
   the clinic's details as of that day; its lines are `invoice_items` (work type, job
@@ -1048,9 +1077,10 @@ quantity, work_type:work_types(name))`, written out in the select (the types are
   work type, the job's number and the doctor. **A job with several kinds is printed as
   a line per kind** (the owner, 2027-01-02: "One line per kind") while its price is
   known kind by kind, and as one line naming all its kinds otherwise:
-  `invoice_items` still holds one row per job (its description is the job's whole
-  label, its amount the job's price), and the row's `lines` is what is printed and
-  which kinds each printed line is about (`private.invoice_lines_of`);
+  `invoice_items` still holds one row per job and invoice (its description names the
+  kinds of the job that this invoice covers, its amount is their sum: the whole job
+  where the invoice has all of it), and the row's `lines` is what is printed and
+  which kinds each printed line is about (`private.invoice_lines_of(job, kinds)`);
   `invoice_document` hands the printed lines over as `items`, so the PDF code knows
   nothing of kinds. **The clinic's purchase order has the same lines** (the owner,
   2027-01-02: "narudzbenica needs to have line per item"): `clinic_order_document`
@@ -1081,10 +1111,14 @@ quantity, work_type:work_types(name))`, written out in the select (the types are
   read. Keep it so: never give employees a list of finished jobs.
 - "Upiši uplatu" on a made invoice (`openInvoicePaymentAction`) and on an obračun
   (`openStatementPaymentAction`) opens the ordinary form of a payment (`PaymentDialog`
-  with `start`) filled in from the document: for an invoice its jobs that are still
-  owed, their sum and its number; for an obračun its jobs that are on no invoice, their
-  sum, the obračun's number and "Gotovina". The payment is an ordinary `record_payment`
-  of the clinic; nothing ties a payment to an invoice or an obračun but the jobs on it.
+  with `start`) filled in from the document: for an invoice the lines it covers that
+  are still owed, their sum and its number; for an obračun its lines that are on no
+  invoice, their sum, the obračun's number and "Gotovina". A line is a job, or one kind
+  of a job priced kind by kind: the owner leaves ticked what is being paid (the third
+  kind, in cash) and types the amount. The payment is an ordinary `record_payment` of
+  the clinic; nothing ties a payment to an invoice or an obračun but the jobs, and the
+  kinds, on it. What an invoice has been paid is the payments of the kinds it covers
+  (`private.invoice_paid`): cash for a kind that is not on it does not pay it.
 - A made invoice is never edited or deleted (`invoices_keep_facts`,
   `invoice_items_keep_facts`; `update_invoice` and `cancel_invoice` raise
   `invoice_issued`). It is only cancelled: `void_invoice(id, reason)` marks it and its
@@ -1172,9 +1206,14 @@ quantity, work_type:work_types(name))`, written out in the select (the types are
   job of one kind is one row with everything used on it); "DA" marked on every row,
   never "NE"; the patient at the bottom. A
   job without a patient (a partner laboratory's) is known by its number in both
-  places. Place, date and signature are written by hand. Seven rows a page; more go on
-  with a further page of the form. **Only the number is stored** (`declarations`: one
-  per invoice): the sheet is drawn in the owner's browser every time from
+  places. **The line "Mjesto, datum" is filled in** (the owner, 2027-01-02: "choose
+  city from laboratory address and choose today date"): the place is the city of the
+  laboratory's address as the invoice names it (`private.city_of`: what follows the
+  postal code, else what follows the last comma), the day is today, and the owner may
+  change both, then and later, in the dialog that holds the number ("same as izjava
+  number"); the signature is by hand. Seven rows a page; more go on
+  with a further page of the form. **Only the number, the place and the day are
+  stored** (`declarations`: one per invoice; `place`, `issued_on`): the sheet is drawn in the owner's browser every time from
   `declaration_document(invoice)`, as things are at that moment, and is stored and
   sent nowhere. It names the patient, so **it is the owner's alone: the accountant,
   the employees and the dentists get neither function nor a row**; never give it to
@@ -1183,7 +1222,11 @@ quantity, work_type:work_types(name))`, written out in the select (the types are
   (`counters`, key `declaration`: it holds the number typed last, whatever it was), or
   the number this declaration has; the owner may change either (`save_declaration`).
   A number is not refused for having been used: a laboratory that starts from 1 each
-  year must be able to. A cancelled invoice has no declaration.
+  year must be able to. A cancelled invoice has no declaration. **The rows are the
+  kinds the invoice covers**: a kind of the job that was paid in cash, or is on
+  another invoice, is not on this declaration, and neither are the materials of the
+  stages done for it (the materials of a stage done for the whole job are beside
+  every kind that is).
 - Money (Phase 11) is the owner's alone: `clinic_prices`, `job_financials`,
   `external_costs`, `payments` and `payment_allocations` have a select policy for the
   owner and no direct write for anybody. They change only through `save_clinic_prices`,
@@ -1537,6 +1580,14 @@ quantity, work_type:work_types(name))`, written out in the select (the types are
   declaration's rows). In the browser tests (`job-work-types.spec.ts`) a row of the
   list is `getByRole("group", { name: "Vrsta rada 2" })`; a form with one row is
   filled in as before (`choice(page, "Vrsta rada")`).
+- `450_money_by_kind` covers money by kind as one story (an obračun's line per kind,
+  cash for one kind, an invoice of the others alone, what that invoice is paid, the
+  purchase order's and the declaration's lines, parts named one by one, a job on two
+  invoices, a payment that names no kind, reversals, a price as one figure); the
+  declaration's place and day are in `430`. In the browser tests
+  (`money-by-kind.spec.ts`) a line of an obračun is a `listitem` of the region
+  "Poslovi na obračunu O-…", found by the kind's name; in the two dialogs a line is a
+  checkbox whose name holds the kind.
 - `separation.spec.ts` is the proof of separation seen through the application, as
   `scenario-8-permissions.spec.ts` is for the roles: a script of another laboratory's
   owner that knows every id of the first laboratory's job, clinic, file, invoice and

@@ -284,7 +284,9 @@ One menu item for the owner, "Vrste radova i predlošci", with two tabs.
   owner chooses the template that fits the combination. Everywhere a job's work type
   is shown, all its kinds are: "Implantat, Keramička krunica × 3, Proteza". The owner
   changes the kinds on "Uredi posao"; a kind for which a stage was already finished
-  cannot be taken off. A job with one kind looks as it always did.
+  cannot be taken off, and while the job is on an invoice that stands its kinds cannot
+  be changed at all (the invoice is cancelled first). A job with one kind looks as it
+  always did.
 - **Number**: `JOB-0001`, `JOB-0002`, … without gaps.
 - **Stages** are copied from the template into the job. Stages that have not started can
   be changed on that job alone; started and finished ones cannot.
@@ -629,18 +631,28 @@ Each row: the number, a badge ("Otvoren", "Zatvoren", "Poništen"), **the patien
 clinic and the dentist, the day it was made, how many jobs it has and how many still wait.
 No amount is on the row.
 
-- **"Poslovi na obračunu"** opens the jobs: each (a link to the job) with its price, what
-  is paid of it, "Na računu 12/2027" or "Bez računa", how far it is ("Završeno",
+- **"Poslovi na obračunu"** opens the lines: each (a link to the job) with its price, what
+  is paid of it, "Na računu 12/2027" or "Bez računa", how far the job is ("Završeno",
   "Korekcija", or "U izradi: Modelacija" with the stage it is at), and the totals (all,
-  paid, left). Read when opened, dropped when closed.
-- **"Izradi R1"** opens the jobs of the obračun an invoice can be made for: with a price,
+  paid, left). Read when opened, dropped when closed. **A job with several kinds of work
+  is a line per kind** (since 2027-01-02), each with its own amount, payment and
+  invoice, while the job's price is known kind by kind; a job priced with one figure for
+  all its kinds is one line until the owner types the amounts per kind ("Promijeni
+  cijenu"). The row's counts ("3 posla, još 1 posao za naplatu") still count jobs.
+- **"Izradi R1"** opens the lines of the obračun an invoice can be made for: with a price,
   nothing paid yet, on no invoice; finished or still in production (the latter marked
-  "(u izradi)"). The button stays on the row while there is such a job. The owner ticks some or all, may change the day of
-  payment and of delivery, adds a note, and presses "Izradi R1 račun". The other jobs stay
-  on the obračun. Several invoices can be made from one obračun.
-- **"Upiši uplatu"** opens the ordinary payment form with the jobs of the obračun that are
-  on no invoice, the sum they still owe, the obračun's number and "Gotovina". The amount
-  and the jobs can be changed when only a part is paid.
+  "(u izradi)"). The button stays on the row while there is such a line. The owner ticks
+  some or all, may change the day of payment and of delivery, adds a note, and presses
+  "Izradi R1 račun". The other lines stay on the obračun. Several invoices can be made
+  from one obračun, and one job can be on several of them, each with other kinds: the
+  doctor pays one kind in cash, and the invoice is made for the other two. The invoice,
+  the clinic's purchase order and the declaration then hold those kinds alone.
+- **"Upiši uplatu"** opens the ordinary payment form with the lines of the obračun that
+  are on no invoice, the sum they still owe, the obračun's number and "Gotovina". The
+  amount and the lines can be changed when only a part is paid: for the cash of one kind
+  the owner leaves that kind ticked and types its amount. The line then says what was
+  paid of it and "Plaćen", and is no longer offered for an invoice. Cash for a kind that
+  is on no invoice does not count as a payment of the job's invoice.
 - **"Dodaj posao"** adds other jobs of the same patient and dentist; **"Ukloni"** takes
   off a job nothing was made of. A job on an invoice or with a payment cannot be taken
   off.
@@ -687,8 +699,9 @@ always an R1.
 - **"Upiši uplatu"** on an invoice made here opens the payment form already filled in:
   the invoice's unpaid jobs ticked, their sum and the invoice's number. If everything is
   paid it says so.
-- **"Poslovi na računu"** on a document made here opens its jobs: the patient, each job
-  (a link to the job) with how far it is today and its price, and the total. It is read
+- **"Poslovi na računu"** on a document made here opens its lines: the patient, each job
+  (a link to the job) with how far it is today and its price, a line per kind of work
+  the invoice holds of a job with several, and the total. It is read
   when opened and dropped when closed. Only the owner has it.
 - "Uplate ordinacije" opens the clinic's financial page.
 - "Preuzmi račun" (an old cash document keeps "Preuzmi PDF"); "Storniraj".
@@ -700,22 +713,27 @@ always an R1.
 **The declaration ("Izjava o proizvodnji i uporabi proizvoda izrađenih po narudžbi")**,
 the statement of Annex XIII of Regulation (EU) 2017/745, on the laboratory's own form:
 
-- "Preuzmi izjavu" opens the number: one more than the number the laboratory used last
-  (1 for the first), or the number this declaration already has. The owner confirms or
-  changes it, and the sheet is saved as a PDF ("Izjava-12.pdf").
+- "Preuzmi izjavu" opens three fields: the number (one more than the number the
+  laboratory used last, 1 for the first, or the number this declaration already has),
+  **"Mjesto"** (the city of the laboratory's address; empty, to be typed, when the
+  address names none) and **"Datum"** (today). The owner confirms or changes each, and
+  the sheet is saved as a PDF ("Izjava-12.pdf"). Pressing the button again later shows
+  what was saved, and each of the three can be changed again.
 - The sheet is the laboratory's form filled in: "Redni broj izjave"; the clinic's name as
   the invoice says it; "Redni broj radnog naloga" is the number of the clinic's purchase
   order for the invoice, and the patient's name while the clinic has made none; the
   laboratory's name and address as the invoice says them; one row per kind of work of
-  each job of the invoice (since 2027-01-02; a job with one kind is one row) with, for
+  each job that is on the invoice (since 2027-01-02; a job with one kind is one row; a
+  kind paid in cash or put on another invoice is not on this declaration) with, for
   each material used on the stages done for that kind and on the stages done for the
   whole job, its name and LOT number (what was entered by mistake and taken back is
   left out); "DA" is marked in every row; the patient's name is on the last line. A partner laboratory's job without a
   patient is named by its number instead.
-- Place, date, name and signature are left empty, to be written by hand.
+- The line "Mjesto, datum" says the place and the day ("Split, 02.01.2027."). The name
+  and the signature are left empty, to be written by hand.
 - A page of the form has seven rows; a longer declaration goes on with further pages.
-- Only the number is kept. The sheet is drawn again every time from the data of that
-  moment and is stored nowhere, so the owner keeps the saved PDF.
+- Only the number, the place and the day are kept. The sheet is drawn again every time
+  from the data of that moment and is stored nowhere, so the owner keeps the saved PDF.
 - The owner only. The accountant, the employees and the clinic get no declaration.
 - A cancelled invoice and an uploaded invoice have none.
 
@@ -749,7 +767,8 @@ phone reached from "Profil"):
 - **"Obračuni"**: every obračun the laboratory made for the clinic, always: the number,
   "Otvoren" or "Zatvoren", the patient, the dentist, each job (a link to it) with its
   price, what is paid of it and "Na računu 12/2027" or "Bez računa", and the totals (all,
-  paid, to pay). Cancelled ones are not shown.
+  paid, to pay). A job with several kinds of work is a line per kind there too, as on
+  the laboratory's list. Cancelled ones are not shown.
 - **"Računi"** (the page): the clinic's R1 invoices (from the start;
   the owner can switch that off for a clinic with "Prestani prikazivati račune
   ordinaciji"), each with number, dates, amount, "Plaćeno … · preostalo …", a status

@@ -181,6 +181,54 @@ Do the steps in this order. Each one says how you know it worked.
 > live application**, because nothing was clicked there: a doctor's first sign-in with
 > an authenticator app, "Računi", and "Laboratoriji" → "Novi laboratorij" with "Paket".
 >
+> **Built and tested on this computer (2027-01-02), NOT live yet: it waits for your
+> yes to push it and apply its migration** (`20270208100000_money_by_kind.sql`): **a
+> line per kind of work on the obračun, and the place and date on the declaration.**
+>
+> - **"Poslovi na obračunu"** shows a job with several kinds as a line per kind, each
+>   with its own amount, and each says by itself "Bez računa", "Na računu 3/2027" or
+>   "Plaćen". The clinic reads the same lines on its "Ordinacija".
+> - **"Upiši uplatu"** lists those lines. For cash for one kind: leave that kind
+>   ticked, type its amount, save. The line then reads "plaćeno 2.200,00 €" and
+>   "Plaćen".
+> - **"Izradi R1"** offers the lines that are not paid and on no invoice. The invoice
+>   is made for those alone: its PDF, "Poslovi na računu", the doctor's purchase order
+>   and the declaration hold those kinds and nothing of the kind paid in cash (its
+>   materials are not on the declaration either).
+> - **"Preuzmi izjavu"** now opens three fields: the number, **"Mjesto"** (the city
+>   from your laboratory's address on the invoice) and **"Datum"** (today). Change any
+>   of them; press the button again later and you see what you saved, and can change
+>   it again. The sheet prints "Split, 02.01.2027." on the line "Mjesto, datum". The
+>   signature stays by hand.
+>
+> **Say if you want any of these changed** (my choices where your words left room):
+>
+> 1. **A job is a line per kind only while its price is known kind by kind** (the sum
+>    of your price list, or the amounts typed in "Promijeni cijenu"). A job for which
+>    you typed ONE figure for everything stays one line, until you type the amounts.
+> 2. **A kind that something was paid of gets no invoice**, also when only a part of
+>    it was paid (the rule jobs already had: "what is paid in part goes no more on an
+>    invoice").
+> 3. **One job can now be on several invoices**, each with other kinds (two kinds on
+>    one R1 today, the third on another later).
+> 4. **While a job is on an invoice that stands, its kinds cannot be changed** on
+>    "Uredi posao" (the invoice would no longer say what the job is). Cancel the
+>    invoice first.
+> 5. **Invoices you already made stay as they are**: 3/2027 keeps all its kinds.
+> 6. In "Izradi R1" the lines of ONE job start ticked (you take off what does not go
+>    on the invoice); with several jobs on the obračun nothing starts ticked, as
+>    before.
+> 7. "Edit the declaration" is the same window as its number: number, place, date.
+>    The rest of the sheet is always drawn from the invoice, the jobs and the
+>    materials as they are, so there is nothing else to type. Say if you meant more
+>    (for example changing a material's text by hand).
+> 8. If the laboratory's address has no city I can recognise (no postal code and no
+>    comma), "Mjesto" starts empty and you type it once per declaration.
+> 9. A payment recorded earlier for a whole job that has several kinds counts towards
+>    its kinds in the order of the list (first kind first).
+> 10. On the page of a job, "Financije posla" still shows what was paid of the whole
+>     job, not kind by kind. Say if you want it there too.
+>
 > **Live since 2027-01-02** (pushed, its migration applied): **several kinds of work
 > on one job.**
 >
