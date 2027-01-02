@@ -4138,6 +4138,7 @@ export type Database = {
           voided: boolean;
         }[];
       };
+      clinic_job_price: { Args: { p_job_id: string }; Returns: number };
       clinic_open_jobs: {
         Args: { p_clinic_id: string };
         Returns: {
@@ -4154,7 +4155,6 @@ export type Database = {
           work_type_name: string;
         }[];
       };
-      clinic_job_price: { Args: { p_job_id: string }; Returns: number };
       clinic_order_document: { Args: { p_invoice_id: string }; Returns: Json };
       clinic_payments: {
         Args: { p_clinic_id: string; p_limit?: number };
@@ -4438,6 +4438,7 @@ export type Database = {
           price_source: Database["public"]["Enums"]["price_source"];
         }[];
       };
+      job_form_options: { Args: Record<PropertyKey, never>; Returns: Json };
       job_history_for_dentist: {
         Args: { p_job_id: string };
         Returns: {
@@ -4474,7 +4475,6 @@ export type Database = {
           unit_cost: number;
         }[];
       };
-      job_form_options: { Args: Record<PropertyKey, never>; Returns: Json };
       job_names: {
         Args: { p_job_ids: string[] };
         Returns: {
@@ -5041,7 +5041,10 @@ export type Database = {
           taken: boolean;
         }[];
       };
-      unlock_laboratory: { Args: { p_laboratory_id: string }; Returns: undefined };
+      unlock_laboratory: {
+        Args: { p_laboratory_id: string };
+        Returns: undefined;
+      };
       update_inquiry: {
         Args: {
           p_case_description?: string;

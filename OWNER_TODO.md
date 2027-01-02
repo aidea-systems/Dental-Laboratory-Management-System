@@ -181,8 +181,8 @@ Do the steps in this order. Each one says how you know it worked.
 > live application**, because nothing was clicked there: a doctor's first sign-in with
 > an authenticator app, "Računi", and "Laboratoriji" → "Novi laboratorij" with "Paket".
 >
-> **Built on 2027-01-02, NOT live yet** (it waits for your yes to push and to apply one
-> migration): **"Preuzmi izjavu"**, the declaration on your form.
+> **Live since 2027-01-02** (pushed, its migration applied): **"Preuzmi izjavu"**, the
+> declaration on your form.
 >
 > - On "Financije" → "Računi", every R1 invoice made from jobs has "Preuzmi izjavu"
 >   beside "Preuzmi račun" (that is the new name of "Preuzmi PDF").
@@ -234,9 +234,9 @@ Do the steps in this order. Each one says how you know it worked.
 >   the box; an employee with the right has "Novi posao" in the menu.
 > - **The employees' "Kalendar"**: in the menu of every employee, right under "Svi
 >   poslovi"; on a phone, the link at the top of the page "Svi poslovi" (2027-01-02:
->   moved there from "Moji poslovi"; not pushed yet).
+>   moved there from "Moji poslovi").
 > - **"Posao skraćeno"**: open a job as the owner; the button is in the box "Pregled".
->   The sheet no longer shows the job's number (2027-01-02; not pushed yet); the
+>   The sheet no longer shows the job's number (2027-01-02); the
 >   number is still in the file's name.
 > - **The owner takes a job**: on a job with a free stage, "Preuzmi"; "Dodijeli" names
 >   you first in its list.
