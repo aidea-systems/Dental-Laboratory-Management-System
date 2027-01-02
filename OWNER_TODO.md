@@ -181,6 +181,48 @@ Do the steps in this order. Each one says how you know it worked.
 > live application**, because nothing was clicked there: a doctor's first sign-in with
 > an authenticator app, "Računi", and "Laboratoriji" → "Novi laboratorij" with "Paket".
 >
+> **Built on 2027-01-02, waiting for your yes: several kinds of work on one job.** It
+> is on this computer only (`npm run local` shows it); nothing is pushed and its
+> migration (`20270207100000_job_work_types.sql`) is not applied to your Supabase
+> project. Say so and I push it and apply it.
+>
+> - **"Novi posao"** (yours, and the senior employee's) and the doctor's **"Novi
+>   upit"** have a list "Vrste radova": the first row as before, "Dodaj vrstu rada" for
+>   another, each with "Količina". It stays ONE job with one number; you choose the
+>   template that fits the combination. You change the kinds on "Uredi posao", the
+>   doctor on "Uredi upit" while the inquiry is open.
+> - Everywhere a job's work type was shown you now read all of them: "Implantat,
+>   Keramička krunica × 3, Proteza".
+> - **The price** is one amount: the sum of your price list (each kind times its
+>   quantity). Under "Financije posla" you see it kind by kind, and "Promijeni cijenu"
+>   has a field per kind.
+> - **"Završi fazu"** on such a job asks "Vrsta rada ove faze": one of the job's kinds
+>   or "Sve vrste radova". The materials of that stage belong to that kind.
+> - **The invoice** prints a line per kind with its amount. **The declaration** has a
+>   row per kind, with the materials of its stages beside it (and the materials of
+>   stages done for "Sve vrste radova" beside every kind).
+> - A job with one kind of work looks exactly as before, and every job you have keeps
+>   its one kind.
+>
+> **Say if you want any of these changed** (the choices I made where your words left
+> room):
+>
+> 1. A kind is on a job once; three crowns are "Keramička krunica" with quantity 3,
+>    printed as "Keramička krunica × 3" with one amount for the three (no separate
+>    column for quantity or unit price on the invoice).
+> 2. If your price list has no price for one of the kinds, the job has **no price**
+>    until you type it (it is then on "Poslovi bez cijene"), instead of a sum of the
+>    kinds that do have one.
+> 3. Adding or removing a kind later does **not** change the job's price by itself:
+>    open "Promijeni cijenu" and type the amounts. Until you do, an invoice prints one
+>    line for the whole job.
+> 4. A kind for which a stage was already finished cannot be removed from the job.
+> 5. The kind chosen on a finished stage cannot be corrected afterwards (there is no
+>    screen for it). Say if you need one.
+> 6. The doctor's purchase order (narudžbenica) still has one line per job, now naming
+>    all its kinds: you said not to touch it.
+> 7. A laboratory on the free tier types one price for the whole job, as before.
+>
 > **Live since 2027-01-02** (pushed, its migration applied): **"Preuzmi izjavu"**, the
 > declaration on your form.
 >

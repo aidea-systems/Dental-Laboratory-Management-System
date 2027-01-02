@@ -1,5 +1,6 @@
 import { z } from "@/lib/validation/zod";
 import { requiredPriceField } from "@/features/finance/schemas";
+import { jobKindsField } from "@/features/work-types/job-kinds";
 import { t } from "@/lib/i18n";
 import {
   optionalDateField,
@@ -12,9 +13,12 @@ import {
 // job_inquiry_messages. The clinic and the dentist are not here: the database reads them
 // from the account of the person who is signed in.
 
-/** What a dentist sends (SRS 4.1, Method A). The kind of work and the patient's name are required. */
+/**
+ * What a dentist sends (SRS 4.1, Method A). A kind of work and the patient's name are
+ * required; the kinds are a list, one or several, each with its quantity.
+ */
 export const inquirySchema = z.object({
-  workTypeId: z.uuid({ error: t("inquiries.form.workTypeRequired") }),
+  workTypes: jobKindsField,
   requestedDate: optionalDateField,
   description: optionalText(4000),
   patientName: patientNameField,

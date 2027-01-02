@@ -3,6 +3,7 @@ import "server-only";
 import { toClinicKind, type ClinicKind } from "@/features/clinics/kind";
 import { isUuid } from "@/features/clinics/queries";
 import type { StageInput, StageKind } from "@/features/templates/stage-list";
+import { kindsOf, workLabel, type NamedJobKind } from "@/features/work-types/job-kinds";
 import { byName } from "@/features/work-types/queries";
 import type { Json } from "@/lib/supabase/database.types";
 import { createClient } from "@/lib/supabase/server";
@@ -46,6 +47,11 @@ export interface JobStageItem {
   completedByName: string | null;
   /** The production note left when the stage was completed. */
   note: string | null;
+  /**
+   * The kind of work the stage was done for, on a job with several: said when the stage
+   * is completed. Null: the whole job, or nothing said yet.
+   */
+  workTypeName: string | null;
 }
 
 export interface JobHistoryItem {
@@ -77,7 +83,9 @@ export interface JobDetail {
   clinicKind: ClinicKind;
   dentistId: string;
   dentistName: string;
-  workTypeId: string;
+  /** The job's kinds of work in their order, each with its quantity. At least one. */
+  kinds: NamedJobKind[];
+  /** All of them as one text: "ALLON4, Keramička krunica × 3". */
   workTypeName: string;
   templateName: string | null;
   patientName: string | null;
@@ -124,7 +132,7 @@ export async function listJobs(): Promise<JobList> {
       `id, number, status, priority, deadline, current_stage_name,
        clinic:clinics!jobs_clinic_id_fkey(name),
        dentist:dentists!jobs_dentist_in_clinic(full_name),
-       work_type:work_types!jobs_work_type_id_fkey(name)`,
+       kinds:job_work_types(work_type_id, position, quantity, work_type:work_types(name))`,
       { count: "exact" },
     )
     .is("archived_at", null)
@@ -147,7 +155,7 @@ export async function listJobs(): Promise<JobList> {
       currentStageName: job.current_stage_name,
       clinicName: job.clinic.name,
       dentistName: job.dentist.full_name,
-      workTypeName: job.work_type.name,
+      workTypeName: workLabel(kindsOf(job.kinds)),
     })),
   };
 }
@@ -163,10 +171,10 @@ export async function getJob(id: string): Promise<JobDetail | null> {
       .select(
         `id, number, status, priority, description, received_date, requested_date,
          expected_date, deadline, current_stage_name, closed_reason, closed_at, archived_at,
-         needs_info, clinic_id, dentist_id, work_type_id,
+         needs_info, clinic_id, dentist_id,
          clinic:clinics!jobs_clinic_id_fkey(name, kind),
          dentist:dentists!jobs_dentist_in_clinic(full_name),
-         work_type:work_types!jobs_work_type_id_fkey(name),
+         kinds:job_work_types(work_type_id, position, quantity, work_type:work_types(name)),
          template:production_templates!jobs_template_id_fkey(name)`,
       )
       .eq("id", id)
@@ -181,7 +189,7 @@ export async function getJob(id: string): Promise<JobDetail | null> {
       .from("job_stages")
       .select(
         `id, round, sequence, name, description, kind, status, assignee_id, started_at,
-         completed_at, completed_by, note`,
+         completed_at, completed_by, note, work_type_id`,
       )
       .eq("job_id", id)
       .order("round")
@@ -221,6 +229,10 @@ export async function getJob(id: string): Promise<JobDetail | null> {
 
   const data = job.data;
   const open = data.archived_at === null && data.closed_at === null;
+  const kinds = kindsOf(data.kinds);
+  // A stage names its kind only where the job has several to tell apart.
+  const kindName = (id: string | null) =>
+    id && kinds.length > 1 ? (kinds.find((kind) => kind.workTypeId === id)?.name ?? null) : null;
 
   return {
     id: data.id,
@@ -241,8 +253,8 @@ export async function getJob(id: string): Promise<JobDetail | null> {
     clinicKind: toClinicKind(data.clinic.kind),
     dentistId: data.dentist_id,
     dentistName: data.dentist.full_name,
-    workTypeId: data.work_type_id,
-    workTypeName: data.work_type.name,
+    kinds,
+    workTypeName: workLabel(kinds),
     templateName: data.template?.name ?? null,
     patientName: patient.data?.patient_name ?? null,
     patientReference: patient.data?.patient_reference ?? null,
@@ -262,6 +274,7 @@ export async function getJob(id: string): Promise<JobDetail | null> {
       completedAt: stage.completed_at,
       completedByName: stage.completed_by ? (names.get(stage.completed_by) ?? null) : null,
       note: stage.note,
+      workTypeName: kindName(stage.work_type_id),
     })),
     history: events.data.map((event) => ({
       id: event.id,
@@ -420,8 +433,9 @@ export async function getJobFormOptionsByRight(): Promise<JobFormOptions | null>
  * the active work types, plus the ones the job already has even if they were deactivated.
  */
 export async function getJobEditOptions(
-  job: Pick<JobDetail, "clinicId" | "dentistId" | "workTypeId">,
+  job: Pick<JobDetail, "clinicId" | "dentistId" | "kinds">,
 ): Promise<JobEditOptions> {
+  const own = job.kinds.map((kind) => kind.workTypeId).join(",");
   const supabase = await createClient();
   const [dentists, workTypes] = await Promise.all([
     supabase
@@ -432,7 +446,7 @@ export async function getJobEditOptions(
     supabase
       .from("work_types")
       .select("id, name, is_active")
-      .or(`is_active.eq.true,id.eq.${job.workTypeId}`),
+      .or(own ? `is_active.eq.true,id.in.(${own})` : "is_active.eq.true"),
   ]);
   if (dentists.error) throw new Error(`Could not load dentists: ${dentists.error.message}`);
   if (workTypes.error) throw new Error(`Could not load work types: ${workTypes.error.message}`);

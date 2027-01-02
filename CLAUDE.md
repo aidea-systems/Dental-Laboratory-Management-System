@@ -541,7 +541,7 @@ part 5; `20270128100000_logo_upload_holder.sql` came out of the proof of separat
   accepts. Section E of the permission audit finds nothing since part 3, which is what
   made a second laboratory safe to make.
 - Every table is one of two kinds, and `390_laboratories.test.sql` names both lists and
-  fails for a table in neither. **A table of a laboratory's work** (45 of them: jobs,
+  fails for a table in neither. **A table of a laboratory's work** (46 of them: jobs,
   stages, files, materials, money, settings) has `laboratory_id uuid not null default
 private.current_laboratory_id() references laboratories`, the trigger
   `laboratory_wall` (`private.laboratory_wall()`, before insert, update and delete),
@@ -649,7 +649,7 @@ private.current_laboratory_id() references laboratories`, the trigger
   laboratory's person always carries its laboratory:
   `invitations_laboratory_by_role`), part 5 for a new clinic (the one place left is
   `private.new_clinic_laboratory()`).
-- **A function reads through the views** (part 2). Each of the 45 tables, and
+- **A function reads through the views** (part 2). Each of the 46 tables, and
   `clinics`, `dentists`, `profiles`, `invitations` and `logos`, has a view of the same
   name in the schema `private`. A view of a laboratory's table holds, for a laboratory's
   person, that laboratory's rows; for a dentist, the rows of the laboratories the clinic
@@ -906,6 +906,47 @@ p_can_create_jobs)`, copied by `redeem_invitation`) or from the owner's switch o
   and an inquiry by `submit_inquiry`, `update_inquiry`, `answer_inquiry_info` (dentist)
   and `accept_inquiry`, `reject_inquiry`, `request_inquiry_info` (owner). Each writes to
   `job_events`; an entry names what changed, never the values.
+- **A job has one or several kinds of work** (the owner, 2027-01-02: "1 patient can
+  need multiple vrsta radova … all that items should be on 1 job";
+  `20270207100000_job_work_types.sql`, `features/work-types/job-kinds.ts`). They are
+  the rows of `job_work_types` (the kind, its place in the list, a quantity from 1 to
+  999; a kind is on a job once), read by whoever reads the job and written by nobody
+  directly. `create_job`, `create_simple_job`, `update_job`, `submit_inquiry` and
+  `update_inquiry` take the list as `p_work_types` (`[{"work_type_id", "quantity"}]`,
+  one to twenty) beside `p_work_type_id`, which stays and is the list's first entry;
+  a call without a list makes a job of that one kind, once. `jobs.work_type_id` is
+  always the first kind, and every job has its row (the trigger
+  `jobs_first_work_type`). A kind that is new on a job is one its laboratory offers
+  today. A form sends the list as JSON in one hidden field (`WorkTypesField`,
+  `KINDS_FIELD`, `jobKindsField`: a row with nothing chosen is no row; a kind chosen
+  twice is refused with "raise its quantity"), and the form keeps the rows in state.
+  **Whatever names a job's kind names all of them**: `private.job_work_label(job)` in
+  a function ("Implantat, Keramička krunica × 3"), and in a query
+  `workLabel(kindsOf(row.kinds))` over `kinds:job_work_types(work_type_id, position,
+quantity, work_type:work_types(name))`, written out in the select (the types are
+  inferred from the literal text). Never join `jobs.work_type_id` to `work_types` for
+  a name any more. A job of one kind looks and is filled in as it always was.
+- **The price of a job with several kinds is still one amount** (asked: "Sum, one
+  amount"). From the clinic's list it is each kind's price times its quantity, added
+  up; a kind the list does not price leaves the whole job without a price (D24). How
+  the price splits is `job_financials.price_lines` (`[{"work_type_id", "amount"}]`),
+  the owner's alone like the rest of that table: **never put an amount on
+  `job_work_types`**, which employees and doctors read. The owner's "Promijeni cijenu"
+  has a field per kind on such a job (`job_price_lines` reads them with the list's
+  amounts beside, `set_job_price_lines` saves them and makes the price their sum);
+  `set_job_price` with a new figure forgets the split, and a free laboratory types one
+  price as before. The split counts only while it names exactly the job's kinds and
+  adds up to the price (`private.price_lines_of`): after a kind is added or taken off
+  the price stands and is one amount again, until the owner types the amounts.
+- **A stage is done for a kind, or for the whole job** (the owner: "worker … needs to
+  be able to select vrsta rada hes working on … and then those materials should be on
+  izjava next to allon4"): `job_stages.work_type_id`, written by
+  `complete_stage(…, p_work_type_id)`; nothing there means the whole job. On a job
+  with several kinds "Završi fazu" asks, above the materials, and does not go on
+  without an answer (`CompletionFields` with `kinds`; the choice "Sve vrste radova" is
+  `STAGE_FOR_ALL` and sends no kind); on a job of one kind the form asks nothing.
+  "Preuzmi" stays one press. A kind a stage was done for cannot be taken off the job
+  (`work_type_used_on_stage`).
 - **Every job of a clinic has a patient; a job of a partner laboratory need not**
   (the owner, 2026-12-30: "optional but it will be extremely rare that they insert
   patient"). The form's schema is chosen by the clinic's kind (`partnerInquirySchema`,
@@ -1004,7 +1045,15 @@ p_can_create_jobs)`, copied by `redeem_invitation`) or from the owner's switch o
   the clinic's details as of that day; its lines are `invoice_items` (work type, job
   number, dentist: never a patient). On the PDF a line says the work type alone (the
   owner, 2027-01-01: "only vrsta radova"); a clinic's purchase order still says the
-  work type, the job's number and the doctor. **Nothing is fiscalised or sent anywhere** (the
+  work type, the job's number and the doctor. **A job with several kinds is printed as
+  a line per kind** (the owner, 2027-01-02: "One line per kind") while its price is
+  known kind by kind, and as one line naming all its kinds otherwise:
+  `invoice_items` still holds one row per job (its description is the job's whole
+  label, its amount the job's price), and the row's `lines` is what is printed and
+  which kinds each printed line is about (`private.invoice_lines_of`);
+  `invoice_document` hands the printed lines over as `items`, so the PDF code knows
+  nothing of kinds. On an invoice that stands neither the price nor how it splits
+  changes (`job_invoiced`). **Nothing is fiscalised or sent anywhere** (the
   owner's decision of 2026-12-28), and no VAT is calculated. It takes a request key: the
   same key twice makes one invoice.
 - **Nothing makes a record of cash any more** (2026-12-30): a job paid without an invoice
@@ -1113,9 +1162,11 @@ p_can_create_jobs)`, copied by `redeem_invitation`) or from the owner's switch o
   the code. What goes where (`sheet.ts`, the owner's words): the number; the clinic as
   the invoice names it; as "radni nalog" the number of the clinic's purchase order,
   and the patient's name while there is none; the laboratory's name and address as the
-  invoice names them; a row per job of the invoice with its kind of work and the
-  materials used on it ("Cirkonij, LOT ZR-100"; what was taken back with a reversal is
-  not among them); "DA" marked on every row, never "NE"; the patient at the bottom. A
+  invoice names them; a row per kind of work of each job of the invoice, with the
+  materials of the stages done for that kind and of the stages done for the whole job
+  ("Cirkonij, LOT ZR-100"; what was taken back with a reversal is not among them; a
+  job of one kind is one row with everything used on it); "DA" marked on every row,
+  never "NE"; the patient at the bottom. A
   job without a patient (a partner laboratory's) is known by its number in both
   places. Place, date and signature are written by hand. Seven rows a page; more go on
   with a further page of the form. **Only the number is stored** (`declarations`: one
@@ -1406,7 +1457,7 @@ p_can_create_jobs)`, copied by `redeem_invitation`) or from the owner's switch o
   through a function), what they can write to them (nothing, by any road), and that
   each of the two has its own numbers, names, settings and request keys. Its
   helpers `tests.sees()` and `tests.sees_of(laboratory)` count what the caller reads in
-  the 45 tables; `tests.inside_as(user)` writes as a function would that forgot the
+  the 46 tables; `tests.inside_as(user)` writes as a function would that forgot the
   views (the only way to reach the wall now); `tests.nobody()` is the server's own work,
   with nobody signed in (a pgTAP session keeps the last sign-in after `reset role`). A test
   that counts the policies of a table counts the permissive ones
@@ -1476,6 +1527,12 @@ p_can_create_jobs)`, copied by `redeem_invitation`) or from the owner's switch o
   by every test: a test on the shared laboratory types a number of its own, and the
   test of the numbers makes a laboratory (`newLaboratory`). "Preuzmi izjavu" opens the
   dialog; the download starts from the dialog's button.
+- `440_job_work_types` covers several kinds of work on one job as one story (what a
+  list may hold, who reads the kinds, the price from the list and kind by kind, a
+  doctor's inquiry, a stage done for a kind, the invoice's printed lines and the
+  declaration's rows). In the browser tests (`job-work-types.spec.ts`) a row of the
+  list is `getByRole("group", { name: "Vrsta rada 2" })`; a form with one row is
+  filled in as before (`choice(page, "Vrsta rada")`).
 - `separation.spec.ts` is the proof of separation seen through the application, as
   `scenario-8-permissions.spec.ts` is for the roles: a script of another laboratory's
   owner that knows every id of the first laboratory's job, clinic, file, invoice and

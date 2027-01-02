@@ -10,6 +10,8 @@ import { FormMessage } from "@/components/ui/form-message";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { useToast } from "@/components/ui/toast";
+import { WorkTypesField } from "@/features/work-types/components/work-types-field";
+import { KINDS_FIELD, kindRows } from "@/features/work-types/job-kinds";
 import { t, tk, tPlural } from "@/lib/i18n";
 import { idleState, type FormState } from "@/lib/validation/form-state";
 import { createJobAction } from "../actions";
@@ -54,7 +56,7 @@ function CreateForm({
   // itself when the form is shown again after an error.
   const [clinicId, setClinicId] = useState(() => onlyId(options.clinics));
   const [dentistId, setDentistId] = useState(() => onlyId(dentistsOf(onlyId(options.clinics))));
-  const [workTypeId, setWorkTypeId] = useState(() => onlyId(options.workTypes));
+  const [kinds, setKinds] = useState(() => kindRows(null, onlyId(options.workTypes)));
   const [templateId, setTemplateId] = useState(() => onlyId(options.templates));
 
   const dentists = dentistsOf(clinicId);
@@ -119,20 +121,12 @@ function CreateForm({
               </option>
             ))}
           </Select>
-          <Select
-            label={t("jobs.fields.workType")}
-            name="workTypeId"
-            placeholder={t("jobs.form.selectWorkType")}
-            value={workTypeId}
-            onChange={(event) => setWorkTypeId(event.target.value)}
-            error={state.fieldErrors?.workTypeId}
-          >
-            {options.workTypes.map((workType) => (
-              <option key={workType.id} value={workType.id}>
-                {workType.name}
-              </option>
-            ))}
-          </Select>
+          <WorkTypesField
+            value={kinds}
+            onChange={setKinds}
+            options={options.workTypes}
+            error={state.fieldErrors?.[KINDS_FIELD]}
+          />
           {simple ? (
             // A free laboratory has no templates and no price list: the price is typed.
             <Input

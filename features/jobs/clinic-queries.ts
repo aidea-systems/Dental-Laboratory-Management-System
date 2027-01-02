@@ -3,6 +3,7 @@ import "server-only";
 import { isUuid } from "@/features/clinics/queries";
 import type { DeliveryMethod, DeliveryStatus } from "@/features/delivery/labels";
 import { clinicDeliveryStatuses, getClinicDelivery } from "@/features/delivery/queries";
+import { kindsOf, workLabel, type NamedJobKind } from "@/features/work-types/job-kinds";
 import type { Json } from "@/lib/supabase/database.types";
 import { createClient } from "@/lib/supabase/server";
 import { embeddedPatientName, type JobClosedReason, type JobStatus } from "./labels";
@@ -57,7 +58,8 @@ export interface ClinicHistoryItem {
 
 export interface ClinicJobDetail extends ClinicJobListItem {
   description: string | null;
-  workTypeId: string;
+  /** The kinds of work that were asked for, in their order, each with its quantity. */
+  kinds: NamedJobKind[];
   isArchived: boolean;
   patientName: string | null;
   patientReference: string | null;
@@ -92,7 +94,7 @@ export async function listClinicJobs(userId: string): Promise<ClinicJobListItem[
          patient:job_patient_data!job_patient_data_job_id_fkey(patient_name),
          laboratory:laboratories!jobs_laboratory_id_fkey(name),
          dentist:dentists!jobs_dentist_in_clinic(full_name, profile_id),
-         work_type:work_types!jobs_work_type_id_fkey(name)`,
+         kinds:job_work_types(work_type_id, position, quantity, work_type:work_types(name))`,
       )
       .is("archived_at", null)
       .order("created_at", { ascending: false })
@@ -110,7 +112,7 @@ export async function listClinicJobs(userId: string): Promise<ClinicJobListItem[
     status: job.status,
     closedReason: job.closed_reason,
     needsInfo: job.needs_info,
-    workTypeName: job.work_type.name,
+    workTypeName: workLabel(kindsOf(job.kinds)),
     laboratoryId: job.laboratory_id,
     laboratoryName: job.laboratory.name,
     dentistName: job.dentist.full_name,
@@ -135,10 +137,10 @@ export async function getClinicJob(id: string, userId: string): Promise<ClinicJo
       .from("jobs")
       .select(
         `id, number, status, closed_reason, needs_info, description, received_date,
-         requested_date, expected_date, current_stage_name, archived_at, work_type_id,
+         requested_date, expected_date, current_stage_name, archived_at,
          laboratory_id, laboratory:laboratories!jobs_laboratory_id_fkey(name),
          dentist:dentists!jobs_dentist_in_clinic(full_name, profile_id),
-         work_type:work_types!jobs_work_type_id_fkey(name)`,
+         kinds:job_work_types(work_type_id, position, quantity, work_type:work_types(name))`,
       )
       .eq("id", id)
       .maybeSingle(),
@@ -159,14 +161,15 @@ export async function getClinicJob(id: string, userId: string): Promise<ClinicJo
   if (!job.data) return null;
 
   const data = job.data;
+  const kinds = kindsOf(data.kinds);
   return {
     id: data.id,
     number: data.number,
     status: data.status,
     closedReason: data.closed_reason,
     needsInfo: data.needs_info,
-    workTypeId: data.work_type_id,
-    workTypeName: data.work_type.name,
+    kinds,
+    workTypeName: workLabel(kinds),
     laboratoryId: data.laboratory_id,
     laboratoryName: data.laboratory.name,
     dentistName: data.dentist.full_name,

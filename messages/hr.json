@@ -731,7 +731,10 @@
       "workTypeNotFound": "Ta vrsta rada više nije aktivna. Odaberite drugu.",
       "closed": "Ovaj je posao zatvoren ili arhiviran i više se ne može mijenjati.",
       "stagesNotEditable": "Faze ovog posla više se ne mogu mijenjati.",
-      "patientRequired": "Upišite ime i prezime pacijenta. Svaki posao ima pacijenta."
+      "patientRequired": "Upišite ime i prezime pacijenta. Svaki posao ima pacijenta.",
+      "workTypesInvalid": "Popis vrsta radova nije ispravan. Osvježite stranicu i odaberite vrste radova ponovno.",
+      "workTypeUsedOnStage": "Ta vrsta rada ne može se ukloniti jer je za nju već završena faza. Ostavite je na poslu.",
+      "workTypeNotOnJob": "Ta vrsta rada više nije na poslu. Osvježite stranicu i odaberite vrstu rada ponovno."
     },
     "summary": {
       "button": "Posao skraćeno",
@@ -739,6 +742,16 @@
       "documentTitle": "Posao skraćeno",
       "subtitle": "Izrađeno {date}",
       "fileName": "Posao-{number}.pdf"
+    },
+    "kinds": {
+      "title": "Vrste radova",
+      "row": "Vrsta rada {number}",
+      "quantity": "Količina",
+      "add": "Dodaj vrstu rada",
+      "remove": "Ukloni",
+      "required": "Odaberite vrstu rada.",
+      "twice": "Ista vrsta rada odabrana je dvaput. Umjesto toga povećajte joj količinu.",
+      "quantityInvalid": "Količina je cijeli broj od 1 do 999."
     }
   },
   "files": {
@@ -979,7 +992,6 @@
         "patient": "Pacijent",
         "review": "Pregled i slanje"
       },
-      "workTypeRequired": "Odaberite vrstu rada.",
       "selectWorkType": "Odaberite vrstu rada",
       "descriptionHint": "Što treba izraditi: zubi, materijal, boja. Ne upisujte ime pacijenta ovdje: ovaj opis vide i tehničari u laboratoriju.",
       "requestedDate": "Željeni rok",
@@ -1075,7 +1087,8 @@
       "pausedHint": "Čeka odluku vlasnika. Doktor je zatražio korekciju, pa fazu ne možete završiti dok vlasnik ne odluči.",
       "correctionInstructions": "Upute za korekciju",
       "correctionInstructionFor": "Faza „{stage}“ · {date}",
-      "correctionInstructionHere": "Uputa vlasnika za korekciju"
+      "correctionInstructionHere": "Uputa vlasnika za korekciju",
+      "stageKind": "Vrsta rada: {name}"
     },
     "take": {
       "button": "Preuzmi",
@@ -1116,7 +1129,12 @@
           "label": "Zaposlenik",
           "select": "Odaberite zaposlenika"
         }
-      }
+      },
+      "kind": "Vrsta rada ove faze",
+      "kindHint": "Materijali koje upišete ispod vode se uz tu vrstu rada.",
+      "selectKind": "Odaberite vrstu rada",
+      "allKinds": "Sve vrste radova",
+      "kindRequired": "Odaberite vrstu rada ove faze ili „Sve vrste radova“."
     },
     "takeOver": {
       "button": "Preuzmi od kolege",
@@ -2685,7 +2703,13 @@
       "payments": "Uplate",
       "noPayments": "Za ovaj posao još nema uplata.",
       "payment": "{date} · {method}",
-      "toClinic": "Otvori financije ordinacije"
+      "toClinic": "Otvori financije ordinacije",
+      "lines": "Cijena po vrstama radova",
+      "linesUnknown": "Cijena je upisana kao jedan iznos, pa bi račun imao jednu stavku za cijeli posao. Za stavku po vrsti rada upišite iznos svake vrste pod „Promijeni cijenu“.",
+      "linesHint": "Upišite iznos za svaku vrstu rada. Cijena posla je njihov zbroj. Ostavite sve prazno ako cijena još nije poznata.",
+      "lineField": "{kind} (€)",
+      "lineList": "Po cjeniku ordinacije: {price}",
+      "lineRequired": "Upišite iznos i za ovu vrstu rada ili ostavite sve prazno."
     },
     "costs": {
       "title": "Vanjski troškovi",
@@ -2845,7 +2869,8 @@
       "paymentNotCash": "Broj računa upisuje se samo uz uplatu u gotovini.",
       "pricesInvalid": "Cjenik nije ispravan. Provjerite upisane cijene.",
       "invoiceNumberTooLong": "Broj računa može imati najviše 40 znakova.",
-      "amountTooLarge": "Iznos je prevelik."
+      "amountTooLarge": "Iznos je prevelik.",
+      "priceLinesInvalid": "Iznosi po vrstama radova ne odgovaraju vrstama na poslu. Osvježite stranicu i upišite ih ponovno."
     },
     "tabs": {
       "label": "Financije i računi",

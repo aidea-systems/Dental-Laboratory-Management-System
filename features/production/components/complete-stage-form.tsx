@@ -18,6 +18,7 @@ import { t } from "@/lib/i18n";
 import { idleState, type FormState } from "@/lib/validation/form-state";
 import { completeStageAction } from "../actions";
 import {
+  ALL_KINDS,
   clearStageDraft,
   EMPTY_COMPLETION,
   parseStageDraft,
@@ -65,6 +66,8 @@ interface FormProps {
   materials: MaterialOption[];
   colleagues: Person[];
   next: NextStage | null;
+  /** The job's kinds of work: with several, the form asks which the stage was for. */
+  kinds: { workTypeId: string; name: string }[];
 }
 
 /** A dialog for what is missing from the list, and the row its result goes into. */
@@ -78,6 +81,7 @@ function Form({
   materials,
   colleagues,
   next,
+  kinds,
   initial,
 }: FormProps & { initial: CompletionDraft | null }) {
   const router = useRouter();
@@ -88,7 +92,16 @@ function Form({
     const start = initial?.values ?? EMPTY_COMPLETION;
     // A colleague whose account was switched off since the draft was written.
     const known = colleagues.some((person) => person.id === start.nextAssigneeId);
-    return known ? start : { ...start, nextAssigneeId: "" };
+    // And a kind of work that is no longer on the job.
+    const kindKnown =
+      start.stageKind === "" ||
+      start.stageKind === ALL_KINDS ||
+      kinds.some((kind) => kind.workTypeId === start.stageKind);
+    return {
+      ...start,
+      nextAssigneeId: known ? start.nextAssigneeId : "",
+      stageKind: kindKnown ? start.stageKind : "",
+    };
   });
   const [restored] = useState(initial !== null);
   const [missing, setMissing] = useState<Missing>(null);
@@ -156,6 +169,7 @@ function Form({
             people={colleagues}
             next={next}
             audience="employee"
+            kinds={kinds}
           />
         </Card>
 

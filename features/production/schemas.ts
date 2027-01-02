@@ -19,6 +19,9 @@ export function isHandoverChoice(value: unknown): value is HandoverChoice {
   return typeof value === "string" && (HANDOVER_CHOICES as readonly string[]).includes(value);
 }
 
+/** What the form sends for "Sve vrste radova": the stage was for the whole job. */
+export const STAGE_FOR_ALL = "all";
+
 /** "Završi fazu": the note is required, and so is the key that makes a repeat harmless. */
 export const completeStageSchema = z
   .object({
@@ -30,8 +33,23 @@ export const completeStageSchema = z
     requestId: z.uuid(),
     handover: z.enum(HANDOVER_CHOICES),
     nextAssigneeId: z.string(),
+    // On a job with several kinds of work the form asks which of them the stage was for:
+    // a kind, or "all" for the whole job. A job with one kind sends nothing.
+    stageKind: z.string(),
+    stageKindAsked: z.boolean(),
   })
   .superRefine((value, context) => {
+    if (
+      value.stageKindAsked &&
+      value.stageKind !== STAGE_FOR_ALL &&
+      !z.uuid().safeParse(value.stageKind).success
+    ) {
+      context.addIssue({
+        code: "custom",
+        path: ["stageKind"],
+        message: t("production.complete.kindRequired"),
+      });
+    }
     if (value.handover !== "person") return;
     if (!z.uuid().safeParse(value.nextAssigneeId).success) {
       context.addIssue({

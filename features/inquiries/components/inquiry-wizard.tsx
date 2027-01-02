@@ -21,6 +21,15 @@ import { Select } from "@/components/ui/select";
 import { LoadingState } from "@/components/ui/spinner";
 import { useToast } from "@/components/ui/toast";
 import type { ClinicKind } from "@/features/clinics/kind";
+import { WorkTypesField } from "@/features/work-types/components/work-types-field";
+import {
+  EMPTY_KIND_ROW,
+  kindLabel,
+  parseJobKinds,
+  readKindRows,
+  writeKindRows,
+  type KindRow,
+} from "@/features/work-types/job-kinds";
 import { formatDate, parseDate, todayInZagreb } from "@/lib/format";
 import { t, tk } from "@/lib/i18n";
 import { idleState, type FormState } from "@/lib/validation/form-state";
@@ -49,7 +58,7 @@ import type { SubmittedInquiry } from "../schemas";
 
 /** Which fields each step holds: an error from the server opens the step it belongs to. */
 const STEP_FIELDS: readonly (readonly InquiryField[])[] = [
-  ["workTypeId", "requestedDate", "description"],
+  ["workTypes", "requestedDate", "description"],
   ["patientName", "patientReference", "caseDescription"],
   [],
 ];
@@ -112,10 +121,18 @@ function WizardForm({
   const [values, setValues] = useState<InquiryValues>(() => {
     const start = initial?.values ?? EMPTY_INQUIRY;
     // A kind of work that was switched off since the draft was written cannot be sent.
-    const known = workTypes.some((workType) => workType.id === start.workTypeId);
+    const known = (readKindRows(start.workTypes) ?? []).filter(
+      (row) => row.workTypeId === "" || workTypes.some((option) => option.id === row.workTypeId),
+    );
     const only = workTypes.length === 1 ? (workTypes[0]?.id ?? "") : "";
-    return { ...start, workTypeId: known ? start.workTypeId : only };
+    const rows = known.some((row) => row.workTypeId !== "")
+      ? known
+      : [{ ...EMPTY_KIND_ROW, workTypeId: only }];
+    return { ...start, workTypes: writeKindRows(rows) };
   });
+  // The rows of the list of kinds; the first one chosen says which laboratory it is.
+  const kinds: KindRow[] = readKindRows(values.workTypes) ?? [EMPTY_KIND_ROW];
+  const firstKindId = kinds.find((row) => row.workTypeId !== "")?.workTypeId ?? "";
   // The laboratories that make something the clinic can ask for, by name.
   const laboratories = [
     ...new Map(
@@ -128,7 +145,7 @@ function WizardForm({
   // Not kept in the draft: a kind of work says which laboratory it is of.
   const [laboratoryId, setLaboratoryId] = useState(
     () =>
-      workTypes.find((workType) => workType.id === values.workTypeId)?.laboratoryId ??
+      workTypes.find((workType) => workType.id === firstKindId)?.laboratoryId ??
       (laboratories.length === 1 ? (laboratories[0]?.id ?? "") : ""),
   );
   const [laboratoryError, setLaboratoryError] = useState<string>();
@@ -186,8 +203,15 @@ function WizardForm({
     setLaboratoryId(id);
     setLaboratoryError(undefined);
     const ofIt = workTypes.filter((workType) => workType.laboratoryId === id);
-    if (!ofIt.some((workType) => workType.id === values.workTypeId)) {
-      set("workTypeId", ofIt.length === 1 ? (ofIt[0]?.id ?? "") : "");
+    // Nothing chosen yet, or something this laboratory does not make: the list starts
+    // again, with the one kind the laboratory makes chosen already when it makes one.
+    const chosen = kinds.filter((row) => row.workTypeId !== "");
+    if (
+      chosen.length === 0 ||
+      chosen.some((row) => !ofIt.some((option) => option.id === row.workTypeId))
+    ) {
+      const only = ofIt.length === 1 ? (ofIt[0]?.id ?? "") : "";
+      set("workTypes", writeKindRows([{ ...EMPTY_KIND_ROW, workTypeId: only }]));
     }
   }
 
@@ -200,7 +224,8 @@ function WizardForm({
       problems.patientName = t("jobs.errors.patientRequired");
     }
     if (index !== 0) return problems;
-    if (!values.workTypeId) problems.workTypeId = t("inquiries.form.workTypeRequired");
+    const chosen = parseJobKinds(values.workTypes);
+    if (!chosen.ok) problems.workTypes = chosen.message;
     if (values.requestedDate.trim() !== "") {
       const date = parseDate(values.requestedDate);
       if (!date.ok) problems.requestedDate = t("validation.date.invalid");
@@ -215,7 +240,7 @@ function WizardForm({
     // Without a laboratory there are no kinds of work to choose from: one sentence, at
     // the field that is to be filled in first.
     const noLaboratory = step === 0 && several && laboratoryId === "";
-    if (noLaboratory) delete problems.workTypeId;
+    if (noLaboratory) delete problems.workTypes;
     setLaboratoryError(noLaboratory ? t("connections.inquiry.laboratoryRequired") : undefined);
     setStepErrors(problems);
     if (!noLaboratory && Object.keys(problems).length === 0) {
@@ -239,8 +264,14 @@ function WizardForm({
     goNext();
   }
 
-  const workType = workTypes.find((option) => option.id === values.workTypeId);
-  const workTypeName = workType?.name;
+  const workType = workTypes.find((option) => option.id === firstKindId);
+  // The last look before sending: every kind with its quantity, as the job will say it.
+  const workTypeName = kinds
+    .flatMap((row) => {
+      const name = workTypes.find((option) => option.id === row.workTypeId)?.name;
+      return name ? [kindLabel({ name, quantity: Number(row.quantity) || 1 })] : [];
+    })
+    .join(", ");
   const requested = parseDate(values.requestedDate);
   const or = (value: string) => (value.trim() === "" ? t("common.notEntered") : value.trim());
 
@@ -300,20 +331,13 @@ function WizardForm({
               ))}
             </Select>
           ) : null}
-          <Select
-            label={t("jobs.fields.workType")}
-            name="workTypeId"
+          <WorkTypesField
+            value={kinds}
+            onChange={(rows) => set("workTypes", writeKindRows(rows))}
+            options={offered}
             placeholder={t("inquiries.form.selectWorkType")}
-            value={values.workTypeId}
-            onChange={(event) => set("workTypeId", event.target.value)}
-            error={errorOf("workTypeId")}
-          >
-            {offered.map((option) => (
-              <option key={option.id} value={option.id}>
-                {option.name}
-              </option>
-            ))}
-          </Select>
+            error={errorOf("workTypes")}
+          />
           <Textarea
             label={t("jobs.fields.description")}
             name="description"
@@ -381,7 +405,7 @@ function WizardForm({
               </div>
             ) : null}
             <ReviewLine label={t("jobs.fields.workType")}>
-              {workTypeName ?? t("common.notEntered")}
+              {workTypeName || t("common.notEntered")}
             </ReviewLine>
             <ReviewLine label={t("inquiries.form.requestedDate")}>
               {requested.ok ? formatDate(requested.value) : or(values.requestedDate)}

@@ -113,12 +113,13 @@ compares every table and file, signs in as an employee and as the owner, downloa
 through the application's own link, then breaks a backup on purpose and sees the alarm go
 on and off. Run it after any change to a migration or to the scripts in `scripts/backup`.
 
-| Date       | Where                                              | Result                 | By          |
-| ---------- | -------------------------------------------------- | ---------------------- | ----------- |
-| 2026-12-29 | Local stack (demo: 46 tables, 1,619 rows, 6 files) | 18 of 18 checks passed | development |
-| 2026-12-29 | Local stack (demo: 48 tables, 1,651 rows, 9 files) | 18 of 18 checks passed | development |
-| 2026-12-29 | Local stack (demo: 49 tables, 1,671 rows, 9 files) | 18 of 18 checks passed | development |
-|            | Supabase: production → an empty second project     | **not done yet**       |             |
+| Date       | Where                                               | Result                 | By          |
+| ---------- | --------------------------------------------------- | ---------------------- | ----------- |
+| 2026-12-29 | Local stack (demo: 46 tables, 1,619 rows, 6 files)  | 18 of 18 checks passed | development |
+| 2026-12-29 | Local stack (demo: 48 tables, 1,651 rows, 9 files)  | 18 of 18 checks passed | development |
+| 2026-12-29 | Local stack (demo: 49 tables, 1,671 rows, 9 files)  | 18 of 18 checks passed | development |
+| 2027-01-02 | Local stack (demo: 62 tables, 2,484 rows, 13 files) | 18 of 18 checks passed | development |
+|            | Supabase: production → an empty second project      | **not done yet**       |             |
 
 The drill on real Supabase projects is **open**: it needs the production project and a
 second empty project, which only the owner's accounts can make. Until that row is filled

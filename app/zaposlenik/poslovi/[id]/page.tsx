@@ -284,6 +284,11 @@ export default async function EmployeeJobPage({ params }: PageProps<"/zaposlenik
                       {t("production.job.assignee", { name: stage.assigneeName })}
                     </p>
                   ) : null}
+                  {stage.workTypeName ? (
+                    <p className="mt-1 text-sm break-words text-slate-600">
+                      {t("production.job.stageKind", { name: stage.workTypeName })}
+                    </p>
+                  ) : null}
                   {stage.note ? (
                     <p className="mt-1 break-words whitespace-pre-line text-slate-800">
                       {t("production.job.stageNote", { note: stage.note })}

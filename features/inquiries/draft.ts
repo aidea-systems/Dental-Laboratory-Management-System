@@ -11,8 +11,9 @@
 // days.
 
 /** The fields of the form, by the names the form sends them under. */
+/** `workTypes` is the list of kinds as the form sends it (features/work-types/job-kinds.ts). */
 export const INQUIRY_FIELDS = [
-  "workTypeId",
+  "workTypes",
   "requestedDate",
   "description",
   "patientName",
@@ -24,7 +25,7 @@ export type InquiryField = (typeof INQUIRY_FIELDS)[number];
 export type InquiryValues = Record<InquiryField, string>;
 
 export const EMPTY_INQUIRY: InquiryValues = {
-  workTypeId: "",
+  workTypes: "",
   requestedDate: "",
   description: "",
   patientName: "",
@@ -34,7 +35,8 @@ export const EMPTY_INQUIRY: InquiryValues = {
 
 /** The same limits as the form and the database, so a damaged draft cannot exceed them. */
 const MAX_LENGTH: Record<InquiryField, number> = {
-  workTypeId: 36,
+  // Twenty kinds at most, each about seventy characters.
+  workTypes: 2000,
   requestedDate: 20,
   description: 4000,
   patientName: 160,
@@ -49,7 +51,8 @@ export interface InquiryDraft {
 }
 
 const PREFIX = "dental-lab.inquiry-draft.";
-const VERSION = 1;
+// 2: the kinds of work are a list (a draft of version 1 held one kind, under another name).
+const VERSION = 2;
 const MAX_AGE_MS = 30 * 24 * 60 * 60 * 1000;
 
 /** What the functions below need of `window.localStorage`. */

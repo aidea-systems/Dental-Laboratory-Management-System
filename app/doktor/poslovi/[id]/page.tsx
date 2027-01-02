@@ -89,7 +89,12 @@ export default async function ClinicJobPage({ params }: PageProps<"/doktor/poslo
   const active = job.status !== "inquiry" && job.closedReason === null && !job.isArchived;
   const [[messages, allReviews, allCorrections, price], workTypes] = await Promise.all([
     beside,
-    open ? listInquiryWorkTypes(job.workTypeId, job.laboratoryId) : null,
+    open
+      ? listInquiryWorkTypes(
+          job.kinds.map((item) => item.workTypeId),
+          job.laboratoryId,
+        )
+      : null,
   ]);
   const reviews = job.status === "inquiry" ? [] : allReviews;
   const corrections = job.status === "inquiry" ? [] : allCorrections;

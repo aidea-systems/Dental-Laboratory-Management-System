@@ -486,6 +486,12 @@ export default async function JobPage({ params }: PageProps<"/vlasnik/poslovi/[i
                         ) : null}
                       </p>
                     ) : null}
+                    {/* On a job with several kinds: the kind this stage was done for. */}
+                    {stage.workTypeName ? (
+                      <p className="mt-1 text-sm break-words text-slate-600">
+                        {t("production.job.stageKind", { name: stage.workTypeName })}
+                      </p>
+                    ) : null}
                     {stage.note ? (
                       <p className="mt-1 break-words whitespace-pre-line text-slate-800">
                         {t("jobs.card.stageNote", { note: stage.note })}
@@ -527,6 +533,7 @@ export default async function JobPage({ params }: PageProps<"/vlasnik/poslovi/[i
                           materials={materialOptions ?? []}
                           employees={people(assignableStaff(staff))}
                           next={next}
+                          kinds={job.kinds}
                         />
                       </div>
                     ) : null}

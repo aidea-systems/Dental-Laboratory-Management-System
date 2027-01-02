@@ -7,11 +7,12 @@ import { Button } from "@/components/ui/button";
 import { DateInput } from "@/components/ui/date-input";
 import { FormDialog } from "@/components/ui/form-dialog";
 import { Input, Textarea } from "@/components/ui/input";
-import { Select } from "@/components/ui/select";
 import { useToast } from "@/components/ui/toast";
 import { jobTitle } from "@/features/jobs/labels";
 import type { Option } from "@/features/jobs/queries";
 import type { ClinicKind } from "@/features/clinics/kind";
+import { WorkTypesField } from "@/features/work-types/components/work-types-field";
+import { KINDS_FIELD, kindRows, readKindRows, type JobKind } from "@/features/work-types/job-kinds";
 import { t, tk } from "@/lib/i18n";
 import type { FormState } from "@/lib/validation/form-state";
 import { answerInquiryInfoAction, updateInquiryAction } from "../actions";
@@ -23,7 +24,7 @@ import { MAX_INQUIRY_MESSAGE_LENGTH } from "../schemas";
 export interface EditableInquiry {
   id: string;
   number: string;
-  workTypeId: string;
+  kinds: JobKind[];
   requestedDate: string | null;
   description: string | null;
   patientName: string | null;
@@ -42,23 +43,19 @@ function EditFields({
   workTypes: Option[];
   kind: ClinicKind | null;
 }) {
-  const [workTypeId, setWorkTypeId] = useState(state.values?.workTypeId ?? inquiry.workTypeId);
+  // The list as it was sent, when the form is shown again after an error.
+  const [kinds, setKinds] = useState(
+    () => readKindRows(state.values?.[KINDS_FIELD]) ?? kindRows(inquiry.kinds),
+  );
 
   return (
     <>
-      <Select
-        label={t("jobs.fields.workType")}
-        name="workTypeId"
-        value={workTypeId}
-        onChange={(event) => setWorkTypeId(event.target.value)}
-        error={state.fieldErrors?.workTypeId}
-      >
-        {workTypes.map((workType) => (
-          <option key={workType.id} value={workType.id}>
-            {workType.name}
-          </option>
-        ))}
-      </Select>
+      <WorkTypesField
+        value={kinds}
+        onChange={setKinds}
+        options={workTypes}
+        error={state.fieldErrors?.[KINDS_FIELD]}
+      />
       <Textarea
         label={t("jobs.fields.description")}
         name="description"

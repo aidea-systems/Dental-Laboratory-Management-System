@@ -1431,6 +1431,7 @@ export type Database = {
           job_id: string;
           job_number: string;
           laboratory_id: string;
+          lines: Json | null;
           position: number;
           voided: boolean;
         };
@@ -1446,6 +1447,7 @@ export type Database = {
           job_id: string;
           job_number: string;
           laboratory_id?: string;
+          lines?: Json | null;
           position: number;
           voided?: boolean;
         };
@@ -1460,6 +1462,7 @@ export type Database = {
           job_id?: string;
           job_number?: string;
           laboratory_id?: string;
+          lines?: Json | null;
           position?: number;
           voided?: boolean;
         };
@@ -1943,6 +1946,7 @@ export type Database = {
           job_id: string;
           laboratory_id: string;
           price: number | null;
+          price_lines: Json | null;
           price_source: Database["public"]["Enums"]["price_source"] | null;
           updated_at: string;
           updated_by: string | null;
@@ -1957,6 +1961,7 @@ export type Database = {
           job_id: string;
           laboratory_id?: string;
           price?: number | null;
+          price_lines?: Json | null;
           price_source?: Database["public"]["Enums"]["price_source"] | null;
           updated_at?: string;
           updated_by?: string | null;
@@ -1970,6 +1975,7 @@ export type Database = {
           job_id?: string;
           laboratory_id?: string;
           price?: number | null;
+          price_lines?: Json | null;
           price_source?: Database["public"]["Enums"]["price_source"] | null;
           updated_at?: string;
           updated_by?: string | null;
@@ -2198,6 +2204,7 @@ export type Database = {
           started_at: string | null;
           status: Database["public"]["Enums"]["stage_status"];
           updated_at: string;
+          work_type_id: string | null;
         };
         ComputedFields: never;
         Insert: {
@@ -2220,6 +2227,7 @@ export type Database = {
           started_at?: string | null;
           status?: Database["public"]["Enums"]["stage_status"];
           updated_at?: string;
+          work_type_id?: string | null;
         };
         Update: {
           assignee_id?: string | null;
@@ -2241,6 +2249,7 @@ export type Database = {
           started_at?: string | null;
           status?: Database["public"]["Enums"]["stage_status"];
           updated_at?: string;
+          work_type_id?: string | null;
         };
         Relationships: [
           {
@@ -2276,6 +2285,76 @@ export type Database = {
             columns: ["laboratory_id"];
             isOneToOne: false;
             referencedRelation: "laboratories";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "job_stages_work_type_id_fkey";
+            columns: ["work_type_id"];
+            isOneToOne: false;
+            referencedRelation: "work_types";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      job_work_types: {
+        Row: {
+          created_at: string;
+          created_by: string | null;
+          id: string;
+          job_id: string;
+          laboratory_id: string;
+          position: number;
+          quantity: number;
+          work_type_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          created_by?: string | null;
+          id?: string;
+          job_id: string;
+          laboratory_id?: string;
+          position: number;
+          quantity?: number;
+          work_type_id: string;
+        };
+        Update: {
+          created_at?: string;
+          created_by?: string | null;
+          id?: string;
+          job_id?: string;
+          laboratory_id?: string;
+          position?: number;
+          quantity?: number;
+          work_type_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "job_work_types_created_by_fkey";
+            columns: ["created_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "job_work_types_job_id_fkey";
+            columns: ["job_id"];
+            isOneToOne: false;
+            referencedRelation: "jobs";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "job_work_types_laboratory_id_fkey";
+            columns: ["laboratory_id"];
+            isOneToOne: false;
+            referencedRelation: "laboratories";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "job_work_types_work_type_id_fkey";
+            columns: ["work_type_id"];
+            isOneToOne: false;
+            referencedRelation: "work_types";
             referencedColumns: ["id"];
           },
         ];
@@ -4200,6 +4279,7 @@ export type Database = {
           p_note: string;
           p_request_id: string;
           p_stage_id: string;
+          p_work_type_id?: string;
         };
         Returns: undefined;
       };
@@ -4265,6 +4345,7 @@ export type Database = {
           p_requested_date?: string;
           p_template_id: string;
           p_work_type_id: string;
+          p_work_types?: Json;
         };
         Returns: string;
       };
@@ -4304,6 +4385,7 @@ export type Database = {
           p_priority?: Database["public"]["Enums"]["job_priority"];
           p_requested_date?: string;
           p_work_type_id: string;
+          p_work_types?: Json;
         };
         Returns: string;
       };
@@ -4499,6 +4581,16 @@ export type Database = {
           paid_on: string;
           payment_id: string;
           reversed: boolean;
+        }[];
+      };
+      job_price_lines: {
+        Args: { p_job_id: string };
+        Returns: {
+          amount: number;
+          list_amount: number;
+          name: string;
+          quantity: number;
+          work_type_id: string;
         }[];
       };
       jobs_without_price: {
@@ -4887,6 +4979,10 @@ export type Database = {
         Args: { p_due_date?: string; p_job_id: string; p_price?: number };
         Returns: undefined;
       };
+      set_job_price_lines: {
+        Args: { p_due_date?: string; p_job_id: string; p_lines: Json };
+        Returns: undefined;
+      };
       set_lot_cost: {
         Args: { p_lot_id: string; p_supplier?: string; p_unit_cost: number };
         Returns: undefined;
@@ -5027,6 +5123,7 @@ export type Database = {
           p_patient_reference?: string;
           p_requested_date?: string;
           p_work_type_id: string;
+          p_work_types?: Json;
         };
         Returns: string;
       };
@@ -5054,6 +5151,7 @@ export type Database = {
           p_patient_reference?: string;
           p_requested_date?: string;
           p_work_type_id: string;
+          p_work_types?: Json;
         };
         Returns: undefined;
       };
@@ -5081,6 +5179,7 @@ export type Database = {
           p_priority?: Database["public"]["Enums"]["job_priority"];
           p_requested_date?: string;
           p_work_type_id: string;
+          p_work_types?: Json;
         };
         Returns: undefined;
       };

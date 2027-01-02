@@ -185,7 +185,26 @@ export interface JobFinanceData {
   invoices: JobInvoice[];
   /** The number of the obračun the job is on now, or null. */
   statementNumber: string | null;
+  /**
+   * The job's kinds of work, each with its own amount where the price is known kind by
+   * kind. A job with several kinds has a field per kind in "Promijeni cijenu", and its
+   * price is their sum.
+   */
+  lines: PriceLine[];
 }
+
+export interface PriceLine {
+  workTypeId: string;
+  name: string;
+  quantity: number;
+  /** Null: the price is one amount for the whole job, or there is none. */
+  amount: number | null;
+  /** What the clinic's list says of this kind, times its quantity. */
+  listAmount: number | null;
+}
+
+/** The name a form gives the field of a kind's amount. */
+export const PRICE_LINE_PREFIX = "line:";
 
 export interface JobInvoice {
   id: string;

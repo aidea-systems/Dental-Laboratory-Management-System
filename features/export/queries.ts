@@ -1,6 +1,7 @@
 import "server-only";
 import { deliveryMethodName, deliveryStatusName } from "@/features/delivery/labels";
 import { describeJobEvent } from "@/features/jobs/labels";
+import { workLabel } from "@/features/work-types/job-kinds";
 import { formatDateTime, formatFileSize, todayInZagreb } from "@/lib/format";
 import { t } from "@/lib/i18n";
 import { createClient } from "@/lib/supabase/server";
@@ -106,7 +107,19 @@ export interface JobsFilter {
 }
 
 const JOB_COLUMNS =
-  "id, number, status, priority, clinic_id, dentist_id, work_type_id, received_date, requested_date, deadline, completed_at, archived_at, closed_at, closed_reason, current_stage_name, description";
+  "id, number, status, priority, clinic_id, dentist_id, work_type_id, received_date, requested_date, deadline, completed_at, archived_at, closed_at, closed_reason, current_stage_name, description, kinds:job_work_types(work_type_id, position, quantity)";
+
+/** A job's kinds of work as one text, as the screens write them: "Implantat, Krunica × 3". */
+function kindsLabel(
+  kinds: { work_type_id: string; position: number; quantity: number }[],
+  names: Map<string, string>,
+): string {
+  return workLabel(
+    [...kinds]
+      .sort((a, b) => a.position - b.position)
+      .map((kind) => ({ name: names.get(kind.work_type_id) ?? "", quantity: kind.quantity })),
+  );
+}
 
 export async function jobsBook(filter: JobsFilter, today: string): Promise<BookResult> {
   const supabase = await createClient();
@@ -179,7 +192,7 @@ export async function jobsBook(filter: JobsFilter, today: string): Promise<BookR
       t(`jobs.priority.${job.priority}`),
       lookup.clinic.get(job.clinic_id) ?? "",
       lookup.dentist.get(job.dentist_id) ?? "",
-      lookup.workType.get(job.work_type_id) ?? "",
+      kindsLabel(job.kinds, lookup.workType),
       job.received_date,
       job.requested_date,
       job.deadline,
@@ -789,7 +802,7 @@ export async function jobBundles(numbers: string[]): Promise<BundleResult> {
       [c("exports.columns.priority"), t(`jobs.priority.${job.priority}`)],
       [c("exports.columns.clinic"), lookup.clinic.get(job.clinic_id) ?? ""],
       [c("exports.columns.dentist"), lookup.dentist.get(job.dentist_id) ?? ""],
-      [c("exports.columns.workType"), lookup.workType.get(job.work_type_id) ?? ""],
+      [c("exports.columns.workType"), kindsLabel(job.kinds, lookup.workType)],
       [c("exports.columns.received"), job.received_date],
       [c("exports.columns.requested"), job.requested_date ?? ""],
       [c("exports.columns.deadline"), job.deadline ?? ""],

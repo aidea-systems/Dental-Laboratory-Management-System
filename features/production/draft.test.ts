@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  ALL_KINDS,
   clearAllStageDrafts,
   clearStageDraft,
   EMPTY_COMPLETION,
@@ -51,10 +52,31 @@ describe("the draft of a completion form", () => {
         none: false,
         rows: [{ materialId: COLLEAGUE, lotId: STAGE, quantity: "2,5" }],
       },
+      stageKind: OTHER_STAGE,
     };
     saveStageDraft(storage, USER, STAGE, { requestId: REQUEST, values }, NOW);
 
     expect(parseStageDraft(stored(storage), NOW + 1000)).toEqual({ requestId: REQUEST, values });
+  });
+
+  it("keeps the kind of work the stage was for, and nothing it does not know", () => {
+    const storage = memoryStorage();
+    const read = (stageKind: unknown) => {
+      saveStageDraft(
+        storage,
+        USER,
+        STAGE,
+        { requestId: REQUEST, values: { ...typed, stageKind: stageKind as string } },
+        NOW,
+      );
+      return parseStageDraft(stored(storage), NOW + 1000)?.values.stageKind;
+    };
+    expect(read(ALL_KINDS)).toBe(ALL_KINDS);
+    expect(read(OTHER_STAGE)).toBe(OTHER_STAGE);
+    expect(read("something else")).toBe("");
+    expect(read(7)).toBe("");
+    // A choice alone is worth keeping.
+    expect(isUntouched({ ...EMPTY_COMPLETION, stageKind: ALL_KINDS })).toBe(false);
   });
 
   it("is kept per account and per stage", () => {

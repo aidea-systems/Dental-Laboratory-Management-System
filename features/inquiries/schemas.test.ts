@@ -11,6 +11,9 @@ import {
 
 // Invented ids.
 const workTypeId = "33333333-3333-4333-8333-333333333333";
+const otherWorkTypeId = "77777777-7777-4777-8777-777777777777";
+/** The hidden field as the form writes it: one kind, once. */
+const workTypes = JSON.stringify([{ workTypeId, quantity: "1" }]);
 const templateId = "44444444-4444-4444-8444-444444444444";
 
 /** What the form sends when nothing optional is filled in: the patient is invented. */
@@ -24,10 +27,10 @@ const emptyInquiry = {
 
 describe("inquirySchema", () => {
   it("needs only the kind of work and the name of the patient", () => {
-    const parsed = inquirySchema.safeParse({ workTypeId, ...emptyInquiry });
+    const parsed = inquirySchema.safeParse({ workTypes, ...emptyInquiry });
     expect(parsed.success).toBe(true);
     expect(parsed.data).toEqual({
-      workTypeId,
+      workTypes: [{ workTypeId, quantity: 1 }],
       requestedDate: null,
       description: null,
       patientName: "Pacijent Probni",
@@ -38,7 +41,7 @@ describe("inquirySchema", () => {
 
   it("says to enter the patient when the name is empty or only spaces", () => {
     for (const patientName of ["", "   "]) {
-      const parsed = inquirySchema.safeParse({ workTypeId, ...emptyInquiry, patientName });
+      const parsed = inquirySchema.safeParse({ workTypes, ...emptyInquiry, patientName });
       expect(parsed.success).toBe(false);
       if (parsed.success) continue;
       expect(fieldErrors(parsed.error)).toEqual({
@@ -48,16 +51,32 @@ describe("inquirySchema", () => {
   });
 
   it("says to choose the kind of work when none is chosen", () => {
-    const parsed = inquirySchema.safeParse({ workTypeId: "", ...emptyInquiry });
-    expect(parsed.success).toBe(false);
-    if (!parsed.success) {
-      expect(fieldErrors(parsed.error).workTypeId).toBe(t("inquiries.form.workTypeRequired"));
+    for (const nothing of ["", JSON.stringify([{ workTypeId: "", quantity: "1" }])]) {
+      const parsed = inquirySchema.safeParse({ workTypes: nothing, ...emptyInquiry });
+      expect(parsed.success).toBe(false);
+      if (!parsed.success) {
+        expect(fieldErrors(parsed.error).workTypes).toBe(t("jobs.kinds.required"));
+      }
     }
+  });
+
+  it("takes several kinds of work, each with its quantity, in the order they were chosen", () => {
+    const parsed = inquirySchema.safeParse({
+      ...emptyInquiry,
+      workTypes: JSON.stringify([
+        { workTypeId: otherWorkTypeId, quantity: "3" },
+        { workTypeId, quantity: "1" },
+      ]),
+    });
+    expect(parsed.data?.workTypes).toEqual([
+      { workTypeId: otherWorkTypeId, quantity: 3 },
+      { workTypeId, quantity: 1 },
+    ]);
   });
 
   it("has no field for the clinic or the dentist: they come from the account", () => {
     const parsed = inquirySchema.safeParse({
-      workTypeId,
+      workTypes,
       ...emptyInquiry,
       clinicId: "55555555-5555-4555-8555-555555555555",
       dentistId: "66666666-6666-4666-8666-666666666666",
@@ -69,19 +88,19 @@ describe("inquirySchema", () => {
 
   it("reads the date the way it is typed and hands it on as the database wants it", () => {
     const parsed = inquirySchema.safeParse({
-      workTypeId,
+      workTypes,
       ...emptyInquiry,
       requestedDate: "27.12.2027.",
     });
     expect(parsed.data?.requestedDate).toBe("2027-12-27");
     expect(
-      inquirySchema.safeParse({ workTypeId, ...emptyInquiry, requestedDate: "31.2.2027." }).success,
+      inquirySchema.safeParse({ workTypes, ...emptyInquiry, requestedDate: "31.2.2027." }).success,
     ).toBe(false);
   });
 
   it("keeps to the limits of the database", () => {
     const tooLong = (field: keyof typeof emptyInquiry, length: number) =>
-      inquirySchema.safeParse({ workTypeId, ...emptyInquiry, [field]: "a".repeat(length) }).success;
+      inquirySchema.safeParse({ workTypes, ...emptyInquiry, [field]: "a".repeat(length) }).success;
     expect(tooLong("description", 4000)).toBe(true);
     expect(tooLong("description", 4001)).toBe(false);
     expect(tooLong("patientName", 161)).toBe(false);
@@ -93,21 +112,21 @@ describe("inquirySchema", () => {
 describe("partnerInquirySchema", () => {
   it("needs only the kind of work: a partner laboratory may leave the patient out", () => {
     for (const patientName of ["", "   "]) {
-      const parsed = partnerInquirySchema.safeParse({ workTypeId, ...emptyInquiry, patientName });
+      const parsed = partnerInquirySchema.safeParse({ workTypes, ...emptyInquiry, patientName });
       expect(parsed.success).toBe(true);
       expect(parsed.data?.patientName).toBeNull();
     }
   });
 
   it("keeps a patient that is entered, and every other rule of an inquiry", () => {
-    expect(partnerInquirySchema.parse({ workTypeId, ...emptyInquiry }).patientName).toBe(
+    expect(partnerInquirySchema.parse({ workTypes, ...emptyInquiry }).patientName).toBe(
       "Pacijent Probni",
     );
-    const parsed = partnerInquirySchema.safeParse({ workTypeId: "", ...emptyInquiry });
+    const parsed = partnerInquirySchema.safeParse({ workTypes: "", ...emptyInquiry });
     expect(parsed.success).toBe(false);
     if (parsed.success) return;
     expect(fieldErrors(parsed.error)).toEqual({
-      workTypeId: t("inquiries.form.workTypeRequired"),
+      workTypes: t("jobs.kinds.required"),
     });
   });
 });

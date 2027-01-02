@@ -12,6 +12,7 @@ import { FormDialog } from "@/components/ui/form-dialog";
 import { Input, Textarea } from "@/components/ui/input";
 import { useToast } from "@/components/ui/toast";
 import { invoiceListPath } from "@/features/invoices/filters";
+import { kindLabel } from "@/features/work-types/job-kinds";
 import { formatDate, formatMoney, todayInZagreb } from "@/lib/format";
 import { t } from "@/lib/i18n";
 import type { FormState } from "@/lib/validation/form-state";
@@ -22,7 +23,13 @@ import {
   setJobPriceAction,
 } from "../actions";
 import { fromCents, toCents } from "../money";
-import { COST_DESCRIPTION_MAX, NOTE_MAX, type ExternalCost, type JobFinanceData } from "../schemas";
+import {
+  COST_DESCRIPTION_MAX,
+  NOTE_MAX,
+  PRICE_LINE_PREFIX,
+  type ExternalCost,
+  type JobFinanceData,
+} from "../schemas";
 import { FiguresError, FiguresToggle, PaymentStatusBadge, moneyInput } from "./parts";
 import { useFigures } from "./use-figures";
 
@@ -107,6 +114,10 @@ function Opened({
   const liveCosts = finance.costs.filter((cost) => cost.cancelReason === null);
   const costTotal = liveCosts.reduce((sum, cost) => sum + toCents(cost.amount), 0);
   const showListPrice = finance.listPrice !== null && finance.listPrice !== finance.price;
+  // A job with several kinds of work is priced kind by kind (a free laboratory types one
+  // price for the job, whatever its kinds).
+  const byKind = !simple && finance.lines.length > 1;
+  const split = byKind && finance.lines.every((line) => line.amount !== null);
   // A job with a price that still owes something, on no obračun and on no invoice that
   // stands, can go on an obračun; an invoice is then made from that.
   const canSettle =
@@ -150,6 +161,20 @@ function Opened({
         <p className="mt-3 text-slate-700">
           {t("finance.job.listPrice", { price: formatMoney(finance.listPrice) })}
         </p>
+      ) : null}
+      {split ? (
+        <ul aria-label={t("finance.job.lines")} className="mt-3 flex flex-col gap-1">
+          {finance.lines.map((line) => (
+            <li key={line.workTypeId} className="flex flex-wrap justify-between gap-3">
+              <span className="min-w-0 break-words text-slate-800">{kindLabel(line)}</span>
+              <span className="font-medium text-slate-900">{formatMoney(line.amount)}</span>
+            </li>
+          ))}
+        </ul>
+      ) : byKind && finance.price !== null ? (
+        // One figure was typed for the job, or its kinds changed since: the invoice would
+        // print one line until the owner says what each kind costs.
+        <p className="mt-3 text-slate-700">{t("finance.job.linesUnknown")}</p>
       ) : null}
       <div className="mt-4 flex flex-wrap gap-3">
         <Button variant="secondary" onClick={() => setDialog("price")}>
@@ -345,21 +370,49 @@ function Opened({
         >
           {(state) => (
             <>
-              <Input
-                label={t("finance.job.priceField")}
-                hint={
-                  showListPrice
-                    ? t("finance.job.listPrice", { price: formatMoney(finance.listPrice) })
-                    : t("finance.job.priceHint")
-                }
-                name="price"
-                optional
-                inputMode="decimal"
-                autoComplete="off"
-                maxLength={20}
-                defaultValue={state.values?.price ?? moneyInput(finance.price)}
-                error={state.fieldErrors?.price}
-              />
+              {byKind ? (
+                <>
+                  <input type="hidden" name="priceLines" value="on" />
+                  <p className="text-slate-700">{t("finance.job.linesHint")}</p>
+                  {finance.lines.map((line) => {
+                    const name = `${PRICE_LINE_PREFIX}${line.workTypeId}`;
+                    return (
+                      <Input
+                        key={line.workTypeId}
+                        label={t("finance.job.lineField", { kind: kindLabel(line) })}
+                        hint={
+                          line.listAmount === null
+                            ? undefined
+                            : t("finance.job.lineList", { price: formatMoney(line.listAmount) })
+                        }
+                        name={name}
+                        optional
+                        inputMode="decimal"
+                        autoComplete="off"
+                        maxLength={20}
+                        defaultValue={state.values?.[name] ?? moneyInput(line.amount)}
+                        error={state.fieldErrors?.[name]}
+                      />
+                    );
+                  })}
+                </>
+              ) : (
+                <Input
+                  label={t("finance.job.priceField")}
+                  hint={
+                    showListPrice
+                      ? t("finance.job.listPrice", { price: formatMoney(finance.listPrice) })
+                      : t("finance.job.priceHint")
+                  }
+                  name="price"
+                  optional
+                  inputMode="decimal"
+                  autoComplete="off"
+                  maxLength={20}
+                  defaultValue={state.values?.price ?? moneyInput(finance.price)}
+                  error={state.fieldErrors?.price}
+                />
+              )}
               {simple ? null : (
                 <DateInput
                   label={t("finance.job.dueDateField")}

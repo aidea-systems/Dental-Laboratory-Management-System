@@ -1,4 +1,5 @@
 import { requiredPriceField } from "@/features/finance/schemas";
+import { jobKindsField } from "@/features/work-types/job-kinds";
 import { z } from "@/lib/validation/zod";
 import {
   optionalDateField,
@@ -21,11 +22,14 @@ const details = {
   caseDescription: optionalText(4000),
 };
 
-/** Method B: the first four and the patient's name are required. */
+/**
+ * Method B: the first four and the patient's name are required. The kinds of work are a
+ * list, one or several, each with its quantity.
+ */
 export const createJobSchema = z.object({
   clinicId: uuidField,
   dentistId: uuidField,
-  workTypeId: uuidField,
+  workTypes: jobKindsField,
   templateId: uuidField,
   ...details,
 });
@@ -33,7 +37,7 @@ export const createJobSchema = z.object({
 /** The clinic is not here: it decides who sees the job and cannot be changed. */
 export const updateJobSchema = z.object({
   dentistId: uuidField,
-  workTypeId: uuidField,
+  workTypes: jobKindsField,
   ...details,
 });
 

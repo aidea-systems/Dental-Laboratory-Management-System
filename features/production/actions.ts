@@ -109,6 +109,8 @@ export async function completeStageAction(
     requestId: text(formData, "requestId"),
     handover: text(formData, "handover") || "queue",
     nextAssigneeId: text(formData, "nextAssigneeId"),
+    stageKind: text(formData, "stageKind"),
+    stageKindAsked: text(formData, "stageKindAsked") === "on",
   });
   const materials = checkStageMaterials(readStageMaterials(text(formData, MATERIALS_FIELD)));
   if (!parsed.success) {
@@ -125,7 +127,7 @@ export async function completeStageAction(
       values,
     };
   }
-  const { note, requestId, handover, nextAssigneeId } = parsed.data;
+  const { note, requestId, handover, nextAssigneeId, stageKind } = parsed.data;
 
   // "Nastavljam ja": the next stage goes to the person who is signed in, whoever the form
   // names.
@@ -140,6 +142,8 @@ export async function completeStageAction(
     p_next_assignee_id: nextAssignee,
     // Quantities as the exact text that was typed, never as floats.
     p_materials: materials.list as unknown as Json,
+    // The kind the stage was for; left out for the whole job, and for a job of one kind.
+    p_work_type_id: isUuid(stageKind) ? stageKind : undefined,
   });
   if (error) {
     refresh();

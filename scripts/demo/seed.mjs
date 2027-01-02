@@ -639,7 +639,7 @@ export async function seedDemo({
    * taken and completed by an employee, in turn; a prototype is sent to the dentist by
    * the owner and approved by the dentist. `stopAt` leaves an approval stage waiting.
    */
-  async function advance(job, count, { materials = {}, stopAt } = {}) {
+  async function advance(job, count, { materials = {}, kinds = {}, stopAt } = {}) {
     for (let done = 0; count === "all" || done < count; done += 1) {
       const stage = (await stagesOf(job.id)).find((row) =>
         ["available", "in_progress", "awaiting_owner", "awaiting_dentist"].includes(row.status),
@@ -663,6 +663,8 @@ export async function seedDemo({
         p_note: notes[turn % notes.length],
         p_request_id: randomUUID(),
         p_materials: used ? used.map(([key, quantity]) => ({ lot_id: lots[key], quantity })) : [],
+        // On a job with several kinds of work: the kind this stage was done for.
+        p_work_type_id: kinds[stage.sequence] ? workType[kinds[stage.sequence]] : undefined,
       });
     }
   }
@@ -679,6 +681,16 @@ export async function seedDemo({
       p_clinic_id: dentist.clinicId,
       p_dentist_id: dentist.dentistId,
       p_work_type_id: workType[details.work],
+      // Further kinds of work of the same job, each with its quantity; the first is `work`.
+      p_work_types: details.more
+        ? [
+            { work_type_id: workType[details.work], quantity: 1 },
+            ...details.more.map(([name, quantity]) => ({
+              work_type_id: workType[name],
+              quantity,
+            })),
+          ]
+        : undefined,
       p_template_id: template[details.template ?? "Krunica"],
       p_priority: details.priority,
       p_expected_date: details.due === undefined ? undefined : day(details.due),
@@ -791,13 +803,16 @@ export async function seedDemo({
   await advance(today, 4, { materials: zirconiaAndCeramic });
   await takeCurrent(today, "petra");
   // 10-12: on schedule, at different stages.
+  // 10 is one job with two kinds of work: a bridge and two crowns for the same patient.
+  // Its first stage was done for the bridge.
   const steady = await job("doktor", {
     work: "Most",
+    more: [["Krunica", 2]],
     due: 6,
     patient: "Karlo Probni",
-    description: "Most 13 do 15.",
+    description: "Most 13 do 15 i dvije krunice, 24 i 25.",
   });
-  await advance(steady, 1, { materials: { 1: [["plaster", "0.4"]] } });
+  await advance(steady, 1, { materials: { 1: [["plaster", "0.4"]] }, kinds: { 1: "Most" } });
   const waiting = await job("luka", {
     work: "Krunica",
     due: 12,

@@ -4,7 +4,7 @@ import {
   readStageMaterials,
   type StageMaterials,
 } from "@/features/materials/stage-materials";
-import { isHandoverChoice, NOTE_MAX_LENGTH, type HandoverChoice } from "./schemas";
+import { isHandoverChoice, NOTE_MAX_LENGTH, STAGE_FOR_ALL, type HandoverChoice } from "./schemas";
 
 // The "Završi fazu" form before it is sent (BUILD_PHASES Phase 5: "an unsent completion
 // form must survive a page refresh").
@@ -23,7 +23,15 @@ export interface CompletionValues {
   nextAssigneeId: string;
   /** What the stage used, or that it used nothing (Phase 6). */
   materials: StageMaterials;
+  /**
+   * On a job with several kinds of work: the kind this stage was for, `ALL_KINDS` for a
+   * stage of the whole job, or nothing while neither is chosen.
+   */
+  stageKind: string;
 }
+
+/** "Sve vrste radova": the stage was for the whole job. */
+export const ALL_KINDS = STAGE_FOR_ALL;
 
 export interface CompletionDraft {
   /** The idempotency key the form will be sent with. */
@@ -36,6 +44,7 @@ export const EMPTY_COMPLETION: CompletionValues = {
   handover: "queue",
   nextAssigneeId: "",
   materials: NO_MATERIALS_CHOSEN,
+  stageKind: "",
 };
 
 const PREFIX = "dental-lab.stage-draft.";
@@ -56,6 +65,7 @@ export function isUntouched(values: CompletionValues): boolean {
     values.note.trim() === "" &&
     values.handover === EMPTY_COMPLETION.handover &&
     values.nextAssigneeId === "" &&
+    values.stageKind === "" &&
     isUntouchedMaterials(values.materials)
   );
 }
@@ -78,7 +88,10 @@ export function parseStageDraft(raw: string | null, now = Date.now()): Completio
   if (typeof requestId !== "string" || !UUID.test(requestId)) return null;
   if (typeof values !== "object" || values === null) return null;
 
-  const { note, handover, nextAssigneeId, materials } = values as Record<string, unknown>;
+  const { note, handover, nextAssigneeId, materials, stageKind } = values as Record<
+    string,
+    unknown
+  >;
   const result: CompletionValues = {
     note: typeof note === "string" ? note.slice(0, NOTE_MAX_LENGTH) : "",
     handover: isHandoverChoice(handover) ? handover : EMPTY_COMPLETION.handover,
@@ -86,6 +99,11 @@ export function parseStageDraft(raw: string | null, now = Date.now()): Completio
       typeof nextAssigneeId === "string" && UUID.test(nextAssigneeId) ? nextAssigneeId : "",
     // A draft written before materials existed has none: nothing is chosen yet.
     materials: readStageMaterials(materials),
+    // A draft written before a stage could say its kind has none.
+    stageKind:
+      typeof stageKind === "string" && (stageKind === ALL_KINDS || UUID.test(stageKind))
+        ? stageKind
+        : "",
   };
   if (isUntouched(result)) return null;
   return { requestId, values: result };

@@ -20,7 +20,9 @@ const DAY = 24 * 60 * 60 * 1000;
 
 const typed = {
   ...EMPTY_INQUIRY,
-  workTypeId: "33333333-3333-4333-8333-333333333333",
+  workTypes: JSON.stringify([
+    { workTypeId: "33333333-3333-4333-8333-333333333333", quantity: "2" },
+  ]),
   description: "Krunica 16, cirkon, boja A2",
   patientName: "Pacijent Proba",
 };
@@ -87,7 +89,7 @@ describe("saveDraft and loadDraft", () => {
 });
 
 describe("parseDraft", () => {
-  const good = { version: 1, savedAt: NOW - DAY, step: 1, values: typed };
+  const good = { version: 2, savedAt: NOW - DAY, step: 1, values: typed };
 
   it("reads a draft of this version", () => {
     expect(parseDraft(stored(good), LAST_STEP, NOW)).toEqual({ values: typed, step: 1 });
@@ -106,7 +108,9 @@ describe("parseDraft", () => {
       "null",
       "5",
       stored([]),
-      stored({ ...good, version: 2 }),
+      // A draft from before a job could have several kinds: its one kind is not a list.
+      stored({ ...good, version: 1 }),
+      stored({ ...good, version: 3 }),
       stored({ ...good, savedAt: "yesterday" }),
       stored({ ...good, values: null }),
       stored({ ...good, values: EMPTY_INQUIRY }),

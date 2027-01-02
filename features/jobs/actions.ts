@@ -3,6 +3,7 @@
 import { refresh } from "next/cache";
 import { isUuid } from "@/features/clinics/queries";
 import { parseStageList } from "@/features/templates/stage-list";
+import { KINDS_FIELD, kindsParam, type JobKind } from "@/features/work-types/job-kinds";
 import { requireAnyRole, requireRole } from "@/lib/auth/session";
 import { t } from "@/lib/i18n";
 import { databaseErrorMessage } from "@/lib/supabase/errors";
@@ -56,6 +57,14 @@ function forPartner(formData: FormData): boolean {
   return text(formData, "clinicKind") === "laboratory";
 }
 
+/**
+ * A job's kinds of work as the database functions take them: the first kind by itself,
+ * and the whole list with the quantities beside it.
+ */
+function kindParams(kinds: JobKind[]) {
+  return { p_work_type_id: kinds[0]?.workTypeId ?? "", p_work_types: kindsParam(kinds) };
+}
+
 /** What the confirmation says: the job's number, which the database gave it. */
 async function announceCreated(
   supabase: Awaited<ReturnType<typeof createClient>>,
@@ -82,7 +91,7 @@ async function createSimpleJob(
   ).safeParse({
     clinicId: text(formData, "clinicId"),
     dentistId: text(formData, "dentistId"),
-    workTypeId: text(formData, "workTypeId"),
+    workTypes: text(formData, KINDS_FIELD),
     price: text(formData, "price"),
     ...detailFields(formData),
   });
@@ -93,7 +102,7 @@ async function createSimpleJob(
   const { data: id, error } = await supabase.rpc("create_simple_job", {
     p_clinic_id: job.clinicId,
     p_dentist_id: job.dentistId,
-    p_work_type_id: job.workTypeId,
+    ...kindParams(job.workTypes),
     p_price: numericParam(job.price),
     p_priority: job.priority,
     p_requested_date: job.requestedDate ?? undefined,
@@ -127,7 +136,7 @@ export async function createJobAction(
   const parsed = (forPartner(formData) ? createPartnerJobSchema : createJobSchema).safeParse({
     clinicId: text(formData, "clinicId"),
     dentistId: text(formData, "dentistId"),
-    workTypeId: text(formData, "workTypeId"),
+    workTypes: text(formData, KINDS_FIELD),
     templateId: text(formData, "templateId"),
     ...detailFields(formData),
   });
@@ -138,7 +147,7 @@ export async function createJobAction(
   const { data: id, error } = await supabase.rpc("create_job", {
     p_clinic_id: job.clinicId,
     p_dentist_id: job.dentistId,
-    p_work_type_id: job.workTypeId,
+    ...kindParams(job.workTypes),
     p_template_id: job.templateId,
     p_priority: job.priority,
     p_requested_date: job.requestedDate ?? undefined,
@@ -164,7 +173,7 @@ export async function updateJobAction(
   if (!isUuid(jobId)) return errorState(t("errors.notFoundRecord"), values);
   const parsed = (forPartner(formData) ? updatePartnerJobSchema : updateJobSchema).safeParse({
     dentistId: text(formData, "dentistId"),
-    workTypeId: text(formData, "workTypeId"),
+    workTypes: text(formData, KINDS_FIELD),
     ...detailFields(formData),
   });
   if (!parsed.success) return invalidState(parsed.error, values);
@@ -174,7 +183,7 @@ export async function updateJobAction(
   const { error } = await supabase.rpc("update_job", {
     p_job_id: jobId,
     p_dentist_id: job.dentistId,
-    p_work_type_id: job.workTypeId,
+    ...kindParams(job.workTypes),
     p_priority: job.priority,
     p_requested_date: job.requestedDate ?? undefined,
     p_expected_date: job.expectedDate ?? undefined,

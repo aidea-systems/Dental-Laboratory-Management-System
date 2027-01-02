@@ -3,6 +3,7 @@ import "server-only";
 import { isUuid } from "@/features/clinics/queries";
 import { embeddedPatientName } from "@/features/jobs/labels";
 import type { Option } from "@/features/jobs/queries";
+import { kindsOf, workLabel, type KindRecord } from "@/features/work-types/job-kinds";
 import { byName } from "@/features/work-types/queries";
 import type { Enums } from "@/lib/supabase/database.types";
 import { createClient } from "@/lib/supabase/server";
@@ -47,7 +48,7 @@ export const INQUIRY_LIST_LIMIT = 200;
 const LIST_COLUMNS = `id, number, received_date, requested_date, needs_info, closed_at,
   clinic:clinics!jobs_clinic_id_fkey(name),
   dentist:dentists!jobs_dentist_in_clinic(full_name),
-  work_type:work_types!jobs_work_type_id_fkey(name),
+  kinds:job_work_types(work_type_id, position, quantity, work_type:work_types(name)),
   patient:job_patient_data!job_patient_data_job_id_fkey(patient_name)`;
 
 interface ListRow {
@@ -59,7 +60,7 @@ interface ListRow {
   closed_at: string | null;
   clinic: { name: string };
   dentist: { full_name: string };
-  work_type: { name: string };
+  kinds: KindRecord[];
   patient: { patient_name: string | null } | { patient_name: string | null }[] | null;
 }
 
@@ -70,7 +71,7 @@ function toListItem(row: ListRow): InquiryListItem {
     patientName: embeddedPatientName(row.patient),
     clinicName: row.clinic.name,
     dentistName: row.dentist.full_name,
-    workTypeName: row.work_type.name,
+    workTypeName: workLabel(kindsOf(row.kinds)),
     receivedDate: row.received_date,
     requestedDate: row.requested_date,
     needsInfo: row.needs_info,
@@ -254,20 +255,24 @@ export async function getInquiryOptions(): Promise<InquiryOptions> {
 
 /**
  * The kinds of work an open inquiry can be changed to: the active ones of its own
- * laboratory, plus the one it has even if that was switched off in the meantime. An
+ * laboratory, plus those it has even if one was switched off in the meantime. An
  * inquiry stays at the laboratory it was sent to (`update_inquiry` refuses another's).
  */
 export async function listInquiryWorkTypes(
-  currentId: string,
+  currentIds: string[],
   laboratoryId: string,
 ): Promise<Option[]> {
-  if (!isUuid(currentId) || !isUuid(laboratoryId)) return [];
+  if (!currentIds.every(isUuid) || !isUuid(laboratoryId)) return [];
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("work_types")
     .select("id, name")
     .eq("laboratory_id", laboratoryId)
-    .or(`is_active.eq.true,id.eq.${currentId}`);
+    .or(
+      currentIds.length > 0
+        ? `is_active.eq.true,id.in.(${currentIds.join(",")})`
+        : "is_active.eq.true",
+    );
   if (error) throw new Error(`Could not load work types: ${error.message}`);
   return data.sort(byName);
 }

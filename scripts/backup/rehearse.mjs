@@ -109,6 +109,10 @@ try {
   }
   const stateOf = async () => (await owner.rpc("backup_status")).data?.[0]?.state;
   check("the owner sees that the last backup worked", (await stateOf()) === "ok");
+  // What this owner reads before the backup. The demo on this computer holds a second
+  // laboratory (a free one, with jobs of its own) that this owner must not read, so
+  // "every job" is every job of the owner's laboratory, not of the database.
+  const ownJobs = (await owner.from("jobs").select("id")).data?.length ?? 0;
 
   console.log("\n3. A backup opens only with its passphrase, and only unchanged");
   const empty = { supabaseUrl: "http://127.0.0.1:1", secretKey: "x", databaseUrl: "postgres://x" };
@@ -192,10 +196,10 @@ try {
   const all = await restoredOwner.from("jobs").select("id");
   check(
     secondStepOn
-      ? "after the second step the owner reads every job"
-      : "the owner signs in with the old password and reads every job",
-    all.data?.length === sourceCounts.jobs,
-    `${all.data?.length} jobs`,
+      ? "after the second step the owner reads every job of the laboratory, as before the backup"
+      : "the owner signs in with the old password and reads every job of the laboratory",
+    ownJobs > 0 && all.data?.length === ownJobs,
+    `${all.data?.length} jobs, ${ownJobs} before the backup, ${sourceCounts.jobs} in the database`,
   );
   const sample = await one(
     source.databaseUrl,

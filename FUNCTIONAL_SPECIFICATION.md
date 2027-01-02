@@ -276,6 +276,15 @@ One menu item for the owner, "Vrste radova i predlošci", with two tabs.
   reference, case description. **The patient's name is required: every job has a
   patient.** The form, the correction of a job and the database all refuse a job without
   one.
+- **Several kinds of work on one job** (since 2027-01-02): "Vrste radova" on "Novi
+  posao" is a list. It starts with one row (a work type and "Količina", 1); "Dodaj
+  vrstu rada" adds a row, "Ukloni" takes one off. A work type is on a job once (another
+  row does not offer it; the quantity says how many), up to twenty kinds, each 1 to 999
+  times. The job is ONE job with one number, one template and one set of stages; the
+  owner chooses the template that fits the combination. Everywhere a job's work type
+  is shown, all its kinds are: "Implantat, Keramička krunica × 3, Proteza". The owner
+  changes the kinds on "Uredi posao"; a kind for which a stage was already finished
+  cannot be taken off. A job with one kind looks as it always did.
 - **Number**: `JOB-0001`, `JOB-0002`, … without gaps.
 - **Stages** are copied from the template into the job. Stages that have not started can
   be changed on that job alone; started and finished ones cannot.
@@ -307,16 +316,20 @@ One menu item for the owner, "Vrste radova i predlošci", with two tabs.
   inviting an employee (the box appears when "Zaposlenik" is chosen), or switches it on
   and off for an employee on "Korisnici" ("Dopusti kreiranje poslova", "Ukloni
   kreiranje poslova"; the row shows a badge). Such an employee has "Novi posao" in the
-  menu: the owner's own form, with the same required fields. Nothing else of the
-  owner's is theirs: no correcting of a job, no inquiry, no price, no clinic.
+  menu: the owner's own form, with the same required fields (several kinds of work
+  included). Nothing else of the owner's is theirs: no correcting of a job, no inquiry,
+  no price, no clinic.
 
 ## 7. Inquiries from dentists
 
 - **Dentist, "Novi upit"**: three steps made for a phone (what is to be made, the patient,
   a last look). The kind of work and the patient's name are required. What is typed is kept on the device
   until it is sent. Beside the description: "Ne upisujte ime pacijenta ovdje".
-- While the inquiry is open the dentist can correct it ("Uredi upit") and add STL files,
-  photographs and attachments.
+- An inquiry can be for several kinds of work, each with its quantity (since
+  2027-01-02): the same list as on "Novi posao" (section 6). All of them belong to the
+  laboratory of the first one; the last step reads them back.
+- While the inquiry is open the dentist can correct it ("Uredi upit", the kinds of work
+  included) and add STL files, photographs and attachments.
 - **Owner, "Upiti"** (a tab of "Poslovi", with the number waiting): accept (template,
   expected date, priority, instruction), ask for more information, or reject with a
   reason.
@@ -381,6 +394,13 @@ to it on a phone. On a phone "Novi posao" is reached from "Moji poslovi".
   the materials used (section 10), and the next stage: leave it free, "Nastavljam ja", or
   hand it to a colleague. Pressing twice completes once. An unsent form is kept on the
   device.
+- **The kind of work of a stage** (since 2027-01-02): on a job with several kinds of
+  work, "Završi fazu" has a list "Vrsta rada ove faze" above the materials, with each
+  kind of the job and "Sve vrste radova". One must be chosen. The materials entered on
+  that stage then belong to that kind (on the declaration they are printed beside it);
+  materials of a stage done for "Sve vrste radova" belong to every kind. The finished
+  stage shows "Vrsta rada: …" on the job's page. The owner's "Završi fazu" asks the
+  same. A job with one kind of work shows no such list.
 - **"Preuzmi od kolege"** with a required reason (three frequent ones by a tap, or typed).
 - **Owner on the job card**: "Preuzmi" a free stage for themself (since 2027-01-01: the
   owner works as well), "Dodijeli" a free stage (to an employee, or to themself: the
@@ -548,6 +568,14 @@ section is closed, when the page is left, and by themselves after a time without
   sees it and where it came from ("Iz cjenika", "Upisana ručno"), can type another, and
   can set a day by which it should be paid. A job with no price says "Cijena nije
   upisana" and is not counted as owed.
+- **The price of a job with several kinds of work** (since 2027-01-02) is one amount:
+  from the list, each kind's price times its quantity, added up. If the list has no
+  price for one of the kinds, the job has no price (never a sum of what is known).
+  "Financije posla" shows the amount of each kind under the price, and "Promijeni
+  cijenu" has one field per kind, with the list's amount as a hint; the job's price is
+  their sum. Either every kind has an amount or none has. If a kind is added or taken
+  off later, the price stays as it is and is no longer split by kind until the owner
+  types the amounts again. A free laboratory types one price for the job.
 - **External costs** of a job: description, amount, date. A wrong one is cancelled with a
   reason and stays in the list.
 - **Payments** ("Zabilježi uplatu" on the clinic's financial page): amount, date, cash or
@@ -628,7 +656,11 @@ No amount is on the row.
   a setting.
 - Keeps the laboratory's details and the clinic's name, address and OIB as of that day,
   and one line per job. On the PDF a line says the work type alone (since 2027-01-01;
-  before, it also said the job's number and the doctor). **No patient is ever on an
+  before, it also said the job's number and the doctor). **A job with several kinds of
+  work is printed as one line per kind** with that kind's amount ("Keramička krunica
+  × 3 … 300,00 €"; since 2027-01-02), when its price is known kind by kind; a job
+  whose price is one typed figure is printed as one line that names all its kinds. On
+  the owner's lists an invoice still shows one row per job. **No patient is ever on an
   invoice**, and nothing of the obračun.
 - Draws the PDF in the owner's browser (A4, Croatian letters, more pages when needed) and
   stores it. If it does not arrive, the invoice keeps its number, shows "PDF nije
@@ -674,10 +706,11 @@ the statement of Annex XIII of Regulation (EU) 2017/745, on the laboratory's own
 - The sheet is the laboratory's form filled in: "Redni broj izjave"; the clinic's name as
   the invoice says it; "Redni broj radnog naloga" is the number of the clinic's purchase
   order for the invoice, and the patient's name while the clinic has made none; the
-  laboratory's name and address as the invoice says them; one row per job of the invoice
-  with its work type and, for each material used on the job, its name and LOT number
-  (what was entered by mistake and taken back is left out); "DA" is marked in every
-  row; the patient's name is on the last line. A partner laboratory's job without a
+  laboratory's name and address as the invoice says them; one row per kind of work of
+  each job of the invoice (since 2027-01-02; a job with one kind is one row) with, for
+  each material used on the stages done for that kind and on the stages done for the
+  whole job, its name and LOT number (what was entered by mistake and taken back is
+  left out); "DA" is marked in every row; the patient's name is on the last line. A partner laboratory's job without a
   patient is named by its number instead.
 - Place, date, name and signature are left empty, to be written by hand.
 - A page of the form has seven rows; a longer declaration goes on with further pages.

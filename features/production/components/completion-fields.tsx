@@ -9,7 +9,7 @@ import type { MaterialOption } from "@/features/materials/queries";
 import type { StageKind } from "@/features/templates/stage-list";
 import { t } from "@/lib/i18n";
 import { cn } from "@/lib/utils/cn";
-import type { CompletionValues } from "../draft";
+import { ALL_KINDS, type CompletionValues } from "../draft";
 import { NOTE_MAX_LENGTH, type HandoverChoice } from "../schemas";
 
 export interface NextStage {
@@ -65,7 +65,8 @@ function Choice({
 
 /**
  * What "Završi fazu" asks (SRS 7.3, 7.4, 12.3): the note, with the owner's ready-made
- * sentences one tap away, the materials the stage used, and who gets the next stage. Used by the employee's page and by the
+ * sentences one tap away, on a job with several kinds of work which of them the stage
+ * was for, the materials the stage used, and who gets the next stage. Used by the employee's page and by the
  * owner's dialog; whoever uses it keeps the values.
  *
  * When the next stage is the approval of a prototype, or there is none, there is nothing
@@ -82,6 +83,7 @@ export function CompletionFields({
   people,
   next,
   audience,
+  kinds,
 }: {
   values: CompletionValues;
   onChange: (values: CompletionValues) => void;
@@ -100,6 +102,11 @@ export function CompletionFields({
    * work on stages, gives it to an employee.
    */
   audience: "employee" | "owner";
+  /**
+   * The job's kinds of work. With several, the form asks which of them the stage was for
+   * (the owner, 2027-01-02): the materials below are then that kind's on the declaration.
+   */
+  kinds: { workTypeId: string; name: string }[];
 }) {
   const groupId = useId();
   const hasChoice = next !== null && next.kind === "production";
@@ -136,6 +143,28 @@ export function CompletionFields({
             ))}
           </div>
         </div>
+      ) : null}
+
+      {kinds.length > 1 ? (
+        <>
+          <input type="hidden" name="stageKindAsked" value="on" />
+          <Select
+            label={t("production.complete.kind")}
+            name="stageKind"
+            hint={t("production.complete.kindHint")}
+            placeholder={t("production.complete.selectKind")}
+            value={values.stageKind}
+            onChange={(event) => onChange({ ...values, stageKind: event.target.value })}
+            error={errors?.stageKind}
+          >
+            {kinds.map((kind) => (
+              <option key={kind.workTypeId} value={kind.workTypeId}>
+                {kind.name}
+              </option>
+            ))}
+            <option value={ALL_KINDS}>{t("production.complete.allKinds")}</option>
+          </Select>
+        </>
       ) : null}
 
       <MaterialFields

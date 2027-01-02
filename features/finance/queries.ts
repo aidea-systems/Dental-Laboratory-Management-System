@@ -19,7 +19,7 @@ import {
 /** The financial section of a job: its price, what was paid, and its external costs. */
 export async function getJobFinance(jobId: string): Promise<JobFinanceData | null> {
   const supabase = await createClient();
-  const [finance, payments, costs, invoices, statement] = await Promise.all([
+  const [finance, payments, costs, invoices, statement, lines] = await Promise.all([
     supabase.rpc("job_finance", { p_job_id: jobId }),
     supabase.rpc("job_payments", { p_job_id: jobId }),
     supabase
@@ -36,8 +36,16 @@ export async function getJobFinance(jobId: string): Promise<JobFinanceData | nul
       .eq("job_id", jobId)
       .is("removed_at", null)
       .maybeSingle(),
+    supabase.rpc("job_price_lines", { p_job_id: jobId }),
   ]);
-  if (finance.error || payments.error || costs.error || invoices.error || statement.error) {
+  if (
+    finance.error ||
+    payments.error ||
+    costs.error ||
+    invoices.error ||
+    statement.error ||
+    lines.error
+  ) {
     throw new Error("Could not read the finances of the job");
   }
   const row = finance.data[0];
@@ -75,6 +83,13 @@ export async function getJobFinance(jobId: string): Promise<JobFinanceData | nul
       voided: invoice.voided,
     })),
     statementNumber: statement.data?.statements?.number ?? null,
+    lines: lines.data.map((line) => ({
+      workTypeId: line.work_type_id,
+      name: line.name,
+      quantity: line.quantity,
+      amount: line.amount,
+      listAmount: line.list_amount,
+    })),
   };
 }
 

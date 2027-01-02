@@ -1723,6 +1723,145 @@ declaration). **Not verified on the live site:** nothing was clicked there; the 
 demo was not made again, so no invoice there has a declaration's number yet (the first
 press offers 1).
 
+### Several kinds of work on one job (2027-01-02; built and tested; NOT pushed, its migration NOT applied)
+
+The owner:
+
+> "you need to make a change on novi posao, person needs to be able to select several
+> vrsta radova. 1 patient can need multiple vrsta radova for example [a patient] needs
+> ALLON4, Keramička krunica, Proteza. both dentist, owner and worker (who is allowed to
+> create jobs) need the ability to select multiple items. all that items should be on 1
+> job. Owner can then choose phase accordingly (he will have template for all
+> combinations). if you dont understand something then ask"
+
+Asked and answered the same day:
+
+| Question                                                 | The owner's answer                                                                                                                                                                                                                                                                                                                                                                            |
+| -------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| How many of a kind (three crowns)?                       | "Quantity per kind"                                                                                                                                                                                                                                                                                                                                                                           |
+| The job's price                                          | "Sum, one amount"                                                                                                                                                                                                                                                                                                                                                                             |
+| The invoice                                              | "One line per kind"                                                                                                                                                                                                                                                                                                                                                                           |
+| The declaration's rows, and which materials beside which | "worker when he takes a phase needs to be able to select vrsta rada hes working on for example phase 3 is for allon4 and has 1 set of materials and then those materials should be on izjava next to allon4 but phase 4 of that patient is regarding keramicka krunica and then worker selects keramicka krunica and enters materials that will be shown on izjava next to keramicka krunica" |
+
+Then four things I proposed and the owner confirmed ("yes all four are right, start
+building"): (1) "Promijeni cijenu" on a job with several kinds has a field per kind and
+the job's price is their sum; (2) the kind of a stage is chosen on "Završi fazu", above
+the materials, and "Preuzmi" stays one press; (3) a choice "Sve vrste radova" for a
+stage of the whole job, whose materials are printed beside every kind; (4) a job with
+one kind shows no such list anywhere.
+
+**What was built** (`20270207100000_job_work_types.sql`, `features/work-types`).
+
+- **The list.** `job_work_types`: a row per kind of a job, with its place in the list
+  and a quantity (1 to 999); the 46th table of a laboratory's work, behind the wall,
+  read by whoever reads the job (owner; an employee while the job is in production; the
+  clinic's doctors), written by nobody directly. `jobs.work_type_id` stays and is the
+  first kind; a trigger gives every new job its row, and the migration gives every
+  existing job its one kind, once. `create_job`, `create_simple_job`, `update_job`,
+  `submit_inquiry` and `update_inquiry` take `p_work_types` beside `p_work_type_id`; a
+  caller that sends no list makes a job of that one kind. A kind new on a job must be
+  one its laboratory offers today; a kind a stage was done for cannot be taken off.
+- **The forms.** `WorkTypesField` (one component) on the owner's and the senior
+  employee's "Novi posao", the owner's "Uredi posao", the doctor's "Novi upit" and
+  "Uredi upit": a row per kind with "Količina", "Dodaj vrstu rada", "Ukloni". A kind
+  another row has is not offered. Sent as JSON in one hidden field. A draft of an
+  inquiry kept on a device from before is dropped (its version went from 1 to 2).
+- **The name.** Every list, page, PDF and export that named a job's work type names all
+  its kinds: "Implantat, Keramička krunica × 3, Proteza" (`private.job_work_label` in
+  the functions, `workLabel` in the queries). The owner's filter and search find a job
+  by any of its kinds.
+- **The price.** From the clinic's list: each kind's price times its quantity, added
+  up; one kind without a list price leaves the job without a price. The split is
+  `job_financials.price_lines` (owner only). `job_price_lines` and
+  `set_job_price_lines` are the owner's form; `set_job_price` with a new figure forgets
+  the split. The split is trusted only while it names exactly the job's kinds and adds
+  up to the price.
+- **The stage.** `job_stages.work_type_id`, from `complete_stage(…, p_work_type_id)`.
+  "Završi fazu" (the employee's page and the owner's dialog) asks on a job with several
+  kinds and requires an answer; the choice is kept in the unsent form's draft. A
+  finished stage shows "Vrsta rada: …" to the owner and the employees.
+- **The invoice.** Still one stored row per job (`invoice_items`: the whole label, the
+  job's price), with `lines`: what is printed. A line per kind while the price is known
+  kind by kind; one line otherwise. `invoice_document` gives the printed lines; the PDF
+  code did not change. On an invoice that stands the split cannot change either.
+- **The declaration.** A row per kind, with the materials of the stages done for it and
+  of the stages done for the whole job.
+- **The demo.** Job 10 (the demo clinic's) is now a bridge and two crowns; its first
+  stage was done for the bridge. Still 34 jobs.
+
+**Decisions I made where the owner's words left room** (also in `OWNER_TODO.md`).
+
+1. A kind is on a job once; "two of the same" is its quantity. Up to twenty kinds.
+2. The quantity is not printed as a separate column: it is part of the name
+   ("Keramička krunica × 3"), on screen, on the invoice and on the declaration. The
+   amount of such a line is for all three.
+3. When the list does not price one of the kinds, the job has no price at all.
+4. Changing a job's kinds later does not change its price (nothing copied the list to
+   a job later before, either). The amounts per kind are then unknown until typed, and
+   an invoice made meanwhile prints one line for the job.
+5. Either every kind has an amount or none has: "Promijeni cijenu" refuses some.
+6. A job priced as ONE figure (typed that way, or a free laboratory's) is one line on
+   the invoice, naming all its kinds; its declaration still has a row per kind.
+7. A stage repeated after a correction says its kind again when it is finished.
+8. A purchase order (narudžbenica) still has one line per job, now naming all the
+   kinds; the owner said not to touch it.
+9. The kind of a finished stage cannot be corrected afterwards. There is no screen for
+   it; say if one is needed.
+10. Jobs that exist keep their one kind with quantity 1, and their finished stages
+    count as done for the whole job.
+
+**Found and fixed while testing.**
+
+- The generator of the migration wrote a column's name as a type in one function
+  header (`price_source`); the migration did not apply. Fixed in the generator.
+- `set_job_price_lines` counted rows, so the same kind twice could stand in for a
+  missing one. It now counts distinct kinds (`440`: "every one of them, once").
+- Two expectations of my own were wrong, not the code: an employee no longer reads a
+  job that is finished (so the stage's kind is read before the last stage), and typing
+  the same price again is no change, also on an invoiced job.
+- The two-laboratory inquiry: choosing a laboratory that makes one kind no longer chose
+  that kind by itself (the whole browser suite found it: `connections.spec.ts`, both
+  projects). The list now starts again when nothing is chosen yet, too.
+- **The backup rehearsal's own expectation was out of date** (not this work: since the
+  demo on this computer has a free laboratory with three jobs of its own,
+  2027-01-01): it expected the restored owner to read every job of the database (37)
+  and the owner rightly reads the laboratory's 34. It now compares with what the same
+  owner read before the backup.
+
+**Test results (2027-01-02, this computer).**
+
+- `npm run check`: lint, types and formatting clean; 80 unit test files, 779 tests (the
+  list of kinds and its field are new; the forms' and drafts' tests follow the list).
+- `npm run test:db:lite`: 46 files, 3,763 tests (`440_job_work_types` 61; `390` and
+  `900` with the new table, the two new functions and the two list parameters;
+  section E included).
+- The migration rehearsed on a filled database (the 47 applied migrations and the
+  audit's fixtures in place, then this one): applied; no row count of an existing
+  table changed; each of the 8 jobs there got exactly its one kind, once, in its own
+  laboratory; nothing of the fill is in the audit log; no split of a price and no
+  printed line was invented; the audit there passes (44 assertions).
+- `npm run backup:rehearse`: 18 of 18 checks (62 tables, 2,484 rows, 13 files restored
+  identically). It makes the demo with the changed seed, which finished and checked
+  itself.
+- Browser tests, the whole suite, both projects: 406 passed, 35 skipped, 2 failed (the
+  one test above, on both projects). After the fix: `connections`,
+  `scenario-1-dentist-inquiry`, `partner-laboratory` and `job-work-types` on both
+  projects, 33 passed, 4 skipped. `job-work-types.spec.ts` reads the invoice's PDF (a
+  line per kind) and the declaration's PDF (a row per kind, the materials beside the
+  right ones) back from the downloads.
+- The types file was extended with the difference between the generator's output
+  before and after the migration (a throwaway database); it is to be generated again
+  from the hosted project once the migration is applied there.
+
+**Not done, not verified.**
+
+- **Nothing is pushed and the migration is not applied to the hosted project**: both
+  wait for the owner's yes.
+- Not tried on a real phone. The hosted demo gets no job with several kinds unless it
+  is made again (which deletes what is there, and needs the owner's yes for that run).
+- `FUNCTIONAL_SPECIFICATION.md` and `CLAUDE.md` describe it; `OWNER_TODO.md` lists the
+  choices for the owner to confirm.
+
 ## Hosted set-up (2026-12-27, after Phase 2)
 
 - **GitHub:** private repository `aidea-systems/Dental-Laboratory-Management-System`, `main`

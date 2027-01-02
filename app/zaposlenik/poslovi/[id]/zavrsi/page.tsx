@@ -79,6 +79,7 @@ export default async function CompleteStagePage({
           name,
         }))}
         next={next ? { name: next.name, kind: next.kind } : null}
+        kinds={job.kinds}
       />
     </>
   );

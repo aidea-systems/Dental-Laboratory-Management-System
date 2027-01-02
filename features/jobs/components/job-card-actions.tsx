@@ -7,6 +7,8 @@ import { FormDialog } from "@/components/ui/form-dialog";
 import { Select } from "@/components/ui/select";
 import { useToast } from "@/components/ui/toast";
 import { StageListEditor } from "@/features/templates/components/stage-list-editor";
+import { WorkTypesField } from "@/features/work-types/components/work-types-field";
+import { KINDS_FIELD, kindRows, readKindRows } from "@/features/work-types/job-kinds";
 import { t, tk } from "@/lib/i18n";
 import type { FormState } from "@/lib/validation/form-state";
 import { saveJobStagesAction, updateJobAction } from "../actions";
@@ -19,7 +21,7 @@ type EditableJob = Pick<
   | "id"
   | "number"
   | "dentistId"
-  | "workTypeId"
+  | "kinds"
   | "priority"
   | "requestedDate"
   | "expectedDate"
@@ -41,7 +43,10 @@ function EditFields({
   options: JobEditOptions;
 }) {
   const [dentistId, setDentistId] = useState(state.values?.dentistId ?? job.dentistId);
-  const [workTypeId, setWorkTypeId] = useState(state.values?.workTypeId ?? job.workTypeId);
+  // The list as it was sent, when the form is shown again after an error.
+  const [kinds, setKinds] = useState(
+    () => readKindRows(state.values?.[KINDS_FIELD]) ?? kindRows(job.kinds),
+  );
 
   const kind = job.clinicKind;
 
@@ -61,19 +66,12 @@ function EditFields({
           </option>
         ))}
       </Select>
-      <Select
-        label={t("jobs.fields.workType")}
-        name="workTypeId"
-        value={workTypeId}
-        onChange={(event) => setWorkTypeId(event.target.value)}
-        error={state.fieldErrors?.workTypeId}
-      >
-        {options.workTypes.map((workType) => (
-          <option key={workType.id} value={workType.id}>
-            {workType.name}
-          </option>
-        ))}
-      </Select>
+      <WorkTypesField
+        value={kinds}
+        onChange={setKinds}
+        options={options.workTypes}
+        error={state.fieldErrors?.[KINDS_FIELD]}
+      />
       <ScheduleFields state={state} initial={job} />
       <DescriptionFields state={state} initial={job} />
       <PatientFields state={state} initial={job} optional={kind === "laboratory"} />

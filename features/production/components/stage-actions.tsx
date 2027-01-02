@@ -235,12 +235,14 @@ function OwnerCompletionFields({
   materials,
   employees,
   next,
+  kinds,
 }: {
   state: FormState<CompletedStage>;
   phrases: string[];
   materials: MaterialOption[];
   employees: Person[];
   next: NextStage | null;
+  kinds: { workTypeId: string; name: string }[];
 }) {
   // One key for as long as the dialog is open: a second press sends the same request.
   const [requestId] = useState(() => crypto.randomUUID());
@@ -258,6 +260,7 @@ function OwnerCompletionFields({
         people={employees}
         next={next}
         audience="owner"
+        kinds={kinds}
       />
     </>
   );
@@ -274,6 +277,7 @@ export function OwnerCompleteStageButton({
   materials,
   employees,
   next,
+  kinds,
 }: {
   jobId: string;
   stage: StageRef;
@@ -281,6 +285,8 @@ export function OwnerCompleteStageButton({
   materials: MaterialOption[];
   employees: Person[];
   next: NextStage | null;
+  /** The job's kinds of work: with several, the dialog asks which the stage was for. */
+  kinds: { workTypeId: string; name: string }[];
 }) {
   const toast = useToast();
   const [open, setOpen] = useState(false);
@@ -314,6 +320,7 @@ export function OwnerCompleteStageButton({
               materials={materials}
               employees={employees}
               next={next}
+              kinds={kinds}
             />
           )}
         </FormDialog>

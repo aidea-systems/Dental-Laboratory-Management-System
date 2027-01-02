@@ -5,6 +5,7 @@ import { isUuid } from "@/features/clinics/queries";
 import type { JobPriority, JobStatus, StageStatus } from "@/features/jobs/labels";
 import { patientNamesByNumber, patientNamesOf } from "@/features/jobs/patient-names";
 import type { StageKind } from "@/features/templates/stage-list";
+import { kindsOf, workLabel, type NamedJobKind } from "@/features/work-types/job-kinds";
 import type { Enums, Json } from "@/lib/supabase/database.types";
 import { createClient } from "@/lib/supabase/server";
 
@@ -72,6 +73,8 @@ export interface ProductionStage {
   completedAt: string | null;
   completedByName: string | null;
   note: string | null;
+  /** The kind of work the stage was done for, on a job with several. Null: the whole job. */
+  workTypeName: string | null;
 }
 
 export interface ProductionEvent {
@@ -84,6 +87,8 @@ export interface ProductionEvent {
 
 export interface ProductionJobDetail extends Omit<ProductionJob, "stage"> {
   description: string | null;
+  /** The job's kinds of work: "Završi fazu" asks which of them a stage was for. */
+  kinds: NamedJobKind[];
   labInstruction: string | null;
   stages: ProductionStage[];
   history: ProductionEvent[];
@@ -200,10 +205,10 @@ export type ProductionView =
 // The same columns twice: with `!inner` a job is listed only if it has a stage that passes
 // the filter, without it every job is listed and only its stages are filtered.
 const JOB_WITH_MATCHING_STAGE = `id, number, status, priority, deadline,
-  work_type:work_types!jobs_work_type_id_fkey(name),
+  kinds:job_work_types(work_type_id, position, quantity, work_type:work_types(name)),
   stages:job_stages!inner(id, name, kind, status, assignee_id)` as const;
 const JOB_WITH_CURRENT_STAGE = `id, number, status, priority, deadline,
-  work_type:work_types!jobs_work_type_id_fkey(name),
+  kinds:job_work_types(work_type_id, position, quantity, work_type:work_types(name)),
   stages:job_stages(id, name, kind, status, assignee_id)` as const;
 
 /**
@@ -270,7 +275,7 @@ export async function listProductionJobs(view: ProductionView): Promise<Producti
         status: job.status,
         priority: job.priority,
         deadline: job.deadline,
-        workTypeName: job.work_type.name,
+        workTypeName: workLabel(kindsOf(job.kinds)),
         clinicName: jobNames?.clinic_name ?? null,
         dentistName: jobNames?.dentist_name ?? null,
         stage: stage
@@ -313,7 +318,7 @@ export async function getProductionJob(id: string): Promise<ProductionJobDetail 
       .from("jobs")
       .select(
         `id, number, status, priority, deadline, description,
-         work_type:work_types!jobs_work_type_id_fkey(name)`,
+         kinds:job_work_types(work_type_id, position, quantity, work_type:work_types(name))`,
       )
       .eq("id", id)
       .in("status", ["started", "correction"])
@@ -325,7 +330,7 @@ export async function getProductionJob(id: string): Promise<ProductionJobDetail 
       .from("job_stages")
       .select(
         `id, round, sequence, name, description, kind, status, assignee_id, completed_at,
-         completed_by, note`,
+         completed_by, note, work_type_id`,
       )
       .eq("job_id", id)
       .order("round")
@@ -352,6 +357,12 @@ export async function getProductionJob(id: string): Promise<ProductionJobDetail 
   const people = nameMap(staff);
   const nameOf = (personId: string | null) => (personId ? (people.get(personId) ?? null) : null);
   const jobNames = names.data[0];
+  const kinds = kindsOf(job.data.kinds);
+  // A stage names its kind only where the job has several to tell apart.
+  const kindName = (kindId: string | null) =>
+    kindId && kinds.length > 1
+      ? (kinds.find((kind) => kind.workTypeId === kindId)?.name ?? null)
+      : null;
 
   return {
     id: job.data.id,
@@ -361,7 +372,8 @@ export async function getProductionJob(id: string): Promise<ProductionJobDetail 
     priority: job.data.priority,
     deadline: job.data.deadline,
     description: job.data.description,
-    workTypeName: job.data.work_type.name,
+    kinds,
+    workTypeName: workLabel(kinds),
     clinicName: jobNames?.clinic_name ?? null,
     dentistName: jobNames?.dentist_name ?? null,
     labInstruction: instruction.data?.instruction ?? null,
@@ -378,6 +390,7 @@ export async function getProductionJob(id: string): Promise<ProductionJobDetail 
       completedAt: stage.completed_at,
       completedByName: nameOf(stage.completed_by),
       note: stage.note,
+      workTypeName: kindName(stage.work_type_id),
     })),
     history: events.data.map((event) => ({
       id: event.id,

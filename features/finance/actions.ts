@@ -24,6 +24,7 @@ import {
   invoiceNumberSchema,
   jobPriceSchema,
   paymentSchema,
+  PRICE_LINE_PREFIX,
   readAllocations,
   reasonSchema,
   type AllocationRow,
@@ -143,6 +144,34 @@ export async function savePriceListAction(
   return successState(data > 0 ? t("finance.prices.saved") : t("finance.prices.unchanged"));
 }
 
+/**
+ * The amounts of a job with several kinds of work, a field per kind named
+ * `line:{work type}`. Every field empty means "not priced"; otherwise each kind has its
+ * amount, and the job's price is their sum (the database adds them up).
+ */
+function readPriceLines(formData: FormData) {
+  const amountField = optionalNumberField({ maxDecimals: 2 });
+  const lines: { work_type_id: string; amount: string }[] = [];
+  const problems: Record<string, string> = {};
+  const empty: string[] = [];
+  for (const name of formData.keys()) {
+    if (!name.startsWith(PRICE_LINE_PREFIX)) continue;
+    const workTypeId = name.slice(PRICE_LINE_PREFIX.length);
+    if (!isUuid(workTypeId)) return null;
+    const parsed = amountField.safeParse(text(formData, name));
+    if (!parsed.success) {
+      problems[name] = parsed.error.issues[0]?.message ?? t("finance.errors.priceInvalid");
+    } else if (parsed.data === null) {
+      empty.push(name);
+    } else {
+      lines.push({ work_type_id: workTypeId, amount: parsed.data });
+    }
+  }
+  // Some kinds with an amount and some without: the sum would not be the job's price.
+  if (lines.length > 0) for (const name of empty) problems[name] = t("finance.job.lineRequired");
+  return { lines, problems };
+}
+
 /** The price of a job and the day it is due (SRS 18.1). */
 export async function setJobPriceAction(
   jobId: string,
@@ -158,15 +187,39 @@ export async function setJobPriceAction(
   });
   if (!parsed.success) return invalidState(parsed.error, values);
 
+  // A job with several kinds sends an amount per kind, and no price of its own.
+  const byKind = text(formData, "priceLines") === "on" ? readPriceLines(formData) : undefined;
+  if (byKind === null) return errorState(t("finance.errors.pricesInvalid"), values);
+  if (byKind && Object.keys(byKind.problems).length > 0) {
+    return {
+      status: "error",
+      message: t("errors.formInvalid"),
+      fieldErrors: byKind.problems,
+      values,
+    };
+  }
+
   const supabase = await createClient();
-  const { error } = await supabase.rpc("set_job_price", {
-    p_job_id: jobId,
-    p_price: parsed.data.price === null ? undefined : numericParam(parsed.data.price),
-    p_due_date: parsed.data.dueDate ?? undefined,
-  });
+  const { error } =
+    byKind && byKind.lines.length > 0
+      ? await supabase.rpc("set_job_price_lines", {
+          p_job_id: jobId,
+          // Amounts as the exact text that was typed, never as floats.
+          p_lines: byKind.lines,
+          p_due_date: parsed.data.dueDate ?? undefined,
+        })
+      : await supabase.rpc("set_job_price", {
+          p_job_id: jobId,
+          p_price:
+            byKind || parsed.data.price === null ? undefined : numericParam(parsed.data.price),
+          p_due_date: parsed.data.dueDate ?? undefined,
+        });
   if (error) {
     if (error.message === "price_below_paid") {
-      return fieldErrorState("price", databaseErrorMessage(error), values);
+      // With a field per kind there is no field of the whole price to put it under.
+      return byKind
+        ? errorState(databaseErrorMessage(error), values)
+        : fieldErrorState("price", databaseErrorMessage(error), values);
     }
     return errorState(databaseErrorMessage(error), values);
   }

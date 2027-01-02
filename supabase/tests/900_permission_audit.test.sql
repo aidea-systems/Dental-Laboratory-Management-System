@@ -861,6 +861,8 @@ insert into tests.matrix values
   -- "Jobs, basic data": owner all; employee started and correction, not archived; dentist
   -- own clinic; accountant no.
   ('jobs', 'Jobs, basic data', 'all', 'some', 'some', 'none'),
+  -- The kinds of work of a job are read by whoever reads the job.
+  ('job_work_types', 'Jobs, basic data', 'all', 'some', 'some', 'none'),
   ('deliveries', 'Jobs, basic data', 'all', 'none', 'some', 'none'),
   -- The names of the kinds of work, also of one that is no longer offered: an old job
   -- still shows what it is.
@@ -1182,6 +1184,8 @@ from unnest(array[
   'update_lot', 'update_material',
   -- Phase 11: money is the owner's alone, to write and to read.
   'save_clinic_prices', 'set_job_price', 'add_external_cost', 'cancel_external_cost',
+  -- The price of a job with several kinds of work, kind by kind.
+  'set_job_price_lines', 'job_price_lines',
   'record_payment', 'allocate_credit', 'reverse_payment', 'set_payment_invoice',
   'job_finance', 'job_payments', 'clinic_finance', 'clinic_open_jobs', 'clinic_payments',
   'finance_overview', 'finance_clinics', 'cash_without_invoice', 'jobs_without_price',
@@ -1634,6 +1638,11 @@ begin
       when 'p_rows' then jsonb_build_array(jsonb_build_object(
         'employee_id', tests.candidate('p_user_id', p_try), 'amount', '1'))
       when 'p_stages' then jsonb_build_array(jsonb_build_object('name', 'Faza', 'kind', 'production'))
+      -- The kinds of a job: the list starts with the kind the same call names alone.
+      when 'p_work_types' then jsonb_build_array(jsonb_build_object(
+        'work_type_id', tests.candidate('p_work_type_id', p_try), 'quantity', 1))
+      when 'p_lines' then jsonb_build_array(jsonb_build_object(
+        'work_type_id', tests.candidate('p_work_type_id', p_try), 'amount', '1'))
       else '{}'::jsonb
     end);
   end if;

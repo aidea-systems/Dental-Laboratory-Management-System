@@ -20,6 +20,9 @@ const form = {
   requestId: REQUEST,
   handover: "queue",
   nextAssigneeId: "",
+  // A job of one kind of work: the form does not ask which kind the stage was for.
+  stageKind: "",
+  stageKindAsked: false,
 };
 
 describe("the completion form", () => {

@@ -3,6 +3,7 @@
 import { refresh } from "next/cache";
 import type { ClinicKind } from "@/features/clinics/kind";
 import { isUuid } from "@/features/clinics/queries";
+import { KINDS_FIELD, kindsParam } from "@/features/work-types/job-kinds";
 import { getSessionUser, requireRole } from "@/lib/auth/session";
 import { t } from "@/lib/i18n";
 import { databaseErrorMessage } from "@/lib/supabase/errors";
@@ -35,7 +36,7 @@ import {
 
 function inquiryFields(formData: FormData) {
   return {
-    workTypeId: text(formData, "workTypeId"),
+    workTypes: text(formData, KINDS_FIELD),
     requestedDate: text(formData, "requestedDate"),
     description: text(formData, "description"),
     patientName: text(formData, "patientName"),
@@ -68,7 +69,8 @@ export async function submitInquiryAction(
 
   const supabase = await createClient();
   const { data: id, error } = await supabase.rpc("submit_inquiry", {
-    p_work_type_id: inquiry.workTypeId,
+    p_work_type_id: inquiry.workTypes[0]?.workTypeId ?? "",
+    p_work_types: kindsParam(inquiry.workTypes),
     p_description: inquiry.description ?? undefined,
     p_requested_date: inquiry.requestedDate ?? undefined,
     p_patient_name: inquiry.patientName ?? undefined,
@@ -105,7 +107,8 @@ export async function updateInquiryAction(
   const supabase = await createClient();
   const { error } = await supabase.rpc("update_inquiry", {
     p_job_id: jobId,
-    p_work_type_id: inquiry.workTypeId,
+    p_work_type_id: inquiry.workTypes[0]?.workTypeId ?? "",
+    p_work_types: kindsParam(inquiry.workTypes),
     p_description: inquiry.description ?? undefined,
     p_requested_date: inquiry.requestedDate ?? undefined,
     p_patient_name: inquiry.patientName ?? undefined,

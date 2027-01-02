@@ -141,6 +141,7 @@ test.describe("two laboratories", () => {
       ["job_patient_data", "job_id", job.id],
       ["job_lab_instructions", "job_id", job.id],
       ["job_stages", "job_id", job.id],
+      ["job_work_types", "job_id", job.id],
       ["job_events", "job_id", job.id],
       ["job_files", "job_id", job.id],
       ["job_file_versions", "id", stl.versionId],
