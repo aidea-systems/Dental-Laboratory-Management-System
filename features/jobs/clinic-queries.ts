@@ -47,6 +47,16 @@ export interface ClinicJobListItem {
   deliveryStatus: DeliveryStatus | null;
 }
 
+/** A job on the doctor's list. */
+export interface ListedClinicJob extends ClinicJobListItem {
+  /**
+   * Nothing is left to invoice or pay: every part of the job is on an invoice that stands
+   * or paid in full (a free laboratory's job: it is delivered). Such a job is under
+   * "Završeni poslovi" (the owner, 2027-01-02).
+   */
+  settled: boolean;
+}
+
 export interface ClinicHistoryItem {
   id: string;
   type: string;
@@ -82,10 +92,11 @@ async function jobsAwaitingApproval(jobId?: string): Promise<Set<string>> {
 }
 
 /** The jobs of the clinic that are not archived, the newest first. */
-export async function listClinicJobs(userId: string): Promise<ClinicJobListItem[]> {
+export async function listClinicJobs(userId: string): Promise<ListedClinicJob[]> {
   const supabase = await createClient();
-  const [awaiting, { data, error }] = await Promise.all([
+  const [awaiting, settled, { data, error }] = await Promise.all([
     jobsAwaitingApproval(),
+    supabase.rpc("clinic_settled_jobs"),
     supabase
       .from("jobs")
       .select(
@@ -101,6 +112,8 @@ export async function listClinicJobs(userId: string): Promise<ClinicJobListItem[
       .limit(CLINIC_JOB_LIST_LIMIT),
   ]);
   if (error) throw new Error(`Could not load the clinic's jobs: ${error.message}`);
+  if (settled.error) throw new Error("Could not load the settled jobs of the clinic");
+  const settledJobs = new Set(settled.data);
   // Only a finished job has a delivery worth showing.
   const deliveries = await clinicDeliveryStatuses(
     data.filter((job) => job.status === "done").map((job) => job.id),
@@ -124,6 +137,7 @@ export async function listClinicJobs(userId: string): Promise<ClinicJobListItem[
     currentStageName: job.current_stage_name,
     awaitingApproval: awaiting.has(job.id),
     deliveryStatus: deliveries.get(job.id) ?? null,
+    settled: settledJobs.has(job.id),
   }));
 }
 

@@ -171,6 +171,7 @@ export async function openStatementAction(
       price: row.price === null ? null : String(row.price),
       paid: String(row.paid ?? 0),
       invoiceNumber: row.invoice_number || null,
+      orderNumbers: row.order_numbers || null,
     })),
     addable: candidates.filter(
       (job) =>
@@ -321,11 +322,24 @@ export async function openStatementPaymentAction(
         .filter((row) => row.invoice_id === null)
         .map((row) => partKey(row.job_id, row.work_type_id)),
     );
+    const jobs = finance.openJobs.filter((job) => withoutInvoice.has(job.key));
+    // What the clinic ordered gets an invoice; cash is for the rest (the owner,
+    // 2027-01-02). So where some lines are on an order and some are not, the form starts
+    // with the others ticked. A suggestion: the owner ticks what is being paid.
+    const ordered = new Set(
+      lines.data
+        .filter((row) => row.order_numbers)
+        .map((row) => partKey(row.job_id, row.work_type_id)),
+    );
+    const unordered = jobs.filter((job) => !ordered.has(job.key));
+    const split = unordered.length > 0 && unordered.length < jobs.length;
     return successState(undefined, {
       clinicId: found.clinic_id,
       number: found.number,
       today: finance.today,
-      jobs: finance.openJobs.filter((job) => withoutInvoice.has(job.key)),
+      jobs,
+      ticked: (split ? unordered : jobs).map((job) => job.key),
+      orderedLeftOut: split,
     });
   } catch (error) {
     console.error(error);

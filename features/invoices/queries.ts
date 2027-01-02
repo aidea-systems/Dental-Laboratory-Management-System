@@ -246,7 +246,6 @@ export async function listClinicInvoices(): Promise<ClinicInvoice[] | null> {
     amount: String(row.amount),
     voided: row.voided,
     orderNumber: row.order_number ?? null,
-    canOrder: row.can_order === true,
     payment:
       row.paid === null || row.outstanding === null
         ? null

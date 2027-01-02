@@ -109,6 +109,11 @@ export interface StatementJob {
   paid: string;
   /** The invoice that stands for the line, if one does. */
   invoiceNumber: string | null;
+  /**
+   * The clinic's purchase orders that hold the line ("N-1/2027"); null while it is on
+   * none. The owner makes the invoice for what was ordered (2027-01-02).
+   */
+  orderNumbers: string | null;
 }
 
 /** One line chosen for an invoice: a job, or a kind of it. */
@@ -169,6 +174,14 @@ export interface StatementPayment {
   today: string;
   /** The lines of the obračun that are on no invoice and still owe something. */
   jobs: OpenJob[];
+  /**
+   * The lines the form starts with ticked (their keys): those on no purchase order of the
+   * clinic where some are on one and some are not (what was ordered gets an invoice),
+   * otherwise all of them.
+   */
+  ticked: string[];
+  /** Some lines were left unticked because an order holds them. */
+  orderedLeftOut: boolean;
 }
 
 /** An obračun as a dentist of its clinic sees it. */
@@ -196,6 +209,8 @@ export interface ClinicStatementJob {
   invoiced: boolean;
   /** Told only while the clinic is shown its invoices. */
   invoiceNumber: string | null;
+  /** The clinic's own purchase orders that hold the line; null while it is on none. */
+  orderNumbers: string | null;
 }
 
 /** Where a job stands: `started` and `correction` are "in production". */

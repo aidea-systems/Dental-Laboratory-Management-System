@@ -145,9 +145,8 @@ test.describe("logos", () => {
     await invoiceSettings(owner);
     const clinic = await newClinicWithDentist(owner, testInfo);
     const other = await newClinicWithDentist(owner, testInfo);
-    const invoice = await newMadeInvoice(owner, clinic.clinicId, [
-      (await doneJob(owner, testInfo, clinic)).id,
-    ]);
+    const job = await doneJob(owner, testInfo, clinic);
+    await newMadeInvoice(owner, clinic.clinicId, [job.id]);
 
     const page = await freshWindow(browser);
     await signInDentist(page, clinic);
@@ -170,24 +169,37 @@ test.describe("logos", () => {
     expect((await employee.from("logos").select("id")).data ?? []).toEqual([]);
     expect((await employee.rpc("current_logo")).error).not.toBeNull();
 
-    // "Kreiraj narudžbenicu" draws the order with the clinic's logo.
-    const list = page.getByRole("region", { name: "Računi", exact: true });
-    const order = await download(
-      page,
-      list.getByRole("button", { name: `Kreiraj narudžbenicu za račun ${invoice.number}` }),
-    );
+    // "Kreiraj narudžbenicu" on the job's page draws the order with the clinic's logo.
+    await page.goto(`/doktor/poslovi/${job.id}`);
+    await button(page, "Kreiraj narudžbenicu").click();
+    const making = page.getByRole("dialog");
+    const order = await download(page, button(making, "Kreiraj narudžbenicu"));
     expect(order.bytes.subarray(0, 5).toString()).toBe("%PDF-");
     expect(await picturesIn(order.bytes)).toBe(1);
+    const year = new Date().getFullYear();
+    const mine = page.getByRole("button", { name: `Preuzmi narudžbenicu N-1/${year}` });
+    await expect(mine).toBeVisible();
+
+    // The laboratory's copy of the same order has no logo: a logo is the caller's own,
+    // and the laboratory's does not belong on a clinic's order.
+    const ownerPage = await ownerWindow(browser);
+    await ownerPage.goto(`/vlasnik/poslovi/${job.id}`);
+    const copy = await download(
+      ownerPage,
+      ownerPage.getByRole("button", { name: `Preuzmi narudžbenicu N-1/${year}` }),
+    );
+    expect(copy.bytes.subarray(0, 5).toString()).toBe("%PDF-");
+    expect(await picturesIn(copy.bytes)).toBe(0);
+    await ownerPage.context().close();
 
     // "Ukloni logo": the same order, downloaded again, is drawn without one.
+    await page.goto("/doktor/racuni");
     await button(page, "Ukloni logo").click();
     await expect(statusWith(page, "Logo je uklonjen.")).toBeVisible();
     await expect(page.getByText("Logo još nije učitan.")).toBeVisible();
     await expect(page.getByRole("img", { name: "Trenutačni logo" })).toHaveCount(0);
-    const again = await download(
-      page,
-      list.getByRole("button", { name: `Preuzmi narudžbenicu za račun ${invoice.number}` }),
-    );
+    await page.goto(`/doktor/poslovi/${job.id}`);
+    const again = await download(page, mine);
     expect(await picturesIn(again.bytes)).toBe(0);
   });
 });

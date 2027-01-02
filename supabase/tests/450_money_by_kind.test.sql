@@ -407,12 +407,16 @@ select is(
   'its place is the city of the laboratory''s address and its day is today'
 );
 
+reset role;
+insert into public.purchase_orders (invoice_id, clinic_id, number, order_date)
+select i.id, i.clinic_id, private.next_order_number(i.clinic_id, i.issue_date), i.issue_date
+from public.invoices i where i.id = tests.id('r1');
 select tests.login_as(tests.u('a4'));
-select public.create_clinic_order(tests.id('r1'));
 select is(
   (select string_agg(i ->> 'description', '; ' order by (i ->> 'position')::integer)
    from jsonb_array_elements(public.clinic_order_document(tests.id('r1')) -> 'items') i),
-  'Rad jedan; Rad dva; Rad jedan', 'the clinic''s purchase order has the same lines'
+  'Rad jedan; Rad dva; Rad jedan',
+  'a purchase order the clinic made from the invoice (until 2027-01-02) has the same lines'
 );
 select is(
   (select i.paid::text || ' ' || i.outstanding::text from public.clinic_invoices() i

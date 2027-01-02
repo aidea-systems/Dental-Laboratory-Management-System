@@ -429,22 +429,10 @@ async function readOrder(invoiceId: string): Promise<FormState<ClinicOrder>> {
 }
 
 /**
- * "Kreiraj narudžbenicu": the clinic's purchase order for an invoice of its own, made
- * once (a second press gives the one that exists). Answers with what its PDF is drawn
- * from; the dentist's browser draws it.
+ * "Preuzmi narudžbenicu" beside an invoice: the order that was made from that invoice, to
+ * be drawn again. No new one is made this way (the owner, 2027-01-02): an order is made
+ * from the job's page, before the invoice (`features/orders`).
  */
-export async function createClinicOrderAction(invoiceId: string): Promise<FormState<ClinicOrder>> {
-  await requireRole("dentist");
-  if (!isUuid(invoiceId)) return errorState(t("invoices.errors.notFound"));
-
-  const supabase = await createClient();
-  const { error } = await supabase.rpc("create_clinic_order", { p_invoice_id: invoiceId });
-  if (error) return errorState(databaseErrorMessage(error));
-  refresh();
-  return readOrder(invoiceId);
-}
-
-/** "Preuzmi narudžbenicu": the order that was made, to be drawn again. */
 export async function getClinicOrderAction(invoiceId: string): Promise<FormState<ClinicOrder>> {
   await requireRole("dentist");
   if (!isUuid(invoiceId)) return errorState(t("invoices.errors.notFound"));

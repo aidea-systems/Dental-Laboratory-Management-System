@@ -10,6 +10,7 @@ import {
   newMaterial,
   newProductionJob,
   newStatement,
+  oldInvoiceOrder,
   ownCatalogue,
   ownerApi,
 } from "./support/jobs";
@@ -328,15 +329,17 @@ test.describe("several kinds of work on one job", () => {
     // "DA" is marked on each of the three rows.
     expect(words.split(" ").filter((word) => word === "X")).toHaveLength(3);
 
-    // The clinic's purchase order for that invoice: a line per kind as well, each with
-    // the job and the doctor, and the same amounts.
+    // A purchase order the clinic made from that invoice (as it was done until
+    // 2027-01-02): a line per kind as well, each with the job and the doctor, and the
+    // same amounts.
+    await oldInvoiceOrder(made.data?.id as string);
     const dentistPage = await freshWindow(browser);
     await signInDentist(dentistPage, clinic);
     await dentistPage.goto("/doktor/racuni");
     const invoices = dentistPage.getByRole("region", { name: "Računi", exact: true });
     const order = await download(
       dentistPage,
-      invoices.getByRole("button", { name: `Kreiraj narudžbenicu za račun ${invoiceNumber}` }),
+      invoices.getByRole("button", { name: `Preuzmi narudžbenicu za račun ${invoiceNumber}` }),
     );
     const ordered = squash(await pdfText(order.bytes));
     const numbered = await owner.from("jobs").select("number").eq("id", jobId).single();

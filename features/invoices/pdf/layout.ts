@@ -22,11 +22,12 @@ export interface InvoicePage {
   customer: string[];
   /** The dates, each as a name and a value. */
   facts: [string, string][];
-  /** The headings of the table: number, description, amount. */
+  /** The headings of the table: number, description, amount (or a quantity). */
   columns: [string, string, string];
   rows: [string, string, string][];
-  totalLabel: string;
-  total: string;
+  /** Left out together with the total on a page that adds nothing up (an order of items). */
+  totalLabel?: string;
+  total?: string;
   /** Paragraphs under the total. */
   notes: string[];
   /** Small print at the end: the sentence about VAT. */
@@ -274,28 +275,32 @@ export async function drawInvoicePdf(
     y -= 5;
   }
 
-  // The total.
+  // The total, where the page has one.
   room(40);
   y -= 6;
-  const totalSize = 12;
-  const totalText = drawable(bold, invoice.total);
-  const totalX = right - bold.widthOfTextAtSize(totalText, totalSize);
-  const labelText = drawable(bold, invoice.totalLabel);
-  page.drawText(labelText, {
-    x: totalX - 14 - bold.widthOfTextAtSize(labelText, totalSize),
-    y: y - totalSize,
-    size: totalSize,
-    font: bold,
-    color: INK,
-  });
-  page.drawText(totalText, {
-    x: totalX,
-    y: y - totalSize,
-    size: totalSize,
-    font: bold,
-    color: INK,
-  });
-  y -= totalSize * 1.4 + 22;
+  if (invoice.total === undefined) {
+    y -= 16;
+  } else {
+    const totalSize = 12;
+    const totalText = drawable(bold, invoice.total);
+    const totalX = right - bold.widthOfTextAtSize(totalText, totalSize);
+    const labelText = drawable(bold, invoice.totalLabel ?? "");
+    page.drawText(labelText, {
+      x: totalX - 14 - bold.widthOfTextAtSize(labelText, totalSize),
+      y: y - totalSize,
+      size: totalSize,
+      font: bold,
+      color: INK,
+    });
+    page.drawText(totalText, {
+      x: totalX,
+      y: y - totalSize,
+      size: totalSize,
+      font: bold,
+      color: INK,
+    });
+    y -= totalSize * 1.4 + 22;
+  }
 
   // Notes, each paragraph by itself, then the small print.
   for (const note of invoice.notes) {

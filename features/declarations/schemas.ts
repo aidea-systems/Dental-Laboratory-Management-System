@@ -6,12 +6,11 @@ import { z } from "@/lib/validation/zod";
 // its sheet is drawn from. It names the patient on purpose, so it is the owner's alone.
 
 export const DECLARATION_NUMBER_MAX = 999999;
-/** As long as the form's line "Mjesto, datum" holds beside a date. */
-export const DECLARATION_PLACE_MAX = 80;
 
 /**
  * What the owner confirms before the sheet is drawn: "Redni broj izjave" (a whole number
- * from 1), and the place and the day that go on the line "Mjesto, datum".
+ * from 1) and the day that goes on the line "Mjesto, datum". The place is not typed: it is
+ * always the city of the laboratory's address (the owner, 2027-01-02).
  */
 export const declarationSchema = z.object({
   number: z
@@ -22,11 +21,6 @@ export const declarationSchema = z.object({
     .refine((value) => value >= 1 && value <= DECLARATION_NUMBER_MAX, {
       error: t("declarations.errors.numberInvalid"),
     }),
-  place: z
-    .string()
-    .trim()
-    .min(1, t("declarations.errors.placeRequired"))
-    .max(DECLARATION_PLACE_MAX, t("validation.tooLong")),
   issuedOn: requiredDateField,
 });
 
@@ -52,13 +46,16 @@ export interface DeclarationDocument {
   proposedNumber: number;
   /** The clinic as the invoice names it. */
   orderer: string;
-  /** The number of the clinic's purchase order for the invoice, once it was made. */
+  /**
+   * The numbers of the clinic's purchase orders for what the invoice holds ("N-1/2027,
+   * N-2/2027"); null while there is none.
+   */
   orderNumber: string | null;
   laboratoryName: string | null;
   laboratoryAddress: string | null;
   /**
-   * The place for the line "Mjesto, datum": the one the owner saved, else the city of
-   * the laboratory's address; null when the address names none.
+   * The place for the line "Mjesto, datum": the city of the laboratory's address; null
+   * when the address names none.
    */
   place: string | null;
   /** The day for that line (`2027-01-02`): the one the owner saved, else today. */

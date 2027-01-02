@@ -10,15 +10,15 @@ import { useToast } from "@/components/ui/toast";
 import { t } from "@/lib/i18n";
 import { openDeclarationAction, saveDeclarationAction } from "../actions";
 import { saveDeclarationPdf } from "../declaration-pdf";
-import { DECLARATION_PLACE_MAX, type DeclarationDocument } from "../schemas";
+import type { DeclarationDocument } from "../schemas";
 
 /**
  * "Preuzmi izjavu" beside an invoice made from jobs (the owner, 2027-01-02): the
  * declaration of the products on it, on the laboratory's form. The press opens the
- * number (one more than the number used last, or the one this declaration has), the
- * place (the city of the laboratory's address) and the day (today), or what was saved
- * for this declaration before; the owner may change each, every time. The sheet is then
- * drawn in the browser and saved.
+ * number (one more than the number used last, or the one this declaration has) and the
+ * day (today, or the one saved before); the owner may change both, every time. The place
+ * is shown and not typed: it is always the city of the laboratory's address. The sheet is
+ * then drawn in the browser and saved.
  */
 export function DeclarationButton({ invoice }: { invoice: { id: string; number: string } }) {
   const toast = useToast();
@@ -78,20 +78,22 @@ export function DeclarationButton({ invoice }: { invoice: { id: string; number: 
                 }
                 error={state.fieldErrors?.number}
               />
-              <Input
-                label={t("declarations.place")}
-                name="place"
-                autoComplete="off"
-                maxLength={DECLARATION_PLACE_MAX}
-                defaultValue={state.values?.place ?? declaration.place ?? ""}
-                error={state.fieldErrors?.place}
-              />
               <DateInput
                 label={t("declarations.date")}
                 name="issuedOn"
                 defaultValue={state.values?.issuedOn ?? declaration.issuedOn}
                 error={state.fieldErrors?.issuedOn}
               />
+              {declaration.place ? (
+                <div>
+                  <p className="font-medium text-slate-900">
+                    {t("declarations.placeValue", { place: declaration.place })}
+                  </p>
+                  <p className="text-sm text-slate-600">{t("declarations.placeFixed")}</p>
+                </div>
+              ) : (
+                <p className="text-slate-700">{t("declarations.placeMissing")}</p>
+              )}
             </>
           )}
         </FormDialog>

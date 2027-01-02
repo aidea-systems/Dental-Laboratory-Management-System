@@ -35,23 +35,29 @@ const filterClasses = (active: boolean) =>
 // The dentist's home (SRS 8.4): the jobs of the clinic, with what the laboratory is waiting
 // for at the top. A dentist sees the jobs of colleagues in the same clinic too (D4);
 // "Samo moji" narrows the list to their own. Each row names the laboratory and the patient.
+//
+// "Završeni poslovi" (the owner, 2027-01-02) holds the jobs with nothing left to invoice or
+// pay: every part is on an invoice or was paid. Such a job is on that tab alone. The one
+// exception: a job that waits for the doctor (a question, a prototype, a finished work to
+// collect) also stays under "Čeka vaš odgovor" on the other two, so that it is not missed.
 export default async function DentistHomePage({ searchParams }: PageProps<"/doktor">) {
-  const { moji } = await searchParams;
+  const { moji, zavrseni } = await searchParams;
   const reading = beginAs((me) => Promise.all([getOwnClinic(), listClinicJobs(me)]));
   const kind = (await requireRole("dentist")).clinicKind;
   const [clinic, allJobs] = await reading;
-  const onlyMine = moji === "1";
-  const jobs = onlyMine ? allJobs.filter((job) => job.isMine) : allJobs;
+  const finished = zavrseni === "1";
+  const onlyMine = !finished && moji === "1";
+  const waits = (job: (typeof allJobs)[number]) =>
+    job.closedReason === null && isWaitingForClinic(clinicJobState(job));
+  const jobs = finished
+    ? allJobs.filter((job) => job.settled)
+    : allJobs.filter((job) => (!job.settled || waits(job)) && (!onlyMine || job.isMine));
   // One sign-in shows the jobs at every laboratory the clinic works with (the owner,
   // 2026-12-31); each row names its laboratory and its patient (2027-01-01).
 
-  const waitingForYou = jobs.filter(
-    (job) => job.closedReason === null && isWaitingForClinic(clinicJobState(job)),
-  );
-  const closed = jobs.filter((job) => job.closedReason !== null);
-  const others = jobs.filter(
-    (job) => job.closedReason === null && !isWaitingForClinic(clinicJobState(job)),
-  );
+  const waitingForYou = finished ? [] : jobs.filter(waits);
+  const closed = finished ? [] : jobs.filter((job) => job.closedReason !== null);
+  const others = finished ? [] : jobs.filter((job) => job.closedReason === null && !waits(job));
 
   return (
     <>
@@ -79,8 +85,8 @@ export default async function DentistHomePage({ searchParams }: PageProps<"/dokt
               <li className="flex flex-1">
                 <Link
                   href="/doktor"
-                  aria-current={onlyMine ? undefined : "true"}
-                  className={filterClasses(!onlyMine)}
+                  aria-current={onlyMine || finished ? undefined : "true"}
+                  className={filterClasses(!onlyMine && !finished)}
                 >
                   {tk(kind, "dentist.home.filterAll")}
                 </Link>
@@ -94,13 +100,43 @@ export default async function DentistHomePage({ searchParams }: PageProps<"/dokt
                   {t("dentist.home.filterMine")}
                 </Link>
               </li>
+              <li className="flex flex-1">
+                <Link
+                  href={{ pathname: "/doktor", query: { zavrseni: "1" } }}
+                  aria-current={finished ? "true" : undefined}
+                  className={filterClasses(finished)}
+                >
+                  {t("dentist.home.filterFinished")}
+                </Link>
+              </li>
             </ul>
           </nav>
 
           {jobs.length === 0 ? (
             <Card>
-              <EmptyState icon={<ClipboardList />} title={tk(kind, "dentist.home.emptyMine")} />
+              <EmptyState
+                icon={<ClipboardList />}
+                title={
+                  finished
+                    ? t("dentist.home.emptyFinished")
+                    : onlyMine
+                      ? tk(kind, "dentist.home.emptyMine")
+                      : t("dentist.home.emptyOpen")
+                }
+                description={finished ? t("dentist.home.finishedHint") : undefined}
+              />
             </Card>
+          ) : null}
+
+          {finished && jobs.length > 0 ? (
+            <section aria-label={t("dentist.home.filterFinished")}>
+              <p className="mb-3 text-slate-700">{t("dentist.home.finishedHint")}</p>
+              <ul className="flex flex-col gap-3">
+                {jobs.map((job) => (
+                  <ClinicJobRow key={job.id} job={job} />
+                ))}
+              </ul>
+            </section>
           ) : null}
 
           {waitingForYou.length > 0 ? (

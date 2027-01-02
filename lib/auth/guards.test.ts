@@ -176,7 +176,6 @@ describe("server actions", () => {
     listInvoiceFilesAction: 'requireAnyRole("owner", "accountant")',
     // A dentist downloads an invoice of the clinic, when the laboratory shows them.
     getClinicInvoiceUrlAction: 'requireRole("dentist")',
-    createClinicOrderAction: 'requireRole("dentist")',
     getClinicOrderAction: 'requireRole("dentist")',
     // The system administrator manages accounts (2026-12-31), beside the owner: invites,
     // approves, deactivates. The database decides what each of the two may do. It adds a
@@ -226,6 +225,7 @@ describe("server actions", () => {
       "features/logos/actions.ts",
       "features/materials/actions.ts",
       "features/notifications/actions.ts",
+      "features/orders/actions.ts",
       "features/overview/actions.ts",
       "features/production/actions.ts",
       "features/retention/actions.ts",

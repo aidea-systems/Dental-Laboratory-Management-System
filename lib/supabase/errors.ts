@@ -187,10 +187,17 @@ const DATABASE_MESSAGES: Record<string, MessageKey> = {
   invoice_jobs_invalid: "invoices.errors.jobsInvalid",
   invoice_kind_invalid: "invoices.errors.kindRequired",
   invoice_one_patient: "invoices.errors.onePatient",
-  order_not_found: "invoices.order.notFound",
+  order_not_found: "orders.notFound",
+  // A clinic's purchase order made from a job.
+  order_items_invalid: "orders.errors.itemsInvalid",
+  order_item_taken: "orders.errors.itemTaken",
+  order_job_not_accepted: "orders.errors.jobNotAccepted",
+  order_item_invoiced: "orders.errors.itemInvoiced",
+  work_type_ordered: "orders.errors.workTypeOrdered",
   // The declaration that goes with an invoice.
   declaration_not_possible: "declarations.errors.notPossible",
   declaration_number_invalid: "declarations.errors.numberInvalid",
+  // Raised by the function as it was until the place stopped being typed.
   declaration_place_invalid: "declarations.errors.placeInvalid",
   declaration_date_invalid: "declarations.errors.dateInvalid",
   allocation_kind_unknown: "finance.errors.allocationKindUnknown",
@@ -275,6 +282,13 @@ const DETAILED_MESSAGES: Record<string, (details: Record<string, unknown>) => st
     typeof invoice === "string" ? t("invoices.errors.jobInvoicedNamed", { invoice }) : null,
   job_kinds_invoiced: ({ invoice }) =>
     typeof invoice === "string" ? t("jobs.errors.kindsInvoicedNamed", { invoice }) : null,
+  // A clinic's purchase order: the sentence names the order, or the invoice, in the way.
+  order_item_taken: ({ order }) =>
+    typeof order === "string" ? t("orders.errors.itemTakenNamed", { order }) : null,
+  order_item_invoiced: ({ invoice }) =>
+    typeof invoice === "string" ? t("orders.errors.itemInvoicedNamed", { invoice }) : null,
+  work_type_ordered: ({ order }) =>
+    typeof order === "string" ? t("orders.errors.workTypeOrderedNamed", { order }) : null,
   // The obračun: the sentence names the job that stands in the way.
   job_on_statement: ({ number }) =>
     typeof number === "string" ? t("statements.errors.jobOnStatementNamed", { number }) : null,

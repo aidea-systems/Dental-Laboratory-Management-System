@@ -1,6 +1,6 @@
 "use client";
 
-import { Download, FilePlus2 } from "lucide-react";
+import { Download } from "lucide-react";
 import { ActionButton } from "@/components/ui/action-button";
 import { Badge } from "@/components/ui/badge";
 import { PaymentStatusBadge } from "@/features/finance/components/parts";
@@ -8,42 +8,30 @@ import { formatDate, formatMoney } from "@/lib/format";
 import type { ClinicKind } from "@/features/clinics/kind";
 import { t, tk } from "@/lib/i18n";
 import { useToast } from "@/components/ui/toast";
-import {
-  createClinicOrderAction,
-  getClinicInvoiceUrlAction,
-  getClinicOrderAction,
-} from "../actions";
+import { getClinicInvoiceUrlAction, getClinicOrderAction } from "../actions";
 import { saveOrderPdf } from "../order-pdf";
 import type { ClinicInvoice, ClinicOrder, InvoiceLink } from "../schemas";
 import { startDownload } from "./download";
 
 /**
- * The clinic's purchase order for an invoice (the owner's words of 2026-12-29): made with
- * one press, then downloadable for good. Its PDF is drawn here, in the browser.
+ * The clinic's purchase order that was made from an invoice, while orders were made that
+ * way (2026-12-29 to 2027-01-02): downloadable for good, drawn here, in the browser. A new
+ * order is made on the page of the job, before the invoice.
  */
 function OrderButton({ invoice }: { invoice: ClinicInvoice }) {
   const toast = useToast();
-  const made = invoice.orderNumber !== null;
-  if (!made && !invoice.canOrder) return null;
+  if (invoice.orderNumber === null) return null;
 
   async function save(order: ClinicOrder | undefined) {
     if (!order || !(await saveOrderPdf(order))) toast.error(t("invoices.order.notDrawn"));
   }
   return (
     <ActionButton<ClinicOrder>
-      key={made ? "download" : "create"}
-      action={(made ? getClinicOrderAction : createClinicOrderAction).bind(null, invoice.id)}
+      action={getClinicOrderAction.bind(null, invoice.id)}
       onSuccess={(state) => void save(state.data)}
-      variant={made ? "secondary" : "primary"}
-      icon={
-        made ? (
-          <Download aria-hidden="true" className="size-5" />
-        ) : (
-          <FilePlus2 aria-hidden="true" className="size-5" />
-        )
-      }
+      icon={<Download aria-hidden="true" className="size-5" />}
     >
-      {t(made ? "invoices.order.download" : "invoices.order.create")}
+      {t("invoices.order.download")}
       <span className="sr-only">{` ${t("invoices.order.forInvoice", { number: invoice.number })}`}</span>
     </ActionButton>
   );

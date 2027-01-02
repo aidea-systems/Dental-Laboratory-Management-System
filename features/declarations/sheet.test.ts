@@ -93,6 +93,11 @@ describe("the sheet of a declaration", () => {
     expect(sheet.patient).toBe("Đurđa Šćepić");
   });
 
+  it("says every order that holds what the invoice holds", () => {
+    const sheet = declarationSheet({ ...document, orderNumber: "N-3/2027, N-5/2027" }, 8, words);
+    expect(sheet.workOrder).toBe("N-3/2027, N-5/2027");
+  });
+
   it("writes the place and the day on one line, and the day alone without a place", () => {
     expect(declarationSheet(document, 8, words).placeAndDate).toBe("Zagreb, 02.01.2027.");
     expect(declarationSheet({ ...document, place: null }, 8, words).placeAndDate).toBe(
@@ -109,7 +114,7 @@ describe("the sheet of a declaration", () => {
 
 describe("the number of a declaration as it is typed", () => {
   const parse = (number: string) =>
-    declarationSchema.safeParse({ number, place: "Zagreb", issuedOn: "02.01.2027." });
+    declarationSchema.safeParse({ number, issuedOn: "02.01.2027." });
 
   it("is a whole number from 1", () => {
     expect(parse("1").success && parse("1").data?.number).toBe(1);
@@ -128,22 +133,15 @@ describe("the number of a declaration as it is typed", () => {
   });
 });
 
-describe("the place and the day of a declaration as they are typed", () => {
-  const parse = (place: string, issuedOn: string) =>
-    declarationSchema.safeParse({ number: "1", place, issuedOn });
+describe("the day of a declaration as it is typed", () => {
+  const parse = (issuedOn: string) => declarationSchema.safeParse({ number: "1", issuedOn });
 
-  it("are a place and a day written as the interface writes days", () => {
-    expect(parse(" Split ", "24.12.2026.").data).toEqual({
-      number: 1,
-      place: "Split",
-      issuedOn: "2026-12-24",
-    });
+  it("is a day written as the interface writes days", () => {
+    expect(parse("24.12.2026.").data).toEqual({ number: 1, issuedOn: "2026-12-24" });
   });
 
-  it("are both asked for, each with its own sentence", () => {
-    expect(parse("", "24.12.2026.").error?.issues[0]?.message).toBe("Upišite mjesto.");
-    expect(parse("Split", "").success).toBe(false);
-    expect(parse("Split", "31.02.2027.").success).toBe(false);
-    expect(parse("a".repeat(81), "24.12.2026.").success).toBe(false);
+  it("is asked for, and a place is not: it is never typed", () => {
+    expect(parse("").success).toBe(false);
+    expect(parse("24.12.2026.").data).not.toHaveProperty("place");
   });
 });

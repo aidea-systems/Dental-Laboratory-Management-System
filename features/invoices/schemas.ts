@@ -432,7 +432,6 @@ export interface ClinicInvoice {
   /** The number of the clinic's purchase order for it, once it was made. */
   orderNumber: string | null;
   /** Whether an order can be made: an invoice made from jobs that stands. */
-  canOrder: boolean;
 }
 
 /**

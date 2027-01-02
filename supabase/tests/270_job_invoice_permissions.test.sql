@@ -178,6 +178,23 @@ begin
 end
 $$;
 
+-- A purchase order made from an invoice, as create_clinic_order made one until
+-- 2027-01-02 (an order is now made from a job: 460_orders_from_jobs). Those that were
+-- made stay, and stay readable. Called as the database's owner.
+create function tests.old_order(p_invoice_id uuid) returns uuid
+language plpgsql
+as $$
+declare
+  v_id uuid;
+begin
+  insert into public.purchase_orders (invoice_id, clinic_id, number, order_date)
+  select i.id, i.clinic_id, private.next_order_number(i.clinic_id, i.issue_date), i.issue_date
+  from public.invoices i where i.id = p_invoice_id
+  returning id into v_id;
+  return v_id;
+end
+$$;
+
 -- The owner enters the laboratory's details and makes three invoices for clinic A: one
 -- listed, one listed and cancelled, one whose PDF has not arrived.
 select tests.login_as('00000000-0000-0000-0000-0000000000a1');
@@ -229,7 +246,7 @@ create table tests.dentist_calls (fn text primary key, sql text not null);
 insert into tests.dentist_calls values
   ('clinic_invoices', 'select * from public.clinic_invoices()'),
   ('clinic_debt', 'select * from public.clinic_debt()'),
-  ('create_clinic_order', format('select public.create_clinic_order(%L)', tests.id('listed'))),
+  ('cancel_job_order', 'select public.cancel_job_order(gen_random_uuid())'),
   ('clinic_order_document',
    format('select public.clinic_order_document(%L)', tests.id('listed'))),
   ('clinic_invoice_file',
@@ -342,22 +359,22 @@ select is(tests.objects(), 2::bigint, 'and can download their PDFs');
 select is(tests.numbers(), '', 'the table itself stays closed: the laboratory''s notes are in it');
 select is(tests.reads('invoice_items'), 0::bigint, 'and so do the lines');
 
--- The clinic's purchase order for an invoice: one press, one order, for good.
+-- A purchase order that was made from an invoice (until 2027-01-02) stays readable for
+-- good; no new one is made that way.
 select is(
   tests.code(format('select public.clinic_order_document(%L)', tests.id('listed'))),
-  'order_not_found', 'there is no order until the dentist makes one'
+  'order_not_found', 'an invoice has no order of its own unless one was made from it then'
 );
 select is(
-  (select bool_and(i.can_order) filter (where not i.voided)::text || '/'
-          || bool_or(i.can_order) filter (where i.voided)::text
-          || '/' || count(i.order_number)
-   from public.clinic_invoices() i),
-  'true/false/0', 'an order can be made for the invoice that stands, not for the cancelled one'
+  (select count(i.order_number) from public.clinic_invoices() i), 0::bigint,
+  'and the clinic''s list names none'
 );
-insert into tests.ids select 'order', public.create_clinic_order(tests.id('listed'));
+reset role;
+insert into tests.ids select 'order', tests.old_order(tests.id('listed'));
+select tests.login_as('00000000-0000-0000-0000-0000000000a4');
 select is(
-  public.create_clinic_order(tests.id('listed')), tests.id('order'),
-  'a second press gives the order that exists'
+  (select count(*) from pg_proc p where p.proname = 'create_clinic_order'), 0::bigint,
+  'nothing makes an order from an invoice any more'
 );
 select is(
   (select i.order_number from public.clinic_invoices() i where i.invoice_id = tests.id('listed')),
@@ -378,8 +395,8 @@ select is(tests.reads('purchase_orders'), 0::bigint, 'the table of orders is clo
 
 select tests.login_as('00000000-0000-0000-0000-0000000000a5');
 select is(
-  tests.code(format('select public.create_clinic_order(%L)', tests.id('listed'))),
-  'invoice_not_found', 'the dentist of clinic B makes no order for clinic A''s invoice'
+  tests.code(format('select public.cancel_job_order(%L)', tests.id('order'))),
+  'order_not_found', 'the dentist of clinic B takes back no order of clinic A'
 );
 select is(
   tests.code(format('select public.clinic_order_document(%L)', tests.id('listed'))),
@@ -396,8 +413,8 @@ select is(
   'permission denied for table purchase_orders', 'and cannot remove it'
 );
 select is(
-  (select count(*) from public.audit_log a where a.action = 'order.created'), 1::bigint,
-  'the audit log says once that an order was made'
+  (select count(*) from public.audit_log a where a.entity_type = 'purchase_orders'), 1::bigint,
+  'the audit log holds the order once'
 );
 select tests.login_as('00000000-0000-0000-0000-0000000000a4');
 
@@ -426,8 +443,8 @@ select tests.arrive('cash');
 select public.finish_invoice(tests.id('cash'));
 select tests.login_as('00000000-0000-0000-0000-0000000000a4');
 select is(
-  tests.code(format('select public.create_clinic_order(%L)', tests.id('cash'))),
-  'invoice_not_found', 'a record of cash is not an invoice: no order is made for it'
+  tests.code(format('select public.clinic_order_document(%L)', tests.id('cash'))),
+  'order_not_found', 'a record of cash is not an invoice: it has no order'
 );
 select tests.login_as('00000000-0000-0000-0000-0000000000a1');
 select is(

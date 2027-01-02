@@ -359,8 +359,9 @@ select is(public.save_declaration(tests.id('lab'), 41), 41, 'and takes it');
 -- A new year: the owner starts again, and a number is not refused for having been used.
 select is(public.save_declaration(tests.id('mara'), 1), 1, 'the owner may start from 1 again');
 
--- The place and the day: the city of the laboratory's address and today, until the owner
--- saves others; they are changed as the number is, also afterwards.
+-- The place and the day. The place is the city of the laboratory's address, always, and
+-- is not kept (the owner, 2027-01-02: "remove modify on place and keep modify on date").
+-- The day is today until the owner saves another; it is changed as the number is.
 select is(
   (select (d ->> 'place') || ' / ' || (d ->> 'issued_on')
    from public.declaration_document(tests.id('mara')) d),
@@ -368,33 +369,34 @@ select is(
   'a declaration with a number still proposes the city and today while none is saved'
 );
 select is(
-  public.save_declaration(tests.id('mara'), 1, '  Split ', date '2026-12-24'), 1,
-  'the owner saves another place and day'
+  public.save_declaration(tests.id('mara'), 1, date '2026-12-24'), 1,
+  'the owner saves another day'
 );
 select is(
   (select (d ->> 'place') || ' / ' || (d ->> 'issued_on') || ' / ' || (d ->> 'number')
    from public.declaration_document(tests.id('mara')) d),
-  'Split / 2026-12-24 / 1', 'and the sheet says them'
+  'Zagreb / 2026-12-24 / 1', 'the sheet says it, and the place is still the laboratory''s city'
 );
 select is(public.save_declaration(tests.id('mara'), 2), 2, 'the number alone is changed');
 select is(
-  (select d.place || ' / ' || d.issued_on::text || ' / ' || d.number::text
+  (select d.issued_on::text || ' / ' || d.number::text
    from public.declarations d where d.invoice_id = tests.id('mara')),
-  'Split / 2026-12-24 / 2', 'and the place and the day stay'
+  '2026-12-24 / 2', 'and the day stays'
 );
 select is(
   (select count(*) from public.audit_log a
    where a.action = 'declaration.changed' and a.entity_id = (
      select d.id from public.declarations d where d.invoice_id = tests.id('mara'))),
-  1::bigint, 'the change of place and day is in the audit log, once'
+  1::bigint, 'the change of the day is in the audit log, once'
 );
 select is(
   array[
-    tests.code(format('select public.save_declaration(%L, 2, %L)', tests.id('mara'), repeat('a', 81))),
-    tests.code(format('select public.save_declaration(%L, 2, null, %L)', tests.id('mara'), date '1999-12-31'))
+    tests.code(format('select public.save_declaration(%L, 2, %L)', tests.id('mara'), date '1999-12-31')),
+    (select count(*)::text from information_schema.columns c
+     where c.table_schema = 'public' and c.table_name = 'declarations' and c.column_name = 'place')
   ],
-  array['declaration_place_invalid', 'declaration_date_invalid'],
-  'a place longer than the line and a day out of this century are refused'
+  array['declaration_date_invalid', '0'],
+  'a day out of this century is refused, and no place is kept anywhere'
 );
 select is(
   array[tests.city('Ulica 1, 21000 Split'), tests.city('Obala 2, Šibenik'),
@@ -440,20 +442,23 @@ select is(tests.reads('declarations'), 0::bigint, 'the accountant none');
 select tests.login_as('00000000-0000-0000-0000-0000000000a4');
 select is(tests.reads('declarations'), 0::bigint, 'and a doctor none');
 
--- The invoices' PDFs arrive: the clinic reads an invoice and can order by it, and the
--- owner can cancel one.
+-- The invoices' PDFs arrive, and the owner can cancel one. An order that the clinic made
+-- from the invoice itself, as it was done until 2027-01-02, is still the sheet's "radni
+-- nalog" (an order made from a job: 460_orders_from_jobs).
 select tests.login_as('00000000-0000-0000-0000-0000000000a1');
 select tests.arrive('ivan');
 select public.finish_invoice(tests.id('ivan'));
 select tests.arrive('mara');
 select public.finish_invoice(tests.id('mara'));
-select tests.login_as('00000000-0000-0000-0000-0000000000a4');
-select public.create_clinic_order(tests.id('ivan'));
+reset role;
+insert into public.purchase_orders (invoice_id, clinic_id, number, order_date)
+select i.id, i.clinic_id, private.next_order_number(i.clinic_id, i.issue_date), i.issue_date
+from public.invoices i where i.id = tests.id('ivan');
 
 select tests.login_as('00000000-0000-0000-0000-0000000000a1');
 select is(
   public.declaration_document(tests.id('ivan')) ->> 'order_number', 'N-1/' || tests.year(),
-  'once the clinic made its purchase order, its number is on the sheet'
+  'the number of the purchase order the clinic made from the invoice is on the sheet'
 );
 
 select public.void_invoice(tests.id('mara'), 'Pogrešan račun');

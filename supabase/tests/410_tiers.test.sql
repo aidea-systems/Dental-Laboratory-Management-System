@@ -15,7 +15,7 @@
 
 begin;
 
-select plan(82);
+select plan(84);
 
 -- ---------------------------------------------------------------------------------------
 -- Helpers (rolled back at the end)
@@ -483,6 +483,12 @@ select is(
 select is(
   public.clinic_job_price(gen_random_uuid()), null::numeric, 'a job that does not exist has no price'
 );
+-- A free laboratory makes no invoice and records no payment, so a job of its is among the
+-- clinic's finished jobs once it is delivered (20270209100000).
+select is(
+  (select array_agg(s) from public.clinic_settled_jobs() s), array[tests.id('job')],
+  'the delivered job is among the clinic''s finished jobs; the one still in work is not'
+);
 select tests.login_as(tests.u('f1'));
 select is(
   tests.code(format('select public.clinic_job_price(%L)', tests.id('job'))),
@@ -614,6 +620,10 @@ select is(
 select is(
   public.clinic_job_price(tests.id('job')), null::numeric,
   'and the price beside the job is left to that list'
+);
+select is(
+  (select count(*) from public.clinic_settled_jobs()), 0::bigint,
+  'a full laboratory''s job is finished for the clinic once it is invoiced or paid, not when delivered'
 );
 reset role;
 

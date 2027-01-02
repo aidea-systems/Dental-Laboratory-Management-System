@@ -26,6 +26,8 @@ import { ClinicStateBadge } from "@/features/jobs/components/clinic-job-row";
 import { JobStatusBadge } from "@/features/jobs/components/job-badges";
 import { JobTitle } from "@/features/jobs/components/job-title";
 import { deliveryMethodName } from "@/features/delivery/labels";
+import { JobOrders } from "@/features/orders/components/job-orders";
+import { listJobOrders } from "@/features/orders/queries";
 import {
   clinicJobState,
   describeJobEvent,
@@ -71,6 +73,8 @@ export default async function ClinicJobPage({ params }: PageProps<"/doktor/poslo
       // Only a free laboratory's job has a price here (the function says nothing of any
       // other): what the clinic owes a full laboratory is on "Ordinacija".
       getClinicJobPrice(id),
+      // The clinic's purchase orders for this job.
+      listJobOrders(id),
     ]),
   );
   preloadClinicJobFiles(id);
@@ -87,7 +91,7 @@ export default async function ClinicJobPage({ params }: PageProps<"/doktor/poslo
   // Past the inquiry, and neither closed nor archived: the clinic can write to the
   // laboratory and ask for a correction, also after the work is done (D18).
   const active = job.status !== "inquiry" && job.closedReason === null && !job.isArchived;
-  const [[messages, allReviews, allCorrections, price], workTypes] = await Promise.all([
+  const [[messages, allReviews, allCorrections, price, orders], workTypes] = await Promise.all([
     beside,
     open
       ? listInquiryWorkTypes(
@@ -207,6 +211,20 @@ export default async function ClinicJobPage({ params }: PageProps<"/doktor/poslo
             </Fact>
           </dl>
         </Card>
+
+        {/* "Kreiraj narudžbenicu" (the owner, 2027-01-02): once the laboratory has accepted
+            the work, the clinic orders it, kind of work by kind of work. */}
+        {job.status !== "inquiry" && (active || orders.length > 0) ? (
+          <JobOrders
+            jobId={job.id}
+            jobName={jobTitle(job)}
+            orders={orders}
+            kinds={job.kinds}
+            viewer="dentist"
+            canCreate={active}
+            kind={kind}
+          />
+        ) : null}
 
         <Card>
           <CardTitle>{t("jobs.card.patient")}</CardTitle>

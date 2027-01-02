@@ -660,6 +660,19 @@ reset role;
 insert into public.purchase_orders (invoice_id, clinic_id, number, order_date)
 select i.id, i.clinic_id, 'N-1/2027', i.issue_date
 from public.invoices i where i.source = 'created';
+-- And one made from a job, as they are made since 2027-01-02: for the kind of work of a
+-- job of that invoice.
+insert into public.purchase_orders (job_id, clinic_id, number, order_date, items)
+select j.id, j.clinic_id, 'N-2/2027', i.issue_date,
+       jsonb_build_array(
+         jsonb_build_object('work_type_id', j.work_type_id, 'name', 'Krunica', 'quantity', 1)
+       )
+from public.invoices i
+join public.invoice_items it on it.invoice_id = i.id
+join public.jobs j on j.id = it.job_id
+where i.source = 'created'
+order by it.position
+limit 1;
 -- And the number of its declaration, so that this table is not empty either.
 insert into public.declarations (invoice_id, number)
 select i.id, 1 from public.invoices i where i.source = 'created';
@@ -1236,11 +1249,19 @@ insert into tests.doors values
   -- The price of the clinic's own job at a free laboratory.
   ('clinic_job_price', 'dentist', 'role'),
   ('clinic_invoice_file', 'dentist', 'role'),
-  -- and makes the clinic's purchase order for an invoice, and reads it back.
   -- and the clinic's own obračuni.
   ('clinic_statements', 'dentist', 'role'),
-  ('create_clinic_order', 'dentist', 'role'),
+  -- and reads back a purchase order that was made from an invoice (until 2027-01-02).
   ('clinic_order_document', 'dentist', 'role'),
+  -- Only a dentist makes the clinic's purchase order for kinds of work of a job, and
+  -- takes one back; the doctors of the clinic and the owner of the job's laboratory read
+  -- a job's orders and what an order's PDF is drawn from.
+  ('create_job_order', 'dentist', 'role'),
+  ('cancel_job_order', 'dentist', 'role'),
+  ('job_orders', 'owner,dentist', 'role'),
+  ('job_order_document', 'owner,dentist', 'role'),
+  -- and which of the clinic's jobs have nothing left to invoice or pay.
+  ('clinic_settled_jobs', 'dentist', 'role'),
   -- A logo: the owner's call is about the laboratory's, a dentist's about the clinic's.
   ('start_logo', 'owner,dentist', 'role'),
   ('finish_logo', 'owner,dentist', 'role'),
@@ -1544,6 +1565,9 @@ from (
   union all select 'p_address_id', a.id, 1 from public.invoice_email_addresses a
   union all select 'p_laboratory_id', l.id, 1 from public.laboratories l
   union all select 'p_connection_id', lc.id, 1 from public.laboratory_clinics lc
+  union all
+  select 'p_order_id', o.id, row_number() over (partition by o.job_id is null order by o.id)
+  from public.purchase_orders o
   -- A request key that was used: the same key again must not hand out what it made.
   union all select 'p_request_key', r.request_key, 1 from public.correction_requests r
   union all select 'p_request_key', e.request_key, 1 from public.invoice_emails e

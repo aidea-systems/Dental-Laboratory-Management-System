@@ -10,6 +10,7 @@ import {
   newClinicWithDentist,
   newEmployee,
   newMadeInvoice,
+  oldInvoiceOrder,
   newStatement,
   ownerApi,
   type ClinicJob,
@@ -922,9 +923,10 @@ test.describe("obračuni and the invoices made from them (Phase 12)", () => {
     await page.context().close();
   });
 
-  // The owner's words of 2026-12-29: an invoice is downloadable from the dentist's side,
-  // and "Kreiraj narudžbenicu" makes the clinic's purchase order for it.
-  test("a clinic sees its own invoices and makes a purchase order for one; never another clinic's, and not once the owner switches it off", async ({
+  // The owner's words of 2026-12-29: an invoice is downloadable from the dentist's side.
+  // A purchase order is no longer made from it (2027-01-02: it is made on the job's page,
+  // `orders-from-jobs.spec.ts`); one that was made that way before is still downloaded.
+  test("a clinic sees its own invoices and downloads a purchase order once made for one; never another clinic's, and not once the owner switches it off", async ({
     browser,
   }, testInfo) => {
     test.setTimeout(240_000);
@@ -958,12 +960,17 @@ test.describe("obračuni and the invoices made from them (Phase 12)", () => {
     });
     expect(states.error).not.toBeNull();
 
-    // "Kreiraj narudžbenicu": one press makes the order and saves its PDF.
+    // No order is made from an invoice any more: the button is gone.
     const year = new Date().getFullYear();
     await expect(list).not.toContainText("Narudžbenica");
+    await expect(list.getByRole("button", { name: /Kreiraj narudžbenicu/ })).toHaveCount(0);
+    // One that was made from this invoice before is named beside it and downloaded.
+    expect(await oldInvoiceOrder(invoice.id)).toBe(`N-1/${year}`);
+    await dentistPage.reload();
+    await expect(list).toContainText(`Narudžbenica N-1/${year}`);
     const order = await download(
       dentistPage,
-      list.getByRole("button", { name: `Kreiraj narudžbenicu za račun ${invoice.number}` }),
+      list.getByRole("button", { name: `Preuzmi narudžbenicu za račun ${invoice.number}` }),
     );
     expect(order.name).toBe(`Narudzbenica-N-1-${year}.pdf`);
     const orderText = await pdfText(order.bytes);
@@ -974,11 +981,7 @@ test.describe("obračuni and the invoices made from them (Phase 12)", () => {
     expect(orderText).toContain(job.number);
     expect(orderText).toContain("150,00 €");
     expect(orderText).not.toContain(PATIENT);
-    // From then on the invoice carries its order, which is downloaded again, the same.
-    await expect(list).toContainText(`Narudžbenica N-1/${year}`);
-    await expect(
-      list.getByRole("button", { name: `Kreiraj narudžbenicu za račun ${invoice.number}` }),
-    ).toHaveCount(0);
+    // It is downloaded again, the same.
     const again = await download(
       dentistPage,
       list.getByRole("button", { name: `Preuzmi narudžbenicu za račun ${invoice.number}` }),
@@ -996,8 +999,6 @@ test.describe("obračuni and the invoices made from them (Phase 12)", () => {
       p_invoice_id: invoice.id,
     });
     expect(foreignOrder.error?.message).toBe("order_not_found");
-    const foreignMade = await other.api.rpc("create_clinic_order", { p_invoice_id: invoice.id });
-    expect(foreignMade.error?.message).toBe("invoice_not_found");
 
     // The owner switches it off, on the clinic's page: gone from the dentist's page.
     const page = await ownerWindow(browser);

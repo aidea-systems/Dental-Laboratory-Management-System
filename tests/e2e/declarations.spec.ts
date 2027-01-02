@@ -160,11 +160,15 @@ test.describe("the declaration that goes with an invoice", () => {
     const stored = await owner.from("declarations").select("number").eq("invoice_id", invoice.id);
     expect(stored.data).toEqual([{ number: Number(number) }]);
 
-    // The clinic makes its purchase order: its number is the work order from then on,
-    // and the declaration keeps its own number.
-    const ordered = await clinic.api.rpc("create_clinic_order", { p_invoice_id: invoice.id });
-    expect(ordered.error, "create_clinic_order").toBeNull();
-    const order = await owner.from("purchase_orders").select("number").eq("invoice_id", invoice.id);
+    // The clinic makes its purchase order for the work of one of the two jobs: its
+    // number is the work order from then on, and the declaration keeps its own number.
+    const crownKind = await owner.from("jobs").select("work_type_id").eq("id", crown.id).single();
+    const ordered = await clinic.api.rpc("create_job_order", {
+      p_job_id: crown.id,
+      p_work_type_ids: [crownKind.data?.work_type_id as string],
+    });
+    expect(ordered.error, "create_job_order").toBeNull();
+    const order = await owner.from("purchase_orders").select("number").eq("job_id", crown.id);
     const orderNumber = order.data?.[0]?.number as string;
     expect(orderNumber).toMatch(/^N-\d+\/\d{4}$/);
 

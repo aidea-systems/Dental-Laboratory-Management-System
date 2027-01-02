@@ -614,7 +614,6 @@ export type Database = {
           issued_on: string | null;
           laboratory_id: string;
           number: number;
-          place: string | null;
           updated_at: string;
           updated_by: string | null;
         };
@@ -627,7 +626,6 @@ export type Database = {
           issued_on?: string | null;
           laboratory_id?: string;
           number: number;
-          place?: string | null;
           updated_at?: string;
           updated_by?: string | null;
         };
@@ -639,7 +637,6 @@ export type Database = {
           issued_on?: string | null;
           laboratory_id?: string;
           number?: number;
-          place?: string | null;
           updated_at?: string;
           updated_by?: string | null;
         };
@@ -3500,37 +3497,56 @@ export type Database = {
       };
       purchase_orders: {
         Row: {
+          cancelled_at: string | null;
+          cancelled_by: string | null;
           clinic_id: string;
           created_at: string;
           created_by: string | null;
           id: string;
-          invoice_id: string;
+          invoice_id: string | null;
+          items: Json | null;
+          job_id: string | null;
           laboratory_id: string;
           number: string;
           order_date: string;
         };
         ComputedFields: never;
         Insert: {
+          cancelled_at?: string | null;
+          cancelled_by?: string | null;
           clinic_id: string;
           created_at?: string;
           created_by?: string | null;
           id?: string;
-          invoice_id: string;
+          invoice_id?: string | null;
+          items?: Json | null;
+          job_id?: string | null;
           laboratory_id?: string;
           number: string;
           order_date: string;
         };
         Update: {
+          cancelled_at?: string | null;
+          cancelled_by?: string | null;
           clinic_id?: string;
           created_at?: string;
           created_by?: string | null;
           id?: string;
-          invoice_id?: string;
+          invoice_id?: string | null;
+          items?: Json | null;
+          job_id?: string | null;
           laboratory_id?: string;
           number?: string;
           order_date?: string;
         };
         Relationships: [
+          {
+            foreignKeyName: "purchase_orders_cancelled_by_fkey";
+            columns: ["cancelled_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
           {
             foreignKeyName: "purchase_orders_clinic_id_fkey";
             columns: ["clinic_id"];
@@ -3550,6 +3566,13 @@ export type Database = {
             columns: ["invoice_id"];
             isOneToOne: true;
             referencedRelation: "invoices";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "purchase_orders_job_id_fkey";
+            columns: ["job_id"];
+            isOneToOne: false;
+            referencedRelation: "jobs";
             referencedColumns: ["id"];
           },
           {
@@ -4162,6 +4185,7 @@ export type Database = {
       cancel_file_upload: { Args: { p_version_id: string }; Returns: boolean };
       cancel_internal_file: { Args: { p_file_id: string }; Returns: undefined };
       cancel_invoice: { Args: { p_invoice_id: string }; Returns: undefined };
+      cancel_job_order: { Args: { p_order_id: string }; Returns: undefined };
       cancel_purchase_document: {
         Args: { p_document_id: string };
         Returns: undefined;
@@ -4217,7 +4241,6 @@ export type Database = {
         Args: Record<PropertyKey, never>;
         Returns: {
           amount: number;
-          can_order: boolean;
           due_date: string;
           file_name: string;
           invoice_id: string;
@@ -4270,6 +4293,7 @@ export type Database = {
           unallocated: number;
         }[];
       };
+      clinic_settled_jobs: { Args: Record<PropertyKey, never>; Returns: string[] };
       clinic_statements: {
         Args: Record<PropertyKey, never>;
         Returns: {
@@ -4282,6 +4306,7 @@ export type Database = {
           job_status: Database["public"]["Enums"]["job_status"];
           laboratory_name: string;
           number: string;
+          order_numbers: string;
           paid: number;
           patient_name: string;
           price: number;
@@ -4323,7 +4348,6 @@ export type Database = {
         };
         Returns: string;
       };
-      create_clinic_order: { Args: { p_invoice_id: string }; Returns: string };
       create_invitation: {
         Args: {
           p_can_create_jobs?: boolean;
@@ -4366,6 +4390,10 @@ export type Database = {
           p_work_type_id: string;
           p_work_types?: Json;
         };
+        Returns: string;
+      };
+      create_job_order: {
+        Args: { p_job_id: string; p_work_type_ids: string[] };
         Returns: string;
       };
       create_laboratory: {
@@ -4582,6 +4610,18 @@ export type Database = {
           clinic_name: string;
           dentist_name: string;
           job_id: string;
+        }[];
+      };
+      job_order_document: { Args: { p_order_id: string }; Returns: Json };
+      job_orders: {
+        Args: { p_job_id: string };
+        Returns: {
+          cancelled: boolean;
+          items: string;
+          number: string;
+          order_date: string;
+          order_id: string;
+          work_type_ids: string[];
         }[];
       };
       job_patient_names: {
@@ -4928,7 +4968,6 @@ export type Database = {
           p_invoice_id: string;
           p_issued_on?: string;
           p_number: number;
-          p_place?: string;
         };
         Returns: number;
       };
@@ -5132,6 +5171,7 @@ export type Database = {
           job_id: string;
           job_number: string;
           job_status: Database["public"]["Enums"]["job_status"];
+          order_numbers: string;
           paid: number;
           patient_key: string;
           patient_name: string;

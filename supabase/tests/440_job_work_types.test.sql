@@ -802,13 +802,17 @@ select is(
   'and the price is still known kind by kind'
 );
 
--- The invoice's PDF arrives, so the clinic can order by it.
+-- The invoice's PDF arrives.
 select tests.arrive('invoice');
 select public.finish_invoice(tests.id('invoice'));
 
--- The clinic's purchase order repeats the invoice's lines: a line per kind, too.
+-- A purchase order the clinic made from the invoice (as it was done until 2027-01-02)
+-- repeats the invoice's lines: a line per kind, too.
+reset role;
+insert into public.purchase_orders (invoice_id, clinic_id, number, order_date)
+select i.id, i.clinic_id, private.next_order_number(i.clinic_id, i.issue_date), i.issue_date
+from public.invoices i where i.id = tests.id('invoice');
 select tests.login_as(tests.u('a4'));
-select public.create_clinic_order(tests.id('invoice'));
 select results_eq(
   format(
     $$select i ->> 'description', (i ->> 'amount')::numeric, i ->> 'job_number',

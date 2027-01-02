@@ -122,6 +122,13 @@ test.describe("two laboratories", () => {
     const { owner, employee, clinic, job, patient, stl, bytes, material, invoice, other } = made;
     const them = other.api;
     const invoicePath = `invoices/${invoice.id}`;
+    // The clinic's purchase order for the job's work, made by its doctor.
+    const ordered = await clinic.api.rpc("create_job_order", {
+      p_job_id: job.id,
+      p_work_type_ids: [made.workTypeId],
+    });
+    expect(ordered.error, "create_job_order").toBeNull();
+    const orderId = ordered.data as string;
 
     // Its own laboratory is there, and it alone; its own account, and nobody else's.
     const laboratories = await them.from("laboratories").select("id, name");
@@ -149,6 +156,7 @@ test.describe("two laboratories", () => {
       ["deliveries", "job_id", job.id],
       ["invoices", "id", invoice.id],
       ["declarations", "invoice_id", invoice.id],
+      ["purchase_orders", "job_id", job.id],
       ["clinics", "id", clinic.clinicId],
       ["dentists", "id", clinic.dentistId],
       ["laboratory_clinics", "clinic_id", clinic.clinicId],
@@ -211,6 +219,9 @@ test.describe("two laboratories", () => {
       save_declaration: await answer(
         them.rpc("save_declaration", { p_invoice_id: invoice.id, p_number: 1 }),
       ),
+      // The clinic's purchase orders for the job: the list, and what one is drawn from.
+      job_orders: await answer(them.rpc("job_orders", { p_job_id: job.id })),
+      job_order_document: await answer(them.rpc("job_order_document", { p_order_id: orderId })),
     };
     expect(answers).toEqual({
       job_finance: "nothing",
@@ -227,6 +238,8 @@ test.describe("two laboratories", () => {
       owner_jobs: "nothing",
       declaration_document: "invoice_not_found",
       save_declaration: "invoice_not_found",
+      job_orders: "nothing",
+      job_order_document: "order_not_found",
     });
 
     // Stored files: no bytes, no link, nothing written over and nothing removed.

@@ -158,11 +158,18 @@ function InvoiceFields({
 }) {
   // One key for this form: sent twice, it makes one invoice.
   const [requestKey] = useState(() => crypto.randomUUID());
-  // With one job there is nothing to choose between jobs: its lines start ticked (all of
-  // it goes on the invoice unless the owner takes a kind off), as the job did while it was
-  // one line. With several jobs the owner says which.
+  // The invoice is for what the clinic ordered (the owner, 2027-01-02): where a purchase
+  // order holds some of the lines, those start ticked. Without any order, and with one
+  // job, there is nothing to choose between jobs: its lines start ticked (all of it goes
+  // on the invoice unless the owner takes a kind off). With several jobs the owner says
+  // which. The ticks are a suggestion either way.
+  const ordered = jobs.filter((job) => job.orderNumbers !== null);
   const [chosen, toggle] = useTicks(
-    new Set(jobs.map((job) => job.id)).size === 1 ? jobs.map((job) => job.key) : [],
+    ordered.length > 0
+      ? ordered.map((job) => job.key)
+      : new Set(jobs.map((job) => job.id)).size === 1
+        ? jobs.map((job) => job.key)
+        : [],
   );
   const others = detail.jobs.length - jobs.length;
 
@@ -177,6 +184,9 @@ function InvoiceFields({
         legend={t("statements.invoice.jobs")}
         patient={detail.patient}
       />
+      {ordered.length > 0 ? (
+        <p className="text-sm text-slate-600">{t("statements.invoice.orderedHint")}</p>
+      ) : null}
       {others > 0 ? (
         <p className="text-sm text-slate-600">{t("statements.invoice.notOffered")}</p>
       ) : null}
@@ -314,8 +324,13 @@ function RecordPaymentButton({
     });
   }
 
+  // The amount the form starts with: what is left of the lines that start ticked.
   const owed = payment
-    ? fromCents(payment.jobs.reduce((sum, job) => sum + toCents(job.outstanding), 0))
+    ? fromCents(
+        payment.jobs
+          .filter((job) => payment.ticked.includes(job.key))
+          .reduce((sum, job) => sum + toCents(job.outstanding), 0),
+      )
     : "";
 
   return (
@@ -335,12 +350,14 @@ function RecordPaymentButton({
           jobs={payment.jobs}
           today={payment.today}
           title={t("statements.pay.title", { number: payment.number })}
-          description={t("statements.pay.hint")}
+          description={t(
+            payment.orderedLeftOut ? "statements.pay.unorderedHint" : "statements.pay.hint",
+          )}
           start={{
             amount: amountAsTyped(owed),
             method: "cash",
             invoiceNumber: payment.number,
-            ticked: payment.jobs.map((job) => job.key),
+            ticked: payment.ticked,
           }}
           onClose={() => setPayment(null)}
           onDone={(state) => {
@@ -425,6 +442,9 @@ function JobState({ job }: { job: StatementJob }) {
       ) : (
         <Badge tone="neutral">{t("statements.detail.noInvoice")}</Badge>
       )}
+      {job.orderNumbers ? (
+        <Badge tone="info">{t("orders.onOrder", { numbers: job.orderNumbers })}</Badge>
+      ) : null}
       {settled ? <Badge tone="success">{t("statements.detail.settled")}</Badge> : null}
     </span>
   );

@@ -294,6 +294,32 @@ export async function startLiteStack({
           response.end(JSON.stringify({ invoices }));
           return;
         }
+        // Makes a clinic's purchase order from an invoice, as `create_clinic_order` made
+        // one until 2027-01-02 (an order is now made from a job). Such orders stay and
+        // stay downloadable, so the tests need one. Local stack only: no account can
+        // write the table.
+        if (url.pathname === "/__lite/old-order") {
+          const id = url.searchParams.get("invoice") ?? "";
+          if (!/^[0-9a-f-]{36}$/i.test(id)) {
+            response.writeHead(400, { "content-type": "application/json" });
+            response.end(JSON.stringify({ message: "invoice=<invoice id>" }));
+            return;
+          }
+          const made = await pool.query(
+            `insert into public.purchase_orders (invoice_id, clinic_id, number, order_date)
+             select i.id, i.clinic_id, private.next_order_number(i.clinic_id, i.issue_date),
+                    i.issue_date
+             from public.invoices i
+             where i.id = $1 and i.kind = 'r1' and i.source = 'created' and i.voided_at is null
+             returning number`,
+            [id],
+          );
+          response.writeHead(made.rowCount === 1 ? 200 : 404, {
+            "content-type": "application/json",
+          });
+          response.end(JSON.stringify({ number: made.rows[0]?.number ?? null }));
+          return;
+        }
         // Says which number the next obračun of this year gets, so that test obračuni can be
         // told from the demo's own ("O-90" and on: `npm run demo:obracuni`). Local stack
         // only: the series is the database's, and no account can move it. It only moves

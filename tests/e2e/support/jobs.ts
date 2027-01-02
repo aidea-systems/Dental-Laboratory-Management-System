@@ -702,6 +702,18 @@ export async function ageInvoice(invoiceId: string, days: number) {
   expect(((await response.json()) as { invoices: number }).invoices, "the invoice to age").toBe(1);
 }
 
+/**
+ * A clinic's purchase order made from an invoice, as they were made until 2027-01-02 (an
+ * order is now made from the job's page). Those that exist stay downloadable on the
+ * doctor's "Računi", so the tests need one. Only the local stack can make it. Answers
+ * with its number.
+ */
+export async function oldInvoiceOrder(invoiceId: string): Promise<string> {
+  const response = await fetch(`${supabaseUrl}/__lite/old-order?invoice=${invoiceId}`);
+  expect(response.status, "the local stack's helper").toBe(200);
+  return ((await response.json()) as { number: string }).number;
+}
+
 export const PLAIN_STAGES = ["Priprema", "Izrada", "Kontrola"] as const;
 /** The same with a prototype the dentist approves in the middle (SRS 9.1). */
 export const PROTOTYPE_STAGES = ["Izrada prototipa", "Odobrenje prototipa", "Završna obrada"];

@@ -858,13 +858,17 @@
       "new": "Novi upit",
       "empty": "Još nemate poslova.",
       "emptyHint": "Pošaljite laboratoriju prvi upit.",
-      "emptyMine": "Nemate svojih poslova. Odaberite „Svi poslovi ordinacije“ da vidite poslove kolega.",
+      "emptyMine": "Nemate svojih otvorenih poslova. Odaberite „Svi poslovi ordinacije“ da vidite poslove kolega.",
       "filterLabel": "Prikaz poslova",
       "filterAll": "Svi poslovi ordinacije",
       "filterMine": "Samo moji",
       "waitingForYou": "Čeka vaš odgovor",
       "open": "Poslovi i upiti",
-      "closed": "Zatvoreno"
+      "closed": "Zatvoreno",
+      "filterFinished": "Završeni poslovi",
+      "finishedHint": "Poslovi za koje je laboratorij za sve stavke izdao račun ili upisao uplatu.",
+      "emptyFinished": "Još nema završenih poslova.",
+      "emptyOpen": "Nema otvorenih poslova. Poslovi s računom ili uplatom su pod „Završeni poslovi“."
     },
     "clinic": {
       "title": "Ordinacija",
@@ -2175,7 +2179,7 @@
     },
     "clinic": {
       "title": "Računi",
-      "description": "Računi koje je laboratorij izdao vašoj ordinaciji, s iznosom i onim što je plaćeno. Za svaki račun možete izraditi narudžbenicu.",
+      "description": "Računi koje je laboratorij izdao vašoj ordinaciji, s iznosom i onim što je plaćeno. Narudžbenicu izrađujete na stranici posla.",
       "empty": "Laboratorij vašoj ordinaciji još nije izdao nijedan račun.",
       "dates": "Izdan {issued} · rok plaćanja {due}",
       "issued": "Izdan {issued}",
@@ -2190,7 +2194,7 @@
         "owedOf": "Za platiti {outstanding} od {price}",
         "due": "rok plaćanja {date}"
       },
-      "link": "Računi laboratorija i narudžbenice.",
+      "link": "Računi laboratorija.",
       "notShown": "Nijedan laboratorij s kojim radite trenutačno vam ne prikazuje račune."
     },
     "job": {
@@ -2237,7 +2241,6 @@
       "failed": "Poslovi računa nisu učitani. Pokušajte ponovno."
     },
     "order": {
-      "create": "Kreiraj narudžbenicu",
       "download": "Preuzmi narudžbenicu",
       "forInvoice": "za račun {number}",
       "made": "Narudžbenica {number}",
@@ -3109,12 +3112,14 @@
       "notOffered": "Ono što je već na računu ili za što je nešto plaćeno ne ide na račun, pa nije ponuđeno.",
       "none": "Na ovom obračunu nema ničega bez računa i bez uplate.",
       "submit": "Izradi R1 račun",
-      "done": "Račun {number} je izrađen."
+      "done": "Račun {number} je izrađen.",
+      "orderedHint": "Označeno je ono što je na narudžbenici naručitelja. Možete označiti i drugo."
     },
     "pay": {
       "title": "Uplata za obračun {number}",
       "hint": "Označeno je sve s obračuna što nije na računu, s iznosom koji je za to preostao. Ako se plaća samo dio, na primjer jedna vrsta rada, ostavite označeno samo to i upišite iznos.",
-      "nothing": "Na ovom obračunu nema ničega bez računa što još treba platiti."
+      "nothing": "Na ovom obračunu nema ničega bez računa što još treba platiti.",
+      "unorderedHint": "Označeno je ono što nije na narudžbenici naručitelja, s iznosom koji je za to preostao; za ono što je na narudžbenici očekuje se račun. Možete označiti i drugo."
     },
     "job": {
       "none": "Posao nije ni na jednom obračunu.",
@@ -3181,7 +3186,7 @@
     "dentist": {
       "home": {
         "noClinic": "Vaš račun trenutačno nije povezan s vašim laboratorijem. Javite se laboratoriju s kojim surađujete.",
-        "emptyMine": "Nemate svojih poslova. Odaberite „Svi poslovi laboratorija“ da vidite poslove kolega.",
+        "emptyMine": "Nemate svojih otvorenih poslova. Odaberite „Svi poslovi laboratorija“ da vidite poslove kolega.",
         "filterAll": "Svi poslovi laboratorija"
       },
       "clinic": {
@@ -3264,7 +3269,7 @@
     },
     "invoices": {
       "clinic": {
-        "description": "Računi izdani vašem laboratoriju, s iznosom i onim što je plaćeno. Za svaki račun možete izraditi narudžbenicu.",
+        "description": "Računi izdani vašem laboratoriju, s iznosom i onim što je plaćeno. Narudžbenicu izrađujete na stranici posla.",
         "empty": "Vašem laboratoriju još nije izdan nijedan račun."
       }
     },
@@ -3339,6 +3344,11 @@
         "personPhone": "Telefon kontakt osobe",
         "submit": "Otvori partnerski laboratorij"
       }
+    },
+    "orders": {
+      "pdf": {
+        "doctor": "Kontakt osoba"
+      }
     }
   },
   "demoViewer": {
@@ -3358,7 +3368,7 @@
     "invoiceTitle": "Logo na računima",
     "invoiceDescription": "Logo se ispisuje u zaglavlju svakog računa koji izradite u aplikaciji. Računi koji su već izrađeni ostaju kakvi jesu.",
     "orderTitle": "Logo na narudžbenicama",
-    "orderDescription": "Logo se ispisuje u zaglavlju narudžbenica koje izradite iz računa, i onih koje ste već izradili kad ih ponovno preuzmete.",
+    "orderDescription": "Logo se ispisuje u zaglavlju narudžbenica koje izradite, i onih koje ste već izradili kad ih ponovno preuzmete.",
     "none": "Logo još nije učitan.",
     "alt": "Trenutačni logo",
     "upload": "Učitaj logo",
@@ -3878,17 +3888,70 @@
       "notPossible": "Izjava se izrađuje samo uz račun (R1) izrađen iz poslova koji nije storniran.",
       "numberInvalid": "Upišite redni broj izjave: cijeli broj od 1 do 999999.",
       "unreadable": "Podatke za izjavu nije bilo moguće pročitati. Pokušajte ponovno.",
-      "placeRequired": "Upišite mjesto.",
-      "placeInvalid": "Mjesto je predugo. Upišite najviše 80 znakova.",
-      "dateInvalid": "Datum izjave nije ispravan. Upišite ga ponovno."
+      "dateInvalid": "Datum izjave nije ispravan. Upišite ga ponovno.",
+      "placeInvalid": "Mjesto je predugo. Upišite najviše 80 znakova."
     },
     "pdf": {
       "documentTitle": "Izjava {number}",
       "fileName": "Izjava-{number}.pdf",
       "material": "{name}, LOT {lot}"
     },
-    "place": "Mjesto",
     "date": "Datum",
-    "placeHint": "Mjesto i datum su predloženi (grad iz adrese laboratorija i današnji dan) ili su oni koje ste spremili ranije. Možete ih promijeniti, i kasnije."
+    "placeHint": "Datum je današnji ili onaj koji ste spremili ranije. Možete ga promijeniti, i kasnije.",
+    "placeValue": "Mjesto: {place}",
+    "placeFixed": "Mjesto je grad iz adrese laboratorija (Postavke, Podaci za račun) i ne upisuje se.",
+    "placeMissing": "Mjesto nije upisano jer u adresi laboratorija nije pronađen grad. Upišite adresu s poštanskim brojem i gradom u Postavke, Podaci za račun."
+  },
+  "orders": {
+    "title": "Narudžbenice",
+    "description": "Narudžbenica za stavke ovog posla. Označite vrste radova koje naručujete; laboratorij je vidi i može je preuzeti. Na njoj nema cijena.",
+    "ownerDescription": "Narudžbenice koje je naručitelj izradio za ovaj posao. Na obračunu uz svaku stavku piše na kojoj je narudžbenici.",
+    "empty": "Za ovaj posao još nema narudžbenice.",
+    "ownerEmpty": "Naručitelj za ovaj posao još nije izradio narudžbenicu.",
+    "allOrdered": "Sve vrste radova ovog posla već su na narudžbenici.",
+    "create": "Kreiraj narudžbenicu",
+    "createTitle": "Nova narudžbenica: {number}",
+    "createHint": "Označite vrste radova koje naručujete ovom narudžbenicom. Jedna vrsta rada može biti na jednoj narudžbenici.",
+    "items": "Vrste radova",
+    "submit": "Kreiraj narudžbenicu",
+    "created": "Narudžbenica {number} je izrađena.",
+    "heading": "Narudžbenica {number}",
+    "date": "Datum narudžbe: {date}",
+    "onOrder": "Narudžbenica {numbers}",
+    "cancelledBadge": "Poništena",
+    "download": "Preuzmi",
+    "cancel": "Poništi",
+    "ofOrder": "narudžbenicu {number}",
+    "cancelTitle": "Poništiti narudžbenicu {number}?",
+    "cancelDescription": "Narudžbenica ostaje na popisu kao poništena, a njezin se broj više ne koristi. Njezine vrste radova možete staviti na novu narudžbenicu.",
+    "cancelConfirm": "Poništi narudžbenicu",
+    "cancelled": "Narudžbenica je poništena.",
+    "notFound": "Narudžbenica ne postoji ili je poništena. Osvježite stranicu.",
+    "errors": {
+      "nothingChosen": "Označite barem jednu vrstu rada.",
+      "itemsInvalid": "Odabrane vrste radova više nisu na ovom poslu. Osvježite stranicu i pokušajte ponovno.",
+      "itemTaken": "Neka od odabranih vrsta radova već je na drugoj narudžbenici. Osvježite stranicu.",
+      "itemTakenNamed": "Neka od odabranih vrsta radova već je na narudžbenici {order}. Osvježite stranicu.",
+      "jobNotAccepted": "Narudžbenicu možete izraditi za posao koji je laboratorij prihvatio i koji nije zatvoren.",
+      "itemInvoiced": "Laboratorij je već izdao račun za stavke ove narudžbenice, pa je ne možete poništiti.",
+      "itemInvoicedNamed": "Laboratorij je za stavke ove narudžbenice već izdao račun {invoice}, pa je ne možete poništiti.",
+      "workTypeOrdered": "Vrsta rada je na narudžbenici naručitelja, pa je ne možete ukloniti s posla. Naručitelj najprije treba poništiti narudžbenicu.",
+      "workTypeOrderedNamed": "Vrsta rada je na narudžbenici {order}, pa je ne možete ukloniti s posla. Naručitelj najprije treba poništiti tu narudžbenicu."
+    },
+    "pdf": {
+      "documentTitle": "Narudžbenica {number}",
+      "title": "Narudžbenica br. {number}",
+      "supplier": "DOBAVLJAČ",
+      "oib": "OIB: {oib}",
+      "orderDate": "Datum narudžbe",
+      "job": "Posao",
+      "doctor": "Doktor",
+      "columnNumber": "R. br.",
+      "columnDescription": "Vrsta rada",
+      "columnQuantity": "Količina",
+      "note": "Naručujemo izradu navedenih zubotehničkih radova.",
+      "page": "Stranica",
+      "fileName": "Narudzbenica-{number}.pdf"
+    }
   }
 }

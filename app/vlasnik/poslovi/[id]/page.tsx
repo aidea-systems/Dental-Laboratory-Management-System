@@ -32,6 +32,8 @@ import {
 import { planStagesOf } from "@/features/corrections/plan";
 import { listCorrections, listReviews } from "@/features/corrections/queries";
 import { JobFiles, preloadJobFiles } from "@/features/files/components/job-files";
+import { JobOrders } from "@/features/orders/components/job-orders";
+import { listJobOrders } from "@/features/orders/queries";
 import { InquiryDecision } from "@/features/inquiries/components/inquiry-decision";
 import { InquiryMessages } from "@/features/inquiries/components/inquiry-messages";
 import { listInquiryMessages, listTemplateOptions } from "@/features/inquiries/queries";
@@ -126,6 +128,8 @@ export default async function JobPage({ params }: PageProps<"/vlasnik/poslovi/[i
       listStageNames(),
       listStaff(),
       listActivePhrases(),
+      // The purchase orders the clinic made for this job.
+      listJobOrders(id),
     ]),
   );
   const options = beginAs((me) => listMaterialOptions(me));
@@ -157,6 +161,7 @@ export default async function JobPage({ params }: PageProps<"/vlasnik/poslovi/[i
       allStageNames,
       allStaff,
       allPhrases,
+      orders,
     ],
     allMaterialOptions,
     editOptions,
@@ -413,6 +418,19 @@ export default async function JobPage({ params }: PageProps<"/vlasnik/poslovi/[i
         >
           <JobFiles jobId={job.id} canAdd={!job.isArchived} />
         </Suspense>
+
+        {/* Beside the files (the owner, 2027-01-02): the purchase orders the clinic made
+            for this job, to download. Each says which kinds of work it is for. */}
+        {isInquiry ? null : (
+          <JobOrders
+            jobId={job.id}
+            jobName={jobTitle(job)}
+            orders={orders}
+            kinds={job.kinds}
+            viewer="owner"
+            kind={kind}
+          />
+        )}
 
         {isInquiry ? null : <InternalFiles jobId={job.id} canAdd={job.canEdit} />}
 

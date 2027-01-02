@@ -1030,6 +1030,23 @@ export async function seedDemo({
     await call(owner, "finish_invoice", { p_invoice_id: id });
     return id;
   };
+  // The clinic's purchase order ("narudžbenica") comes first (the owner, 2027-01-02): the
+  // doctor makes it on the job's page for kinds of work of the job, and the laboratory
+  // then invoices what was ordered. `first` orders the job's first kind alone.
+  const orderFor = async (dentist, item, { first = false } = {}) => {
+    const kinds = await owner
+      .from("job_work_types")
+      .select("work_type_id, position")
+      .eq("job_id", item.id)
+      .order("position");
+    if (kinds.error) throw fail("Could not read the kinds of a job", kinds.error);
+    const ids = kinds.data.map((kind) => kind.work_type_id);
+    return call(dentist, "create_job_order", {
+      p_job_id: item.id,
+      p_work_type_ids: first ? ids.slice(0, 1) : ids,
+    });
+  };
+  await orderFor(dentists.doktor.api, delivered.doktor);
   // Finished: every job of the obračun went on an invoice.
   const ordered = await invoiceFrom(
     await statementOf([delivered.doktor]),
@@ -1038,12 +1055,10 @@ export async function seedDemo({
     "Rad isporučen ovaj mjesec (demo).",
   );
   await invoiceFrom(await statementOf([archived.maja]), [archived.maja], 15);
-  // The clinic's purchase order for the first invoice, made by its dentist; the second
-  // invoice is left for "Kreiraj narudžbenicu" to be tried.
-  await call(dentists.doktor.api, "create_clinic_order", { p_invoice_id: ordered });
   // "Preuzmi izjavu" (the owner, 2027-01-02): the first invoice has its declaration, with
-  // the number 1, so the second one is offered 2. Only the number is kept: the sheet is
-  // drawn when the owner asks for it.
+  // the number 1, so the second one is offered 2. Its "radni nalog" is the number of the
+  // order above. Only the number and the day are kept: the sheet is drawn when the owner
+  // asks for it.
   await call(owner, "save_declaration", { p_invoice_id: ordered, p_number: 1 });
   // "Pošalji e-poštom" (the owner, 2026-12-30): an address saved for the quick fill, and
   // the first invoice as one that has gone out already, so the list shows "Poslano … na …".
@@ -1075,7 +1090,10 @@ export async function seedDemo({
   // One job that will be paid in cash when it is collected: no invoice, no payment yet.
   await statementOf([collect]);
   // One job with two kinds of work (the owner, 2027-01-02): its obračun has a line per
-  // kind, to try "Upiši uplatu" for one kind and "Izradi R1" for the other.
+  // kind, to try "Upiši uplatu" for one kind and "Izradi R1" for the other. The doctor
+  // ordered the first kind, so "Izradi R1" opens with that line ticked and "Upiši uplatu"
+  // with the other.
+  await orderFor(dentists.doktor.api, steady, { first: true });
   await statementOf([steady]);
 
   // Money, entered by the owner. Every job above has the price of its clinic's list; what

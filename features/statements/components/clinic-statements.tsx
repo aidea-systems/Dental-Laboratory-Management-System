@@ -106,6 +106,11 @@ export function ClinicStatements({
                             : t("statements.clinic.onInvoicePlain")
                           : t("statements.clinic.noInvoice")}
                       </Badge>
+                      {job.orderNumbers ? (
+                        <Badge tone="info">
+                          {t("orders.onOrder", { numbers: job.orderNumbers })}
+                        </Badge>
+                      ) : null}
                     </span>
                   </div>
                   <p className="text-slate-900">

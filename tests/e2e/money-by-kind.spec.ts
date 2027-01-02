@@ -7,6 +7,7 @@ import {
   newClinicWithDentist,
   newMaterial,
   newStatement,
+  oldInvoiceOrder,
   ownerApi,
 } from "./support/jobs";
 import {
@@ -26,7 +27,8 @@ import {
 // will pay in cash"). One job with three kinds is three lines of its obračun. The owner
 // records the cash for the third kind, "Izradi R1" then offers the two that are not
 // paid, and the invoice, the clinic's purchase order and the declaration hold those two
-// alone. The declaration gets its place and its day, both the owner's to change.
+// alone. The declaration gets its place (the laboratory's city, not typed) and its day,
+// which the owner can change.
 //
 // Every name, clinic and patient is invented.
 
@@ -245,24 +247,20 @@ test.describe("money by kind of work", () => {
     await expect(forInvoice.getByRole("checkbox", { name: new RegExp(third) })).toHaveCount(0);
     await button(forInvoice, "Odustani").click();
 
-    // The declaration: the place is the city of the laboratory's address and the day is
-    // today; the owner changes both. Its rows are the two kinds of the invoice with what
-    // each was made of; the third kind and its material are not on it.
+    // The declaration: the place is the city of the laboratory's address, shown and not
+    // typed; the day is today and the owner changes it. Its rows are the two kinds of the
+    // invoice with what each was made of; the third kind and its material are not on it.
     const declare = invoice.getByRole("button", {
       name: `Preuzmi izjavu uz račun ${invoiceNumber}`,
     });
     await declare.click();
     const numbering = dialogNamed(page, `Izjava uz račun ${invoiceNumber}`);
-    await expect(field(numbering, "Mjesto")).toHaveValue("Zagreb");
+    await expect(numbering.getByText("Mjesto: Zagreb")).toBeVisible();
+    await expect(numbering.getByRole("textbox", { name: "Mjesto" })).toHaveCount(0);
     await expect(field(numbering, "Datum")).toHaveValue(todayShown());
     await field(numbering, "Redni broj izjave").fill(
       String(100_000 + Math.floor(Math.random() * 700_000)),
     );
-    // Neither is left out.
-    await field(numbering, "Mjesto").fill("");
-    await button(numbering, "Preuzmi izjavu").click();
-    await expect(numbering.getByText("Upišite mjesto.")).toBeVisible();
-    await field(numbering, "Mjesto").fill("Split");
     await field(numbering, "Datum").fill("24.12.2026.");
     const sheet = await download(page, button(numbering, "Preuzmi izjavu"));
     const words = await pdfText(sheet.bytes);
@@ -271,7 +269,7 @@ test.describe("money by kind of work", () => {
       first,
       second,
       `${zirconia.name}, LOT ${zirconia.lotNumber}`,
-      "Split, 24.12.2026.",
+      "Zagreb, 24.12.2026.",
       patient,
     ]) {
       expect(declared, part).toContain(squash(part));
@@ -283,17 +281,17 @@ test.describe("money by kind of work", () => {
 
     // The declaration is opened again: it has what was saved, and that can be changed.
     await declare.click();
-    await expect(field(numbering, "Mjesto")).toHaveValue("Split");
+    await expect(numbering.getByText("Mjesto: Zagreb")).toBeVisible();
     await expect(field(numbering, "Datum")).toHaveValue("24.12.2026.");
-    await field(numbering, "Mjesto").fill("Zadar");
+    await field(numbering, "Datum").fill("23.12.2026.");
     const again = await download(page, button(numbering, "Preuzmi izjavu"));
-    expect(squash(await pdfText(again.bytes))).toContain(squash("Zadar, 24.12.2026."));
+    expect(squash(await pdfText(again.bytes))).toContain(squash("Zagreb, 23.12.2026."));
     const kept = await owner
       .from("declarations")
-      .select("place, issued_on")
+      .select("issued_on")
       .eq("invoice_id", made.data?.id as string)
       .single();
-    expect(kept.data).toEqual({ place: "Zadar", issued_on: "2026-12-24" });
+    expect(kept.data).toEqual({ issued_on: "2026-12-23" });
 
     // Two kinds on an invoice and one paid: the obračun is closed.
     await page.goto(`/vlasnik/racuni?ordinacija=${clinic.clinicId}&obracuni=svi`);
@@ -303,8 +301,9 @@ test.describe("money by kind of work", () => {
     await expect(lines.getByText(`Na računu ${invoiceNumber}`)).toHaveCount(2);
     await expect(lines.getByText("Bez računa")).toHaveCount(1);
 
-    // The clinic reads the same three lines, and its purchase order for the invoice has
-    // the two kinds of the invoice.
+    // The clinic reads the same three lines, and a purchase order it made from the
+    // invoice (as it was done until 2027-01-02) has the two kinds of the invoice.
+    await oldInvoiceOrder(made.data?.id as string);
     const dentistPage = await freshWindow(browser);
     await signInDentist(dentistPage, clinic);
     await dentistPage.goto("/doktor/ordinacija");
@@ -322,7 +321,7 @@ test.describe("money by kind of work", () => {
     const invoices = dentistPage.getByRole("region", { name: "Računi", exact: true });
     const order = await download(
       dentistPage,
-      invoices.getByRole("button", { name: `Kreiraj narudžbenicu za račun ${invoiceNumber}` }),
+      invoices.getByRole("button", { name: `Preuzmi narudžbenicu za račun ${invoiceNumber}` }),
     );
     const ordered = squash(await pdfText(order.bytes));
     for (const kind of [first, second]) {

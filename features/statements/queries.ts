@@ -77,6 +77,7 @@ export const listClinicStatements = cache(async (): Promise<ClinicStatement[]> =
       paid: row.paid ?? 0,
       invoiced: row.invoiced,
       invoiceNumber: row.invoice_number || null,
+      orderNumbers: row.order_numbers || null,
     });
     statements.set(row.statement_id, statement);
   }
