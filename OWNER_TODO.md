@@ -181,17 +181,19 @@ Do the steps in this order. Each one says how you know it worked.
 > live application**, because nothing was clicked there: a doctor's first sign-in with
 > an authenticator app, "Računi", and "Laboratoriji" → "Novi laboratorij" with "Paket".
 >
-> **Built on this computer, NOT live yet (2027-01-01, night): your six requests.** They
-> wait for your yes to apply three migrations to the Supabase project and to push the
-> code (in that order). To look at them first: `npm run local`, then
-> http://localhost:3000.
+> **Live since 2027-01-02** (you said "yes push it and apply the migrations"): your
+> six requests of 2027-01-01. The three migrations are applied (46 in all) and the code
+> is on GitHub and Vercel. **Yours to try on the live application**, because nothing
+> was clicked there. On the live demo no employee has the right to create jobs yet:
+> give it on "Korisnici" ("Dopusti kreiranje poslova"); `ana@lab.test` has it only on
+> this computer (`npm run local`).
 >
 > - **A job is called by its patient** on the owner's, the employees' and the doctors'
 >   screens, and the first column of "Poslovi" is "Pacijent". Sign in as
 >   `zaposlenik@lab.test` and look at "Svi poslovi".
 > - **The invoice's PDF** says the work type alone in a line.
 > - **"Može kreirati poslove"**: "Korisnici" → "Pozovi korisnika" → "Zaposlenik" shows
->   the box. In the demo `ana@lab.test` has the right: she has "Novi posao" in her menu.
+>   the box; an employee with the right has "Novi posao" in the menu.
 > - **The employees' "Kalendar"**: in the menu of every employee.
 > - **"Posao skraćeno"**: open a job as the owner; the button is in the box "Pregled".
 > - **The owner takes a job**: on a job with a free stage, "Preuzmi"; "Dodijeli" names

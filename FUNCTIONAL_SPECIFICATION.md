@@ -97,7 +97,7 @@ Rules that hold everywhere:
   own note, materials) and nothing else.
 - **A dentist never sees who in the laboratory did what.** The history a dentist reads
   names nobody of the laboratory.
-- **A job is called by its patient** (the owner, 2027-01-01; built, not live yet): on
+- **A job is called by its patient** (the owner, 2027-01-01; live since 2027-01-02): on
   the screens of the owner, the employees and the clinic a job's name is the patient's,
   with the job's number small beside it. A job without a name (a partner laboratory's
   job, a job whose patient data were deleted) is called by its number. An employee

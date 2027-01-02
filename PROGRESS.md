@@ -1480,10 +1480,11 @@ against the hosted project.
 
 ### Six things of 2027-01-01 (night): patients' names, the senior employee, the working owner
 
-**Built and tested on this machine; NOT live** (three migrations wait, and they go
-before the code: the new code reads `profiles.can_create_jobs`, `owner_jobs.patient_name`
-and calls `job_patient_names`, which the hosted database does not have yet; the
-migrations themselves are compatible with the code that is live).
+**Built and tested on this machine; live since 2027-01-02** ("Live (2027-01-02)"
+below). The migrations went before the code: the new code reads
+`profiles.can_create_jobs`, `owner_jobs.patient_name` and calls `job_patient_names`,
+which the hosted database did not have, while the migrations were compatible with the
+code that was live.
 
 The owner's words, in the order they came:
 
@@ -1568,8 +1569,32 @@ refused by `take_stage` (its story moved to `420`).
 - `node scripts/lite/stack.mjs --demo` on a spare port: the seed finishes and checks
   itself, with Ana's right to create jobs.
 
-**Not verified:** nothing of this on the hosted project (the migrations are not
-applied); a real phone; a screen reader on the new names of the buttons.
+**Not verified:** a real phone; a screen reader on the new names of the buttons.
+
+### Live (2027-01-02)
+
+The owner: "yes push it and apply the migrations". In this order:
+
+1. The dry run named "Dental Laboratory Management System (gkbahrrcbdfhziwlznpr)" and
+   exactly the three migrations `20270203100000_patient_names.sql`,
+   `20270204100000_employee_creates_jobs.sql` and `20270205100000_owner_takes_stage.sql`;
+   applied; a second dry run says the remote database is up to date (46 migrations).
+2. The two commits `66f663d` and `64449e7` pushed to GitHub (`2cfe72f..64449e7`).
+3. Checked on the real Data API, reading only, as the demo's employee: 15 jobs in
+   production, `job_patient_names` gives 14 names for them (the fifteenth is the
+   partner laboratory's job without a patient) in the three columns it has,
+   `job_patient_data` itself gives 0 rows, the account's `can_create_jobs` is false,
+   and `job_form_options` and `owner_jobs` answer `not_allowed`.
+4. Waited for Vercel: the scripts of the login page hold the commit `64449e7`, and
+   `/zaposlenik/kalendar` and `/zaposlenik/novi-posao` answer as pages of the
+   application (a redirect to the login).
+
+**Not verified on the live site:** nothing was clicked there (no browser test runs
+against the hosted project): the new names on the lists, the checkbox in the
+invitation and the switch on "Korisnici", the employee's "Novi posao" and "Kalendar",
+"Posao skraćeno", the owner's "Preuzmi". Nobody of the hosted demo has the right to
+create jobs: the demo there was not made again, so Ana's right exists only on
+`npm run local`.
 
 ## Hosted set-up (2026-12-27, after Phase 2)
 
