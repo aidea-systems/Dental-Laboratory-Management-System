@@ -605,6 +605,69 @@ export type Database = {
           },
         ];
       };
+      declarations: {
+        Row: {
+          created_at: string;
+          created_by: string | null;
+          id: string;
+          invoice_id: string;
+          laboratory_id: string;
+          number: number;
+          updated_at: string;
+          updated_by: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          created_by?: string | null;
+          id?: string;
+          invoice_id: string;
+          laboratory_id?: string;
+          number: number;
+          updated_at?: string;
+          updated_by?: string | null;
+        };
+        Update: {
+          created_at?: string;
+          created_by?: string | null;
+          id?: string;
+          invoice_id?: string;
+          laboratory_id?: string;
+          number?: number;
+          updated_at?: string;
+          updated_by?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "declarations_created_by_fkey";
+            columns: ["created_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "declarations_invoice_id_fkey";
+            columns: ["invoice_id"];
+            isOneToOne: true;
+            referencedRelation: "invoices";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "declarations_laboratory_id_fkey";
+            columns: ["laboratory_id"];
+            isOneToOne: false;
+            referencedRelation: "laboratories";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "declarations_updated_by_fkey";
+            columns: ["updated_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       deliveries: {
         Row: {
           clinic_id: string;
@@ -4256,6 +4319,7 @@ export type Database = {
           object_path: string;
         }[];
       };
+      declaration_document: { Args: { p_invoice_id: string }; Returns: Json };
       delete_expired_job_files: {
         Args: { p_confirm: string; p_job_id: string };
         Returns: {
@@ -4746,6 +4810,10 @@ export type Database = {
       };
       save_clinic_prices: {
         Args: { p_clinic_id: string; p_prices: Json };
+        Returns: number;
+      };
+      save_declaration: {
+        Args: { p_invoice_id: string; p_number: number };
         Returns: number;
       };
       save_invoice_email_address: { Args: { p_email: string }; Returns: string };

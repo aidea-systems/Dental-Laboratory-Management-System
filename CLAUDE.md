@@ -541,7 +541,7 @@ part 5; `20270128100000_logo_upload_holder.sql` came out of the proof of separat
   accepts. Section E of the permission audit finds nothing since part 3, which is what
   made a second laboratory safe to make.
 - Every table is one of two kinds, and `390_laboratories.test.sql` names both lists and
-  fails for a table in neither. **A table of a laboratory's work** (44 of them: jobs,
+  fails for a table in neither. **A table of a laboratory's work** (45 of them: jobs,
   stages, files, materials, money, settings) has `laboratory_id uuid not null default
 private.current_laboratory_id() references laboratories`, the trigger
   `laboratory_wall` (`private.laboratory_wall()`, before insert, update and delete),
@@ -649,7 +649,7 @@ private.current_laboratory_id() references laboratories`, the trigger
   laboratory's person always carries its laboratory:
   `invitations_laboratory_by_role`), part 5 for a new clinic (the one place left is
   `private.new_clinic_laboratory()`).
-- **A function reads through the views** (part 2). Each of the 44 tables, and
+- **A function reads through the views** (part 2). Each of the 45 tables, and
   `clinics`, `dentists`, `profiles`, `invitations` and `logos`, has a view of the same
   name in the schema `private`. A view of a laboratory's table holds, for a laboratory's
   person, that laboratory's rows; for a dentist, the rows of the laboratories the clinic
@@ -780,7 +780,8 @@ platform"; `20270201100000_laboratory_tiers.sql`, step 1 of 3; `lib/auth/tiers.t
   (`private.full_tier_only()`, the error `full_tier_required`) on the table every paid
   part begins with: `materials`, `clinic_prices`, `payments`, `external_costs`,
   `statements`, `invoices`, `invoice_email_addresses`, `salary_records`,
-  `invoice_settings` (its update), `production_templates` and `template_stages`.
+  `declarations`, `invoice_settings` (its update), `production_templates` and
+  `template_stages`.
   `invitations_tier` refuses an employee and an accountant, and
   `private.one_step_when_free()` a second stage of a job. **A new paid table gets a
   `tier_wall`** in its own migration, and a line in `410_tiers`. Never check the tier
@@ -1100,6 +1101,34 @@ p_can_create_jobs)`, copied by `redeem_invitation`) or from the owner's switch o
   browser from `clinic_order_document()` every time (`features/invoices/order-pdf.ts`,
   `pdf/order-page.ts`) and is stored nowhere. The owner reads the table; dentists have
   no policy on it; the accountant and employees read nothing of it.
+- **The declaration** ("Izjava o proizvodnji i uporabi proizvoda izrađenih po
+  narudžbi", Annex XIII; Phase 13 as the owner asked for it on 2027-01-02;
+  `20270206100000_declarations.sql`, `features/declarations`) goes with an invoice:
+  "Preuzmi izjavu" beside "Preuzmi račun" (it was "Preuzmi PDF") on the owner's
+  "Računi", for an R1 made from jobs that stands. **It is printed on the owner's own
+  form**, `public/templates/izjava.pdf`, a fillable PDF: `pdf/layout.ts` reads where
+  each value goes from the form's own fields (`FIELD` there names them), draws the
+  form's page as a background and the values over it, and leaves no field to type
+  into. A changed form is a new file with the same field names; never a coordinate in
+  the code. What goes where (`sheet.ts`, the owner's words): the number; the clinic as
+  the invoice names it; as "radni nalog" the number of the clinic's purchase order,
+  and the patient's name while there is none; the laboratory's name and address as the
+  invoice names them; a row per job of the invoice with its kind of work and the
+  materials used on it ("Cirkonij, LOT ZR-100"; what was taken back with a reversal is
+  not among them); "DA" marked on every row, never "NE"; the patient at the bottom. A
+  job without a patient (a partner laboratory's) is known by its number in both
+  places. Place, date and signature are written by hand. Seven rows a page; more go on
+  with a further page of the form. **Only the number is stored** (`declarations`: one
+  per invoice): the sheet is drawn in the owner's browser every time from
+  `declaration_document(invoice)`, as things are at that moment, and is stored and
+  sent nowhere. It names the patient, so **it is the owner's alone: the accountant,
+  the employees and the dentists get neither function nor a row**; never give it to
+  the accountant, and never store the sheet or the patient on it. The number: the
+  press opens a dialog with one more than the number the laboratory used last
+  (`counters`, key `declaration`: it holds the number typed last, whatever it was), or
+  the number this declaration has; the owner may change either (`save_declaration`).
+  A number is not refused for having been used: a laboratory that starts from 1 each
+  year must be able to. A cancelled invoice has no declaration.
 - Money (Phase 11) is the owner's alone: `clinic_prices`, `job_financials`,
   `external_costs`, `payments` and `payment_allocations` have a select policy for the
   owner and no direct write for anybody. They change only through `save_clinic_prices`,
@@ -1377,7 +1406,7 @@ p_can_create_jobs)`, copied by `redeem_invitation`) or from the owner's switch o
   through a function), what they can write to them (nothing, by any road), and that
   each of the two has its own numbers, names, settings and request keys. Its
   helpers `tests.sees()` and `tests.sees_of(laboratory)` count what the caller reads in
-  the 44 tables; `tests.inside_as(user)` writes as a function would that forgot the
+  the 45 tables; `tests.inside_as(user)` writes as a function would that forgot the
   views (the only way to reach the wall now); `tests.nobody()` is the server's own work,
   with nobody signed in (a pgTAP session keeps the last sign-in after `reset role`). A test
   that counts the policies of a table counts the permissive ones
@@ -1439,6 +1468,14 @@ p_can_create_jobs)`, copied by `redeem_invitation`) or from the owner's switch o
   invitation that carries the right. In the browser tests
   (`work-by-owner-and-senior.spec.ts`) the employee is the test's own (`newEmployee`);
   the shared demo employee never gets the right. `rowOf` finds a job's link by the number as a word with more after it (the name begins with the patient; a button about the job ends with the number or has a comma after it), and `shownJobNumber(page)` reads the number from a job's title.
+- `430_declarations` covers the declaration as one story (what the sheet says, who may
+  ask, the number offered, corrected and started again, the clinic's purchase order, a
+  cancelled invoice); `features/declarations/pdf/pdf.test.ts` draws the sheet and
+  compares where each value is with the form's own fields. In the browser tests
+  (`declarations.spec.ts`) the number offered is one for the whole laboratory, shared
+  by every test: a test on the shared laboratory types a number of its own, and the
+  test of the numbers makes a laboratory (`newLaboratory`). "Preuzmi izjavu" opens the
+  dialog; the download starts from the dialog's button.
 - `separation.spec.ts` is the proof of separation seen through the application, as
   `scenario-8-permissions.spec.ts` is for the roles: a script of another laboratory's
   owner that knows every id of the first laboratory's job, clinic, file, invoice and

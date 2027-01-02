@@ -147,6 +147,7 @@ test.describe("two laboratories", () => {
       ["job_financials", "job_id", job.id],
       ["deliveries", "job_id", job.id],
       ["invoices", "id", invoice.id],
+      ["declarations", "invoice_id", invoice.id],
       ["clinics", "id", clinic.clinicId],
       ["dentists", "id", clinic.dentistId],
       ["laboratory_clinics", "clinic_id", clinic.clinicId],
@@ -202,6 +203,13 @@ test.describe("two laboratories", () => {
         }),
       ),
       owner_jobs: await answer(them.rpc("owner_jobs", { p_query: job.number })),
+      // The declaration that goes with an invoice: its sheet, and its number.
+      declaration_document: await answer(
+        them.rpc("declaration_document", { p_invoice_id: invoice.id }),
+      ),
+      save_declaration: await answer(
+        them.rpc("save_declaration", { p_invoice_id: invoice.id, p_number: 1 }),
+      ),
     };
     expect(answers).toEqual({
       job_finance: "nothing",
@@ -216,6 +224,8 @@ test.describe("two laboratories", () => {
       clinic_open_jobs: "nothing",
       create_job: "clinic_not_found",
       owner_jobs: "nothing",
+      declaration_document: "invoice_not_found",
+      save_declaration: "invoice_not_found",
     });
 
     // Stored files: no bytes, no link, nothing written over and nothing removed.

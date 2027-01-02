@@ -286,7 +286,7 @@ test.describe("obračuni and the invoices made from them (Phase 12)", () => {
     await expect(ownerCard).toContainText("R1");
     const saved = await download(
       page,
-      ownerCard.getByRole("button", { name: `Preuzmi PDF račun ${invoiceNumber}` }),
+      ownerCard.getByRole("button", { name: `Preuzmi račun ${invoiceNumber}` }),
     );
     expect(saved.name).toBe(`Racun-${invoiceNumber.replace("/", "-")}.pdf`);
     expect(saved.bytes.subarray(0, 5).toString()).toBe("%PDF-");
@@ -430,7 +430,7 @@ test.describe("obračuni and the invoices made from them (Phase 12)", () => {
     expect((await books.rpc("owner_statements", { p_scope: "all" })).error).not.toBeNull();
     const one = await download(
       accountant,
-      card.getByRole("button", { name: `Preuzmi PDF račun ${invoiceNumber}` }),
+      card.getByRole("button", { name: `Preuzmi račun ${invoiceNumber}` }),
     );
     expect(one.bytes.equals(saved.bytes)).toBe(true);
 
@@ -899,7 +899,7 @@ test.describe("obračuni and the invoices made from them (Phase 12)", () => {
     await page.goto(`/vlasnik/racuni?ordinacija=${clinic.clinicId}`);
     const card = invoiceCard(page, invoice.number);
     await expect(card).toContainText("PDF nije spremljen");
-    await expect(card.getByRole("button", { name: /^Preuzmi PDF/ })).toHaveCount(0);
+    await expect(card.getByRole("button", { name: /^Preuzmi račun/ })).toHaveCount(0);
     await card.getByRole("button", { name: `Dovrši račun ${invoice.number}` }).click();
     await expect(statusWith(page, "Račun je dovršen i sada je na popisu.")).toBeVisible({
       timeout: 60_000,
@@ -909,7 +909,7 @@ test.describe("obračuni and the invoices made from them (Phase 12)", () => {
     expect(await accountantRows()).toBe(1);
     const saved = await download(
       page,
-      card.getByRole("button", { name: `Preuzmi PDF račun ${invoice.number}` }),
+      card.getByRole("button", { name: `Preuzmi račun ${invoice.number}` }),
     );
     const text = await pdfText(saved.bytes);
     expect(text).toContain(`Račun br. ${invoice.number}`);

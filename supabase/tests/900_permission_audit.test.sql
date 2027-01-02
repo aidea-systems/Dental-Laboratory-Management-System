@@ -660,6 +660,9 @@ reset role;
 insert into public.purchase_orders (invoice_id, clinic_id, number, order_date)
 select i.id, i.clinic_id, 'N-1/2027', i.issue_date
 from public.invoices i where i.source = 'created';
+-- And the number of its declaration, so that this table is not empty either.
+insert into public.declarations (invoice_id, number)
+select i.id, 1 from public.invoices i where i.source = 'created';
 -- A saved address and a message that left with that invoice, so that the three tables of
 -- e-mailed invoices are not empty.
 insert into public.invoice_email_addresses (email) values ('racuni@knjigovodstvo.test');
@@ -916,6 +919,9 @@ insert into tests.matrix values
   -- A clinic's purchase order for an invoice: the owner sees that it was made; the
   -- dentists make and read it through two functions, never the table.
   ('purchase_orders', 'Invoices', 'all', 'none', 'none', 'none'),
+  -- The number of the declaration (Annex XIII) that goes with an invoice: the owner's
+  -- alone. The sheet names a patient, so the accountant gets nothing of it.
+  ('declarations', 'Declarations', 'all', 'none', 'none', 'none'),
   -- Logos (20270120100000): the laboratory's for its invoices, a clinic's for its
   -- purchase orders. The owner all; a dentist the own clinic's.
   ('logos', 'Invoices', 'all', 'none', 'some', 'none'),
@@ -1188,6 +1194,7 @@ from unnest(array[
   'save_invoice_email_address', 'remove_invoice_email_address', 'start_invoice_email',
   'finish_invoice_email', 'fail_invoice_email', 'invoice_email_history',
   'void_invoice', 'job_invoices', 'invoice_payment_states', 'overdue_invoices',
+  'save_declaration', 'declaration_document',
   'set_clinic_invoice_sharing',
   -- Phase 14: salaries and the monthly result.
   'salary_month', 'save_salary_month', 'monthly_results',

@@ -2,24 +2,24 @@
 
 Current state of the build. Updated at the end of every phase (BUILD_PHASES 1.1 rule 6).
 
-| Phase | Result                               | State                                                                                                                                                                                                                                                                                                                              |
-| ----- | ------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 0     | Project runs, deploys, and tests run | **Built. CI and the preview are still open**: the owner sets up GitHub, Supabase and Vercel after Phase 1.                                                                                                                                                                                                                         |
-| 1     | Login, roles, clinics, approval      | **Built and tested on this machine.** On the real Supabase project, creating the owner, invitations and signing in as every role worked (2026-12-27). Registration, e-mails and password reset have not run there.                                                                                                                 |
-| 2     | Templates, jobs, job numbers         | **Built and tested on this machine.** Uses the defaults for Q1 and Q3. On the real project jobs were created and the job card was used as part of the file check; its other screens have not run there.                                                                                                                            |
-| 3     | Files: upload, versions, sharing     | **Built and tested, on this machine and against the real Supabase Storage** (2026-12-27). Not tried: a real phone, files near the size limit.                                                                                                                                                                                      |
-| 4     | Dentist inquiry                      | **Built and tested on this machine** (2026-12-28). Its migration is **not applied to the real Supabase project yet**. Not tried: a real phone.                                                                                                                                                                                     |
-| 5     | Production by employees              | **Built and tested on this machine** (2026-12-28). Its migration is **not applied to the real Supabase project yet**, nor is Phase 4's. Not tried: a real phone.                                                                                                                                                                   |
-| 6     | Materials and LOTs                   | **Built and tested on this machine** (2026-12-28). Its migration is **not applied to the real Supabase project yet**, nor are those of Phases 4 and 5. Not tried: a real phone, the real Storage for documents.                                                                                                                    |
-| 7     | Messages, prototypes, corrections    | **Built and tested on this machine** (2026-12-28). Its migration is **not applied to the real Supabase project yet**, nor are those of Phases 4, 5 and 6. Not tried: a real phone.                                                                                                                                                 |
-| 8     | Delivery, archive, overview          | **Built and tested on this machine** (2026-12-28). Its migration is **not applied to the real Supabase project yet**, nor are those of Phases 4 to 7. Not tried: a real phone.                                                                                                                                                     |
-| 9     | Invoices, PWA, audit, demo           | **Built and tested on this machine** (2026-12-28). **Three of its "Done when" items are open** and need people: the scenarios by hand on a phone, a first-time user, the demo to the owner. Its migration is not applied either.                                                                                                   |
-| 10    | 2FA, backups, export, retention      | **Built and tested on this machine** (2026-12-28). **Not finished:** the production project, the backup storage and its schedule, the restore on the real Supabase, a monitoring service and the paperwork are the owner's. **No real patient data until they are done.** Its five migrations are not applied either.              |
-| 11    | Prices, payments, balances           | **Built and tested on this machine** (2026-12-29). Uses the defaults for Q9, Q10, Q11 and Q14; the way cash is documented is still to be confirmed with the accountant. Its migration is not applied either.                                                                                                                       |
-| 12    | Invoices from jobs, accountant month | **Built and tested on this machine** (2026-12-29; since 2026-12-30 an invoice is made from an "obračun"), **without fiscalisation, as the owner said.** **Both "Done when" items are open** and need the accountant: the procedure confirmed in writing, and a month downloaded without help. Its migration is not applied either. |
-| 13    | Declarations                         | **Not started: waits for the owner's template** ("for phase 13 i will send you template for declaration later on"). Phase 14 was built before it, as the owner ordered.                                                                                                                                                            |
-| 14    | Salaries, monthly result             | **Built and tested on this machine** (2026-12-29), as the owner described it: "Zaposlenici" with salary, working time and amount paid out typed by hand each month. **Q12 is not answered**: the application does not say what "Plaća" is. Its migration is not applied either.                                                    |
-| 15    |                                      | Not started, not approved.                                                                                                                                                                                                                                                                                                         |
+| Phase | Result                               | State                                                                                                                                                                                                                                                                                                                                      |
+| ----- | ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 0     | Project runs, deploys, and tests run | **Built. CI and the preview are still open**: the owner sets up GitHub, Supabase and Vercel after Phase 1.                                                                                                                                                                                                                                 |
+| 1     | Login, roles, clinics, approval      | **Built and tested on this machine.** On the real Supabase project, creating the owner, invitations and signing in as every role worked (2026-12-27). Registration, e-mails and password reset have not run there.                                                                                                                         |
+| 2     | Templates, jobs, job numbers         | **Built and tested on this machine.** Uses the defaults for Q1 and Q3. On the real project jobs were created and the job card was used as part of the file check; its other screens have not run there.                                                                                                                                    |
+| 3     | Files: upload, versions, sharing     | **Built and tested, on this machine and against the real Supabase Storage** (2026-12-27). Not tried: a real phone, files near the size limit.                                                                                                                                                                                              |
+| 4     | Dentist inquiry                      | **Built and tested on this machine** (2026-12-28). Its migration is **not applied to the real Supabase project yet**. Not tried: a real phone.                                                                                                                                                                                             |
+| 5     | Production by employees              | **Built and tested on this machine** (2026-12-28). Its migration is **not applied to the real Supabase project yet**, nor is Phase 4's. Not tried: a real phone.                                                                                                                                                                           |
+| 6     | Materials and LOTs                   | **Built and tested on this machine** (2026-12-28). Its migration is **not applied to the real Supabase project yet**, nor are those of Phases 4 and 5. Not tried: a real phone, the real Storage for documents.                                                                                                                            |
+| 7     | Messages, prototypes, corrections    | **Built and tested on this machine** (2026-12-28). Its migration is **not applied to the real Supabase project yet**, nor are those of Phases 4, 5 and 6. Not tried: a real phone.                                                                                                                                                         |
+| 8     | Delivery, archive, overview          | **Built and tested on this machine** (2026-12-28). Its migration is **not applied to the real Supabase project yet**, nor are those of Phases 4 to 7. Not tried: a real phone.                                                                                                                                                             |
+| 9     | Invoices, PWA, audit, demo           | **Built and tested on this machine** (2026-12-28). **Three of its "Done when" items are open** and need people: the scenarios by hand on a phone, a first-time user, the demo to the owner. Its migration is not applied either.                                                                                                           |
+| 10    | 2FA, backups, export, retention      | **Built and tested on this machine** (2026-12-28). **Not finished:** the production project, the backup storage and its schedule, the restore on the real Supabase, a monitoring service and the paperwork are the owner's. **No real patient data until they are done.** Its five migrations are not applied either.                      |
+| 11    | Prices, payments, balances           | **Built and tested on this machine** (2026-12-29). Uses the defaults for Q9, Q10, Q11 and Q14; the way cash is documented is still to be confirmed with the accountant. Its migration is not applied either.                                                                                                                               |
+| 12    | Invoices from jobs, accountant month | **Built and tested on this machine** (2026-12-29; since 2026-12-30 an invoice is made from an "obračun"), **without fiscalisation, as the owner said.** **Both "Done when" items are open** and need the accountant: the procedure confirmed in writing, and a month downloaded without help. Its migration is not applied either.         |
+| 13    | Declarations                         | **Built as the owner described it on 2027-01-02, tested on this machine, NOT pushed and its migration NOT applied** ("The declaration", below): "Preuzmi izjavu" beside an invoice, printed on the owner's form. Smaller than BUILD_PHASES' Phase 13: no stored copy, no versions, no sharing with the clinic, no check before it is made. |
+| 14    | Salaries, monthly result             | **Built and tested on this machine** (2026-12-29), as the owner described it: "Zaposlenici" with salary, working time and amount paid out typed by hand each month. **Q12 is not answered**: the application does not say what "Plaća" is. Its migration is not applied either.                                                            |
+| 15    |                                      | Not started, not approved.                                                                                                                                                                                                                                                                                                                 |
 
 ## Instructions from the owner for the next phases (2026-12-28)
 
@@ -1618,6 +1618,99 @@ Checks: `npm run check` clean (76 files, 744 unit tests); the browser tests of t
 menu, the calendar and the sheet (`accounts`, `work-by-owner-and-senior`) on both
 screen sizes: 79 passed, 2 skipped. The whole browser suite and the database tests
 were not run again: nothing of the database changed.
+
+### The declaration (2027-01-02; built and tested; NOT pushed, migration NOT applied)
+
+The owner imported the form ("Pravilnik o medicinskim proizvodima - Izjava.pdf") and
+said what goes where:
+
+> "owner needs to have a button on financije-računi on r1 invoice next to preuzmi pdf
+> (rename preuzmi pdf to preuzmi račun). that button should be called preuzmi izjavu.
+> Use pravilnik o medicinskim proizvodima - izjava as template. Redni broj field needs
+> to be +1 from last used number (owner should be able to edit that number somehow),
+> ime doktora dentalne medicine needs to be Dentist (his company name - the one who
+> ordered work), redni broj radnog naloga needs to be narudzbenica number (will explain
+> in a bit) and if there is no narudzbenica then patient name is fine. Naziv dentalnog
+> laboratorija needs to be the laboratory name, address is lab address. in podaci o
+> proizvodu naziv proizvoda needs to be "Vrsta radova" (whatever dentist ordered can be
+> multiple and then 1 per row). identifikacija materijala needs to be whatever materials
+> worker put in while creating product (name of material and then lot number). checkbox
+> always needs to be x marked on YES. on the bottom "proizvod izrađen po namjeni..."
+> needs to be patient name and last name."
+
+What was built:
+
+- **`20270206100000_declarations.sql`** (the 47th migration): the table `declarations`
+  (one row per invoice: the number), a table of a laboratory's work with its wall, its
+  view and its tier wall (45 such tables now); `save_declaration(invoice, number)` and
+  `declaration_document(invoice)`, both the owner's alone. The laboratory's "number
+  used last" is a row of `counters` (key `declaration`).
+- **The form is the owner's file**, copied to `public/templates/izjava.pdf`. It is a
+  fillable PDF with 43 fields, so the code reads where each value goes from the form
+  itself. The result is the form's page with the values on it and no fields.
+- **"Preuzmi izjavu"** on the owner's "Računi", beside "Preuzmi račun" (renamed from
+  "Preuzmi PDF"; an old record of cash keeps "Preuzmi PDF", and so does the doctor's
+  page), for an R1 made from jobs that stands and has its PDF. It opens a dialog with
+  the number (one more than the last, or the declaration's own), the owner confirms or
+  changes it, and the sheet is saved as "Izjava-12.pdf".
+- The sheet: the number; the clinic's name as on the invoice; "radni nalog" = the
+  number of the clinic's purchase order, the patient's name while there is none; the
+  laboratory's name and address as on the invoice; a row per job with its work type
+  and "Material, LOT number" for each material used on it; X on "DA" in each row; the
+  patient at the bottom.
+
+**Choices I made where the owner's words left room** (all in OWNER_TODO):
+
+1. **Nothing of the sheet is stored**, only its number. It is drawn again at every
+   press from the data of that moment, so a purchase order made later appears on it,
+   and a work type, a material or a patient changed later changes it too. BUILD_PHASES
+   wanted a stored copy that never changes, with versions; the regulation asks the
+   laboratory to keep the statement for 10 years (15 for implantable devices). **The
+   owner keeps the downloaded PDF** until they say it should be stored here.
+2. "(MJESTO, DATUM)" and "(IME I PREZIME I POTPIS)" are left empty, for the hand: the
+   laboratory's address is one text, so there is no town to print, and the owner did
+   not say which day.
+3. A number can be used twice (the owner may start from 1 each year); nothing warns.
+4. "will explain in a bit" about the purchase order was not explained yet: the number
+   is the one of the clinic's "narudžbenica" that exists today (made by the doctor
+   from the invoice, so usually AFTER the invoice).
+5. The materials of a job are all that were used on it and not taken back, also those
+   of a stage that was repeated after a correction. BUILD_PHASES wanted the owner to
+   confirm which LOTs are in the final product; not built.
+6. A job without a patient (a partner laboratory's) shows its number where the patient
+   would be.
+7. The accountant gets no declaration (it names the patient); the clinic gets none
+   either (BUILD_PHASES: "sharing with the clinic"; the owner spoke of the owner's
+   button only).
+8. The column "ime proizvođača" of the form's heading is not filled: the owner asked
+   for the material's name and its LOT.
+
+**Not built of BUILD_PHASES' Phase 13:** the stored copy and its versions, the archive,
+sharing with the clinic, the check before it is made, the owner's confirmation of LOTs
+after a repeated stage, and the search "from a LOT to every declaration" (the history
+of a LOT lists the jobs it was used on, as before).
+
+**Found by the tests and fixed.** The whole browser run failed once, in the new test:
+its invented patient's name is long, and in the short field "radni nalog" it was cut
+with "…" whenever its random letters were wide ones. A real name can be as long, so a
+value that does not fit a field on one line now takes two lines in smaller letters and
+is cut only when two lines do not hold it (`line` in `pdf/layout.ts`; a unit test
+draws such a name). The test now counts the name however it was drawn.
+
+**Test results (2027-01-02, this computer).**
+
+- `npm run check`: lint, types and formatting clean; 78 unit test files, 759 tests (the
+  sheet is drawn and read back, each value inside the form's own field).
+- `npm run test:db:lite`: 45 files, 3,702 tests (`430_declarations` 39, `390` 151,
+  `410` 82, `900` 46: the audit, section E included).
+- The migration rehearsed on a filled database (every earlier migration and the
+  audit's fixtures in place, then this one): applied, no row count changed, the audit
+  there passes (44 assertions).
+- The demo made on a spare port with the changed seed: finished and checked itself.
+- Browser tests, the whole suite, both projects: 401 passed, 35 skipped, 1 failed (the
+  one above). After the fix `declarations.spec.ts` twice over on both projects: all
+  pass.
+- Nothing was tried on the hosted project or on the live site.
 
 ## Hosted set-up (2026-12-27, after Phase 2)
 

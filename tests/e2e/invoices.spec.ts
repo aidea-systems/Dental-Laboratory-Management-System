@@ -105,7 +105,7 @@ test.describe("invoices for the accountant (D27)", () => {
     // The PDF comes back byte for byte, under its own name.
     const saved = await download(
       accountantPage,
-      card.getByRole("button", { name: `Preuzmi PDF račun ${number}` }),
+      card.getByRole("button", { name: `Preuzmi račun ${number}` }),
     );
     expect(saved.name).toBe(pdf.name);
     expect(saved.bytes.equals(pdf.buffer)).toBe(true);

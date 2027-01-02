@@ -22,6 +22,7 @@ import { DateInput } from "@/components/ui/date-input";
 import { FormDialog } from "@/components/ui/form-dialog";
 import { Input, Textarea } from "@/components/ui/input";
 import { useToast } from "@/components/ui/toast";
+import { DeclarationButton } from "@/features/declarations/components/declaration-button";
 import { PaymentStatusBadge } from "@/features/finance/components/parts";
 import { PaymentDialog } from "@/features/finance/components/payment-dialogs";
 import { fromCents, toCents } from "@/features/finance/money";
@@ -75,8 +76,20 @@ function DownloadInvoiceButton({ invoice }: { invoice: InvoiceRow }) {
       variant="secondary"
       icon={<Download aria-hidden="true" className="size-5" />}
     >
-      {t("invoices.list.download")}
-      <span className="sr-only">{` ${t("invoices.list.ofInvoice", { number: invoice.number })}`}</span>
+      {/* "Preuzmi račun" (the owner, 2027-01-02), read out with the number: "Preuzmi
+          račun 5/2027". A record of cash from before is not an invoice, so its button
+          keeps the old words. */}
+      {invoice.kind === "cash" ? (
+        <>
+          {t("invoices.list.download")}
+          <span className="sr-only">{` ${t("invoices.list.ofInvoice", { number: invoice.number })}`}</span>
+        </>
+      ) : (
+        <>
+          {t("invoices.list.downloadInvoice")}
+          <span className="sr-only">{` ${invoice.number}`}</span>
+        </>
+      )}
     </ActionButton>
   );
 }
@@ -685,6 +698,15 @@ export function InvoiceRows({
                   ) : (
                     <DownloadInvoiceButton invoice={invoice} />
                   )}
+                  {/* The declaration of the products on it: for an invoice made from
+                      jobs that stands, and the owner's alone (it names the patient). */}
+                  {reader === "owner" &&
+                  !invoice.pending &&
+                  !voided &&
+                  invoice.source === "created" &&
+                  invoice.kind === "r1" ? (
+                    <DeclarationButton invoice={invoice} />
+                  ) : null}
                   {reader === "owner" && !invoice.pending && !voided ? (
                     <>
                       {invoice.source === "uploaded" ? (

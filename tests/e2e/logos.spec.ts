@@ -131,7 +131,7 @@ test.describe("logos", () => {
     const number = made.data?.number as string;
     const saved = await download(
       page,
-      invoiceCard(page, number).getByRole("button", { name: /^Preuzmi PDF/ }),
+      invoiceCard(page, number).getByRole("button", { name: /^Preuzmi račun/ }),
     );
     expect(saved.bytes.subarray(0, 5).toString()).toBe("%PDF-");
     expect(await picturesIn(saved.bytes)).toBe(1);

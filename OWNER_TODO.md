@@ -181,6 +181,44 @@ Do the steps in this order. Each one says how you know it worked.
 > live application**, because nothing was clicked there: a doctor's first sign-in with
 > an authenticator app, "Računi", and "Laboratoriji" → "Novi laboratorij" with "Paket".
 >
+> **Built on 2027-01-02, NOT live yet** (it waits for your yes to push and to apply one
+> migration): **"Preuzmi izjavu"**, the declaration on your form.
+>
+> - On "Financije" → "Računi", every R1 invoice made from jobs has "Preuzmi izjavu"
+>   beside "Preuzmi račun" (that is the new name of "Preuzmi PDF").
+> - The press opens the number: one more than the last one you used (1 the first
+>   time). Confirm it or type another; the next declaration goes on from what you
+>   typed. Pressing again on the same invoice shows its number, and you can correct it.
+> - The PDF is your form filled in: the number, the clinic's name, the purchase
+>   order's number (the patient's name while the clinic has made no purchase order),
+>   your laboratory's name and address as on the invoice, one row per job with the
+>   work type and each material with its LOT, X on "DA" in every row, the patient at
+>   the bottom.
+>
+> **Say if you want any of these changed** (the choices I made where your words left
+> room):
+>
+> 1. **The sheet is not stored in the application**, only its number. Every press
+>    draws it again from today's data. Keep the PDF you download: the regulation
+>    asks the laboratory to keep the statement for 10 years (15 for implantable
+>    devices). Say if the application should keep each declaration as it was made.
+> 2. "(Mjesto, datum)" and "(Ime i prezime i potpis)" stay empty, to be written by
+>    hand. Say if the date (which day: today's, the invoice's, the delivery's?) and
+>    a town should be printed.
+> 3. You said you "will explain in a bit" about the purchase order's number. For now
+>    it is the number of the "narudžbenica" the doctor makes from the invoice, so a
+>    declaration downloaded before the doctor made it shows the patient's name there.
+> 4. A number can be used twice (so that you can start from 1 each year); nothing
+>    warns you.
+> 5. The materials of a job are everything that was entered on it and not taken
+>    back, also from a stage that was repeated after a correction.
+> 6. The heading of the form also asks for the material's manufacturer ("ime
+>    proizvođača"); you asked for name and LOT, so that is what is printed.
+> 7. Only you get the declaration: the accountant and the clinic do not (it names
+>    the patient). Say if the clinic should be able to download it too.
+> 8. The doctor's page "Računi" still says "Preuzmi PDF"; you spoke of your own
+>    page.
+>
 > **Live since 2027-01-02** (you said "yes push it and apply the migrations"): your
 > six requests of 2027-01-01. The three migrations are applied (46 in all) and the code
 > is on GitHub and Vercel. **Yours to try on the live application**, because nothing
@@ -851,9 +889,12 @@ first three are the expensive ones (BUILD_PHASES section 7).
       month you know well and compare each column with your own figures. The page
       lists what is counted in which month; say where your accountant counts
       differently (for example materials when bought, not when used).
-- [ ] **New in Phase 14: the template of the declaration (Phase 13).** You said you
-      would send it. Phase 13 waits for it; Phase 14 was built first.
-- [ ] **Q6** A current declaration as a sample, and who confirms its text. (Phase 13)
+- [x] **The template of the declaration (Phase 13).** Received on 2027-01-02
+      ("Pravilnik o medicinskim proizvodima - Izjava.pdf") and built on it; see the
+      top of this file for what is open about it.
+- [ ] **Q6** Who confirms the declaration's text and what is printed on it (a
+      regulatory adviser)? The form is yours; what the application fills in is what
+      you said on 2027-01-02. (Phase 13)
 - [ ] **Q7** How long is each kind of record kept? Which products count as implantable?
 - [ ] **Q8** Is the laboratory in the VAT system? What issues e-invoices today? (Phase 12)
 - [ ] **Q9** What exactly does the accountant need, and in which format? (Phases 11, 12)

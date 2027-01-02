@@ -1026,6 +1026,10 @@ export async function seedDemo({
   // The clinic's purchase order for the first invoice, made by its dentist; the second
   // invoice is left for "Kreiraj narudžbenicu" to be tried.
   await call(dentists.doktor.api, "create_clinic_order", { p_invoice_id: ordered });
+  // "Preuzmi izjavu" (the owner, 2027-01-02): the first invoice has its declaration, with
+  // the number 1, so the second one is offered 2. Only the number is kept: the sheet is
+  // drawn when the owner asks for it.
+  await call(owner, "save_declaration", { p_invoice_id: ordered, p_number: 1 });
   // "Pošalji e-poštom" (the owner, 2026-12-30): an address saved for the quick fill, and
   // the first invoice as one that has gone out already, so the list shows "Poslano … na …".
   // The record is made by the two functions the sending itself calls; no e-mail leaves

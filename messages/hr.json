@@ -2004,7 +2004,8 @@
       "payments": "Uplate ordinacije",
       "pay": "Upiši uplatu",
       "paidInFull": "Sve s ovog dokumenta je već plaćeno.",
-      "title": "Računi"
+      "title": "Računi",
+      "downloadInvoice": "Preuzmi račun"
     },
     "errors": {
       "notFound": "Račun nije pronađen. Osvježite stranicu pa pokušajte ponovno.",
@@ -3833,5 +3834,26 @@
       "noteHint": "Bilješka za vas. Naručitelj je ne vidi."
     },
     "showPrice": "Prikaži cijenu"
+  },
+  "declarations": {
+    "button": "Preuzmi izjavu",
+    "ofInvoice": "uz račun {number}",
+    "title": "Izjava uz račun {number}",
+    "hintNew": "Predložen je broj za jedan veći od zadnjeg upisanog. Možete ga promijeniti.",
+    "hintExisting": "Ova izjava već ima svoj broj. Možete ga promijeniti.",
+    "byHand": "Mjesto, datum i potpis upisujete rukom na ispisanoj izjavi.",
+    "number": "Redni broj izjave",
+    "submit": "Preuzmi izjavu",
+    "failed": "Izjavu nije bilo moguće izraditi. Provjerite vezu i pokušajte ponovno.",
+    "errors": {
+      "notPossible": "Izjava se izrađuje samo uz račun (R1) izrađen iz poslova koji nije storniran.",
+      "numberInvalid": "Upišite redni broj izjave: cijeli broj od 1 do 999999.",
+      "unreadable": "Podatke za izjavu nije bilo moguće pročitati. Pokušajte ponovno."
+    },
+    "pdf": {
+      "documentTitle": "Izjava {number}",
+      "fileName": "Izjava-{number}.pdf",
+      "material": "{name}, LOT {lot}"
+    }
   }
 }

@@ -217,12 +217,14 @@ select tests.inside_as(tests.u('f1'));
 select is(
   (select string_agg(t.tbl || ': ' || tests.code(format('insert into public.%I default values', t.tbl)), '; ' order by t.tbl)
    from unnest(array['materials', 'clinic_prices', 'payments', 'external_costs', 'statements',
-                     'invoices', 'invoice_email_addresses', 'salary_records']) as t (tbl)),
-  'clinic_prices: P0001 full_tier_required; external_costs: P0001 full_tier_required; '
+                     'invoices', 'invoice_email_addresses', 'salary_records',
+                     'declarations']) as t (tbl)),
+  'clinic_prices: P0001 full_tier_required; declarations: P0001 full_tier_required; '
+  || 'external_costs: P0001 full_tier_required; '
   || 'invoice_email_addresses: P0001 full_tier_required; invoices: P0001 full_tier_required; '
   || 'materials: P0001 full_tier_required; payments: P0001 full_tier_required; '
   || 'salary_records: P0001 full_tier_required; statements: P0001 full_tier_required',
-  'no material, price list, payment, external cost, obračun, invoice, saved address or salary is written for a free laboratory'
+  'no material, price list, payment, external cost, obračun, invoice, saved address, salary or declaration is written for a free laboratory'
 );
 select is(
   tests.code($$update public.invoice_settings set updated_at = now() where laboratory_id = private.current_laboratory_id()$$),
@@ -252,7 +254,7 @@ select tests.inside_as(tests.u('a1'));
 select is(
   (select count(*) from unnest(array['materials', 'clinic_prices', 'payments', 'external_costs',
                                      'statements', 'invoices', 'invoice_email_addresses',
-                                     'salary_records']) as t (tbl)
+                                     'salary_records', 'declarations']) as t (tbl)
    where tests.code(format('insert into public.%I default values', t.tbl)) like '%full_tier_required%'),
   0::bigint, 'a full laboratory is not asked about its tier'
 );

@@ -141,7 +141,7 @@ describe("server actions", () => {
   // the open inquiries of their own clinic); this list is so that opening an action to
   // another role is a decision somebody wrote down.
   const OWNER_FEATURES =
-    /features\/(accounts|clinics|connections|corrections|delivery|export|files|finance|inquiries|invoices|jobs|materials|overview|production|retention|salaries|statements|templates|tiers|work-types)\//;
+    /features\/(accounts|clinics|connections|corrections|declarations|delivery|export|files|finance|inquiries|invoices|jobs|materials|overview|production|retention|salaries|statements|templates|tiers|work-types)\//;
   const NOT_OWNER_ONLY: Record<string, string> = {
     // A dentist sends, corrects and answers an inquiry (Phase 4).
     submitInquiryAction: 'requireRole("dentist")',
@@ -213,6 +213,7 @@ describe("server actions", () => {
       "features/communication/actions.ts",
       "features/connections/actions.ts",
       "features/corrections/actions.ts",
+      "features/declarations/actions.ts",
       "features/delivery/actions.ts",
       "features/demo-viewer/actions.ts",
       "features/export/actions.ts",

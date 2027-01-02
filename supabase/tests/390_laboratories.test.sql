@@ -122,7 +122,7 @@ insert into tests.walled values
   ('correction_requests'), ('correction_instructions'), ('prototype_reviews'),
   ('deliveries'), ('deadline_notices'), ('external_costs'), ('stage_assignments'),
   ('payments'), ('payment_allocations'), ('statements'), ('statement_jobs'),
-  ('invoices'), ('invoice_items'), ('purchase_orders'),
+  ('invoices'), ('invoice_items'), ('purchase_orders'), ('declarations'),
   ('invoice_emails'), ('invoice_email_items'), ('invoice_email_addresses'),
   ('salary_records');
 
@@ -186,7 +186,7 @@ select set_eq(
     where c.relnamespace = 'public'::regnamespace and c.relkind = 'r'
       and c.relname <> 'laboratory_clinics'$$,
   'select tbl from tests.walled',
-  'each of the 44 tables of a laboratory''s work says, on every row, whose it is'
+  'each of the 45 tables of a laboratory''s work says, on every row, whose it is'
 );
 select set_eq(
   $$select c.relname::text from pg_class c
@@ -716,7 +716,7 @@ insert into public.laboratory_clinics (laboratory_id, clinic_id) values
 select tests.login_as(tests.u('b1'));
 select is(
   tests.sees_of(tests.id('lab_a')), 0::bigint,
-  'the owner of the second laboratory reads no row of the first one''s work, in any of the 44 tables'
+  'the owner of the second laboratory reads no row of the first one''s work, in any of the 45 tables'
 );
 select set_eq(
   'select s.tbl from tests.sees() s where s.n > 0',
