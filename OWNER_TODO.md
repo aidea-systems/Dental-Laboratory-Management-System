@@ -201,6 +201,9 @@ Do the steps in this order. Each one says how you know it worked.
 > - **The invoice** prints a line per kind with its amount. **The declaration** has a
 >   row per kind, with the materials of its stages beside it (and the materials of
 >   stages done for "Sve vrste radova" beside every kind).
+> - **The doctor's purchase order (narudžbenica)** has the same lines as its invoice:
+>   a line per kind with its amount, each with the job's number and the doctor (you,
+>   2027-01-02: "narudzbenica needs to have line per item").
 > - A job with one kind of work looks exactly as before, and every job you have keeps
 >   its one kind.
 >
@@ -214,13 +217,13 @@ Do the steps in this order. Each one says how you know it worked.
 >    until you type it (it is then on "Poslovi bez cijene"), instead of a sum of the
 >    kinds that do have one.
 > 3. Adding or removing a kind later does **not** change the job's price by itself:
->    open "Promijeni cijenu" and type the amounts. Until you do, an invoice prints one
->    line for the whole job.
+>    open "Promijeni cijenu" and type the amounts. Until you do, an invoice and its
+>    purchase order print one line for the whole job, naming all its kinds.
 > 4. A kind for which a stage was already finished cannot be removed from the job.
 > 5. The kind chosen on a finished stage cannot be corrected afterwards (there is no
 >    screen for it). Say if you need one.
-> 6. The doctor's purchase order (narudžbenica) still has one line per job, now naming
->    all its kinds: you said not to touch it.
+> 6. Three crowns are ONE line on the purchase order too ("Keramička krunica × 3"),
+>    as on the invoice, not three lines.
 > 7. A laboratory on the free tier types one price for the whole job, as before.
 >
 > **Live since 2027-01-02** (pushed, its migration applied): **"Preuzmi izjavu"**, the

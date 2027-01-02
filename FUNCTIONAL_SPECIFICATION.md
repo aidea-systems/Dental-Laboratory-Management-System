@@ -762,6 +762,9 @@ phone reached from "Profil"):
     the clinic's own series of the year, the day the first of the invoice's jobs was
     received as its date, the invoice's lines and total, and a reference to the invoice.
     No patient is on it.
+  - Its lines are the ones the invoice prints: for a job with several kinds of work a
+    line per kind with its amount ("Keramička krunica × 3"), each with the job's number
+    and the doctor; one line naming all the kinds where the job's price is one amount.
   - One order per invoice, never changed or deleted. None for a cash document, an
     uploaded invoice or a cancelled invoice: those have "Preuzmi PDF" alone.
   - The clinic's logo for its orders is put in place on the same page.

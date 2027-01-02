@@ -328,6 +328,30 @@ test.describe("several kinds of work on one job", () => {
     // "DA" is marked on each of the three rows.
     expect(words.split(" ").filter((word) => word === "X")).toHaveLength(3);
 
+    // The clinic's purchase order for that invoice: a line per kind as well, each with
+    // the job and the doctor, and the same amounts.
+    const dentistPage = await freshWindow(browser);
+    await signInDentist(dentistPage, clinic);
+    await dentistPage.goto("/doktor/racuni");
+    const invoices = dentistPage.getByRole("region", { name: "Računi", exact: true });
+    const order = await download(
+      dentistPage,
+      invoices.getByRole("button", { name: `Kreiraj narudžbenicu za račun ${invoiceNumber}` }),
+    );
+    const ordered = squash(await pdfText(order.bytes));
+    const numbered = await owner.from("jobs").select("number").eq("id", jobId).single();
+    const jobNumber = numbered.data?.number as string;
+    for (const kind of [implant, `${crown} × 3`, denture]) {
+      const line = `${kind}, posao ${jobNumber}, ${clinic.dentistName}`;
+      expect(timesIn(ordered, line), line).toBe(1);
+    }
+    expect(ordered).not.toContain(squash(`${implant}, ${crown}`));
+    expect(timesIn(ordered, "500,00")).toBe(1);
+    expect(timesIn(ordered, "300,00")).toBe(2);
+    expect(ordered).toContain(squash("1.100,00"));
+    expect(ordered).not.toContain(squash(patient));
+
+    await dentistPage.context().close();
     await page.context().close();
   });
 

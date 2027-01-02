@@ -19,7 +19,7 @@
 
 begin;
 
-select plan(61);
+select plan(64);
 
 -- ---------------------------------------------------------------------------------------
 -- Helpers and fixtures (rolled back at the end)
@@ -109,6 +109,16 @@ $$;
 create function tests.lot(p_number text) returns uuid
 language sql stable security definer
 as $$ select l.id from public.material_lots l where l.lot_number = p_number $$;
+
+-- The PDF of an invoice arrives in Storage, as the owner's browser sends it.
+create function tests.arrive(p_invoice text) returns void
+language sql security definer
+as $$
+  insert into storage.objects (bucket_id, name, owner, metadata)
+  select i.bucket, i.storage_path, i.uploaded_by,
+         jsonb_build_object('size', 1, 'mimetype', 'application/pdf')
+  from public.invoices i where i.id = tests.id(p_invoice)
+$$;
 
 create function tests.changes_of(p_job text) returns bigint
 language sql stable security definer
@@ -792,8 +802,45 @@ select is(
   'and the price is still known kind by kind'
 );
 
--- What the clinic reads names every kind, too.
+-- The invoice's PDF arrives, so the clinic can order by it.
+select tests.arrive('invoice');
+select public.finish_invoice(tests.id('invoice'));
+
+-- The clinic's purchase order repeats the invoice's lines: a line per kind, too.
 select tests.login_as(tests.u('a4'));
+select public.create_clinic_order(tests.id('invoice'));
+select results_eq(
+  format(
+    $$select i ->> 'description', (i ->> 'amount')::numeric, i ->> 'job_number',
+             (i ->> 'position')::integer
+      from jsonb_array_elements(public.clinic_order_document(%L) -> 'items')
+        with ordinality as x (i, n)
+      order by x.n$$, tests.id('invoice')),
+  format(
+    $$values
+      ('Implantat'::text, 500.00::numeric, %1$L::text, 1),
+      ('Keramička krunica × 3', 300.00, %1$L, 2),
+      ('Proteza', 300.00, %1$L, 3),
+      ('Keramička krunica', 120.00, %2$L, 4),
+      ('Implantat, Proteza', 700.00, %3$L, 5)$$,
+    (select j.number from public.jobs j where j.id = tests.id('big')),
+    (select j.number from public.jobs j where j.id = tests.id('single')),
+    (select j.number from public.jobs j where j.id = tests.id('lump'))),
+  'the clinic''s purchase order has a line per kind as the invoice prints them, each with its job'
+);
+select is(
+  (select sum((i ->> 'amount')::numeric)
+   from jsonb_array_elements(public.clinic_order_document(tests.id('invoice')) -> 'items') i),
+  (select (public.clinic_order_document(tests.id('invoice')) ->> 'amount')::numeric),
+  'and its lines add up to the order'
+);
+select is(
+  (select jsonb_agg(distinct i ->> 'dentist_name')
+   from jsonb_array_elements(public.clinic_order_document(tests.id('invoice')) -> 'items') i),
+  '["Doktor A"]'::jsonb, 'every line names the doctor of its job'
+);
+
+-- What the clinic reads names every kind, too.
 select is(
   (select d.work_type_name || ' / ' || d.price from public.clinic_debt() d
    where d.job_id = tests.id('big')),

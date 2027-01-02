@@ -1052,7 +1052,11 @@ quantity, work_type:work_types(name))`, written out in the select (the types are
   label, its amount the job's price), and the row's `lines` is what is printed and
   which kinds each printed line is about (`private.invoice_lines_of`);
   `invoice_document` hands the printed lines over as `items`, so the PDF code knows
-  nothing of kinds. On an invoice that stands neither the price nor how it splits
+  nothing of kinds. **The clinic's purchase order has the same lines** (the owner,
+  2027-01-02: "narudzbenica needs to have line per item"): `clinic_order_document`
+  hands over the invoice's printed lines, each with its job's number and doctor, so
+  an order and its invoice always say the same; whatever changes what an invoice
+  prints changes both functions. On an invoice that stands neither the price nor how it splits
   changes (`job_invoiced`). **Nothing is fiscalised or sent anywhere** (the
   owner's decision of 2026-12-28), and no VAT is calculated. It takes a request key: the
   same key twice makes one invoice.

@@ -1803,8 +1803,15 @@ one kind shows no such list anywhere.
 6. A job priced as ONE figure (typed that way, or a free laboratory's) is one line on
    the invoice, naming all its kinds; its declaration still has a row per kind.
 7. A stage repeated after a correction says its kind again when it is finished.
-8. A purchase order (narudžbenica) still has one line per job, now naming all the
-   kinds; the owner said not to touch it.
+8. **A purchase order (narudžbenica) has the invoice's printed lines** (the owner,
+   after reading the first report, 2027-01-02: "narudzbenica needs to have line per
+   item"; it had been left with one line per job because of "lets not touch
+   narudzbenica"). `clinic_order_document` hands over what `invoice_document` does: a
+   line per kind with its amount where the invoice prints one, each with the job's
+   number and the doctor. Three crowns are one line ("Keramička krunica × 3"), as on
+   the invoice. Nothing else of the order changed (its number, its day, one per
+   invoice), and the code that draws it is untouched. The change is in the same
+   migration, which was not applied yet.
 9. The kind of a finished stage cannot be corrected afterwards. There is no screen for
    it; say if one is needed.
 10. Jobs that exist keep their one kind with quantity 1, and their finished stages
@@ -1832,14 +1839,20 @@ one kind shows no such list anywhere.
 
 - `npm run check`: lint, types and formatting clean; 80 unit test files, 779 tests (the
   list of kinds and its field are new; the forms' and drafts' tests follow the list).
-- `npm run test:db:lite`: 46 files, 3,763 tests (`440_job_work_types` 61; `390` and
-  `900` with the new table, the two new functions and the two list parameters;
-  section E included).
+- `npm run test:db:lite`: 46 files, 3,766 tests (`440_job_work_types` 64, the last
+  three about the purchase order's lines; `390` and `900` with the new table, the two
+  new functions and the two list parameters; section E included). Run again in full
+  after the purchase order's function was added to the migration.
 - The migration rehearsed on a filled database (the 47 applied migrations and the
   audit's fixtures in place, then this one): applied; no row count of an existing
   table changed; each of the 8 jobs there got exactly its one kind, once, in its own
   laboratory; nothing of the fill is in the audit log; no split of a price and no
-  printed line was invented; the audit there passes (44 assertions).
+  printed line was invented; the audit there passes (44 assertions). Rehearsed again
+  after the purchase order's function was added: applied, no row count changed. (The
+  rehearsal lists the tables and functions BEFORE it applies the migration, so with
+  the audit as it is committed now it reports the new table and the two new functions
+  as missing, eight assertions that name nothing else; the audit itself, in the whole
+  suite above, passes.)
 - `npm run backup:rehearse`: 18 of 18 checks (62 tables, 2,484 rows, 13 files restored
   identically). It makes the demo with the changed seed, which finished and checked
   itself.
@@ -1848,7 +1861,11 @@ one kind shows no such list anywhere.
   `scenario-1-dentist-inquiry`, `partner-laboratory` and `job-work-types` on both
   projects, 33 passed, 4 skipped. `job-work-types.spec.ts` reads the invoice's PDF (a
   line per kind) and the declaration's PDF (a row per kind, the materials beside the
-  right ones) back from the downloads.
+  right ones) back from the downloads. After the purchase order's lines:
+  `job-work-types` (the doctor presses "Kreiraj narudžbenicu" and the order's PDF has
+  the three lines, each with the job and the doctor), `job-invoices`, `logos` and
+  `declarations` on both projects, 32 passed, 1 skipped. The whole suite was not run
+  again after the two later changes.
 - The types file was extended with the difference between the generator's output
   before and after the migration (a throwaway database); it is to be generated again
   from the hosted project once the migration is applied there.

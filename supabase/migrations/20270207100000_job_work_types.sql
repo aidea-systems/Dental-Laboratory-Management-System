@@ -1656,6 +1656,76 @@ begin
 end
 $function$;
 
+-- clinic_order_document: the purchase order has the invoice's printed lines
+CREATE OR REPLACE FUNCTION public.clinic_order_document(p_invoice_id uuid)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ STABLE SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare
+  v_clinic uuid := private.current_clinic_id();
+  v_invoice public.invoices;
+  v_order public.purchase_orders;
+begin
+  if not private.has_role('dentist') or v_clinic is null then
+    raise exception 'not_allowed' using errcode = '42501';
+  end if;
+  select o.* into v_order
+  from private.purchase_orders o
+  where o.invoice_id = p_invoice_id and o.clinic_id = v_clinic;
+  if not found then
+    raise exception 'order_not_found';
+  end if;
+  select i.* into v_invoice from private.invoices i where i.id = v_order.invoice_id;
+
+  return jsonb_build_object(
+    'number', v_order.number,
+    'order_date', v_order.order_date,
+    'invoice_number', v_invoice.number,
+    'invoice_date', v_invoice.issue_date,
+    'amount', v_invoice.amount,
+    'buyer', jsonb_build_object(
+      'name', v_invoice.clinic_name,
+      'address', v_invoice.customer_address,
+      'oib', v_invoice.customer_oib
+    ),
+    'supplier', jsonb_build_object(
+      'name', v_invoice.issuer_name,
+      'address', v_invoice.issuer_address,
+      'oib', v_invoice.issuer_oib
+    ),
+    -- The lines the invoice prints: a line per kind of work of each job, or the job's
+    -- one line. The order is for that invoice, so the two say the same.
+    'items', coalesce(
+      (
+        select jsonb_agg(
+          jsonb_build_object(
+            'position', x.printed,
+            'job_number', x.job_number,
+            'description', x.description,
+            'dentist_name', x.dentist_name,
+            'amount', x.amount
+          )
+          order by x.printed
+        )
+        from (
+          select (row_number() over (order by it.position, l.n))::integer as printed,
+                 it.job_number, it.dentist_name,
+                 coalesce(l.line ->> 'description', it.description) as description,
+                 coalesce((l.line ->> 'amount')::numeric(12, 2), it.amount) as amount
+          from private.invoice_items it
+          left join lateral jsonb_array_elements(it.lines) with ordinality as l (line, n)
+            on true
+          where it.invoice_id = v_invoice.id
+        ) x
+      ),
+      '[]'::jsonb
+    )
+  );
+end
+$function$;
+
 -- The declaration: a row per kind
 create or replace function public.declaration_document(p_invoice_id uuid) returns jsonb
 language plpgsql stable security definer set search_path = ''
