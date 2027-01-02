@@ -1,6 +1,7 @@
-import { ClipboardList } from "lucide-react";
+import { CalendarDays, ClipboardList } from "lucide-react";
 import type { Metadata } from "next";
 import { PageHeader } from "@/components/layout/page-header";
+import { PageLink } from "@/components/layout/page-link";
 import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { ProductionJobList } from "@/features/production/components/job-card";
@@ -21,6 +22,17 @@ export default async function AllJobsPage() {
   return (
     <>
       <PageHeader title={t("production.all.title")} />
+      {/* The calendar is the same jobs by their day, so it belongs with this page (the
+          owner, 2027-01-02: "calendar needs to be under All jobs not my jobs"). It is
+          above the list: the list can be long, and on a phone this is the way to it. */}
+      <div className="mb-4">
+        <PageLink
+          href="/zaposlenik/kalendar"
+          icon={<CalendarDays aria-hidden="true" className="size-7 shrink-0 text-brand-700" />}
+          title={t("production.calendar.title")}
+          description={t("production.calendar.link")}
+        />
+      </div>
       {jobs.length === 0 ? (
         <Card>
           <EmptyState icon={<ClipboardList />} title={t("production.all.empty")} />

@@ -736,8 +736,8 @@
     "summary": {
       "button": "Posao skraćeno",
       "failed": "PDF nije bilo moguće izraditi. Provjerite vezu i pokušajte ponovno.",
-      "documentTitle": "Posao {number}",
-      "subtitle": "Posao {number} · izrađeno {date}",
+      "documentTitle": "Posao skraćeno",
+      "subtitle": "Izrađeno {date}",
       "fileName": "Posao-{number}.pdf"
     }
   },

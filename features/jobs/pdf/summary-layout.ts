@@ -16,9 +16,9 @@ export interface SummarySection {
 export interface JobSummaryPage {
   /** The title of the file's own description. */
   documentTitle: string;
-  /** What the job is called: its patient, or its number. */
+  /** What the job is called: its patient, or the kind of work where there is none. */
   title: string;
-  /** Under the title: the job's number and the day the sheet was made. */
+  /** Under the title: the day the sheet was made. Never the job's number. */
   subtitle: string;
   sections: SummarySection[];
 }

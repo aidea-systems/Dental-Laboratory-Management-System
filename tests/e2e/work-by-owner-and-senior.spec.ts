@@ -124,7 +124,7 @@ test.describe("the owner works as well", () => {
     // The two boxes: "Pregled" and "Pacijent".
     for (const part of [
       patient,
-      `Posao ${job.number}`,
+      "Izrađeno ",
       "Pregled",
       dentist.clinicName,
       "14.10.2031.",
@@ -135,7 +135,8 @@ test.describe("the owner works as well", () => {
       expect(text, part).toContain(part);
     }
     // Nothing of the other boxes: no stage, no instruction for the laboratory, no money.
-    for (const part of ["Priprema", "Kontrola", "Uputa samo za laboratorij.", "€"]) {
+    // And no job number (the owner, 2027-01-02): it is in the file's name alone.
+    for (const part of ["Priprema", "Kontrola", "Uputa samo za laboratorij.", "€", job.number]) {
       expect(text, part).not.toContain(part);
     }
   });
@@ -270,15 +271,21 @@ test.describe("the employees' calendar", () => {
 
     const page = await freshWindow(browser);
     await signInEmployee(page, employee);
-    // In the side menu on a desktop; from "Moji poslovi" on a phone.
+    // The calendar belongs with "Svi poslovi" (the owner, 2027-01-02): right under it in
+    // the side menu on a desktop, and a link at the top of that page, which is the way
+    // to it on a phone. "Moji poslovi" has no link to it.
+    const cardLink = page.getByRole("main").getByRole("link", { name: /^Kalendar/ });
+    await expect(cardLink).toHaveCount(0);
+    await navLink(page, "Svi poslovi").click();
+    await expect(heading(page, "Svi poslovi")).toBeVisible();
     if (testInfo.project.name === "desktop") await navLink(page, "Kalendar").click();
-    else
-      await page
-        .getByRole("main")
-        .getByRole("link", { name: /Kalendar/ })
-        .click();
+    else await cardLink.click();
     await expect(page).toHaveURL(/\/zaposlenik\/kalendar$/);
     await expect(heading(page, "Kalendar")).toBeVisible();
+    // On a phone "Svi poslovi" stays the current item of the bar.
+    if (testInfo.project.name === "mobile") {
+      await expect(navLink(page, "Svi poslovi")).toHaveAttribute("aria-current", "page");
+    }
 
     await page.goto("/zaposlenik/kalendar?mjesec=2033-03");
     const link = rowOf(page, job.number).filter({ visible: true }).first();

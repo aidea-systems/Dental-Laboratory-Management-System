@@ -194,8 +194,12 @@ Do the steps in this order. Each one says how you know it worked.
 > - **The invoice's PDF** says the work type alone in a line.
 > - **"Može kreirati poslove"**: "Korisnici" → "Pozovi korisnika" → "Zaposlenik" shows
 >   the box; an employee with the right has "Novi posao" in the menu.
-> - **The employees' "Kalendar"**: in the menu of every employee.
+> - **The employees' "Kalendar"**: in the menu of every employee, right under "Svi
+>   poslovi"; on a phone, the link at the top of the page "Svi poslovi" (2027-01-02:
+>   moved there from "Moji poslovi"; not pushed yet).
 > - **"Posao skraćeno"**: open a job as the owner; the button is in the box "Pregled".
+>   The sheet no longer shows the job's number (2027-01-02; not pushed yet); the
+>   number is still in the file's name.
 > - **The owner takes a job**: on a job with a free stage, "Preuzmi"; "Dodijeli" names
 >   you first in its list.
 >

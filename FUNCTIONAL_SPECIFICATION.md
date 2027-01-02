@@ -300,8 +300,9 @@ One menu item for the owner, "Vrste radova i predlošci", with two tabs.
 - **"Posao skraćeno"** (owner, on a job's page, in the box "Pregled"): saves a PDF with
   the patient as its title and the two boxes "Pregled" (clinic, doctor, work type, the
   four days, description) and "Pacijent" (name, reference, description of the case).
-  No stages, no instruction, no files, no money. It is drawn in the browser and stored
-  nowhere.
+  No stages, no instruction, no files, no money, and no job number (it is in the file's
+  name alone; under the title is the day the sheet was made). It is drawn in the
+  browser and stored nowhere.
 - **A senior employee can create jobs.** The owner ticks "Može kreirati poslove" when
   inviting an employee (the box appears when "Zaposlenik" is chosen), or switches it on
   and off for an employee on "Korisnici" ("Dopusti kreiranje poslova", "Ukloni
@@ -357,9 +358,11 @@ On the owner's job card, "Datoteke", in three parts:
 
 ## 9. Production (employees)
 
-Employee menu: "Svi poslovi", "Moji poslovi", "Dostupni", "Kalendar", "Moja aktivnost",
+Employee menu: "Svi poslovi", "Kalendar", "Moji poslovi", "Dostupni", "Moja aktivnost",
 "Profil", and "Novi posao" for an employee who can create jobs. The first page after
-signing in is "Moji poslovi"; on a phone "Kalendar" and "Novi posao" are reached from it.
+signing in is "Moji poslovi". "Kalendar" belongs with "Svi poslovi": it is right under
+it in the menu, and the page "Svi poslovi" begins with a link to it, which is the way
+to it on a phone. On a phone "Novi posao" is reached from "Moji poslovi".
 
 - **Kalendar** (since 2027-01-01): every job in production on the day it is due (the
   expected day, or the day the doctor asked for), a month at a time, each called by its

@@ -149,6 +149,25 @@ const NAVIGATION: Record<UserRole, NavItem[]> = {
       href: "/zaposlenik/svi",
       label: t("nav.allJobs"),
       icon: <LayoutList aria-hidden="true" className={icon} />,
+      only: "side",
+    },
+    {
+      // On a phone the calendar is reached from "Svi poslovi", so that item stays the
+      // current one on it (the bar holds four items and the calendar is not one).
+      href: "/zaposlenik/svi",
+      label: t("nav.allJobs"),
+      icon: <LayoutList aria-hidden="true" className={icon} />,
+      only: "bottom",
+      covers: ["/zaposlenik/kalendar"],
+    },
+    {
+      // Every job in production by the day it is due (the owner, 2027-01-01), right
+      // under "Svi poslovi", whose jobs it shows (the owner, 2027-01-02: "calendar
+      // needs to be under All jobs not my jobs").
+      href: "/zaposlenik/kalendar",
+      label: t("nav.calendar"),
+      icon: <CalendarDays aria-hidden="true" className={icon} />,
+      only: "side",
     },
     {
       // The home is "Moji poslovi" (SRS 3.2), and stays the current item on the page of a
@@ -165,15 +184,8 @@ const NAVIGATION: Record<UserRole, NavItem[]> = {
       icon: <Inbox aria-hidden="true" className={icon} />,
     },
     {
-      // Every job in production by the day it is due (the owner, 2027-01-01). On a phone
-      // it is reached from "Moji poslovi", as the two below: the bar holds four items.
-      href: "/zaposlenik/kalendar",
-      label: t("nav.calendar"),
-      icon: <CalendarDays aria-hidden="true" className={icon} />,
-      only: "side",
-    },
-    {
-      // Shown to an employee who can create jobs, and to nobody else (`Shell` below).
+      // Shown to an employee who can create jobs, and to nobody else (`Shell` below). On
+      // a phone it and "Moja aktivnost" are reached from "Moji poslovi".
       href: NEW_JOB_BY_EMPLOYEE,
       label: t("jobs.new"),
       icon: <CirclePlus aria-hidden="true" className={icon} />,

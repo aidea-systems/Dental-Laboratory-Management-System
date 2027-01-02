@@ -316,7 +316,9 @@ export default async function JobPage({ params }: PageProps<"/vlasnik/poslovi/[i
               <JobSummaryButton
                 number={job.number}
                 summary={{
-                  title: jobTitle(job),
+                  // The sheet shows no job number: a job without a patient (a partner
+                  // laboratory's) is headed by its kind of work.
+                  title: job.patientName ?? job.workTypeName,
                   sections: [
                     {
                       heading: t("jobs.card.overview"),

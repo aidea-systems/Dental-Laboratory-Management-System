@@ -18,7 +18,10 @@ export function JobSummaryButton({
   number,
   summary,
 }: {
-  /** The job's number: it is on the sheet under the title, and in the file's name. */
+  /**
+   * The job's number, for the file's name alone, so that two saved sheets differ. It is
+   * not on the sheet (the owner, 2027-01-02: "i dont want to see JOB-002 field on it").
+   */
   number: string;
   summary: Omit<JobSummaryPage, "documentTitle" | "subtitle">;
 }) {
@@ -30,9 +33,9 @@ export function JobSummaryButton({
     const saved = await saveJobSummaryPdf(
       {
         ...summary,
-        documentTitle: t("jobs.summary.documentTitle", { number }),
+        documentTitle: t("jobs.summary.documentTitle"),
         // The day is the day of the press, not of the page's loading.
-        subtitle: t("jobs.summary.subtitle", { number, date: formatDate(todayInZagreb()) }),
+        subtitle: t("jobs.summary.subtitle", { date: formatDate(todayInZagreb()) }),
       },
       t("jobs.summary.fileName", { number }),
     );

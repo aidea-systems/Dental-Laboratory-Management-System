@@ -1,15 +1,8 @@
-import {
-  CalendarDays,
-  ChevronRight,
-  CirclePlus,
-  ClipboardList,
-  History,
-  Inbox,
-} from "lucide-react";
-import type { Metadata, Route } from "next";
+import { CirclePlus, ClipboardList, History, Inbox } from "lucide-react";
+import type { Metadata } from "next";
 import Link from "next/link";
-import type { ReactNode } from "react";
 import { PageHeader } from "@/components/layout/page-header";
+import { PageLink } from "@/components/layout/page-link";
 import { buttonClasses } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -19,34 +12,6 @@ import { beginAs, requireRole } from "@/lib/auth/session";
 import { t, tPlural } from "@/lib/i18n";
 
 export const metadata: Metadata = { title: t("production.mine.title") };
-
-function PageLink({
-  href,
-  icon,
-  title,
-  description,
-}: {
-  href: Route;
-  icon: ReactNode;
-  title: string;
-  description: string;
-}) {
-  return (
-    <Link
-      href={href}
-      className="block rounded-2xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700"
-    >
-      <Card className="flex min-h-16 items-center gap-3 hover:border-brand-300">
-        {icon}
-        <div className="min-w-0 flex-1">
-          <p className="text-lg font-semibold text-slate-900">{title}</p>
-          <p className="text-slate-700">{description}</p>
-        </div>
-        <ChevronRight aria-hidden="true" className="size-6 shrink-0 text-slate-400" />
-      </Card>
-    </Link>
-  );
-}
 
 // "Moji poslovi" (SRS 3.2, 7.1): the first thing an employee sees is the work that is
 // theirs. A job stays here until its stage is completed, also overnight (SRS 7.6).
@@ -95,12 +60,6 @@ export default async function MyJobsPage() {
             description={t("production.newJob.link")}
           />
         ) : null}
-        <PageLink
-          href="/zaposlenik/kalendar"
-          icon={<CalendarDays aria-hidden="true" className={icon} />}
-          title={t("production.calendar.title")}
-          description={t("production.calendar.link")}
-        />
         <PageLink
           href="/zaposlenik/aktivnost"
           icon={<History aria-hidden="true" className={icon} />}

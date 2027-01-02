@@ -1596,6 +1596,29 @@ invitation and the switch on "Korisnici", the employee's "Novi posao" and "Kalen
 create jobs: the demo there was not made again, so Ana's right exists only on
 `npm run local`.
 
+### Two corrections of 2027-01-02 (built and tested; NOT pushed)
+
+The owner, after looking at the live site:
+
+1. "on worker profile calendar needs to be under All jobs not my jobs". The calendar
+   is every job in production by its day, so it goes with "Svi poslovi": in the side
+   menu "Kalendar" is now the second item, right under "Svi poslovi" (it was the
+   fourth, after "Dostupni"); the link to it moved from the page "Moji poslovi" to the
+   top of the page "Svi poslovi" (on a phone that link is the way to it); and on a
+   phone the bar keeps "Svi poslovi" lit while the calendar is open. The card that
+   links is now shared (`components/layout/page-link.tsx`). No change of the database.
+2. "posao skraceno button is good but i dont want to see JOB-002 field on it". The
+   sheet no longer says the job's number: under the patient's name is "Izrađeno" and
+   the day. A job without a patient (a partner laboratory's) is headed by its kind of
+   work. The number stays in the FILE's name ("Posao-JOB-0027.pdf"), so that two saved
+   sheets of one patient do not get the same name; say so if it is to go from there
+   too.
+
+Checks: `npm run check` clean (76 files, 744 unit tests); the browser tests of the
+menu, the calendar and the sheet (`accounts`, `work-by-owner-and-senior`) on both
+screen sizes: 79 passed, 2 skipped. The whole browser suite and the database tests
+were not run again: nothing of the database changed.
+
 ## Hosted set-up (2026-12-27, after Phase 2)
 
 - **GitHub:** private repository `aidea-systems/Dental-Laboratory-Management-System`, `main`

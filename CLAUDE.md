@@ -364,9 +364,14 @@ wait for one another, so they are kept few.
   the day it is due, drawn by the grid the owner's calendar uses (`MonthCalendar`,
   `features/overview/components/month-calendar.tsx`) from
   `listProductionJobs({ kind: "due", from, to })`. Days only, nothing that counts time,
-  and no finished job. On a phone it and "Novi posao" are reached from "Moji poslovi"
-  (`only: "side"`); "Novi posao" is in the menu of an employee who can create jobs and
-  of nobody else.
+  and no finished job. **It belongs with "Svi poslovi"** (the owner, 2027-01-02:
+  "calendar needs to be under All jobs not my jobs"): right under it in the side menu,
+  and a link at the top of that page (`PageLink`, `components/layout/page-link.tsx`),
+  which is the way to it on a phone, where the bar keeps "Svi poslovi" lit on the
+  calendar (the item is listed twice, once per shape of the menu, and the bar's one
+  `covers` the calendar). "Novi posao" (`only: "side"`) is in the menu of an employee
+  who can create jobs and of nobody else, and on a phone is reached from "Moji
+  poslovi".
 
 - Pages that belong together share one item of the owner's navigation and a row of tabs
   above each of them (`components/layout/owner-sections.tsx`: `FinanceTabs` for
@@ -488,7 +493,10 @@ wait for one another, so they are kept few.
   of the boxes "Pregled" and "Pacijent" and nothing else: no stage, no instruction, no
   file, no money. It is drawn in the owner's browser from what the page shows
   (`JobSummaryButton`, `features/jobs/pdf/summary-layout.ts`) and is stored and sent
-  nowhere. It holds the patient on purpose: it is the owner's own sheet.
+  nowhere. It holds the patient on purpose: it is the owner's own sheet. **The job's
+  number is not on the sheet** (the owner, 2027-01-02: "i dont want to see JOB-002
+  field on it"): its title is the patient (the kind of work for a job without one),
+  under it the day it was made; the number is in the file's name alone.
 - A financial figure is never part of a page as it loads (BUILD_PHASES 3.4). The section
   is closed every time, and its button calls an action that reads the figures
   (`MaterialCost` in `features/materials/components/job-materials.tsx`; "Prikaži iznose"

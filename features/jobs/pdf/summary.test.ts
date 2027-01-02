@@ -14,9 +14,9 @@ const fonts = {
 
 function summary(description: string): JobSummaryPage {
   return {
-    documentTitle: "Posao JOB-0042",
+    documentTitle: "Posao skraćeno",
     title: "Đurđa Šćepić",
-    subtitle: "Posao JOB-0042 · izrađeno 02.01.2027.",
+    subtitle: "Izrađeno 02.01.2027.",
     sections: [
       {
         heading: "Pregled",
@@ -57,7 +57,7 @@ describe("the job summary PDF", () => {
     expect(pages).toBe(1);
     for (const part of [
       "Đurđa Šćepić",
-      "Posao JOB-0042 · izrađeno 02.01.2027.",
+      "Izrađeno 02.01.2027.",
       "Pregled",
       "Ordinacija Čižmek",
       "dr. Željka Đurić",
