@@ -199,7 +199,7 @@ test.describe("a free laboratory", () => {
     await expect(statusWith(page, "Način isporuke je spremljen.")).toBeVisible();
     await button(page, "Označi kao isporučeno").click();
     await button(
-      dialogNamed(page, `Označiti posao ${number} kao isporučen?`),
+      dialogNamed(page, `Označiti posao ${TEST_PATIENT} kao isporučen?`),
       "Označi kao isporučeno",
     ).click();
     await expect(statusWith(page, "Posao je označen kao isporučen.")).toBeVisible();
@@ -246,13 +246,11 @@ test.describe("a free laboratory", () => {
     });
     expect(sent.error, "submit_inquiry").toBeNull();
     const jobId = sent.data as string;
-    const number = (await clinic.api.from("jobs").select("number").eq("id", jobId).single()).data
-      ?.number as string;
 
     await signInLaboratoryOwner(page, laboratory);
     await page.goto(`/vlasnik/poslovi/${jobId}`);
     await button(page, "Prihvati upit").click();
-    const accept = dialogNamed(page, `Prihvati upit ${number}`);
+    const accept = dialogNamed(page, `Prihvati upit ${TEST_PATIENT}`);
     await expect(accept.getByRole("combobox", { name: "Predložak izrade" })).toHaveCount(0);
     await button(accept, "Prihvati i započni posao").click();
     await expect(accept.getByText("Upišite broj.")).toBeVisible();

@@ -1,4 +1,6 @@
 import "server-only";
+import { jobNamed } from "@/features/jobs/labels";
+import { patientNamesByNumber, patientNamesOf } from "@/features/jobs/patient-names";
 import { todayInZagreb } from "@/lib/format";
 import { createClient } from "@/lib/supabase/server";
 import {
@@ -89,6 +91,12 @@ export async function getClinicFinance(clinicId: string): Promise<ClinicFinanceD
   }
   const row = summary.data[0];
   if (!row) return null;
+  // A job is called by its patient: the names of the open jobs, and of the jobs the
+  // payments name by number.
+  const [patients, byNumber] = await Promise.all([
+    patientNamesOf(jobs.data.map((job) => job.job_id)),
+    patientNamesByNumber(payments.data.flatMap((payment) => payment.job_numbers ?? [])),
+  ]);
 
   return {
     jobsValue: row.jobs_value,
@@ -102,6 +110,7 @@ export async function getClinicFinance(clinicId: string): Promise<ClinicFinanceD
     openJobs: jobs.data.map((job) => ({
       jobId: job.job_id,
       number: job.job_number,
+      patientName: patients.get(job.job_id) ?? null,
       workTypeName: job.work_type_name,
       receivedDate: job.received_date,
       isClosed: job.is_closed,
@@ -123,7 +132,10 @@ export async function getClinicFinance(clinicId: string): Promise<ClinicFinanceD
       reversed: payment.reversed,
       reversedOn: payment.reversed_on,
       reversalReason: payment.reversal_reason,
-      jobNumbers: payment.job_numbers,
+      // Each job by its patient's name with the number beside, or by the number alone.
+      jobNumbers: (payment.job_numbers ?? []).map((number) =>
+        jobNamed({ number, patientName: byNumber.get(number) }),
+      ),
     })),
     today: todayInZagreb(),
   };
@@ -167,6 +179,10 @@ export async function getFinanceOverview(): Promise<FinanceOverviewData> {
   if (totals.error || clinics.error || cash.error || unpriced.error || !row) {
     throw new Error("Could not read the financial overview");
   }
+  const [patients, byNumber] = await Promise.all([
+    patientNamesOf(unpriced.data.map((job) => job.job_id)),
+    patientNamesByNumber(cash.data.flatMap((payment) => payment.job_numbers ?? [])),
+  ]);
 
   return {
     outstanding: row.outstanding,
@@ -187,11 +203,14 @@ export async function getFinanceOverview(): Promise<FinanceOverviewData> {
       clinicName: payment.clinic_name,
       paidOn: payment.paid_on,
       amount: payment.amount,
-      jobNumbers: payment.job_numbers,
+      jobNumbers: (payment.job_numbers ?? []).map((number) =>
+        jobNamed({ number, patientName: byNumber.get(number) }),
+      ),
     })),
     unpriced: unpriced.data.map((job) => ({
       jobId: job.job_id,
       number: job.job_number,
+      patientName: patients.get(job.job_id) ?? null,
       clinicName: job.clinic_name,
       workTypeName: job.work_type_name,
     })),

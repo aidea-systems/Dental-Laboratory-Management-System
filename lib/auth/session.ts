@@ -45,6 +45,11 @@ export interface SessionUser {
    */
   laboratoryTier: LaboratoryTier | null;
   /**
+   * An employee the owner let create jobs ("Može kreirati poslove"). It chooses what is
+   * shown (the item "Novi posao"); the database decides again when a job is made.
+   */
+  canCreateJobs: boolean;
+  /**
    * True when this session has passed a second factor: the `aal` claim of the verified
    * token is `aal2`. The owner, the system administrator and the people of a clinic
    * are asked for one (`hasSecondStep`); for them nothing opens without it, here or in
@@ -88,6 +93,7 @@ export const getSessionUser = cache(async (): Promise<SessionUser | null> => {
     // gives them to a dentist only; every other role gets none.
     .select(
       `id, email, full_name, phone, role, status, requested_clinic_name, view_only,
+       can_create_jobs,
        dentist:dentists!dentists_profile_id_fkey(clinic:clinics(kind)),
        laboratory:laboratories!profiles_laboratory_id_fkey(tier)`,
     )
@@ -114,6 +120,7 @@ export const getSessionUser = cache(async (): Promise<SessionUser | null> => {
       clinicKind: null,
       viewOnly: false,
       laboratoryTier: null,
+      canCreateJobs: false,
       secondStep,
     };
   }
@@ -132,6 +139,7 @@ export const getSessionUser = cache(async (): Promise<SessionUser | null> => {
         : null,
     viewOnly: profile.view_only,
     laboratoryTier: toLaboratoryTier(profile.laboratory?.tier),
+    canCreateJobs: profile.role === "employee" && profile.can_create_jobs,
     secondStep,
   };
 });

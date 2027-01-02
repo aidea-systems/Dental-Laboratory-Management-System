@@ -199,6 +199,8 @@ export interface JobInvoice {
 export interface OpenJob {
   jobId: string;
   number: string;
+  /** What the job is called on screen: its patient. Absent or null: the number is. */
+  patientName?: string | null;
   workTypeName: string;
   receivedDate: string;
   isClosed: boolean;
@@ -271,6 +273,8 @@ export interface CashPayment {
 export interface UnpricedJob {
   jobId: string;
   number: string;
+  /** What the job is called on screen: its patient. Absent or null: the number is. */
+  patientName?: string | null;
   clinicName: string;
   workTypeName: string;
 }

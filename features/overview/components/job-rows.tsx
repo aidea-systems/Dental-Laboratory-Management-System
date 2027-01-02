@@ -4,6 +4,7 @@ import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { JobStatusBadge, PriorityBadge } from "@/features/jobs/components/job-badges";
+import { JobTitle } from "@/features/jobs/components/job-title";
 import { SimpleStatusBadge } from "@/features/tiers/components/simple-status-badge";
 import { simpleStatusOf } from "@/features/tiers/status";
 import { EMPTY_VALUE, formatDate } from "@/lib/format";
@@ -18,15 +19,16 @@ import type { OwnerJob } from "../queries";
 // the list; on a phone each job is a card with the same facts. "Wide" is 1536 px and more
 // (`2xl:`): beside the menu, nine columns need that much, and at 1280 px a status ran over
 // the name of the stage next to it (seen with the demo data, Phase 9). It is one list either way,
-// so nothing is written twice. No patient data is shown: this screen is often open on a
-// monitor other people can see.
+// so nothing is written twice. A job is named by its patient (the owner, 2027-01-01: the
+// first column is "Pacijent"), with the job's number small beside the name; nothing else
+// of the patient is here.
 
 /** The columns of a wide screen, the same for the headings and for every row. */
 const COLUMNS =
-  "2xl:grid 2xl:grid-cols-[6.5rem_minmax(0,1.2fr)_minmax(0,1.2fr)_minmax(0,1fr)_minmax(0,1.1fr)_minmax(0,1fr)_minmax(0,1fr)_7.5rem_7.5rem] 2xl:items-center 2xl:gap-x-3";
+  "2xl:grid 2xl:grid-cols-[minmax(0,1.3fr)_minmax(0,1.1fr)_minmax(0,1.1fr)_minmax(0,1fr)_minmax(0,1.1fr)_minmax(0,1fr)_minmax(0,1fr)_7.5rem_7.5rem] 2xl:items-center 2xl:gap-x-3";
 
 const HEADINGS: { key: SortKey; label: string }[] = [
-  { key: "number", label: t("overview.sort.number") },
+  { key: "patient", label: t("overview.sort.patient") },
   { key: "clinic", label: t("overview.sort.clinic") },
   { key: "dentist", label: t("overview.sort.dentist") },
   { key: "work_type", label: t("overview.sort.work_type") },
@@ -118,8 +120,12 @@ function JobRow({ job, today, simple }: { job: OwnerJob; today: string; simple: 
         >
           <div className={cn("flex min-w-0 flex-1 flex-col gap-1", COLUMNS)}>
             <p className="flex flex-wrap items-center gap-2 2xl:contents">
-              <span className="text-lg font-semibold text-slate-900 2xl:order-1 2xl:text-base">
-                {job.number}
+              <span className="min-w-0 2xl:order-1">
+                <JobTitle
+                  number={job.number}
+                  patientName={job.patientName}
+                  className="text-lg font-semibold text-slate-900 2xl:text-base"
+                />
               </span>
               <span className="flex flex-wrap items-center gap-2 2xl:order-5">
                 {simpleStatus ? (

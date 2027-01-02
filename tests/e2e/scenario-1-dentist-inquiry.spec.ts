@@ -1,6 +1,12 @@
 import { expect, test } from "@playwright/test";
 import { apiSignIn, DEMO_ACCOUNTS, DEMO_PASSWORD, uniqueName } from "./support/env";
-import { newClinicWithDentist, newInquiry, ownCatalogue, ownerApi } from "./support/jobs";
+import {
+  newClinicWithDentist,
+  newInquiry,
+  ownCatalogue,
+  ownerApi,
+  TEST_PATIENT,
+} from "./support/jobs";
 import {
   alertWith,
   button,
@@ -22,6 +28,7 @@ import {
   section,
   shown,
   signInDentist,
+  shownJobNumber,
 } from "./support/screen";
 
 // Phase 4: a dentist's inquiry. SRS 26.2, Scenario 1 ("Dentist Submits a Job"), and every
@@ -106,13 +113,14 @@ test.describe("scenario 1: a dentist submits a job", () => {
 
     // 4. and 5. The system gives the inquiry a number, and its status is UPIT.
     await expect(page).toHaveURL(DENTIST_JOB_URL);
-    await expect(heading(page, JOB_NUMBER)).toBeVisible();
-    const number = await heading(page, JOB_NUMBER).innerText();
+    const number = await shownJobNumber(page);
+    expect(number).toMatch(JOB_NUMBER);
+    await expect(heading(page, patient)).toBeVisible();
     const jobId = page.url().split("/").at(-1) as string;
     await expect(page.getByText(`Upit ${number} je poslan laboratoriju.`)).toBeVisible();
     await expect(shown(page, "UPIT")).toBeVisible();
     await expect(shown(page, "Čeka odgovor laboratorija").first()).toBeVisible();
-    await expect(shown(page, patient)).toBeVisible();
+    await expect(shown(page, patient).first()).toBeVisible();
     await expect(shown(page, "Upit je poslan laboratoriju.")).toBeVisible();
 
     // 3. The dentist uploads an STL file and a photograph.
@@ -143,7 +151,7 @@ test.describe("scenario 1: a dentist submits a job", () => {
     const owner = await ownerWindow(browser);
     await owner.goto("/vlasnik/obavijesti");
     const news = owner.getByRole("link", {
-      name: `Novi upit ${number}: ${dentist.clinicName}, ${dentist.dentistName}.`,
+      name: `Novi upit ${patient}: ${dentist.clinicName}, ${dentist.dentistName}.`,
     });
     await expect(news).toBeVisible();
     await owner.goto("/vlasnik/poslovi/upiti");
@@ -167,7 +175,7 @@ test.describe("scenario 1: a dentist submits a job", () => {
     await expect(shown(owner, "UPIT")).toBeVisible();
     await expect(shown(owner, "Upit čeka vašu odluku")).toBeVisible();
     for (const text of ["Krunica 16, cirkon, boja A2", patient, "K-17", dentist.clinicName]) {
-      await expect(shown(owner, text)).toBeVisible();
+      await expect(shown(owner, text).first()).toBeVisible();
     }
     // The clinic's own files: marked as such, downloadable, and not the owner's to unshare.
     const ownerStl = section(owner, "STL datoteke");
@@ -186,7 +194,7 @@ test.describe("scenario 1: a dentist submits a job", () => {
 
     // 7. and 9. The owner accepts the inquiry and selects a production template.
     await button(owner, "Prihvati upit").click();
-    const accept = dialogNamed(owner, `Prihvati upit ${number}`);
+    const accept = dialogNamed(owner, `Prihvati upit ${patient}`);
     await button(accept, "Prihvati i započni posao").click();
     await expect(accept.getByText("Odaberite predložak izrade.")).toBeVisible();
     await chooseContaining(choice(accept, "Predložak izrade"), templateName);
@@ -243,7 +251,7 @@ test.describe("scenario 1: a dentist submits a job", () => {
     // The dentist is told, and sees where the job stands: nothing internal to the laboratory.
     await page.goto("/doktor/obavijesti");
     await page
-      .getByRole("link", { name: `Laboratorij je prihvatio upit ${number}. Posao je započet.` })
+      .getByRole("link", { name: `Laboratorij je prihvatio upit ${patient}. Posao je započet.` })
       .click();
     await expect(page).toHaveURL(new RegExp(`/doktor/poslovi/${jobId}$`));
     await expect(shown(page, "ZAPOČETO")).toBeVisible();
@@ -332,16 +340,18 @@ test.describe("scenario 1: a dentist submits a job", () => {
     const api = await ownerApi();
     const dentist = await newClinicWithDentist(api, testInfo);
     const { workTypeId, templateId } = await ownCatalogue(api, testInfo);
+    // A job is called by its patient (the owner, 2027-01-01), in titles and notifications.
+    const patient = uniqueName("Pacijent Probni", testInfo);
     const inquiry = await newInquiry(dentist.api, workTypeId, {
       description: "Krunica 16",
-      patientName: uniqueName("Pacijent Probni", testInfo),
+      patientName: patient,
     });
 
     // The owner asks. A question needs a text.
     const owner = await ownerWindow(browser);
     await owner.goto(`/vlasnik/poslovi/${inquiry.id}`);
     await button(owner, "Zatraži podatke").click();
-    const ask = dialogNamed(owner, `Zatraži dodatne podatke za ${inquiry.number}`);
+    const ask = dialogNamed(owner, `Zatraži dodatne podatke za ${patient}`);
     await button(ask, "Pošalji pitanje").click();
     await expect(ask.getByText("Ovo polje je obavezno.")).toBeVisible();
     await field(ask, "Što trebate znati").fill("Koja je boja zuba?");
@@ -362,7 +372,7 @@ test.describe("scenario 1: a dentist submits a job", () => {
     await page.goto("/doktor/obavijesti");
     await page
       .getByRole("link", {
-        name: `Laboratorij traži dodatne podatke za upit ${inquiry.number}.`,
+        name: `Laboratorij traži dodatne podatke za upit ${patient}.`,
       })
       .click();
     await expect(heading(page, inquiry.number)).toBeVisible();
@@ -373,7 +383,7 @@ test.describe("scenario 1: a dentist submits a job", () => {
 
     // The dentist corrects the inquiry. A date that has passed is refused, in the dialog.
     await button(page, "Uredi upit").click();
-    const edit = dialogNamed(page, `Uredi upit ${inquiry.number}`);
+    const edit = dialogNamed(page, `Uredi upit ${patient}`);
     await expect(field(edit, "Opis posla (neobavezno)")).toHaveValue("Krunica 16");
     await field(edit, "Opis posla (neobavezno)").fill("Krunica 16, cirkon, boja A3");
     await field(edit, "Oznaka pacijenta (neobavezno)").fill("K-21");
@@ -397,7 +407,7 @@ test.describe("scenario 1: a dentist submits a job", () => {
 
     // The dentist answers. The laboratory is not waiting for the clinic any more.
     await button(page, "Odgovori laboratoriju").click();
-    const answer = dialogNamed(page, `Odgovor laboratoriju za ${inquiry.number}`);
+    const answer = dialogNamed(page, `Odgovor laboratoriju za ${patient}`);
     await field(answer, "Vaš odgovor").fill("Boja A3, upisano u opis.");
     await button(answer, "Pošalji odgovor").click();
     await expect(answer).toHaveCount(0);
@@ -410,7 +420,7 @@ test.describe("scenario 1: a dentist submits a job", () => {
     await owner.goto("/vlasnik/obavijesti");
     await owner
       .getByRole("link", {
-        name: `Ordinacija ${dentist.clinicName} odgovorila je na vaše pitanje o upitu ${inquiry.number}.`,
+        name: `Ordinacija ${dentist.clinicName} odgovorila je na vaše pitanje o upitu ${patient}.`,
       })
       .click();
     await expect(heading(owner, inquiry.number)).toBeVisible();
@@ -453,7 +463,7 @@ test.describe("scenario 1: a dentist submits a job", () => {
     const owner = await ownerWindow(browser);
     await owner.goto(`/vlasnik/poslovi/${inquiry.id}`);
     await button(owner, "Odbij upit").click();
-    const reject = dialogNamed(owner, `Odbij upit ${inquiry.number}`);
+    const reject = dialogNamed(owner, `Odbij upit ${TEST_PATIENT}`);
     // A rejection without a reason is not accepted.
     await button(reject, "Odbij upit").click();
     await expect(reject.getByText("Ovo polje je obavezno.")).toBeVisible();
@@ -482,7 +492,7 @@ test.describe("scenario 1: a dentist submits a job", () => {
     await page.goto("/doktor/obavijesti");
     await page
       .getByRole("link", {
-        name: `Laboratorij je odbio upit ${inquiry.number}. Razlog pročitajte u upitu.`,
+        name: `Laboratorij je odbio upit ${TEST_PATIENT}. Razlog pročitajte u upitu.`,
       })
       .click();
     await expect(heading(page, inquiry.number)).toBeVisible();
@@ -524,7 +534,7 @@ test.describe("accepting an inquiry twice", () => {
     for (const tab of [first, second]) {
       await tab.goto(`/vlasnik/poslovi/${inquiry.id}`);
       await button(tab, "Prihvati upit").click();
-      const dialog = dialogNamed(tab, `Prihvati upit ${inquiry.number}`);
+      const dialog = dialogNamed(tab, `Prihvati upit ${TEST_PATIENT}`);
       await chooseContaining(choice(dialog, "Predložak izrade"), templateName);
       dialogs.push(dialog);
     }

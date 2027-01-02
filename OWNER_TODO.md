@@ -181,6 +181,37 @@ Do the steps in this order. Each one says how you know it worked.
 > live application**, because nothing was clicked there: a doctor's first sign-in with
 > an authenticator app, "Računi", and "Laboratoriji" → "Novi laboratorij" with "Paket".
 >
+> **Built on this computer, NOT live yet (2027-01-01, night): your six requests.** They
+> wait for your yes to apply three migrations to the Supabase project and to push the
+> code (in that order). To look at them first: `npm run local`, then
+> http://localhost:3000.
+>
+> - **A job is called by its patient** on the owner's, the employees' and the doctors'
+>   screens, and the first column of "Poslovi" is "Pacijent". Sign in as
+>   `zaposlenik@lab.test` and look at "Svi poslovi".
+> - **The invoice's PDF** says the work type alone in a line.
+> - **"Može kreirati poslove"**: "Korisnici" → "Pozovi korisnika" → "Zaposlenik" shows
+>   the box. In the demo `ana@lab.test` has the right: she has "Novi posao" in her menu.
+> - **The employees' "Kalendar"**: in the menu of every employee.
+> - **"Posao skraćeno"**: open a job as the owner; the button is in the box "Pregled".
+> - **The owner takes a job**: on a job with a free stage, "Preuzmi"; "Dodijeli" names
+>   you first in its list.
+>
+> **Say if you want any of these changed** (they are the choices I made where your words
+> left room):
+>
+> 1. The job's number is still shown, small, beside the patient's name. Without it two
+>    jobs of one patient look the same, and a partner laboratory's job without a
+>    patient has no name.
+> 2. An employee sees the patient's NAME only, never the reference or the description
+>    of the case; the accountant still sees no patient, and no invoice names one.
+> 3. The purchase order a clinic makes still lists work type, job number and doctor:
+>    you spoke of the invoice. Say the word and it changes too.
+> 4. Beside the box in the invitation there is a switch on "Korisnici" ("Dopusti
+>    kreiranje poslova"), for an employee who already has an account.
+> 5. "Posao skraćeno" leaves out "Predložak" and "Trenutna faza", because you said the
+>    phases are irrelevant there.
+>
 > **The authenticator for clinic people** (2027-01-01: "clinic people should also have
 > authenticator"; live).
 >

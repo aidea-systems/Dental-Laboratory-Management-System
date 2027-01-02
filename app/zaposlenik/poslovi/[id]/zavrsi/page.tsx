@@ -4,6 +4,7 @@ import { BackLink } from "@/components/layout/back-link";
 import { PageHeader } from "@/components/layout/page-header";
 import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
+import { jobTitle } from "@/features/jobs/labels";
 import { listMaterialOptions } from "@/features/materials/queries";
 import { CompleteStageForm } from "@/features/production/components/complete-stage-form";
 import {
@@ -63,7 +64,7 @@ export default async function CompleteStagePage({
       <BackLink href={back}>{t("production.complete.backToJob")}</BackLink>
       <PageHeader title={t("production.complete.title")} />
       <p className="mb-4 break-words text-slate-700">
-        {t("production.complete.forStage", { number: job.number, stage: mine.name })}
+        {t("production.complete.forStage", { number: jobTitle(job), stage: mine.name })}
       </p>
       {/* A form per stage: the next stage of the same job starts empty. */}
       <CompleteStageForm

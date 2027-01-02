@@ -15,6 +15,7 @@ import { InquiryList } from "@/features/inquiries/components/inquiry-list";
 import { invoiceListPath } from "@/features/invoices/filters";
 import { countOverdueInvoices } from "@/features/invoices/queries";
 import { listOpenInquiries } from "@/features/inquiries/queries";
+import { JobTitle } from "@/features/jobs/components/job-title";
 import { describeJobEvent } from "@/features/jobs/labels";
 import { jobListPath, type JobFilters } from "@/features/overview/filters";
 import { getDashboard, listRecentActivity } from "@/features/overview/queries";
@@ -330,7 +331,11 @@ export default async function OwnerHomePage() {
                     )}
                   >
                     <span className="break-words text-slate-900">
-                      <span className="font-semibold">{entry.jobNumber}</span>
+                      <JobTitle
+                        number={entry.jobNumber}
+                        patientName={entry.patientName}
+                        className="font-semibold"
+                      />
                       {` · ${describeJobEvent(entry.type, entry.details)}`}
                     </span>
                     <span className="text-sm text-slate-600">

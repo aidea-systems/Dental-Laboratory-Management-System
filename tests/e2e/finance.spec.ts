@@ -96,7 +96,7 @@ async function pay(
   await field(dialog, "Iznos (€)").fill(details.amount);
   await choice(dialog, "Način plaćanja").selectOption({ label: details.method });
   for (const number of details.jobs) {
-    await dialog.getByRole("checkbox", { name: new RegExp(`^${number} `) }).check();
+    await dialog.getByRole("checkbox", { name: new RegExp(`\\(${number}\\) `) }).check();
   }
   return dialog;
 }
@@ -170,7 +170,8 @@ test.describe("the owner", () => {
 
     // The owner overrides the price by hand and gives the job a due date.
     await money.getByRole("button", { name: "Promijeni cijenu" }).click();
-    const dialog = page.getByRole("dialog", { name: /^Cijena posla JOB-/ });
+    // The dialog is named after the job, and a job is called by its patient.
+    const dialog = page.getByRole("dialog", { name: `Cijena posla ${TEST_PATIENT}` });
     await dialog.getByRole("textbox", { name: /^Cijena \(€\)/ }).fill("130");
     await dialog.getByRole("textbox", { name: /^Rok plaćanja/ }).fill("31.12.2030.");
     await dialog.getByRole("button", { name: "Spremi" }).click();
@@ -350,7 +351,7 @@ test.describe("the owner", () => {
     const credit = dialogNamed(page, "Raspoređivanje pretplate");
     await credit.getByRole("button", { name: "Rasporedi" }).click();
     await expect(credit.getByText("Označite barem jedan posao.")).toBeVisible();
-    await credit.getByRole("checkbox", { name: new RegExp(`^${later.number} `) }).check();
+    await credit.getByRole("checkbox", { name: new RegExp(`\\(${later.number}\\) `) }).check();
     await expect(credit.getByText("Od ove uplate: 50,00 €")).toBeVisible();
     await credit.getByRole("button", { name: "Rasporedi" }).click();
     await expect(statusWith(page, "Pretplata je raspoređena.")).toBeVisible();

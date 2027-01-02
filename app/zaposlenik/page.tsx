@@ -1,4 +1,11 @@
-import { ChevronRight, ClipboardList, History, Inbox } from "lucide-react";
+import {
+  CalendarDays,
+  ChevronRight,
+  CirclePlus,
+  ClipboardList,
+  History,
+  Inbox,
+} from "lucide-react";
 import type { Metadata, Route } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
@@ -80,6 +87,20 @@ export default async function MyJobsPage() {
             description={tPlural("production.mine.waiting", waiting)}
           />
         ) : null}
+        {user.canCreateJobs ? (
+          <PageLink
+            href="/zaposlenik/novi-posao"
+            icon={<CirclePlus aria-hidden="true" className={icon} />}
+            title={t("jobs.new")}
+            description={t("production.newJob.link")}
+          />
+        ) : null}
+        <PageLink
+          href="/zaposlenik/kalendar"
+          icon={<CalendarDays aria-hidden="true" className={icon} />}
+          title={t("production.calendar.title")}
+          description={t("production.calendar.link")}
+        />
         <PageLink
           href="/zaposlenik/aktivnost"
           icon={<History aria-hidden="true" className={icon} />}

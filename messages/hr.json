@@ -209,7 +209,8 @@
     "invoices": "Računi",
     "finance": "Financije",
     "employees": "Zaposlenici",
-    "catalogue": "Vrste radova i predlošci"
+    "catalogue": "Vrste radova i predlošci",
+    "calendar": "Kalendar"
   },
   "owner": {
     "home": {
@@ -320,7 +321,14 @@
     "activated": "Račun je ponovno aktivan.",
     "cannotChangeSelf": "Vlastiti račun ne možete deaktivirati.",
     "stateChanged": "Stanje ovog računa se u međuvremenu promijenilo. Osvježite stranicu.",
-    "dentistsHint": "Ovdje pozivate zaposlenike i računovodstvo. Račune doktora otvara administrator sustava."
+    "dentistsHint": "Ovdje pozivate zaposlenike i računovodstvo. Račune doktora otvara administrator sustava.",
+    "jobCreation": {
+      "badge": "Može kreirati poslove",
+      "give": "Dopusti kreiranje poslova",
+      "take": "Ukloni kreiranje poslova",
+      "given": "Zaposlenik sada može kreirati poslove.",
+      "taken": "Zaposlenik više ne može kreirati poslove."
+    }
   },
   "invitations": {
     "title": "Pozivnice",
@@ -366,7 +374,9 @@
     "done": "Gotovo",
     "ownerHint": "Vlasnik upravlja cijelim laboratorijem i kod prve prijave postavlja prijavu u dva koraka.",
     "dentistByAdmin": "Račun doktoru otvara administrator sustava. Uputite doktora na našu web-stranicu (gumb „Registracija“).",
-    "dentistHint": "Doktor kod prve prijave postavlja prijavu u dva koraka: treba mu aplikacija za kodove na mobitelu."
+    "dentistHint": "Doktor kod prve prijave postavlja prijavu u dva koraka: treba mu aplikacija za kodove na mobitelu.",
+    "canCreateJobs": "Može kreirati poslove",
+    "canCreateJobsHint": "Zaposlenik otvara nove poslove kao vlasnik, na primjer kad vlasnik nije u laboratoriju. Ostalo ostaje vlasnikovo."
   },
   "notifications": {
     "title": "Obavijesti",
@@ -593,7 +603,7 @@
       "expectedHint": "Kad je upisan, ovaj datum vrijedi kao rok.",
       "descriptionHint": "Što treba izraditi. Vide ga i zaposlenici.",
       "labInstructionHint": "Vide je samo vlasnik i zaposlenici. Doktor je ne vidi.",
-      "patientHint": "Podatke o pacijentu vide samo vlasnik i doktori te ordinacije. Zaposlenici ih ne vide.",
+      "patientHint": "Ime pacijenta vide i zaposlenici: po njemu se posao zove. Oznaku i opis slučaja vide samo vlasnik i doktori te ordinacije.",
       "submit": "Izradi posao",
       "created": "Posao {number} je izrađen.",
       "createdPlain": "Posao je izrađen.",
@@ -606,7 +616,7 @@
     "card": {
       "overview": "Pregled",
       "patient": "Pacijent",
-      "patientNote": "Vide samo vlasnik i doktori ordinacije.",
+      "patientNote": "Ime pacijenta vide i zaposlenici. Oznaku i opis slučaja vide samo vlasnik i doktori ordinacije.",
       "noPatient": "Podaci o pacijentu nisu upisani.",
       "labInstructionNote": "Vide samo vlasnik i zaposlenici.",
       "noInstruction": "Nema upute.",
@@ -722,6 +732,13 @@
       "closed": "Ovaj je posao zatvoren ili arhiviran i više se ne može mijenjati.",
       "stagesNotEditable": "Faze ovog posla više se ne mogu mijenjati.",
       "patientRequired": "Upišite ime i prezime pacijenta. Svaki posao ima pacijenta."
+    },
+    "summary": {
+      "button": "Posao skraćeno",
+      "failed": "PDF nije bilo moguće izraditi. Provjerite vezu i pokušajte ponovno.",
+      "documentTitle": "Posao {number}",
+      "subtitle": "Posao {number} · izrađeno {date}",
+      "fileName": "Posao-{number}.pdf"
     }
   },
   "files": {
@@ -846,7 +863,7 @@
       "expected": "Očekivani završetak {date}",
       "requested": "Željeni rok {date}",
       "order": "Narudžba",
-      "patientNote": "Vide samo vlasnik laboratorija i doktori vaše ordinacije.",
+      "patientNote": "Ime pacijenta vide vlasnik i tehničari laboratorija. Oznaku i opis slučaja vide samo vlasnik laboratorija i doktori vaše ordinacije.",
       "history": "Tijek posla",
       "state": {
         "needsInfo": "Laboratorij čeka vaš odgovor",
@@ -968,7 +985,7 @@
       "requestedDate": "Željeni rok",
       "requestedDateHint": "Do kada vam rad treba. Laboratorij će vam javiti svoj rok.",
       "dateInPast": "Taj je datum već prošao. Upišite današnji ili kasniji datum.",
-      "patientHint": "Podatke o pacijentu vide samo vlasnik laboratorija i doktori vaše ordinacije. Tehničari ih ne vide.",
+      "patientHint": "Ime pacijenta vide vlasnik i tehničari laboratorija: po njemu se posao zove. Oznaku i opis slučaja vide samo vlasnik laboratorija i doktori vaše ordinacije.",
       "reviewHint": "Provjerite podatke. Upit možete mijenjati i nakon slanja, sve dok ga laboratorij ne prihvati.",
       "filesAfter": "STL datoteke i fotografije dodajete odmah nakon slanja, na stranici upita.",
       "back": "Natrag",
@@ -1128,7 +1145,8 @@
       "reassignSubmit": "Premjesti",
       "done": "Faza je dodijeljena.",
       "released": "Faza je vraćena među dostupne.",
-      "noEmployees": "Nema zaposlenika s aktivnim računom. Pozovite zaposlenika na stranici „Korisnici“."
+      "noEmployees": "Nema zaposlenika s aktivnim računom. Pozovite zaposlenika na stranici „Korisnici“.",
+      "me": "{name} (vi)"
     },
     "assignments": {
       "title": "Povijest dodjela",
@@ -1175,6 +1193,17 @@
       "deactivated": "Napomena se više ne nudi zaposlenicima.",
       "activated": "Napomena se ponovno nudi zaposlenicima.",
       "taken": "Takva napomena već postoji."
+    },
+    "calendar": {
+      "title": "Kalendar",
+      "description": "Svi poslovi u izradi po datumu roka: očekivani završetak, a ako ga nema, rok koji traži doktor.",
+      "empty": "U ovom mjesecu nijedan posao u izradi nema rok.",
+      "link": "Svi poslovi u izradi po datumu roka."
+    },
+    "newJob": {
+      "link": "Otvorite posao kad vlasnik nije u laboratoriju.",
+      "notReady": "Novi posao još nije moguće otvoriti.",
+      "notReadyHint": "Laboratorij nema ordinaciju s doktorom, vrstu rada ili predložak. Dodaje ih vlasnik."
     }
   },
   "materials": {
@@ -1742,6 +1771,7 @@
     "sort": {
       "default": "Prioritet, pa rok",
       "number": "Broj posla",
+      "patient": "Pacijent",
       "clinic": "Ordinacija",
       "dentist": "Doktor",
       "work_type": "Vrsta rada",
@@ -2159,8 +2189,6 @@
       "columnNumber": "R. br.",
       "columnDescription": "Opis",
       "columnAmount": "Iznos",
-      "row": "{work}, posao {job}, {dentist}",
-      "rowNoDentist": "{work}, posao {job}",
       "total": "Ukupno:",
       "page": "Stranica",
       "fileName": "Racun-{number}.pdf",
@@ -3132,7 +3160,7 @@
         "link": "Podaci o vašem laboratoriju, dugovanja i obračuni."
       },
       "jobs": {
-        "patientNote": "Pacijent nije obavezan. Ako ga upišete, vide ga samo vlasnik laboratorija kojem šaljete rad i kontakt osobe vašeg laboratorija."
+        "patientNote": "Pacijent nije obavezan. Ako ga upišete, ime vide vlasnik i tehničari laboratorija kojem šaljete rad; oznaku i opis slučaja samo njegov vlasnik i kontakt osobe vašeg laboratorija."
       }
     },
     "jobs": {
@@ -3143,10 +3171,10 @@
       "form": {
         "selectDentist": "Odaberite kontakt osobu",
         "noDentists": "Ovaj laboratorij nema aktivnih kontakt osoba. Dodajte kontakt osobu u Ordinacijama pa se vratite.",
-        "patientHint": "Posao partnerskog laboratorija ne mora imati pacijenta. Ako ga upišete, vide ga samo vlasnik i kontakt osobe tog laboratorija. Zaposlenici ga ne vide."
+        "patientHint": "Posao partnerskog laboratorija ne mora imati pacijenta. Ako ga upišete, ime vide i zaposlenici; oznaku i opis slučaja samo vlasnik i kontakt osobe tog laboratorija."
       },
       "card": {
-        "patientNote": "Nije obavezan. Vide ga samo vlasnik i kontakt osobe partnerskog laboratorija."
+        "patientNote": "Nije obavezan. Ime vide i zaposlenici; oznaku i opis slučaja samo vlasnik i kontakt osobe partnerskog laboratorija."
       },
       "history": {
         "fields": {
@@ -3177,7 +3205,7 @@
     "inquiries": {
       "form": {
         "forClinic": "Upit šaljete u ime laboratorija {clinic}.",
-        "patientHint": "Pacijent nije obavezan: upišite ga samo ako je potreban za rad. Vide ga samo vlasnik laboratorija kojem šaljete rad i kontakt osobe vašeg laboratorija. Tehničari ga ne vide.",
+        "patientHint": "Pacijent nije obavezan: upišite ga samo ako je potreban za rad. Ime vide vlasnik i tehničari laboratorija kojem šaljete rad; oznaku i opis slučaja samo njegov vlasnik i kontakt osobe vašeg laboratorija.",
         "steps": {
           "patient": "Pacijent (neobavezno)"
         }
@@ -3485,8 +3513,8 @@
       },
       "employee": {
         "name": "Zaposlenik",
-        "sees": "Poslove u izradi, svoje faze, upute laboratorija i materijale.",
-        "hidden": "Cijene, račune i podatke o pacijentu."
+        "sees": "Poslove u izradi s imenom pacijenta, svoje faze, upute laboratorija i materijale.",
+        "hidden": "Cijene, račune, uplate i opis slučaja pacijenta."
       },
       "dentist": {
         "name": "Doktor",

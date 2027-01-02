@@ -4,6 +4,7 @@ import { Badge } from "@/components/ui/badge";
 import { fromCents, toCents } from "@/features/finance/money";
 import { formatDate, formatMoney } from "@/lib/format";
 import type { ClinicKind } from "@/features/clinics/kind";
+import { jobNamed } from "@/features/jobs/labels";
 import { t, tk } from "@/lib/i18n";
 import type { ClinicStatement, ClinicStatementJob } from "../schemas";
 
@@ -85,7 +86,14 @@ export function ClinicStatements({
                       href={`/doktor/poslovi/${job.id}` as Route}
                       className="inline-flex min-h-12 items-center font-medium break-words text-brand-800 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700"
                     >
-                      {t("statements.clinic.job", { number: job.number, workType: job.workType })}
+                      {t("statements.clinic.job", {
+                        number: jobNamed({
+                          number: job.number,
+                          // A partner laboratory's obračun names no patient.
+                          patientName: kind === "laboratory" ? null : statement.patient,
+                        }),
+                        workType: job.workType,
+                      })}
                     </Link>
                     <span className="flex flex-wrap items-center gap-2">
                       {job.inProduction ? (

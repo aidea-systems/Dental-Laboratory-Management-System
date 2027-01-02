@@ -38,10 +38,11 @@ function Divider() {
 }
 
 /**
- * One job in a dentist's list (the owner, 2027-01-01): the number, the laboratory that
- * makes it and the patient on one line ("JOB-0001 | Laboratorij | Pacijent"), where it
- * stands below, then the day it was sent and the day it is expected. The patient is
- * the clinic's own; a partner laboratory's job without one leaves that part out.
+ * One job in a dentist's list (the owner, 2027-01-01): the patient and the laboratory
+ * that makes the job on one line ("Pacijent | Laboratorij"), with the job's number small
+ * beside them, where it stands below, then the day it was sent and the day it is
+ * expected. The patient is the clinic's own; a partner laboratory's job without one is
+ * called by its number.
  */
 export function ClinicJobRow({ job }: { job: ClinicJobListItem }) {
   const state = clinicJobState(job);
@@ -55,14 +56,13 @@ export function ClinicJobRow({ job }: { job: ClinicJobListItem }) {
         <Card className="flex min-h-16 items-center justify-between gap-3 hover:border-brand-300">
           <div className="min-w-0 flex-1">
             <p className="flex flex-wrap items-baseline gap-x-2 text-lg font-semibold text-slate-900">
-              <span>{job.number}</span>
+              <span className="min-w-0 break-words">{job.patientName ?? job.number}</span>
               <Divider />
               <span className="min-w-0 break-words">{job.laboratoryName}</span>
               {job.patientName ? (
-                <>
-                  <Divider />
-                  <span className="min-w-0 break-words">{job.patientName}</span>
-                </>
+                <span className="text-sm font-normal whitespace-nowrap text-slate-600">
+                  {job.number}
+                </span>
               ) : null}
             </p>
             <p className="mt-1 flex flex-wrap items-center gap-2">

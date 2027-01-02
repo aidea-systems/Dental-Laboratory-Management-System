@@ -49,8 +49,13 @@ export function connectionNotificationPath(
 /**
  * The sentence shown for a notification. Types are added phase by phase; a type this
  * version does not know yet still gets a neutral sentence instead of a blank row.
+ *
+ * A job is called by its patient (the owner, 2027-01-01). The notification itself keeps
+ * the job's number and nothing of a patient: `jobName` is looked up when the list is
+ * read, for whoever may know it, and the number is said where there is none.
  */
-export function describeNotification(type: string, payload: Json): string {
+export function describeNotification(type: string, payload: Json, jobName?: string | null): string {
+  const number = jobName || field(payload, "number");
   switch (type) {
     case "dentist_pending":
       return t("notifications.types.dentistPending", { name: field(payload, "full_name") });
@@ -62,41 +67,41 @@ export function describeNotification(type: string, payload: Json): string {
     // holds anything about the patient, nor the text of a question or a reason.
     case "inquiry_new":
       return t("notifications.types.inquiryNew", {
-        number: field(payload, "number"),
+        number,
         clinic: field(payload, "clinic"),
         dentist: field(payload, "dentist"),
       });
     case "inquiry_info_answered":
       return t("notifications.types.inquiryInfoAnswered", {
-        number: field(payload, "number"),
+        number,
         clinic: field(payload, "clinic"),
       });
     case "inquiry_accepted":
-      return t("notifications.types.inquiryAccepted", { number: field(payload, "number") });
+      return t("notifications.types.inquiryAccepted", { number });
     case "inquiry_rejected":
-      return t("notifications.types.inquiryRejected", { number: field(payload, "number") });
+      return t("notifications.types.inquiryRejected", { number });
     case "inquiry_info_requested":
-      return t("notifications.types.inquiryInfoRequested", { number: field(payload, "number") });
+      return t("notifications.types.inquiryInfoRequested", { number });
     // Production (Phase 5): the job, the stage and, where it matters, the colleague.
     case "stage_assigned":
       return t("notifications.types.stageAssigned", {
-        number: field(payload, "number"),
+        number,
         stage: field(payload, "stage"),
       });
     case "stage_handed_over":
       return t("notifications.types.stageHandedOver", {
-        number: field(payload, "number"),
+        number,
         stage: field(payload, "stage"),
         from: field(payload, "from"),
       });
     case "stage_reassigned":
       return t("notifications.types.stageReassigned", {
-        number: field(payload, "number"),
+        number,
         stage: field(payload, "stage"),
       });
     case "stage_taken_over":
       return t("notifications.types.stageTakenOver", {
-        number: field(payload, "number"),
+        number,
         stage: field(payload, "stage"),
         by: field(payload, "by"),
       });
@@ -116,68 +121,68 @@ export function describeNotification(type: string, payload: Json): string {
     // arrived and on which job; it never holds the text of a message, of a correction or
     // of an instruction, and nothing about the patient.
     case "laboratory_comment":
-      return t("notifications.types.laboratoryComment", { number: field(payload, "number") });
+      return t("notifications.types.laboratoryComment", { number });
     case "clinic_comment":
       return t("notifications.types.clinicComment", {
-        number: field(payload, "number"),
+        number,
         clinic: field(payload, "clinic"),
         dentist: field(payload, "dentist"),
       });
     case "internal_comment":
       return t("notifications.types.internalComment", {
-        number: field(payload, "number"),
+        number,
         from: field(payload, "from"),
       });
     case "prototype_ready":
-      return t("notifications.types.prototypeReady", { number: field(payload, "number") });
+      return t("notifications.types.prototypeReady", { number });
     case "prototype_approved":
       return t("notifications.types.prototypeApproved", {
-        number: field(payload, "number"),
+        number,
         dentist: field(payload, "dentist"),
       });
     case "correction_requested":
       return t("notifications.types.correctionRequested", {
-        number: field(payload, "number"),
+        number,
         clinic: field(payload, "clinic"),
         dentist: field(payload, "dentist"),
       });
     case "correction_accepted":
-      return t("notifications.types.correctionAccepted", { number: field(payload, "number") });
+      return t("notifications.types.correctionAccepted", { number });
     case "correction_declined":
-      return t("notifications.types.correctionDeclined", { number: field(payload, "number") });
+      return t("notifications.types.correctionDeclined", { number });
     case "stage_paused":
       return t("notifications.types.stagePaused", {
-        number: field(payload, "number"),
+        number,
         stage: field(payload, "stage"),
       });
     case "stage_resumed":
       return t("notifications.types.stageResumed", {
-        number: field(payload, "number"),
+        number,
         stage: field(payload, "stage"),
       });
     case "stage_superseded":
       return t("notifications.types.stageSuperseded", {
-        number: field(payload, "number"),
+        number,
         stage: field(payload, "stage"),
       });
     // Completion, delivery and deadlines (Phase 8). The payload names the job and, for a
     // deadline, the date.
     case "job_completed":
-      return t("notifications.types.jobCompleted", { number: field(payload, "number") });
+      return t("notifications.types.jobCompleted", { number });
     case "job_ready_for_collection":
       return t("notifications.types.jobReadyForCollection", {
-        number: field(payload, "number"),
+        number,
       });
     case "job_out_for_delivery":
-      return t("notifications.types.jobOutForDelivery", { number: field(payload, "number") });
+      return t("notifications.types.jobOutForDelivery", { number });
     case "job_deadline_approaching":
       return t("notifications.types.jobDeadlineApproaching", {
-        number: field(payload, "number"),
+        number,
         date: formatDate(field(payload, "deadline")),
       });
     case "job_deadline_overdue":
       return t("notifications.types.jobDeadlineOverdue", {
-        number: field(payload, "number"),
+        number,
         date: formatDate(field(payload, "deadline")),
       });
     // Connections (2026-12-31). The other side is told, and the payload names whoever

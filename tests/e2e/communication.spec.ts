@@ -108,7 +108,7 @@ test.describe("the two conversations of a job", () => {
     await signInDentist(page, dentist);
     await page.getByRole("link", { name: /Otvori obavijesti/ }).click();
     await expect(
-      page.getByRole("link", { name: `Laboratorij vam je poslao poruku o poslu ${job.number}.` }),
+      page.getByRole("link", { name: `Laboratorij vam je poslao poruku o poslu ${PATIENT}.` }),
     ).toBeVisible();
     await expect(page.getByRole("main")).not.toContainText(TO_DENTIST);
     await navLink(page, "Poruke").click();
@@ -168,7 +168,7 @@ test.describe("the two conversations of a job", () => {
     await expect(anaPage.getByRole("main")).not.toContainText(TO_STAFF);
     await anaPage
       .getByRole("link", {
-        name: `${DEMO_ACCOUNTS.owner.fullName} je napisao/la internu napomenu na poslu ${job.number}.`,
+        name: `${DEMO_ACCOUNTS.owner.fullName} je napisao/la internu napomenu na poslu ${PATIENT}.`,
       })
       .click();
     await expect(heading(anaPage, job.number)).toBeVisible();
@@ -177,7 +177,8 @@ test.describe("the two conversations of a job", () => {
     await expect(notes).toContainText(DEMO_ACCOUNTS.owner.fullName);
     await expect(anaPage.getByRole("main")).not.toContainText(TO_DENTIST);
     await expect(anaPage.getByRole("main")).not.toContainText(FROM_DENTIST);
-    await expect(anaPage.getByRole("main")).not.toContainText(PATIENT);
+    // The patient's name is what the job is called, also for an employee.
+    await expect(heading(anaPage, PATIENT)).toBeVisible();
     await expect(anaPage.getByRole("heading", { name: /Poruke s/ })).toHaveCount(0);
     // An employee's screen shows the day of a note, never its time of day (SRS 7.3).
     await expect(notes).not.toContainText(/\d{1,2}:\d{2}/);

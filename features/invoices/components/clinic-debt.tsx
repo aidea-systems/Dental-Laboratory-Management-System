@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { Route } from "next";
 import { Badge } from "@/components/ui/badge";
 import { fromCents, toCents } from "@/features/finance/money";
+import { jobNamed } from "@/features/jobs/labels";
 import { formatDate, formatMoney } from "@/lib/format";
 import { t } from "@/lib/i18n";
 import type { ClinicDebtJob } from "../schemas";
@@ -58,7 +59,7 @@ export function ClinicDebt({
               href={`/doktor/poslovi/${job.jobId}` as Route}
               className="inline-flex min-h-12 items-center font-semibold break-words text-brand-800 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700"
             >
-              {t("invoices.clinic.debt.job", { number: job.number, workType: job.workTypeName })}
+              {t("invoices.clinic.debt.job", { number: jobNamed(job), workType: job.workTypeName })}
               {several ? <span className="sr-only">{`, ${job.laboratoryName}`}</span> : null}
             </Link>
             <p className="flex flex-wrap items-center gap-2 text-slate-900">

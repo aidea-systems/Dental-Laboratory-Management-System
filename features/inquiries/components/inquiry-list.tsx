@@ -3,6 +3,7 @@ import type { Route } from "next";
 import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
+import { JobTitle } from "@/features/jobs/components/job-title";
 import { isFullTierPath } from "@/lib/auth/tiers";
 import { formatDate } from "@/lib/format";
 import { t, tPlural } from "@/lib/i18n";
@@ -24,7 +25,13 @@ function InquiryRow({ inquiry }: { inquiry: InquiryListItem }) {
         <Card className="flex min-h-16 items-center justify-between gap-3 hover:border-brand-300">
           <div className="min-w-0 flex-1">
             <p className="flex flex-wrap items-center gap-2">
-              <span className="text-lg font-semibold text-slate-900">{inquiry.number}</span>
+              <span className="min-w-0">
+                <JobTitle
+                  number={inquiry.number}
+                  patientName={inquiry.patientName}
+                  className="text-lg font-semibold text-slate-900"
+                />
+              </span>
               {inquiry.closedAt ? (
                 <Badge tone="danger">{t("jobs.closedReason.rejected")}</Badge>
               ) : inquiry.needsInfo ? (

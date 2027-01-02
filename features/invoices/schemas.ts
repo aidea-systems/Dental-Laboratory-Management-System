@@ -358,6 +358,8 @@ export interface InvoiceFileList {
 export interface ClinicDebtJob {
   jobId: string;
   number: string;
+  /** The clinic's own patient: what the job is called. Null for a job without one. */
+  patientName: string | null;
   /** Whom the clinic owes it: a clinic can work with several laboratories. */
   laboratoryName: string;
   workTypeName: string;

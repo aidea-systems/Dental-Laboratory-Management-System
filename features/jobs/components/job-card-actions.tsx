@@ -10,6 +10,7 @@ import { StageListEditor } from "@/features/templates/components/stage-list-edit
 import { t, tk } from "@/lib/i18n";
 import type { FormState } from "@/lib/validation/form-state";
 import { saveJobStagesAction, updateJobAction } from "../actions";
+import { jobTitle } from "../labels";
 import type { JobDetail, JobEditOptions, UpcomingStages } from "../queries";
 import { DescriptionFields, PatientFields, ScheduleFields } from "./job-detail-fields";
 
@@ -96,7 +97,7 @@ export function EditJobButton({ job, options }: { job: EditableJob; options: Job
       </Button>
       {open ? (
         <FormDialog
-          title={t("jobs.card.editTitle", { number: job.number })}
+          title={t("jobs.card.editTitle", { number: jobTitle(job) })}
           submitLabel={t("common.save")}
           action={updateJobAction.bind(null, job.id)}
           onClose={() => setOpen(false)}
@@ -121,7 +122,7 @@ export function EditStagesButton({
   upcoming,
   suggestions,
 }: {
-  job: Pick<JobDetail, "id" | "number">;
+  job: Pick<JobDetail, "id" | "number" | "patientName">;
   upcoming: UpcomingStages;
   suggestions: string[];
 }) {
@@ -139,7 +140,7 @@ export function EditStagesButton({
       </Button>
       {open ? (
         <FormDialog
-          title={t("jobs.card.editStagesTitle", { number: job.number })}
+          title={t("jobs.card.editStagesTitle", { number: jobTitle(job) })}
           description={t("jobs.card.editStagesHint")}
           submitLabel={t("jobs.card.saveStages")}
           action={saveJobStagesAction.bind(null, job.id)}

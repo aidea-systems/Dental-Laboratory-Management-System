@@ -95,13 +95,12 @@ test.describe("scenario 3: the dentist approves a prototype", () => {
     await expect(rowOf(waiting, job.number)).toContainText("Prototip čeka vaše odobrenje");
     await page.getByRole("link", { name: /Otvori obavijesti/ }).click();
     await expect(heading(page, "Obavijesti")).toBeVisible();
-    // No notification names a patient. (The list of jobs, which does name the clinic's
-    // own patient since 2027-01-01, is still in the document, hidden: look at what is shown.)
-    await expect(shown(page, PATIENT, false)).toHaveCount(0);
+    // What is stored of a notification names no patient (above: the number alone). On
+    // screen the job is called by the clinic's own patient (the owner, 2027-01-01).
 
     // 3. The dentist opens the job from the notification.
     await page
-      .getByRole("link", { name: `Prototip za posao ${job.number} čeka vaše odobrenje.` })
+      .getByRole("link", { name: `Prototip za posao ${PATIENT} čeka vaše odobrenje.` })
       .click();
     await expect(page).toHaveURL(new RegExp(`/doktor/poslovi/${job.id}$`));
     await expect(heading(page, job.number)).toBeVisible();
@@ -175,7 +174,7 @@ test.describe("scenario 3: the dentist approves a prototype", () => {
     await ownerPage.goto("/vlasnik/obavijesti");
     await ownerPage
       .getByRole("link", {
-        name: `${dentist.dentistName} je odobrio/la prototip za posao ${job.number}.`,
+        name: `${dentist.dentistName} je odobrio/la prototip za posao ${PATIENT}.`,
       })
       .click();
     await expect(heading(ownerPage, job.number)).toBeVisible();

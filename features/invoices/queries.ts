@@ -1,3 +1,4 @@
+import { patientNamesOf } from "@/features/jobs/patient-names";
 import { createClient } from "@/lib/supabase/server";
 import { numberPattern, type InvoiceFilters } from "./filters";
 import { INVOICES_PER_PAGE, MAX_INVOICES_PER_DOWNLOAD } from "./rules";
@@ -269,9 +270,12 @@ export async function listClinicDebt(): Promise<ClinicDebtJob[]> {
   const supabase = await createClient();
   const { data, error } = await supabase.rpc("clinic_debt");
   if (error) throw new Error("Could not read what the clinic owes");
+  // The clinic's own patients: what each job is called.
+  const patients = await patientNamesOf(data.map((row) => row.job_id));
   return data.map((row) => ({
     jobId: row.job_id,
     number: row.job_number,
+    patientName: patients.get(row.job_id) ?? null,
     laboratoryName: row.laboratory_name,
     workTypeName: row.work_type_name,
     price: String(row.price),

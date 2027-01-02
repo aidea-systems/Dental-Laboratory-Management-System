@@ -16,6 +16,7 @@ import {
   section,
   shown,
   signInDentist,
+  shownJobNumber,
 } from "./support/screen";
 
 // Phase 4, SRS 26.2, Scenario 5 ("Direct Owner Job Creation"): the owner hears of a job by
@@ -52,8 +53,9 @@ test.describe("scenario 5: the owner creates a job directly", () => {
 
     // 5. The job is ZAPOČETO immediately: it has a number and its first stage is open.
     await expect(page).toHaveURL(/\/vlasnik\/poslovi\/[0-9a-f-]{36}$/);
-    await expect(heading(page, JOB_NUMBER)).toBeVisible();
-    const number = await heading(page, JOB_NUMBER).innerText();
+    const number = await shownJobNumber(page);
+    expect(number).toMatch(JOB_NUMBER);
+    await expect(heading(page, patient)).toBeVisible();
     const jobId = page.url().split("/").at(-1) as string;
     await expect(shown(page, "ZAPOČETO")).toBeVisible();
     await expect(shown(page, "UPIT")).toHaveCount(0);
@@ -107,7 +109,7 @@ test.describe("scenario 5: the owner creates a job directly", () => {
     await expect(heading(clinic, number)).toBeVisible();
     await expect(shown(clinic, "ZAPOČETO")).toBeVisible();
     await expect(shown(clinic, "Most 14-16, prema e-pošti doktora")).toBeVisible();
-    await expect(shown(clinic, patient)).toBeVisible();
+    await expect(shown(clinic, patient).first()).toBeVisible();
     // A job in production is not the clinic's to change, and files nobody shared stay unseen.
     await expect(button(clinic, "Uredi upit")).toHaveCount(0);
     await expect(button(clinic, "Dodaj STL datoteke")).toHaveCount(0);

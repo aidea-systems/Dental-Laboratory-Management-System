@@ -26,6 +26,7 @@ import { PaymentStatusBadge } from "@/features/finance/components/parts";
 import { PaymentDialog } from "@/features/finance/components/payment-dialogs";
 import { fromCents, toCents } from "@/features/finance/money";
 import { JobPhaseBadge } from "@/features/jobs/components/job-badges";
+import { jobNamed } from "@/features/jobs/labels";
 import { formatDate, formatFileSize, formatMoney } from "@/lib/format";
 import { t, tPlural } from "@/lib/i18n";
 import {
@@ -409,7 +410,7 @@ function InvoiceJobs({ invoice }: { invoice: InvoiceRow }) {
                     className="inline-flex min-h-12 items-center font-medium break-words text-brand-800 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700"
                   >
                     {t("invoices.lines.job", {
-                      number: line.jobNumber,
+                      number: jobNamed({ number: line.jobNumber, patientName: lines.patient }),
                       description: line.dentistName
                         ? `${line.description}, ${line.dentistName}`
                         : line.description,

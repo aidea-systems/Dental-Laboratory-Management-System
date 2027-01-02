@@ -2,6 +2,7 @@ import "server-only";
 
 import { cache } from "react";
 import { isUuid } from "@/features/clinics/queries";
+import { patientNamesOf } from "@/features/jobs/patient-names";
 import { listStaff } from "@/features/production/queries";
 import { createClient } from "@/lib/supabase/server";
 
@@ -38,6 +39,8 @@ export interface Thread {
 export interface Conversation {
   jobId: string;
   jobNumber: string;
+  /** What the job is called on screen. Null for a job without a patient's name. */
+  patientName: string | null;
   lastBody: string;
   lastFromLaboratory: boolean;
   lastAt: string;
@@ -176,10 +179,12 @@ export async function listConversations(): Promise<Conversation[]> {
   const supabase = await createClient();
   const { data, error } = await supabase.rpc("external_conversations");
   if (error) throw new Error(`Could not load the conversations: ${error.message}`);
+  const patients = await patientNamesOf(data.map((row) => row.job_id));
 
   return data.map((row) => ({
     jobId: row.job_id,
     jobNumber: row.job_number,
+    patientName: patients.get(row.job_id) ?? null,
     lastBody: row.last_body,
     lastFromLaboratory: row.last_from_laboratory,
     lastAt: row.last_at,

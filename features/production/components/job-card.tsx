@@ -7,6 +7,8 @@ import {
   PriorityBadge,
   StageStatusBadge,
 } from "@/features/jobs/components/job-badges";
+import { JobTitle } from "@/features/jobs/components/job-title";
+import { jobSpoken } from "@/features/jobs/labels";
 import { formatDate } from "@/lib/format";
 import { t } from "@/lib/i18n";
 import type { ProductionJob } from "../queries";
@@ -46,7 +48,13 @@ export function ProductionJobCard({ job, userId }: { job: ProductionJob; userId:
       >
         <span className="min-w-0 flex-1">
           <span className="flex flex-wrap items-center gap-2">
-            <span className="text-lg font-semibold text-slate-900">{job.number}</span>
+            <span>
+              <JobTitle
+                number={job.number}
+                patientName={job.patientName}
+                className="text-lg font-semibold text-slate-900"
+              />
+            </span>
             {job.priority === "normal" ? null : <PriorityBadge priority={job.priority} />}
             {job.status === "correction" ? <JobStatusBadge status={job.status} /> : null}
           </span>
@@ -79,7 +87,7 @@ export function ProductionJobCard({ job, userId }: { job: ProductionJob; userId:
       </div>
 
       {stage?.status === "available" ? (
-        <TakeButton stageId={stage.id} jobNumber={job.number} />
+        <TakeButton stageId={stage.id} jobNumber={jobSpoken(job)} />
       ) : mine ? (
         <Link
           href={`/zaposlenik/poslovi/${job.id}/zavrsi`}
@@ -87,7 +95,7 @@ export function ProductionJobCard({ job, userId }: { job: ProductionJob; userId:
         >
           <CircleCheck aria-hidden="true" className="size-6" />
           {t("production.complete.button")}
-          <span className="sr-only">{` ${job.number}`}</span>
+          <span className="sr-only">{` ${jobSpoken(job)}`}</span>
         </Link>
       ) : null}
     </Card>

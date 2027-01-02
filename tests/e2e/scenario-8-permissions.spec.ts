@@ -159,11 +159,14 @@ test.describe("Scenario 8: permissions", () => {
     const employeeMain = employeePage.getByRole("main");
     await expect(shown(employeePage, "Paziti na rub preparacije.")).toBeVisible();
 
-    // 3. No STL file, no photograph, nothing of the patient.
+    // 3. No STL file, no photograph. Of the patient the name alone, which is what the job
+    //    is called (the owner, 2027-01-01): no box "Pacijent", no reference, no case.
     await expect(employeeMain).not.toContainText(stl.name);
     await expect(employeeMain).not.toContainText(photo.name);
-    await expect(employeeMain).not.toContainText(patientA);
-    await expect(employeePage.getByRole("heading", { name: "Pacijent" })).toHaveCount(0);
+    await expect(heading(employeePage, patientA)).toBeVisible();
+    await expect(employeePage.getByRole("heading", { name: "Pacijent", exact: true })).toHaveCount(
+      0,
+    );
     await expect(employeePage.getByRole("heading", { name: "Datoteke", exact: true })).toHaveCount(
       0,
     );

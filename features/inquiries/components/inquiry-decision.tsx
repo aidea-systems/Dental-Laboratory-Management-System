@@ -10,7 +10,7 @@ import { FormDialog } from "@/components/ui/form-dialog";
 import { Input, Textarea } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { useToast } from "@/components/ui/toast";
-import { JOB_PRIORITIES } from "@/features/jobs/labels";
+import { JOB_PRIORITIES, jobTitle } from "@/features/jobs/labels";
 import type { Option } from "@/features/jobs/queries";
 import { formatDate } from "@/lib/format";
 import { t, tPlural } from "@/lib/i18n";
@@ -24,6 +24,8 @@ import { MAX_INQUIRY_MESSAGE_LENGTH } from "../schemas";
 export interface InquiryToDecide {
   id: string;
   number: string;
+  /** What the inquiry is called in the dialogs' titles. */
+  patientName: string | null;
   requestedDate: string | null;
 }
 
@@ -180,7 +182,7 @@ export function InquiryDecision({
 
       {open === "accept" ? (
         <FormDialog
-          title={t("inquiries.accept.title", { number: inquiry.number })}
+          title={t("inquiries.accept.title", { number: jobTitle(inquiry) })}
           description={
             simple ? t("simpleWork.acceptDescription") : t("inquiries.accept.description")
           }
@@ -197,7 +199,7 @@ export function InquiryDecision({
 
       {open === "ask" ? (
         <FormDialog
-          title={t("inquiries.ask.title", { number: inquiry.number })}
+          title={t("inquiries.ask.title", { number: jobTitle(inquiry) })}
           description={t("inquiries.ask.description")}
           submitLabel={t("inquiries.ask.submit")}
           action={requestInquiryInfoAction.bind(null, inquiry.id)}
@@ -220,7 +222,7 @@ export function InquiryDecision({
 
       {open === "reject" ? (
         <FormDialog
-          title={t("inquiries.reject.title", { number: inquiry.number })}
+          title={t("inquiries.reject.title", { number: jobTitle(inquiry) })}
           description={t("inquiries.reject.description")}
           submitLabel={t("inquiries.reject.submit")}
           action={rejectInquiryAction.bind(null, inquiry.id)}

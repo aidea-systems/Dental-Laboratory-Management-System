@@ -10,6 +10,7 @@ import {
   newEmployee,
   ownerApi,
   stagesOf,
+  TEST_PATIENT,
 } from "./support/jobs";
 import {
   button,
@@ -154,7 +155,7 @@ test.describe("scenario 6: completion and delivery", () => {
     // 5. The owner marks the job as delivered: the date and time, who confirmed it and
     // the method are recorded (SRS 13.2). The button asks first.
     await button(ownerPage, "Označi kao isporučeno").click();
-    const confirm = dialogNamed(ownerPage, `Označiti posao ${job.number} kao isporučen?`);
+    const confirm = dialogNamed(ownerPage, `Označiti posao ${patient} kao isporučen?`);
     await expect(confirm).toContainText("Doktor preuzima u laboratoriju");
     await button(confirm, "Označi kao isporučeno").click();
     await expect(statusWith(ownerPage, "Posao je označen kao isporučen.")).toBeVisible();
@@ -212,7 +213,7 @@ test.describe("scenario 6: completion and delivery", () => {
     await rowOf(ownerPage, job.number).click();
     await expect(heading(ownerPage, job.number)).toBeVisible();
     await expect(shown(ownerPage, "Posao je u arhivi")).toBeVisible();
-    await expect(shown(ownerPage, patient)).toBeVisible();
+    await expect(shown(ownerPage, patient).first()).toBeVisible();
     const main = ownerPage.getByRole("main");
     for (const kept of [
       "Kontrola obavljena, rad je spreman.",
@@ -290,7 +291,7 @@ test.describe("scenario 6: completion and delivery", () => {
     // Delivered straight from "Gotovo u laboratoriju": the step in between is not required.
     await button(page, "Označi kao isporučeno").click();
     await button(
-      dialogNamed(page, `Označiti posao ${job.number} kao isporučen?`),
+      dialogNamed(page, `Označiti posao ${TEST_PATIENT} kao isporučen?`),
       "Označi kao isporučeno",
     ).click();
     await expect(statusWith(page, "Posao je označen kao isporučen.")).toBeVisible();
@@ -299,7 +300,7 @@ test.describe("scenario 6: completion and delivery", () => {
     // Marked by mistake: taken back, after a question. The history keeps both entries.
     await button(page, "Poništi isporuku").click();
     await button(
-      dialogNamed(page, `Poništiti isporuku posla ${job.number}?`),
+      dialogNamed(page, `Poništiti isporuku posla ${TEST_PATIENT}?`),
       "Poništi isporuku",
     ).click();
     await expect(statusWith(page, "Isporuka je poništena.")).toBeVisible();

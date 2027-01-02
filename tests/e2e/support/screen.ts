@@ -28,11 +28,29 @@ export const dialogNamed = (page: Page, name: string) => page.getByRole("dialog"
 export const shown = (page: Page, text: string | RegExp, exact = true) =>
   page.getByRole("main").getByText(text, { exact }).filter({ visible: true });
 
-/** The link of a job or an inquiry in a list: its name begins with the number. */
+/**
+ * The link of a job or an inquiry in a list. A job is called by its patient, with the
+ * number beside (the owner, 2027-01-01), so the link's name holds the number as a word
+ * and goes on after it (the status, the work type). A button or a link that acts on the
+ * job ("Završi fazu JOB-0001, Ana Primjer") ends with the number or has a comma after
+ * it, and is not the job's link.
+ */
 export const rowOf = (scope: Page | Locator, number: string) =>
-  scope.getByRole("link", { name: new RegExp("^" + number + "(?!\\d)") });
+  scope.getByRole("link", {
+    name: new RegExp("(?<![\\w-])" + number + "(?![\\d,])(?=\\s+\\S)"),
+  });
 
 export const JOB_NUMBER = /^JOB-\d{4,}$/;
+
+/**
+ * The number of the job whose page is shown. The title is the patient's name with the
+ * number beside it (the owner, 2027-01-01); a job without a patient has the number alone.
+ */
+export async function shownJobNumber(page: Page): Promise<string> {
+  const title = heading(page, /JOB-\d{4,}/);
+  await expect(title).toBeVisible();
+  return /JOB-\d{4,}/.exec(await title.innerText())?.[0] ?? "";
+}
 export const NO_SCREEN = "No screen involved: once is enough";
 
 /** Chooses the option whose text contains `text` (a template is listed with its stage count). */

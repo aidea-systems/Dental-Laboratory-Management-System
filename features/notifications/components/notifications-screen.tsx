@@ -31,7 +31,7 @@ function NotificationText({ notification }: { notification: NotificationItem }) 
   return (
     <div className="min-w-0 flex-1">
       <p className={notification.readAt ? "text-slate-700" : "font-semibold text-slate-900"}>
-        {describeNotification(notification.type, notification.payload)}
+        {describeNotification(notification.type, notification.payload, notification.patientName)}
       </p>
       <p className="mt-1 text-sm text-slate-600">{formatDateTime(notification.createdAt)}</p>
     </div>

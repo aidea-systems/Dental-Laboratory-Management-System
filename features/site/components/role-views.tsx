@@ -7,8 +7,9 @@ import { cn } from "@/lib/utils/cn";
 
 // The same job as each of the four roles sees it: the visitor picks a role and the rows
 // that role cannot read say so. It is what the database really allows (BUILD_PHASES 4.8):
-// an employee reads no patient and no money, a doctor nobody of the laboratory and no
-// material, the accountant only the invoice. All values are invented.
+// an employee reads the patient's name (the job is called by it; the owner, 2027-01-01)
+// and no money, a doctor nobody of the laboratory and no material, the accountant only
+// the invoice. All values are invented.
 
 const ROLES = ["owner", "employee", "dentist", "accountant"] as const;
 type Role = (typeof ROLES)[number];
@@ -28,7 +29,7 @@ type Row = (typeof ROWS)[number];
 
 const READS: Record<Role, readonly Row[]> = {
   owner: ROWS,
-  employee: ["work", "clinic", "state", "assignee", "due", "material"],
+  employee: ["work", "clinic", "patient", "state", "assignee", "due", "material"],
   dentist: ["work", "clinic", "patient", "state", "due", "price", "invoice"],
   accountant: ["clinic", "invoice"],
 };

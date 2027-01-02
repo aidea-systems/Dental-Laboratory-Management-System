@@ -27,6 +27,8 @@ export interface UserAccount {
   requestedClinicName: string | null;
   /** The laboratory of an owner, an employee or an accountant; nothing for the others. */
   laboratoryId: string | null;
+  /** An employee the owner let create jobs ("Može kreirati poslove"). */
+  canCreateJobs: boolean;
 }
 
 export type InvitationState = "open" | "expired" | "used" | "revoked";
@@ -84,7 +86,9 @@ export async function listUsers(): Promise<UserAccount[]> {
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("profiles")
-    .select("id, full_name, email, phone, role, status, requested_clinic_name, laboratory_id")
+    .select(
+      "id, full_name, email, phone, role, status, requested_clinic_name, laboratory_id, can_create_jobs",
+    )
     // The demo's visitor is nobody of the laboratory.
     .eq("view_only", false)
     .order("full_name");
@@ -100,6 +104,7 @@ export async function listUsers(): Promise<UserAccount[]> {
       status: row.status,
       requestedClinicName: row.requested_clinic_name,
       laboratoryId: row.laboratory_id,
+      canCreateJobs: row.role === "employee" && row.can_create_jobs,
     }))
     .sort((a, b) => ROLE_ORDER[a.role] - ROLE_ORDER[b.role]);
 }

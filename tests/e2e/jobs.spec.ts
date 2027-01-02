@@ -9,7 +9,7 @@ import {
   uniqueName,
 } from "./support/env";
 import { addTemplate, demoClinic, ownCatalogue, ownerApi, TEST_PATIENT } from "./support/jobs";
-import { searchJobs } from "./support/screen";
+import { rowOf, searchJobs, shownJobNumber } from "./support/screen";
 
 // Phase 2: templates and jobs. Every "Done when" item of the phase has a test here:
 //   - a job is created in under a minute with only the required fields;
@@ -89,7 +89,8 @@ test.describe("the owner creates and manages jobs", () => {
     await page.getByRole("button", { name: "Izradi posao" }).click();
 
     await expect(page).toHaveURL(JOB_CARD_URL);
-    await expect(heading(page, JOB_NUMBER)).toBeVisible();
+    await expect(heading(page, TEST_PATIENT)).toBeVisible();
+    expect(await shownJobNumber(page)).toMatch(JOB_NUMBER);
     expect(Date.now() - started, "time to create a job").toBeLessThan(60_000);
 
     // The job is started at once and its first stage is active (SRS 4.1, Method B).
@@ -103,7 +104,8 @@ test.describe("the owner creates and manages jobs", () => {
       "Kontrola: Na čekanju",
     ]);
     await expect(shown(page, "Bez roka")).toBeVisible();
-    await expect(shown(page, TEST_PATIENT)).toBeVisible();
+    // Twice on the page: the job's title and the patient's box.
+    await expect(shown(page, TEST_PATIENT).first()).toBeVisible();
 
     // The history says who created it and when.
     await expect(shown(page, "Posao je izrađen.")).toBeVisible();
@@ -122,12 +124,10 @@ test.describe("the owner creates and manages jobs", () => {
     await expect(page.getByRole("main")).not.toContainText("€");
 
     // The job is on the list, and the form starts empty the next time.
-    const number = await heading(page, JOB_NUMBER).innerText();
+    const number = await shownJobNumber(page);
     await page.getByRole("link", { name: "Svi poslovi" }).click();
     await searchJobs(page, number);
-    await expect(
-      page.getByRole("link", { name: new RegExp("^" + number + "(?!\\d)") }),
-    ).toBeVisible();
+    await expect(rowOf(page, number)).toBeVisible();
     await page.getByRole("link", { name: "Novi posao" }).click();
     await expect(choice(page, "Vrsta rada")).toHaveValue("");
     await expect(choice(page, "Predložak izrade")).toHaveValue("");
@@ -189,8 +189,9 @@ test.describe("the owner creates and manages jobs", () => {
     // Dates are written the Croatian way; the deadline is the expected date (D12).
     await expect(shown(page, "20.03.2027.")).toHaveCount(1);
     await expect(shown(page, "18.03.2027.")).toHaveCount(2);
+    // (The patient is there twice: the job is called by the name.)
     for (const text of ["Most 14-16", "Paziti na boju A2", patient, "REF-17"]) {
-      await expect(shown(page, text)).toBeVisible();
+      await expect(shown(page, text).first()).toBeVisible();
     }
     await expect(shown(page, "Proba za tjedan dana")).toBeVisible();
 
@@ -341,9 +342,9 @@ test.describe("the owner creates and manages jobs", () => {
     await page.goto(`/vlasnik/poslovi?vrsta=${workTypeId}`);
     const rows = page.getByRole("main").getByRole("listitem").filter({ hasText: workTypeName });
     await expect(rows).toHaveCount(wanted.length);
-    // The first piece of text in a row is the job number.
+    // A row begins with the patient; the job's number is beside the name.
     const listed = await Promise.all(
-      (await rows.all()).map((row) => row.locator("span").first().innerText()),
+      (await rows.all()).map(async (row) => /JOB-\d+/.exec(await row.innerText())?.[0]),
     );
 
     expect(listed).toEqual(
@@ -700,6 +701,12 @@ test.describe("who can read what, asked straight from the API", () => {
     expect(JSON.stringify(embedded.data)).not.toContain(secret);
     const reverse = await employee.from("job_patient_data").select("*, jobs(*)");
     expect(reverse.error !== null || reverse.data?.length === 0, "from the other side").toBe(true);
+    // The one thing of a patient an employee is given is the name, which is what the job
+    // is called (the owner, 2027-01-01), from a function that returns nothing else.
+    const named = await employee.rpc("job_patient_names", { p_job_ids: [jobId] });
+    expect(named.data).toEqual([
+      { job_id: jobId, job_number: job.data?.[0]?.number, patient_name: `${secret} Drugi` },
+    ]);
 
     // Nothing else the employee can read carries it: not the history, not the audit log.
     for (const table of ["jobs", "job_stages", "job_events", "job_lab_instructions", "audit_log"]) {

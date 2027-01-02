@@ -751,6 +751,8 @@ $$;
 insert into tests.real_calls values
   ('job_names: every job',
    format('select count(*) from public.job_names(%L::uuid[])', (select array_agg(id) from public.jobs))),
+  ('job_patient_names: every job',
+   format('select count(*) from public.job_patient_names(%L::uuid[])', (select array_agg(id) from public.jobs))),
   ('production_staff', 'select count(*) from public.production_staff()'),
   ('external_conversations', 'select count(*) from public.external_conversations()'),
   ('job_material_costs: the job that used material',
@@ -1190,7 +1192,10 @@ from unnest(array[
   -- Phase 14: salaries and the monthly result.
   'salary_month', 'save_salary_month', 'monthly_results',
   -- The free tier: a job with one step and a typed price, and its step taken.
-  'create_simple_job', 'accept_simple_inquiry', 'start_work'
+  'create_simple_job', 'accept_simple_inquiry', 'start_work',
+  -- An employee who can create jobs: the right is the owner's to give, and the form's
+  -- lists are for whoever may create a job (the audit's employee may not).
+  'set_job_creation', 'job_form_options'
 ]) as fn;
 insert into tests.doors values
   -- An employee completes a stage, writes to the laboratory, adds its own files, and adds a
@@ -1206,7 +1211,8 @@ insert into tests.doors values
   ('finish_file_upload', 'owner,dentist', 'role'),
   ('cancel_file_upload', 'owner,dentist', 'role'),
   -- Only an employee takes a stage; the owner assigns instead.
-  ('take_stage', 'employee', 'role'),
+  -- The owner works as well: a free stage is the owner's to take too.
+  ('take_stage', 'owner,employee', 'role'),
   ('take_over_stage', 'employee', 'role'),
   -- Only a dentist sends, corrects and answers an inquiry.
   ('submit_inquiry', 'dentist', 'role'),
@@ -1255,6 +1261,7 @@ insert into tests.doors values
   ('request_is_read_only', 'owner,employee,dentist,accountant', 'role'),
   -- No door of their own: tried with real ids below.
   ('job_names', 'owner,employee,dentist,accountant', 'row'),
+  ('job_patient_names', 'owner,employee,dentist,accountant', 'row'),
   ('production_staff', 'owner,employee,dentist,accountant', 'row'),
   ('external_conversations', 'owner,employee,dentist,accountant', 'row'),
   ('job_material_costs', 'owner,employee,dentist,accountant', 'row'),
@@ -1332,6 +1339,12 @@ select set_eq(
     -- Names of clinics and dentists for the jobs in production: employees only (the owner
     -- reads the tables themselves). Four of the eight jobs are in production.
     ('job_names: every job', 'employee', 'rows:4'),
+    -- The patient's name of a job: the owner for every job, a dentist for the own
+    -- clinic's, an employee for the jobs in production and those a stage of which the
+    -- employee completed. The accountant for none.
+    ('job_patient_names: every job', 'owner', 'rows:8'),
+    ('job_patient_names: every job', 'dentist', 'rows:4'),
+    ('job_patient_names: every job', 'employee', 'rows:5'),
     -- Who works in the laboratory: the laboratory only, never a dentist (D5).
     ('production_staff', 'owner', 'rows:3'),
     ('production_staff', 'employee', 'rows:3'),

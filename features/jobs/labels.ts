@@ -375,3 +375,39 @@ export function describeJobEvent(type: string, details: Json, kind?: ClinicKind 
       return say("jobs.history.unknown");
   }
 }
+
+/**
+ * What a job is called on screen (the owner, 2027-01-01): its patient. The number stands
+ * in where there is no name: a partner laboratory's job without a patient, a patient whose
+ * data was deleted, a job whose patient the reader may not know.
+ */
+export function jobTitle(job: { number: string; patientName?: string | null }): string {
+  return job.patientName ? job.patientName : job.number;
+}
+
+/**
+ * How a button that repeats on a page names its job for a screen reader: the number,
+ * which tells two jobs of one patient apart, and then the patient.
+ */
+/**
+ * A job in a list where one patient can have several (money, obračuni): the patient with
+ * the number beside, "Ana Primjer (JOB-0027)", so that two jobs of one patient differ.
+ */
+export function jobNamed(job: { number: string; patientName?: string | null }): string {
+  return job.patientName ? `${job.patientName} (${job.number})` : job.number;
+}
+
+export function jobSpoken(job: { number: string; patientName?: string | null }): string {
+  return job.patientName ? `${job.number}, ${job.patientName}` : job.number;
+}
+
+/**
+ * The patient's name out of a job's embedded row of patient data. A job has one such row
+ * at most; the Data API hands it over as an object or as a list of one.
+ */
+export function embeddedPatientName(
+  patient: { patient_name: string | null } | { patient_name: string | null }[] | null,
+): string | null {
+  const row = Array.isArray(patient) ? (patient[0] ?? null) : patient;
+  return row?.patient_name?.trim() || null;
+}

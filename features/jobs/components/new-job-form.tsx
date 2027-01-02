@@ -1,5 +1,6 @@
 "use client";
 
+import type { Route } from "next";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useActionState, useEffect, useRef, useState } from "react";
@@ -16,6 +17,13 @@ import type { JobFormOptions } from "../queries";
 import type { CreatedJob } from "../schemas";
 import { DescriptionFields, PatientFields, ScheduleFields } from "./job-detail-fields";
 
+/** Where the form leads after a job is created, and where "Odustani" leads. */
+type JobFormHome = "owner" | "employee";
+const HOMES = {
+  owner: { job: "/vlasnik/poslovi", list: "/vlasnik/poslovi" },
+  employee: { job: "/zaposlenik/poslovi", list: "/zaposlenik" },
+} as const satisfies Record<JobFormHome, { job: string; list: Route }>;
+
 /** When there is only one thing to choose, it is chosen already. */
 function onlyId(options: { id: string }[]): string {
   return options.length === 1 ? (options[0]?.id ?? "") : "";
@@ -24,10 +32,12 @@ function onlyId(options: { id: string }[]): string {
 function CreateForm({
   options,
   simple,
+  home,
   onCreated,
 }: {
   options: JobFormOptions;
   simple: boolean;
+  home: JobFormHome;
   onCreated: () => void;
 }) {
   const router = useRouter();
@@ -64,8 +74,8 @@ function CreateForm({
     handled.current = state;
     if (state.message) toast.success(state.message);
     onCreated();
-    router.push(state.data ? `/vlasnik/poslovi/${state.data.id}` : "/vlasnik/poslovi");
-  }, [state, toast, router, onCreated]);
+    router.push(state.data ? `${HOMES[home].job}/${state.data.id}` : HOMES[home].list);
+  }, [state, toast, router, onCreated, home]);
 
   return (
     <form action={formAction} noValidate className="flex flex-col gap-6">
@@ -183,7 +193,7 @@ function CreateForm({
         <Button type="submit" loading={pending}>
           {t("jobs.form.submit")}
         </Button>
-        <Link href="/vlasnik/poslovi" className={buttonClasses({ variant: "secondary" })}>
+        <Link href={HOMES[home].list} className={buttonClasses({ variant: "secondary" })}>
           {t("common.cancel")}
         </Link>
       </div>
@@ -202,10 +212,13 @@ function CreateForm({
 export function NewJobForm({
   options,
   simple = false,
+  home = "owner",
 }: {
   options: JobFormOptions;
   /** A free laboratory: no template to choose, and a price to type. */
   simple?: boolean;
+  /** Whose pages the form leads back to: the owner's, or those of an employee who can create jobs. */
+  home?: JobFormHome;
 }) {
   const [version, setVersion] = useState(0);
 
@@ -214,6 +227,7 @@ export function NewJobForm({
       key={version}
       options={options}
       simple={simple}
+      home={home}
       onCreated={() => setVersion((current) => current + 1)}
     />
   );

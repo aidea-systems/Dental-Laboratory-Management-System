@@ -18,9 +18,10 @@ import {
   PriorityBadge,
   StageStatusBadge,
 } from "@/features/jobs/components/job-badges";
-import { describeJobEvent } from "@/features/jobs/labels";
+import { describeJobEvent, jobSpoken } from "@/features/jobs/labels";
 import { StageMaterialsList } from "@/features/materials/components/stage-materials-list";
 import { listJobMaterials } from "@/features/materials/queries";
+import { JobTitle } from "@/features/jobs/components/job-title";
 import { AssignmentHistory } from "@/features/production/components/assignment-history";
 import { TakeButton, TakeOverButton } from "@/features/production/components/stage-actions";
 import {
@@ -163,14 +164,21 @@ export default async function EmployeeJobPage({ params }: PageProps<"/zaposlenik
     <>
       <BackLink href="/zaposlenik">{t("production.job.back")}</BackLink>
       <div className="mb-6 flex flex-wrap items-center gap-x-3 gap-y-2">
-        <h1 className="text-2xl font-semibold text-slate-900">{job.number}</h1>
+        <h1 className="text-2xl font-semibold text-slate-900">
+          <JobTitle number={job.number} patientName={job.patientName} />
+        </h1>
         <JobStatusBadge status={job.status} />
         <PriorityBadge priority={job.priority} />
       </div>
 
       <div className="flex flex-col gap-6">
         {current ? (
-          <CurrentStage jobId={job.id} jobNumber={job.number} stage={current} userId={user.id} />
+          <CurrentStage
+            jobId={job.id}
+            jobNumber={jobSpoken(job)}
+            stage={current}
+            userId={user.id}
+          />
         ) : job.status === "correction" ? (
           // A finished job a dentist wants corrected: no stage is on turn until the owner
           // says where the work continues.

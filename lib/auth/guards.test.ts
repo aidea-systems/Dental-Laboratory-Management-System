@@ -154,7 +154,11 @@ describe("server actions", () => {
     getDownloadUrlAction: 'requireAnyRole("owner", "dentist")',
     // An employee takes a stage, or takes it over from a colleague; the owner assigns
     // instead. A stage is completed by the employee who has it, or by the owner (Phase 5).
-    takeStageAction: 'requireRole("employee")',
+    // The owner works as well (2027-01-01) and takes a free stage as an employee does.
+    takeStageAction: 'requireAnyRole("owner", "employee")',
+    // An employee the owner gave the right to creates a job as the owner does; the
+    // database says which employee that is.
+    createJobAction: 'requireAnyRole("owner", "employee")',
     takeOverStageAction: 'requireRole("employee")',
     completeStageAction: 'requireAnyRole("owner", "employee")',
     // An employee adds a material or a LOT that is missing while completing a stage

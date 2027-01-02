@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { Checkbox } from "@/components/ui/checkbox";
 import { FormDialog } from "@/components/ui/form-dialog";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
@@ -158,6 +159,16 @@ export function InviteDialog({
             defaultValue={state.values?.phone ?? ""}
             error={state.fieldErrors?.phone}
           />
+          {/* A senior employee can open jobs when the owner is not around (2027-01-01). */}
+          {role === "employee" ? (
+            <Checkbox
+              key="canCreateJobs"
+              name="canCreateJobs"
+              label={t("invitations.canCreateJobs")}
+              hint={t("invitations.canCreateJobsHint")}
+              defaultChecked={state.values?.canCreateJobs === "on"}
+            />
+          ) : null}
         </>
       )}
     </FormDialog>

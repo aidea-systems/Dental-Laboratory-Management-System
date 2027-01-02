@@ -357,6 +357,64 @@ export async function getJobFormOptions(): Promise<JobFormOptions> {
   };
 }
 
+/** A list of `{id, name}` out of what a function returned as JSON. */
+function optionsOf(value: Json | undefined): Option[] {
+  if (!Array.isArray(value)) return [];
+  return value.flatMap((item) => {
+    if (typeof item !== "object" || item === null || Array.isArray(item)) return [];
+    const { id, name } = item;
+    return typeof id === "string" && typeof name === "string" ? [{ id, name }] : [];
+  });
+}
+
+/**
+ * The same lists for an employee who can create jobs ("Može kreirati poslove"). An
+ * employee reads no clinic, no doctor and no template, so they come from a function that
+ * gives ids and names and nothing else, to whoever may create a job. Null for everybody
+ * else: the page then does not exist.
+ */
+export async function getJobFormOptionsByRight(): Promise<JobFormOptions | null> {
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("job_form_options");
+  if (error) {
+    if (error.code === "42501") return null;
+    throw new Error(`Could not load the lists of the job form: ${error.message}`);
+  }
+  if (typeof data !== "object" || data === null || Array.isArray(data)) return null;
+
+  const clinics = Array.isArray(data.clinics) ? data.clinics : [];
+  const templates = Array.isArray(data.templates) ? data.templates : [];
+  return {
+    clinics: clinics
+      .flatMap((clinic) => {
+        if (typeof clinic !== "object" || clinic === null || Array.isArray(clinic)) return [];
+        const { id, name, kind, dentists } = clinic;
+        if (typeof id !== "string" || typeof name !== "string") return [];
+        return [
+          {
+            id,
+            name,
+            kind: toClinicKind(typeof kind === "string" ? kind : null),
+            dentists: optionsOf(dentists).sort(byName),
+          },
+        ];
+      })
+      .sort(byName),
+    workTypes: optionsOf(data.work_types).sort(byName),
+    templates: templates
+      .flatMap((template) => {
+        if (typeof template !== "object" || template === null || Array.isArray(template)) {
+          return [];
+        }
+        const { id, name, stages } = template;
+        if (typeof id !== "string" || typeof name !== "string") return [];
+        return [{ id, name, stageCount: typeof stages === "number" ? stages : 0 }];
+      })
+      .filter((template) => template.stageCount > 0)
+      .sort(byName),
+  };
+}
+
 /**
  * Who and what an existing job can be changed to: the active dentists of its clinic and
  * the active work types, plus the ones the job already has even if they were deactivated.

@@ -3,6 +3,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { Badge } from "@/components/ui/badge";
 import { PriorityBadge, StageStatusBadge } from "@/features/jobs/components/job-badges";
+import { JobTitle } from "@/features/jobs/components/job-title";
 import { formatDate } from "@/lib/format";
 import { t, tPlural } from "@/lib/i18n";
 import { cn } from "@/lib/utils/cn";
@@ -13,7 +14,7 @@ import { isOverdue, JobMarks } from "./job-rows";
 // is not dragged from one column to another, because every move has its own required data
 // (a note, a material, a decision). A card opens the job. No patient data is shown.
 
-/** One job on a board: its number, what it is, whose it is and when it is due. */
+/** One job on a board: its patient, what it is, whose it is and when it is due. */
 export function BoardCard({
   job,
   today,
@@ -37,7 +38,13 @@ export function BoardCard({
         )}
       >
         <p className="flex flex-wrap items-center gap-2">
-          <span className="font-semibold text-slate-900">{job.number}</span>
+          <span className="min-w-0">
+            <JobTitle
+              number={job.number}
+              patientName={job.patientName}
+              className="font-semibold text-slate-900"
+            />
+          </span>
           {job.priority === "normal" ? null : <PriorityBadge priority={job.priority} />}
           <JobMarks job={job} />
         </p>

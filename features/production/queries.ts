@@ -3,17 +3,20 @@ import "server-only";
 import { cache } from "react";
 import { isUuid } from "@/features/clinics/queries";
 import type { JobPriority, JobStatus, StageStatus } from "@/features/jobs/labels";
+import { patientNamesByNumber, patientNamesOf } from "@/features/jobs/patient-names";
 import type { StageKind } from "@/features/templates/stage-list";
 import type { Enums, Json } from "@/lib/supabase/database.types";
 import { createClient } from "@/lib/supabase/server";
 
 // What the production screens read. Every query runs as the signed-in person, so Row Level
 // Security decides what comes back: an employee gets jobs in production only, without
-// anything about the patient and without the clinic's files.
+// the clinic's files and with nothing of the patient but the name (the owner, 2027-01-01:
+// a job is known by its patient).
 //
-// An employee cannot read `profiles`, `clinics` or `dentists`. The names they need come
-// from two functions that give names and nothing else: `production_staff()` (the
-// laboratory's own people) and `job_names()` (clinic and dentist of jobs in production).
+// An employee cannot read `profiles`, `clinics`, `dentists` or `job_patient_data`. The
+// names they need come from three functions that give names and nothing else:
+// `production_staff()` (the laboratory's own people), `job_names()` (clinic and dentist
+// of jobs in production) and `job_patient_names()` (the patient of such a job).
 
 export type AssignmentKind = Enums<"stage_assignment_kind">;
 
@@ -38,6 +41,8 @@ export interface CurrentStage {
 export interface ProductionJob {
   id: string;
   number: string;
+  /** What the job is called on screen. Null for a job without a patient's name. */
+  patientName: string | null;
   status: JobStatus;
   priority: JobPriority;
   deadline: string | null;
@@ -106,6 +111,8 @@ export interface NotePhrase {
 export interface ActivityItem {
   stageId: string;
   jobNumber: string;
+  /** The patient of the job, for the entry's title. Null where there is no name. */
+  patientName: string | null;
   stageName: string;
   completedAt: string;
   note: string | null;
@@ -186,7 +193,9 @@ export type ProductionView =
   /** "Dostupni": the current stage waits for somebody to take it. */
   | { kind: "available" }
   /** "Svi poslovi": every job in production. */
-  | { kind: "all" };
+  | { kind: "all" }
+  /** "Kalendar": every job in production that is due between two days. */
+  | { kind: "due"; from: string; to: string };
 
 // The same columns twice: with `!inner` a job is listed only if it has a stage that passes
 // the filter, without it every job is listed and only its stages are filtered.
@@ -208,11 +217,14 @@ export async function listProductionJobs(view: ProductionView): Promise<Producti
   const supabase = await createClient();
 
   const jobsOfView = () => {
-    if (view.kind === "all") {
-      return supabase
+    if (view.kind === "all" || view.kind === "due") {
+      const every = supabase
         .from("jobs")
         .select(JOB_WITH_CURRENT_STAGE, { count: "exact" })
         .in("stages.status", ACTIVE_STAGE_STATUSES);
+      return view.kind === "due"
+        ? every.gte("deadline", view.from).lte("deadline", view.to)
+        : every;
     }
     const matching = supabase.from("jobs").select(JOB_WITH_MATCHING_STAGE, { count: "exact" });
     return view.kind === "mine"
@@ -235,7 +247,11 @@ export async function listProductionJobs(view: ProductionView): Promise<Producti
   ]);
   if (jobs.error) throw new Error(`Could not load jobs: ${jobs.error.message}`);
 
-  const names = await supabase.rpc("job_names", { p_job_ids: jobs.data.map((job) => job.id) });
+  const ids = jobs.data.map((job) => job.id);
+  const [names, patients] = await Promise.all([
+    supabase.rpc("job_names", { p_job_ids: ids }),
+    patientNamesOf(ids),
+  ]);
   if (names.error) throw new Error(`Could not load clinic names: ${names.error.message}`);
 
   const people = nameMap(staff);
@@ -250,6 +266,7 @@ export async function listProductionJobs(view: ProductionView): Promise<Producti
       return {
         id: job.id,
         number: job.number,
+        patientName: patients.get(job.id) ?? null,
         status: job.status,
         priority: job.priority,
         deadline: job.deadline,
@@ -291,7 +308,7 @@ export async function getProductionJob(id: string): Promise<ProductionJobDetail 
   if (!isUuid(id)) return null;
   const supabase = await createClient();
 
-  const [job, instruction, stages, events, names, staff] = await Promise.all([
+  const [job, instruction, stages, events, names, staff, patients] = await Promise.all([
     supabase
       .from("jobs")
       .select(
@@ -321,6 +338,7 @@ export async function getProductionJob(id: string): Promise<ProductionJobDetail 
       .order("id"),
     supabase.rpc("job_names", { p_job_ids: [id] }),
     listStaff(),
+    patientNamesOf([id]),
   ]);
   if (job.error) throw new Error(`Could not load the job: ${job.error.message}`);
   if (instruction.error) {
@@ -338,6 +356,7 @@ export async function getProductionJob(id: string): Promise<ProductionJobDetail 
   return {
     id: job.data.id,
     number: job.data.number,
+    patientName: patients.get(id) ?? null,
     status: job.data.status,
     priority: job.data.priority,
     deadline: job.data.deadline,
@@ -459,10 +478,13 @@ export async function listMyActivity(limit = 50): Promise<ActivityItem[]> {
   const supabase = await createClient();
   const { data, error } = await supabase.rpc("my_activity", { p_limit: limit });
   if (error) throw new Error(`Could not load the activity: ${error.message}`);
+  // The patient of each job: of those in production, and of those this person worked on.
+  const patients = await patientNamesByNumber(data.map((row) => row.job_number));
 
   return data.map((row) => ({
     stageId: row.stage_id,
     jobNumber: row.job_number,
+    patientName: patients.get(row.job_number) ?? null,
     stageName: row.stage_name,
     completedAt: row.completed_at,
     note: row.note,

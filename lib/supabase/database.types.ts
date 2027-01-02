@@ -1122,6 +1122,7 @@ export type Database = {
       };
       invitations: {
         Row: {
+          can_create_jobs: boolean;
           clinic_id: string | null;
           created_at: string;
           created_by: string | null;
@@ -1140,6 +1141,7 @@ export type Database = {
         };
         ComputedFields: never;
         Insert: {
+          can_create_jobs?: boolean;
           clinic_id?: string | null;
           created_at?: string;
           created_by?: string | null;
@@ -1157,6 +1159,7 @@ export type Database = {
           used_by?: string | null;
         };
         Update: {
+          can_create_jobs?: boolean;
           clinic_id?: string | null;
           created_at?: string;
           created_by?: string | null;
@@ -3092,6 +3095,7 @@ export type Database = {
       };
       profiles: {
         Row: {
+          can_create_jobs: boolean;
           created_at: string;
           created_by: string | null;
           email: string;
@@ -3107,6 +3111,7 @@ export type Database = {
         };
         ComputedFields: never;
         Insert: {
+          can_create_jobs?: boolean;
           created_at?: string;
           created_by?: string | null;
           email: string;
@@ -3121,6 +3126,7 @@ export type Database = {
           view_only?: boolean;
         };
         Update: {
+          can_create_jobs?: boolean;
           created_at?: string;
           created_by?: string | null;
           email?: string;
@@ -4159,6 +4165,7 @@ export type Database = {
       create_clinic_order: { Args: { p_invoice_id: string }; Returns: string };
       create_invitation: {
         Args: {
+          p_can_create_jobs?: boolean;
           p_clinic_id?: string;
           p_dentist_id?: string;
           p_email: string;
@@ -4403,12 +4410,21 @@ export type Database = {
           unit_cost: number;
         }[];
       };
+      job_form_options: { Args: Record<PropertyKey, never>; Returns: Json };
       job_names: {
         Args: { p_job_ids: string[] };
         Returns: {
           clinic_name: string;
           dentist_name: string;
           job_id: string;
+        }[];
+      };
+      job_patient_names: {
+        Args: { p_job_ids?: string[]; p_job_numbers?: string[] };
+        Returns: {
+          job_id: string;
+          job_number: string;
+          patient_name: string;
         }[];
       };
       job_payments: {
@@ -4518,6 +4534,7 @@ export type Database = {
           id: string;
           needs_info: boolean;
           number: string;
+          patient_name: string;
           priority: Database["public"]["Enums"]["job_priority"];
           received_date: string;
           stage_key: string;
@@ -4792,6 +4809,10 @@ export type Database = {
           p_number_format?: string;
           p_payment_days?: number;
         };
+        Returns: undefined;
+      };
+      set_job_creation: {
+        Args: { p_allowed: boolean; p_profile_id: string };
         Returns: undefined;
       };
       set_job_price: {

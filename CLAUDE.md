@@ -359,6 +359,14 @@ wait for one another, so they are kept few.
   through a "Više" page (`only: "bottom"`, `covers: [...]`), as the owner's does. `covers`
   holds beginnings of addresses, and an `exact` item still counts them (the dentist's
   "Poslovi" is `/doktor` and covers `/doktor/poslovi`).
+- **The employees have a calendar** (the owner, 2027-01-01: "add calendar to workers
+  sidebar (all unfinished jobs)"): `/zaposlenik/kalendar`, every job in production by
+  the day it is due, drawn by the grid the owner's calendar uses (`MonthCalendar`,
+  `features/overview/components/month-calendar.tsx`) from
+  `listProductionJobs({ kind: "due", from, to })`. Days only, nothing that counts time,
+  and no finished job. On a phone it and "Novi posao" are reached from "Moji poslovi"
+  (`only: "side"`); "Novi posao" is in the menu of an employee who can create jobs and
+  of nobody else.
 
 - Pages that belong together share one item of the owner's navigation and a row of tabs
   above each of them (`components/layout/owner-sections.tsx`: `FinanceTabs` for
@@ -443,15 +451,44 @@ wait for one another, so they are kept few.
   the search, the filters, the order and the page are query parameters in Croatian.
   Link to a list with `jobListPath(base, { due: "overdue" })`, never with a query string
   written by hand; a control that changes a filter pushes a new address and keeps no
-  state. Lists, boards, the calendar and the dashboard show no patient and no money.
-- **A doctor's own list of jobs names the laboratory and the patient** (the owner,
-  2027-01-01: "JOB-0001 | Laboratorij xy | [patient] and then status of job below"):
-  the first line of `ClinicJobRow` is the number, the laboratory and the patient with
-  `|` between them, the badges are on the next line, then the work type and the two
-  days (sent, expected). The patient is the clinic's own (`job_patient_data`, which a
-  clinic's dentists read), a partner laboratory's job without one shows two parts, and
-  the laboratory is named on every row, also when the clinic has one. The OWNER's lists
-  still show no patient.
+  state. Lists, boards, the calendar and the dashboard show no money.
+- **A job is called by its patient** (the owner, 2027-01-01: "worker in laboratory
+  needs to see patient name, in UI wherever its JOB-XXXX change it to patient name (in
+  dentist, worker, owner and free tier lab"). On the screens of the owner, the
+  employees and the clinic a job's name is the patient's, with the number small beside
+  it, so that two jobs of one patient differ, a number said on the phone is found, and
+  a job without a name (a partner laboratory's, one whose data were deleted) is still
+  called something. The parts: `JobTitle` (`features/jobs/components/job-title.tsx`)
+  in a list and at the top of a job's page; `jobTitle(job)` for a sentence or a
+  dialog's title (the texts' placeholder is still `{number}`); `jobNamed(job)`,
+  "Ana Primjer (JOB-0027)", where one patient has several jobs in one list (money,
+  obračuni, the lines under an invoice); `jobSpoken(job)`, "JOB-0027, Ana Primjer",
+  after a repeated button for a screen reader. The first column of the owner's table
+  is "Pacijent" and sorts by the name (`poredak=pacijent`). **The name is looked up
+  when a page is shown and stored nowhere new**: a notification and a history entry
+  still hold the number alone (`describeNotification(type, payload, jobName)`), and an
+  invoice, its lines, its PDF, a purchase order and an e-mail never name a patient.
+  **The accountant sees no patient**, and the retention screen keeps the number (it
+  is what is typed to delete).
+- **An employee reads the patient's NAME and nothing else of a patient**, through
+  `job_patient_names(job ids, job numbers)` alone (`features/jobs/patient-names.ts`:
+  `patientNamesOf`, `patientNamesByNumber`): for a job in production, and for one a
+  stage of which that employee completed ("Moja aktivnost"). The function answers the
+  owner for every job of the laboratory, a dentist for the clinic's own, and the
+  accountant and the administrator with nothing. Employees still have no policy on
+  `job_patient_data`: the reference and the description of the case stay the owner's
+  and the clinic's. Never give that function another column.
+- **A doctor's own list of jobs names the patient and the laboratory** (the owner,
+  2027-01-01): the first line of `ClinicJobRow` is the patient and the laboratory with
+  `|` between them and the job's number small beside, the badges are on the next line,
+  then the work type and the two days (sent, expected). A partner laboratory's job
+  without a patient begins with its number, and the laboratory is named on every row,
+  also when the clinic has one.
+- **"Posao skraćeno"** (the owner, 2027-01-01) on the owner's page of a job saves a PDF
+  of the boxes "Pregled" and "Pacijent" and nothing else: no stage, no instruction, no
+  file, no money. It is drawn in the owner's browser from what the page shows
+  (`JobSummaryButton`, `features/jobs/pdf/summary-layout.ts`) and is stored and sent
+  nowhere. It holds the patient on purpose: it is the owner's own sheet.
 - A financial figure is never part of a page as it loads (BUILD_PHASES 3.4). The section
   is closed every time, and its button calls an action that reads the figures
   (`MaterialCost` in `features/materials/components/job-materials.tsx`; "Prikaži iznose"
@@ -811,8 +848,15 @@ platform"; `20270201100000_laboratory_tiers.sql`, step 1 of 3; `lib/auth/tiers.t
 - An optional parameter of a database function has `default null`; the app leaves an empty
   value out (`value ?? undefined`) instead of sending null.
 - Row Level Security hides rows, not columns. What one role may read and another may not
-  goes in its own table: `job_patient_data` (owner and the clinic's dentists),
+  goes in its own table: `job_patient_data` (owner and the clinic's dentists; an
+  employee gets the name alone, from `job_patient_names`),
   `job_lab_instructions` (owner and employees). Never add such a column to `jobs`.
+- **The owner works as well** (the owner, 2027-01-01: "in most laboratories owners
+  work as well"; `20270205100000_owner_takes_stage.sql`): `take_stage` is the
+  employees' and the owner's, and `reassign_stage` takes the owner's own id, so the
+  owner's page of a job has "Preuzmi" on a free production stage and names the owner
+  first in "Dodijeli". Nobody is notified of their own doing. The owner completed any
+  stage before (`OwnerCompleteStageButton`). A free laboratory keeps `start_work`.
 - A stage changes hands and state only through `take_stage`, `take_over_stage`,
   `complete_stage` (employee who has it, or the owner) and `reassign_stage` (owner). Each
   writes the job's history, a row of `stage_assignments` (append-only: who, from whom, to
@@ -835,6 +879,20 @@ platform"; `20270201100000_laboratory_tiers.sql`, step 1 of 3; `lib/auth/tiers.t
 - An employee cannot read `profiles`, `clinics` or `dentists`. Names come from
   `production_staff()` and `job_names()`; read them through `features/production/queries.ts`
   (`listStaff`), never by joining those tables in an employee's query.
+- **An employee the owner trusts creates jobs** (the owner, 2027-01-01: "so that senior
+  worker can create jobs when owner is not around";
+  `20270204100000_employee_creates_jobs.sql`): `profiles.can_create_jobs`, true for
+  employees only. It comes with the invitation (the checkbox "Može kreirati poslove"
+  in the owner's dialog, shown for "Zaposlenik"; `create_invitation(…,
+p_can_create_jobs)`, copied by `redeem_invitation`) or from the owner's switch on
+  "Korisnici" (`set_job_creation`, the owner's alone). `private.can_create_jobs()`
+  decides in `create_job`; `job_form_options()` gives the form's lists (clinics with
+  their doctors, work types, templates) to whoever may create a job, because an
+  employee reads no `clinics` and no `dentists`. The page is
+  `/zaposlenik/novi-posao`, the owner's own form (`NewJobForm home="employee"`), and
+  does not exist for any other employee. `SessionUser.canCreateJobs` chooses what is
+  shown; the database decides. Such an employee creates and changes nothing else of
+  the owner's: no `update_job`, no inquiry, no price, no clinic.
 - A job is created and changed only by `create_job`, `update_job` and `save_job_stages`,
   and an inquiry by `submit_inquiry`, `update_inquiry`, `answer_inquiry_info` (dentist)
   and `accept_inquiry`, `reject_inquiry`, `request_inquiry_info` (owner). Each writes to
@@ -894,7 +952,8 @@ platform"; `20270201100000_laboratory_tiers.sql`, step 1 of 3; `lib/auth/tiers.t
 - Everything the owner lists (the table, both boards, the calendar, the search, the
   archive) comes from `owner_jobs()`, and the dashboard from `owner_dashboard()`. A new
   filter or order is a parameter of `owner_jobs` (its ORDER BY is chosen from a fixed
-  list, never built from what was sent). Neither returns a price or anything of a patient.
+  list, never built from what was sent). Neither returns a price; `owner_jobs` returns
+  the patient's name (what the job is called) and nothing else of a patient.
 - The search folds letters with `private.fold` (no extension: the local stack has none
   and every Supabase project would need it switched on). Stages are grouped by
   `private.stage_key` (D22).
@@ -934,7 +993,9 @@ platform"; `20270201100000_laboratory_tiers.sql`, step 1 of 3; `lib/auth/tiers.t
   database gives it its number (`private.next_invoice_number`, the shape from
   `invoice_settings.number_format`), today's date, and copies of the laboratory's and
   the clinic's details as of that day; its lines are `invoice_items` (work type, job
-  number, dentist: never a patient). **Nothing is fiscalised or sent anywhere** (the
+  number, dentist: never a patient). On the PDF a line says the work type alone (the
+  owner, 2027-01-01: "only vrsta radova"); a clinic's purchase order still says the
+  work type, the job's number and the doctor. **Nothing is fiscalised or sent anywhere** (the
   owner's decision of 2026-12-28), and no VAT is calculated. It takes a request key: the
   same key twice makes one invoice.
 - **Nothing makes a record of cash any more** (2026-12-30): a job paid without an invoice
@@ -1363,6 +1424,13 @@ platform"; `20270201100000_laboratory_tiers.sql`, step 1 of 3; `lib/auth/tiers.t
   `newLaboratory(testInfo, { tier: "free" })`; its clinic and doctor from
   `newClinicWithDentist(laboratory.api, testInfo)`. A locked item is found as
   `[data-locked="true"]`.
+- `420_work_by_owner_and_senior` covers the work of 2027-01-01 as one story: the
+  patient's name in `owner_jobs` and its order, who gets a name from
+  `job_patient_names` and for which jobs, the owner taking, finishing and giving
+  themself a stage, an employee with and without the right to create jobs, and the
+  invitation that carries the right. In the browser tests
+  (`work-by-owner-and-senior.spec.ts`) the employee is the test's own (`newEmployee`);
+  the shared demo employee never gets the right. `rowOf` finds a job's link by the number as a word with more after it (the name begins with the patient; a button about the job ends with the number or has a comma after it), and `shownJobNumber(page)` reads the number from a job's title.
 - `separation.spec.ts` is the proof of separation seen through the application, as
   `scenario-8-permissions.spec.ts` is for the roles: a script of another laboratory's
   owner that knows every id of the first laboratory's job, clinic, file, invoice and

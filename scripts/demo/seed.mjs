@@ -475,6 +475,15 @@ export async function seedDemo({
     if (profile.error) throw fail(`Could not find ${email}`, profile.error);
     employeeIds[key] = profile.data.id;
   }
+  // Ana is the senior one: she creates jobs when the owner is not around (the owner,
+  // 2027-01-01). The owner's switch on "Korisnici" gives the right; an invitation can
+  // carry it as well.
+  await call(
+    owner,
+    "set_job_creation",
+    { p_profile_id: employeeIds.ana, p_allowed: true },
+    "Ana may create jobs",
+  );
 
   // 3. Two more clinics and four more dentists (three clinics, five dentists in all).
   log("Clinics and dentists");

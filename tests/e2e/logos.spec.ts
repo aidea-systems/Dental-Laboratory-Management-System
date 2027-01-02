@@ -117,7 +117,7 @@ test.describe("logos", () => {
     await page.goto(`/vlasnik/racuni?ordinacija=${clinic.clinicId}`);
     await page.getByRole("button", { name: `Izradi R1 obračun ${statement.number}` }).click();
     const making = dialogNamed(page, `R1 račun iz obračuna ${statement.number}`);
-    await making.getByRole("checkbox", { name: new RegExp(`^${job.number} `) }).check();
+    await making.getByRole("checkbox", { name: new RegExp(`\\(${job.number}\\) `) }).check();
     await button(making, "Izradi R1 račun").click();
     await expect(page.getByRole("status").filter({ hasText: /Račun .+ je izrađen\./ })).toBeVisible(
       { timeout: 60_000 },

@@ -10,6 +10,7 @@ import { Card, CardDescription, CardTitle } from "@/components/ui/card";
 import { useToast } from "@/components/ui/toast";
 import { formatDate, formatMoney } from "@/lib/format";
 import { t, tPlural } from "@/lib/i18n";
+import { jobNamed } from "@/features/jobs/labels";
 import type { FormState } from "@/lib/validation/form-state";
 import { openClinicFinanceAction } from "../actions";
 import type { ClinicFinanceData, ClinicPayment, OpenJob } from "../schemas";
@@ -30,7 +31,7 @@ function OpenJobRow({ job }: { job: OpenJob }) {
           href={`/vlasnik/poslovi/${job.jobId}` as Route}
           className="font-semibold break-words text-brand-800 hover:underline"
         >
-          {t("finance.clinic.jobHeading", { number: job.number, workType: job.workTypeName })}
+          {t("finance.clinic.jobHeading", { number: jobNamed(job), workType: job.workTypeName })}
         </Link>
         {job.overdue ? <Badge tone="danger">{t("finance.status.overdue")}</Badge> : null}
         {job.isClosed ? <Badge tone="warning">{t("finance.clinic.jobCancelled")}</Badge> : null}

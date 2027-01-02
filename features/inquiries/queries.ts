@@ -1,6 +1,7 @@
 import "server-only";
 
 import { isUuid } from "@/features/clinics/queries";
+import { embeddedPatientName } from "@/features/jobs/labels";
 import type { Option } from "@/features/jobs/queries";
 import { byName } from "@/features/work-types/queries";
 import type { Enums } from "@/lib/supabase/database.types";
@@ -14,6 +15,8 @@ export type InquiryMessageKind = Enums<"inquiry_message_kind">;
 export interface InquiryListItem {
   id: string;
   number: string;
+  /** What the inquiry is called on screen. Null for one without a patient's name. */
+  patientName: string | null;
   clinicName: string;
   dentistName: string;
   workTypeName: string;
@@ -44,7 +47,8 @@ export const INQUIRY_LIST_LIMIT = 200;
 const LIST_COLUMNS = `id, number, received_date, requested_date, needs_info, closed_at,
   clinic:clinics!jobs_clinic_id_fkey(name),
   dentist:dentists!jobs_dentist_in_clinic(full_name),
-  work_type:work_types!jobs_work_type_id_fkey(name)`;
+  work_type:work_types!jobs_work_type_id_fkey(name),
+  patient:job_patient_data!job_patient_data_job_id_fkey(patient_name)`;
 
 interface ListRow {
   id: string;
@@ -56,12 +60,14 @@ interface ListRow {
   clinic: { name: string };
   dentist: { full_name: string };
   work_type: { name: string };
+  patient: { patient_name: string | null } | { patient_name: string | null }[] | null;
 }
 
 function toListItem(row: ListRow): InquiryListItem {
   return {
     id: row.id,
     number: row.number,
+    patientName: embeddedPatientName(row.patient),
     clinicName: row.clinic.name,
     dentistName: row.dentist.full_name,
     workTypeName: row.work_type.name,

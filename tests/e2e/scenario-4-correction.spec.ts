@@ -11,6 +11,7 @@ import {
   PLAIN_STAGES,
   PROTOTYPE_STAGES,
   stagesOf,
+  TEST_PATIENT,
 } from "./support/jobs";
 import {
   button,
@@ -103,7 +104,7 @@ test.describe("scenario 4: a dentist asks for a correction", () => {
 
     // 2. and 3. The dentist asks for a correction and says what must change.
     await button(page, "Zatraži korekciju").click();
-    const request = dialogNamed(page, `Zatraži korekciju za posao ${job.number}`);
+    const request = dialogNamed(page, `Zatraži korekciju za posao ${PATIENT}`);
     await button(request, "Pošalji zahtjev za korekciju").click();
     // Exactly the sentence under the field: the dialog's own hint begins with the same words.
     await expect(
@@ -144,14 +145,13 @@ test.describe("scenario 4: a dentist asks for a correction", () => {
     await anaPage.getByRole("link", { name: /Otvori obavijesti/ }).click();
     await anaPage
       .getByRole("link", {
-        name: `Faza „${PLAIN_STAGES[0]}“ na poslu ${job.number} je pauzirana: doktor traži korekciju. Čeka se odluka vlasnika.`,
+        name: `Faza „${PLAIN_STAGES[0]}“ na poslu ${PATIENT} je pauzirana: doktor traži korekciju. Čeka se odluka vlasnika.`,
       })
       .click();
     await expect(heading(anaPage, job.number)).toBeVisible();
     await expect(shown(anaPage, /^Čeka odluku vlasnika\./, false)).toBeVisible();
     await expect(anaPage.getByRole("link", { name: /Završi fazu/ })).toHaveCount(0);
     await expect(anaPage.getByRole("main")).not.toContainText(WISH);
-    await expect(anaPage.getByRole("main")).not.toContainText(PATIENT);
     expect(await tryToComplete(ana.api, first)).toBe("stage_not_in_progress");
     expect((await ana.api.from("correction_requests").select("id")).data).toEqual([]);
 
@@ -162,7 +162,7 @@ test.describe("scenario 4: a dentist asks for a correction", () => {
     await expect(ownerPage.getByRole("main")).not.toContainText(WISH);
     await ownerPage
       .getByRole("link", {
-        name: `${dentist.dentistName} (${dentist.clinicName}) traži korekciju za posao ${job.number}.`,
+        name: `${dentist.dentistName} (${dentist.clinicName}) traži korekciju za posao ${PATIENT}.`,
       })
       .click();
     await expect(heading(ownerPage, job.number)).toBeVisible();
@@ -217,7 +217,7 @@ test.describe("scenario 4: a dentist asks for a correction", () => {
     await anaPage.goto("/zaposlenik/obavijesti");
     await anaPage
       .getByRole("link", {
-        name: `Faza „${PLAIN_STAGES[0]}“ na poslu ${job.number} se nastavlja. Pročitajte uputu vlasnika.`,
+        name: `Faza „${PLAIN_STAGES[0]}“ na poslu ${PATIENT} se nastavlja. Pročitajte uputu vlasnika.`,
       })
       .click();
     await expect(heading(anaPage, job.number)).toBeVisible();
@@ -233,7 +233,7 @@ test.describe("scenario 4: a dentist asks for a correction", () => {
     await page.goto("/doktor/obavijesti");
     await page
       .getByRole("link", {
-        name: `Laboratorij je prihvatio korekciju za posao ${job.number} i nastavlja izradu.`,
+        name: `Laboratorij je prihvatio korekciju za posao ${PATIENT} i nastavlja izradu.`,
       })
       .click();
     await expect(heading(page, job.number)).toBeVisible();
@@ -265,7 +265,7 @@ test.describe("scenario 4: a dentist asks for a correction", () => {
     await rowOf(section(page, "Čeka vaš odgovor"), job.number).click();
     await expect(page.getByRole("heading", { name: "Prototip čeka vaše odobrenje" })).toBeVisible();
     await button(page, "Zatraži korekciju").click();
-    const request = dialogNamed(page, `Zatraži korekciju za posao ${job.number}`);
+    const request = dialogNamed(page, `Zatraži korekciju za posao ${TEST_PATIENT}`);
     await field(request, "Što treba promijeniti").fill("Zagriz je previsok.");
     await button(request, "Pošalji zahtjev za korekciju").click();
     await expect(statusWith(page, "Zahtjev za korekciju je poslan laboratoriju.")).toBeVisible();
@@ -383,7 +383,7 @@ test.describe("scenario 4: a dentist asks for a correction", () => {
     await rowOf(page, job.number).click();
     await expect(shown(page, "GOTOVO")).toBeVisible();
     await button(page, "Zatraži korekciju").click();
-    const request = dialogNamed(page, `Zatraži korekciju za posao ${job.number}`);
+    const request = dialogNamed(page, `Zatraži korekciju za posao ${TEST_PATIENT}`);
     await field(request, "Što treba promijeniti").fill("Boja je pretamna.");
     await button(request, "Pošalji zahtjev za korekciju").click();
     await expect(statusWith(page, "Zahtjev za korekciju je poslan laboratoriju.")).toBeVisible();
@@ -422,7 +422,7 @@ test.describe("scenario 4: a dentist asks for a correction", () => {
     await page.goto("/doktor/obavijesti");
     await page
       .getByRole("link", {
-        name: `Laboratorij nije prihvatio korekciju za posao ${job.number}. Objašnjenje pročitajte na poslu.`,
+        name: `Laboratorij nije prihvatio korekciju za posao ${TEST_PATIENT}. Objašnjenje pročitajte na poslu.`,
       })
       .click();
     await expect(shown(page, "GOTOVO")).toBeVisible();

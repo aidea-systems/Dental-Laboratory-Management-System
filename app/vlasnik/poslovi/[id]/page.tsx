@@ -40,8 +40,10 @@ import {
   PriorityBadge,
   StageStatusBadge,
 } from "@/features/jobs/components/job-badges";
+import { JobSummaryButton } from "@/features/jobs/components/job-summary-button";
+import { JobTitle } from "@/features/jobs/components/job-title";
 import { EditJobButton, EditStagesButton } from "@/features/jobs/components/job-card-actions";
-import { describeJobEvent, type StageStatus } from "@/features/jobs/labels";
+import { describeJobEvent, jobTitle, type StageStatus } from "@/features/jobs/labels";
 import { getJob, getJobEditOptions, upcomingStagesOf } from "@/features/jobs/queries";
 import { JobFinance } from "@/features/finance/components/job-finance";
 import { JobMaterials } from "@/features/materials/components/job-materials";
@@ -50,6 +52,7 @@ import { AssignmentHistory } from "@/features/production/components/assignment-h
 import {
   AssignStageButton,
   OwnerCompleteStageButton,
+  TakeButton,
 } from "@/features/production/components/stage-actions";
 import {
   assignableStaff,
@@ -202,7 +205,8 @@ export default async function JobPage({ params }: PageProps<"/vlasnik/poslovi/[i
         simple={simple}
         job={{
           id: job.id,
-          number: job.number,
+          // What the dialogs of a delivery call the job: its patient.
+          number: jobTitle(job),
           status: job.status,
           isArchived: job.isArchived,
           closedReason: job.closedReason,
@@ -218,7 +222,9 @@ export default async function JobPage({ params }: PageProps<"/vlasnik/poslovi/[i
         <BackLink href="/vlasnik/poslovi">{t("jobs.backToList")}</BackLink>
       )}
       <div className="mb-6 flex flex-wrap items-center gap-x-3 gap-y-2">
-        <h1 className="text-2xl font-semibold text-slate-900">{job.number}</h1>
+        <h1 className="text-2xl font-semibold text-slate-900">
+          <JobTitle number={job.number} patientName={job.patientName} />
+        </h1>
         <JobStatusBadge status={job.status} />
         {/* The priority is the owner's to set, when the inquiry is accepted. */}
         {isInquiry ? null : <PriorityBadge priority={job.priority} />}
@@ -304,7 +310,43 @@ export default async function JobPage({ params }: PageProps<"/vlasnik/poslovi/[i
         <Card>
           <div className="flex flex-wrap items-center justify-between gap-3">
             <CardTitle>{t("jobs.card.overview")}</CardTitle>
-            {editOptions ? <EditJobButton job={job} options={editOptions} /> : null}
+            <div className="flex flex-wrap gap-2">
+              {/* "Posao skraćeno" (the owner, 2027-01-01): this box and the patient's, as
+                  a PDF. Stages and every other box are left out on purpose. */}
+              <JobSummaryButton
+                number={job.number}
+                summary={{
+                  title: jobTitle(job),
+                  sections: [
+                    {
+                      heading: t("jobs.card.overview"),
+                      rows: [
+                        [tk(kind, "jobs.fields.clinic"), job.clinicName],
+                        [tk(kind, "jobs.fields.dentist"), job.dentistName],
+                        [t("jobs.fields.workType"), job.workTypeName],
+                        [t("jobs.fields.receivedDate"), formatDate(job.receivedDate)],
+                        [t("jobs.fields.requestedDate"), formatDate(job.requestedDate)],
+                        [t("jobs.fields.expectedDate"), formatDate(job.expectedDate)],
+                        [
+                          t("jobs.fields.deadline"),
+                          job.deadline ? formatDate(job.deadline) : t("jobs.noDeadline"),
+                        ],
+                        [t("jobs.fields.description"), job.description ?? ""],
+                      ],
+                    },
+                    {
+                      heading: t("jobs.card.patient"),
+                      rows: [
+                        [t("jobs.fields.patientName"), job.patientName ?? ""],
+                        [t("jobs.fields.patientReference"), job.patientReference ?? ""],
+                        [t("jobs.fields.caseDescription"), job.caseDescription ?? ""],
+                      ],
+                    },
+                  ],
+                }}
+              />
+              {editOptions ? <EditJobButton job={job} options={editOptions} /> : null}
+            </div>
           </div>
           <dl className="mt-4 grid gap-x-6 gap-y-3 sm:grid-cols-2">
             <Fact label={tk(kind, "jobs.fields.clinic")}>{job.clinicName}</Fact>
@@ -451,6 +493,11 @@ export default async function JobPage({ params }: PageProps<"/vlasnik/poslovi/[i
                         it, or completes it. */}
                     {staff && phrases && isAssignable(stage.status) ? (
                       <div className="mt-3 flex flex-wrap gap-2">
+                        {/* The owner works as well (2027-01-01): a free stage is taken
+                            with one press, as an employee takes it. */}
+                        {stage.status === "available" && stage.kind === "production" ? (
+                          <TakeButton stageId={stage.id} jobNumber={stage.name} size="md" />
+                        ) : null}
                         <AssignStageButton
                           stage={stage}
                           assigneeName={
@@ -458,7 +505,18 @@ export default async function JobPage({ params }: PageProps<"/vlasnik/poslovi/[i
                               ? (stage.assigneeName ?? t("production.assignments.unknown"))
                               : null
                           }
-                          employees={people(assignableStaff(staff, stage.assigneeId))}
+                          employees={[
+                            // The owner can name themself, unless the stage is theirs.
+                            ...(stage.assigneeId === owner.id
+                              ? []
+                              : [
+                                  {
+                                    id: owner.id,
+                                    name: t("production.assign.me", { name: owner.fullName }),
+                                  },
+                                ]),
+                            ...people(assignableStaff(staff, stage.assigneeId)),
+                          ]}
                         />
                         <OwnerCompleteStageButton
                           jobId={job.id}
@@ -518,7 +576,7 @@ export default async function JobPage({ params }: PageProps<"/vlasnik/poslovi/[i
         {isInquiry ? null : (
           <JobFinance
             jobId={job.id}
-            jobNumber={job.number}
+            jobNumber={jobTitle(job)}
             jobIsLive={!job.closedReason}
             simple={simple}
           />

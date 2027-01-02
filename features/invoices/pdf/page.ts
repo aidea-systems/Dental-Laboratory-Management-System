@@ -4,7 +4,8 @@ import type { InvoicePage } from "./layout";
 // What an invoice says, written out for its PDF. `layout.ts` puts it on the page.
 //
 // Nothing of a patient is here, because nothing of a patient is in the data (BUILD_PHASES
-// Phase 12): a line names the work, the job's number and the dentist.
+// Phase 12). A line names the kind of work and nothing else (the owner, 2027-01-01: "in
+// description only vrsta radova should be listed"): no job number and no dentist.
 //
 // This file and `layout.ts` import nothing of the application, so the script that makes
 // the demo can draw its invoices with exactly this code. The words and the two formats
@@ -25,8 +26,6 @@ export type PdfWord =
   | "columnNumber"
   | "columnDescription"
   | "columnAmount"
-  | "row"
-  | "rowNoDentist"
   | "total"
   | "page";
 
@@ -71,9 +70,7 @@ export function buildInvoicePage(invoice: InvoiceDocument, words: PageWords): In
     columns: [t("columnNumber"), t("columnDescription"), t("columnAmount")],
     rows: invoice.items.map((item) => [
       `${item.position}.`,
-      item.dentistName
-        ? t("row", { work: item.description, job: item.jobNumber, dentist: item.dentistName })
-        : t("rowNoDentist", { work: item.description, job: item.jobNumber }),
+      item.description,
       formatMoney(item.amount),
     ]),
     totalLabel: t("total"),

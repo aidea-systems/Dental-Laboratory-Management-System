@@ -152,10 +152,11 @@ test.describe("a clinic types a laboratory's code", () => {
     await expect(of(laboratory.name)).toHaveCount(1);
     await expect(of(firstName)).toHaveCount(1);
     await expect(of(firstName)).toContainText(firstJob.number);
-    // The first line of a row: the number, the laboratory and the patient, with a line
-    // between them (the owner, 2027-01-01).
-    await expect(of(firstName)).toContainText(`${firstJob.number}|${firstName}|${TEST_PATIENT}`);
-    await expect(of(laboratory.name)).toContainText(`|${laboratory.name}|Izmišljena Pacijentica`);
+    // The first line of a row: the patient and the laboratory, with a line between them,
+    // and the job's number small beside (the owner, 2027-01-01: a job is called by its
+    // patient).
+    await expect(of(firstName)).toContainText(`${TEST_PATIENT}|${firstName}${firstJob.number}`);
+    await expect(of(laboratory.name)).toContainText(`Izmišljena Pacijentica|${laboratory.name}`);
 
     // The first laboratory still works with the clinic, and no longer keeps it: a clinic
     // that a code connected stands on its own.

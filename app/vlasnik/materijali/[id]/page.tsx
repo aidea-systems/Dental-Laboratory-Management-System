@@ -25,6 +25,7 @@ import {
   listMaterialSuggestions,
   TRANSACTION_LIST_LIMIT,
 } from "@/features/materials/queries";
+import { jobNamed } from "@/features/jobs/labels";
 import { unitName } from "@/features/materials/rules";
 import { begin, requireFullTier, requireRole } from "@/lib/auth/session";
 import {
@@ -314,7 +315,12 @@ export default async function MaterialPage({ params }: PageProps<"/vlasnik/mater
                             href={`/vlasnik/poslovi/${entry.jobId}` as Route}
                             className="font-medium text-brand-800 underline underline-offset-2"
                           >
-                            {t("materials.history.job", { number: entry.jobNumber })}
+                            {t("materials.history.job", {
+                              number: jobNamed({
+                                number: entry.jobNumber,
+                                patientName: entry.jobPatientName,
+                              }),
+                            })}
                           </Link>
                           {entry.stageName
                             ? ` · ${t("materials.history.stage", { stage: entry.stageName })}`

@@ -4,6 +4,7 @@ import { BackLink } from "@/components/layout/back-link";
 import { PageHeader } from "@/components/layout/page-header";
 import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
+import { jobNamed } from "@/features/jobs/labels";
 import { listMyActivity } from "@/features/production/queries";
 import { begin, requireRole } from "@/lib/auth/session";
 import { formatDate, formatQuantity } from "@/lib/format";
@@ -41,7 +42,7 @@ export default async function ActivityPage() {
                 <Card>
                   <p className="font-semibold break-words text-slate-900">
                     {t("production.activity.entry", {
-                      number: entry.jobNumber,
+                      number: jobNamed({ number: entry.jobNumber, patientName: entry.patientName }),
                       stage: entry.stageName,
                     })}
                   </p>

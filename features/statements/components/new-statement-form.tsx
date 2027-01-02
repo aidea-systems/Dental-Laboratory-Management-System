@@ -13,6 +13,7 @@ import { FiguresError, FiguresToggle } from "@/features/finance/components/parts
 import { useFigures } from "@/features/finance/components/use-figures";
 import { fromCents, toCents } from "@/features/finance/money";
 import { formatMoney } from "@/lib/format";
+import { jobNamed } from "@/features/jobs/labels";
 import { t, tk } from "@/lib/i18n";
 import { idleState, type FormState } from "@/lib/validation/form-state";
 import { createStatementAction, openStatementCandidatesAction } from "../actions";
@@ -214,7 +215,10 @@ function StatementFields({
                 job.inProduction
                   ? "statements.new.jobOptionInProduction"
                   : "statements.new.jobOption",
-                { number: job.number, workType: job.workType },
+                {
+                  number: jobNamed({ number: job.number, patientName: job.patient }),
+                  workType: job.workType,
+                },
               );
               return (
                 <li key={job.id}>

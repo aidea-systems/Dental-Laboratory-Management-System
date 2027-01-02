@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import type { AccountStatus } from "@/lib/auth/routes";
 import { t } from "@/lib/i18n";
-import { setUserActiveAction } from "../actions";
+import { setJobCreationAction, setUserActiveAction } from "../actions";
 import type { ClinicOption, UserAccount } from "../queries";
 import { ApproveDialog } from "./approve-dialog";
 
@@ -59,6 +59,9 @@ export function UsersList({
                   <div className="mt-2 flex flex-wrap gap-2">
                     <Badge tone="info">{t(`roles.${user.role}`)}</Badge>
                     <Badge tone={STATUS_TONE[user.status]}>{t(`status.${user.status}`)}</Badge>
+                    {user.canCreateJobs ? (
+                      <Badge tone="brand">{t("users.jobCreation.badge")}</Badge>
+                    ) : null}
                     {user.laboratoryId && laboratoryNames?.[user.laboratoryId] ? (
                       <span className="text-sm text-slate-600">
                         {laboratoryNames[user.laboratoryId]}
@@ -68,6 +71,23 @@ export function UsersList({
                 </div>
 
                 <div className="flex shrink-0 flex-col gap-2 sm:flex-row">
+                  {/* The owner's alone: a senior employee opens jobs when the owner is away. */}
+                  {viewer === "owner" && user.role === "employee" && user.status === "active" ? (
+                    <ActionButton
+                      key={user.canCreateJobs ? "take" : "give"}
+                      action={setJobCreationAction.bind(null, user.id, !user.canCreateJobs)}
+                      successMessage={
+                        user.canCreateJobs
+                          ? t("users.jobCreation.taken")
+                          : t("users.jobCreation.given")
+                      }
+                    >
+                      {user.canCreateJobs
+                        ? t("users.jobCreation.take")
+                        : t("users.jobCreation.give")}
+                      <span className="sr-only">{` ${user.fullName}`}</span>
+                    </ActionButton>
+                  ) : null}
                   {canToggle && user.status === "active" ? (
                     <ActionButton
                       action={setUserActiveAction.bind(null, user.id, false)}

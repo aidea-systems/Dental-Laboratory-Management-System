@@ -24,12 +24,14 @@ import { listInquiryMessages, listInquiryWorkTypes } from "@/features/inquiries/
 import { getClinicJob, getClinicJobPrice } from "@/features/jobs/clinic-queries";
 import { ClinicStateBadge } from "@/features/jobs/components/clinic-job-row";
 import { JobStatusBadge } from "@/features/jobs/components/job-badges";
+import { JobTitle } from "@/features/jobs/components/job-title";
 import { deliveryMethodName } from "@/features/delivery/labels";
 import {
   clinicJobState,
   describeJobEvent,
   isFinishedForClinic,
   isOpenInquiry,
+  jobTitle,
 } from "@/features/jobs/labels";
 import { begin, beginAs, requireRole } from "@/lib/auth/session";
 import { EMPTY_VALUE, formatDate, formatDateTime, formatMoney } from "@/lib/format";
@@ -102,7 +104,9 @@ export default async function ClinicJobPage({ params }: PageProps<"/doktor/poslo
     <>
       <BackLink href="/doktor">{t("dentist.jobs.backToList")}</BackLink>
       <div className="mb-6 flex flex-wrap items-center gap-x-3 gap-y-2">
-        <h1 className="text-2xl font-semibold text-slate-900">{job.number}</h1>
+        <h1 className="text-2xl font-semibold text-slate-900">
+          <JobTitle number={job.number} patientName={job.patientName} />
+        </h1>
         <JobStatusBadge status={job.status} />
         <ClinicStateBadge state={state} />
         {/* Whose job it is: a clinic can work with several laboratories, and each
@@ -147,7 +151,7 @@ export default async function ClinicJobPage({ params }: PageProps<"/doktor/poslo
               ) : null}
               <div className="mt-3 flex flex-wrap gap-2">
                 <ApprovePrototypeButton reviewId={pendingReview.id} />
-                <RequestCorrectionButton jobId={job.id} jobNumber={job.number} />
+                <RequestCorrectionButton jobId={job.id} jobNumber={jobTitle(job)} />
               </div>
             </>
           ) : null}
@@ -244,7 +248,7 @@ export default async function ClinicJobPage({ params }: PageProps<"/doktor/poslo
               <>
                 <p className="text-slate-700">{t("dentist.jobs.correctionHint")}</p>
                 <div>
-                  <RequestCorrectionButton jobId={job.id} jobNumber={job.number} />
+                  <RequestCorrectionButton jobId={job.id} jobNumber={jobTitle(job)} />
                 </div>
               </>
             ) : null}

@@ -20,6 +20,7 @@ import { INVOICE_NOTE_MAX } from "@/features/invoices/rules";
 import type { InvoiceDocument } from "@/features/invoices/schemas";
 import { storeInvoicePdf } from "@/features/invoices/store-pdf";
 import { JobPhaseBadge } from "@/features/jobs/components/job-badges";
+import { jobNamed } from "@/features/jobs/labels";
 import { formatDate, formatMoney } from "@/lib/format";
 import { t, tPlural } from "@/lib/i18n";
 import type { FormState } from "@/lib/validation/form-state";
@@ -67,7 +68,10 @@ function JobTicks({
   chosen,
   onToggle,
   legend,
+  patient,
 }: {
+  /** Whose the jobs are: each is called by the patient, with its number beside. */
+  patient: string | null;
   jobs: {
     id: string;
     number: string;
@@ -92,7 +96,10 @@ function JobTicks({
                 job.inProduction
                   ? "statements.new.jobOptionInProduction"
                   : "statements.new.jobOption",
-                { number: job.number, workType: job.workType },
+                {
+                  number: jobNamed({ number: job.number, patientName: patient }),
+                  workType: job.workType,
+                },
               )}
               hint={formatMoney(job.price)}
               checked={chosen.has(job.id)}
@@ -147,6 +154,7 @@ function InvoiceFields({
         chosen={chosen}
         onToggle={toggle}
         legend={t("statements.invoice.jobs")}
+        patient={detail.patient}
       />
       {others > 0 ? (
         <p className="text-sm text-slate-600">{t("statements.invoice.notOffered")}</p>
@@ -378,6 +386,7 @@ function AddJobsFields({ addable }: { addable: CandidateJob[] }) {
       chosen={chosen}
       onToggle={toggle}
       legend={t("statements.new.jobsTitle")}
+      patient={addable[0]?.patient ?? null}
     />
   );
 }
@@ -439,7 +448,10 @@ function StatementJobs({
                   href={`/vlasnik/poslovi/${job.id}` as Route}
                   className="inline-flex min-h-12 items-center font-medium break-words text-brand-800 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700"
                 >
-                  {t("statements.detail.job", { number: job.number, workType: job.workType })}
+                  {t("statements.detail.job", {
+                    number: jobNamed({ number: job.number, patientName: detail.patient }),
+                    workType: job.workType,
+                  })}
                 </Link>
                 <JobState job={job} />
               </div>

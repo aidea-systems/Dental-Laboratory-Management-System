@@ -217,7 +217,8 @@ test.describe("scenario 7: a material is followed from the purchase to the job t
     await expect(history.getByRole("listitem").filter({ hasText: "Zaprimanje" })).toContainText(
       "+50 g",
     );
-    await consumption.getByRole("link", { name: `Posao ${job.number}` }).click();
+    // The job is called by its patient, with the number beside.
+    await consumption.getByRole("link", { name: new RegExp(`^Posao .*${job.number}`) }).click();
     await expect(heading(ownerPage, job.number)).toBeVisible();
 
     const materials = section(ownerPage, "Materijali");

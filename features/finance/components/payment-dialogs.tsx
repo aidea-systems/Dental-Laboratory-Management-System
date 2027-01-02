@@ -11,6 +11,7 @@ import { Select } from "@/components/ui/select";
 import { useToast } from "@/components/ui/toast";
 import { formatDate, formatMoney, parseMoney } from "@/lib/format";
 import { t } from "@/lib/i18n";
+import { jobNamed } from "@/features/jobs/labels";
 import type { FormState } from "@/lib/validation/form-state";
 import {
   allocateCreditAction,
@@ -51,7 +52,7 @@ function JobTicks({
           <Checkbox
             key={job.jobId}
             label={t("finance.pay.jobOption", {
-              number: job.number,
+              number: jobNamed(job),
               workType: job.workTypeName,
               amount: formatMoney(job.outstanding),
             })}

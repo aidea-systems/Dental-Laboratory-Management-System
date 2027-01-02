@@ -1,6 +1,7 @@
 import "server-only";
 
 import { isUuid } from "@/features/clinics/queries";
+import { embeddedPatientName } from "@/features/jobs/labels";
 import { listStaff } from "@/features/production/queries";
 import { todayInZagreb } from "@/lib/format";
 import type { Enums } from "@/lib/supabase/database.types";
@@ -351,6 +352,8 @@ export interface TransactionRecord {
   quantityChange: number;
   jobId: string | null;
   jobNumber: string | null;
+  /** The patient of that job: what the job is called. Null where there is no name. */
+  jobPatientName: string | null;
   stageName: string | null;
   /** Who made the entry. */
   byName: string | null;
@@ -409,7 +412,9 @@ export async function getMaterial(id: string): Promise<MaterialDetail | null> {
         `id, type, quantity_change, job_id, stage_id, created_by, reason, created_at,
          reverses_id,
          lot:material_lots!inventory_transactions_lot_id_fkey(lot_number),
-         job:jobs!inventory_transactions_job_id_fkey(number),
+         job:jobs!inventory_transactions_job_id_fkey(
+           number, patient:job_patient_data!job_patient_data_job_id_fkey(patient_name)
+         ),
          stage:job_stages!inventory_transactions_stage_id_fkey(name)`,
         { count: "exact" },
       )
@@ -494,6 +499,7 @@ export async function getMaterial(id: string): Promise<MaterialDetail | null> {
       quantityChange: row.quantity_change,
       jobId: row.job_id,
       jobNumber: row.job?.number ?? null,
+      jobPatientName: row.job ? embeddedPatientName(row.job.patient) : null,
       stageName: row.stage?.name ?? null,
       byName: row.created_by ? (names.get(row.created_by) ?? null) : null,
       reason: row.reason,

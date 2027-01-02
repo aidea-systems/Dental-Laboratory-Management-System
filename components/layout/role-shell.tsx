@@ -1,6 +1,8 @@
 import {
   Briefcase,
   Building2,
+  CalendarDays,
+  CirclePlus,
   CircleUser,
   ClipboardList,
   Ellipsis,
@@ -33,6 +35,9 @@ import { t, tk } from "@/lib/i18n";
 import { NavLinks, type NavItem } from "./nav-links";
 
 const icon = "size-6 shrink-0";
+
+/** "Novi posao" of an employee who can create jobs: left out of everybody else's menu. */
+const NEW_JOB_BY_EMPLOYEE = "/zaposlenik/novi-posao";
 
 /**
  * Navigation per role (SRS 3). Only what works today is listed: an item appears when its
@@ -160,7 +165,21 @@ const NAVIGATION: Record<UserRole, NavItem[]> = {
       icon: <Inbox aria-hidden="true" className={icon} />,
     },
     {
-      // On a phone it is reached from "Moji poslovi": the bar holds four items.
+      // Every job in production by the day it is due (the owner, 2027-01-01). On a phone
+      // it is reached from "Moji poslovi", as the two below: the bar holds four items.
+      href: "/zaposlenik/kalendar",
+      label: t("nav.calendar"),
+      icon: <CalendarDays aria-hidden="true" className={icon} />,
+      only: "side",
+    },
+    {
+      // Shown to an employee who can create jobs, and to nobody else (`Shell` below).
+      href: NEW_JOB_BY_EMPLOYEE,
+      label: t("jobs.new"),
+      icon: <CirclePlus aria-hidden="true" className={icon} />,
+      only: "side",
+    },
+    {
       href: "/zaposlenik/aktivnost",
       label: t("nav.activity"),
       icon: <History aria-hidden="true" className={icon} />,
@@ -288,11 +307,13 @@ async function Shell({ role, children }: { role: UserRole; children: ReactNode }
       ? NAVIGATION[role].map((item) =>
           item.href === CLINIC_PAGE ? { ...item, label: tk(kind, "nav.clinic") } : item,
         )
-      : free
-        ? NAVIGATION[role].map((item) =>
-            isFullTierPath(item.href) ? { ...item, locked: true } : item,
-          )
-        : NAVIGATION[role];
+      : role === "employee" && !user.canCreateJobs
+        ? NAVIGATION[role].filter((item) => item.href !== NEW_JOB_BY_EMPLOYEE)
+        : free
+          ? NAVIGATION[role].map((item) =>
+              isFullTierPath(item.href) ? { ...item, locked: true } : item,
+            )
+          : NAVIGATION[role];
   const notificationsPath = NOTIFICATIONS_PATH[role];
   const unread = notificationsPath ? await unreadNotificationCount().catch(() => 0) : 0;
 

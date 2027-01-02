@@ -9,6 +9,7 @@ import { FormDialog } from "@/components/ui/form-dialog";
 import { Input, Textarea } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { useToast } from "@/components/ui/toast";
+import { jobTitle } from "@/features/jobs/labels";
 import type { Option } from "@/features/jobs/queries";
 import type { ClinicKind } from "@/features/clinics/kind";
 import { t, tk } from "@/lib/i18n";
@@ -134,7 +135,7 @@ export function EditInquiryButton({
       </Button>
       {open ? (
         <FormDialog
-          title={t("inquiries.edit.title", { number: inquiry.number })}
+          title={t("inquiries.edit.title", { number: jobTitle(inquiry) })}
           submitLabel={t("common.save")}
           action={updateInquiryAction.bind(null, inquiry.id)}
           // The laboratory may have accepted the inquiry meanwhile; the page then says so.
@@ -157,7 +158,11 @@ export function EditInquiryButton({
 }
 
 /** Opens the dialog in which the clinic answers the laboratory's question (D11). */
-export function AnswerInquiryButton({ inquiry }: { inquiry: { id: string; number: string } }) {
+export function AnswerInquiryButton({
+  inquiry,
+}: {
+  inquiry: { id: string; number: string; patientName: string | null };
+}) {
   const router = useRouter();
   const toast = useToast();
   const [open, setOpen] = useState(false);
@@ -169,7 +174,7 @@ export function AnswerInquiryButton({ inquiry }: { inquiry: { id: string; number
       </Button>
       {open ? (
         <FormDialog
-          title={t("inquiries.answer.title", { number: inquiry.number })}
+          title={t("inquiries.answer.title", { number: jobTitle(inquiry) })}
           description={t("inquiries.answer.description")}
           submitLabel={t("inquiries.answer.submit")}
           action={answerInquiryInfoAction.bind(null, inquiry.id)}

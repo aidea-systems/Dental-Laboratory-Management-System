@@ -42,7 +42,8 @@ import {
  * second is told who has it (BUILD_PHASES 4.3).
  */
 export async function takeStageAction(stageId: string): Promise<FormState> {
-  await requireRole("employee");
+  await requireAnyRole("owner", "employee");
+  // The owner works as well (2027-01-01): a free stage is the owner's to take too.
   if (!isUuid(stageId)) return errorState(t("errors.stageNotFound"));
 
   const supabase = await createClient();

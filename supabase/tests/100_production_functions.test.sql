@@ -6,7 +6,7 @@
 
 begin;
 
-select plan(175);
+select plan(174);
 
 -- ---------------------------------------------------------------------------------------
 -- Helpers and fixtures (rolled back at the end)
@@ -193,10 +193,8 @@ select is(
 -- Taking a stage
 -- ---------------------------------------------------------------------------------------
 
-select throws_ok(
-  format('select * from public.take_stage(%L)', (tests.stage('j1', 1)).id),
-  '42501', 'not_allowed', 'the owner does not take a stage (the owner assigns)'
-);
+-- The owner takes a stage as an employee does (2027-01-01): 420_work_by_owner_and_senior
+-- tells that story, so the owner's taking does not move this file's job.
 
 select tests.login_as('00000000-0000-0000-0000-0000000000a4');
 select throws_ok(

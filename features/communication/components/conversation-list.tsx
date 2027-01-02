@@ -3,6 +3,7 @@ import type { Route } from "next";
 import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
+import { JobTitle } from "@/features/jobs/components/job-title";
 import { formatDateTime } from "@/lib/format";
 import { t, tPlural } from "@/lib/i18n";
 import type { Conversation } from "../queries";
@@ -31,8 +32,12 @@ export function ConversationList({
             <Card className="flex min-h-16 items-center justify-between gap-3 hover:border-brand-300">
               <div className="min-w-0 flex-1">
                 <p className="flex flex-wrap items-center gap-2">
-                  <span className="text-lg font-semibold text-slate-900">
-                    {conversation.jobNumber}
+                  <span className="min-w-0">
+                    <JobTitle
+                      number={conversation.jobNumber}
+                      patientName={conversation.patientName}
+                      className="text-lg font-semibold text-slate-900"
+                    />
                   </span>
                   {conversation.unreadCount > 0 ? (
                     <Badge tone="brand">

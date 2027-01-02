@@ -95,12 +95,11 @@ test.describe("the owner's dashboard", () => {
       expect(Number.parseInt(text, 10), label).toBeGreaterThanOrEqual(1);
     }
 
-    // SRS 16.2 and BUILD_PHASES 3.4: no amount of money; and no patient on a screen that
-    // stands open in the office.
+    // SRS 16.2 and BUILD_PHASES 3.4: no amount of money. (A job is called by its patient
+    // since 2027-01-01, the owner's own words, so the recent activity can name one.)
     const main = page.getByRole("main");
     await expect(main).not.toContainText("€");
     await expect(main).not.toContainText(/EUR|HRK|\bkn\b/);
-    await expect(main).not.toContainText(patient);
     for (const name of ["Poslovi po fazama", "Zaposlenici", "Nedavne aktivnosti"]) {
       await expect(section(page, name)).toBeVisible();
     }
@@ -160,7 +159,13 @@ test.describe("the owner's dashboard", () => {
     test.setTimeout(120_000);
     const owner = await ownerApi();
     const dentist = await newClinicWithDentist(owner, testInfo);
-    const job = await newClinicJob(owner, testInfo, dentist, { expectedDate: dayFromToday(-5) });
+    // A patient of this test's own: the notification calls the job by the name, and the
+    // list of notifications is shared by every test.
+    const patient = uniqueName("Pacijent Kasni", testInfo);
+    const job = await newClinicJob(owner, testInfo, dentist, {
+      expectedDate: dayFromToday(-5),
+      patientName: patient,
+    });
     const notices = async () => {
       const rows = await owner
         .from("notifications")
@@ -184,7 +189,7 @@ test.describe("the owner's dashboard", () => {
 
     await page.goto("/vlasnik/obavijesti");
     await expect(
-      page.getByRole("main").getByText(new RegExp(`^Posao ${job.number} kasni: rok je bio `)),
+      page.getByRole("main").getByText(new RegExp(`^Posao ${patient} kasni: rok je bio `)),
     ).toHaveCount(1);
   });
 
@@ -240,9 +245,8 @@ test.describe("search and views of the jobs", () => {
     await searchJobs(page, `zivkovic ${stamp}`);
     await expect(rowOf(page, job.number)).toBeVisible();
     await expect(rowOf(page, other.number)).toHaveCount(0);
-    // The list shows no patient; the search only finds by it.
-    await expect(rowOf(page, job.number)).not.toContainText("Živković");
-    await expect(page.getByRole("main")).not.toContainText("Đurđa");
+    // The job is called by its patient (the owner, 2027-01-01), with the number beside.
+    await expect(rowOf(page, job.number)).toContainText("Živković");
 
     const finds = async (query: string, found: boolean) => {
       await page.goto(`${JOBS}?q=${encodeURIComponent(query)}`);
@@ -381,10 +385,12 @@ test.describe("search and views of the jobs", () => {
     const far = await newClinicJob(owner, testInfo, dentist, {
       expectedDate: "2031-08-20",
       priority: "normal",
+      patientName: "Ana Izmišljena Prva",
     });
     const near = await newClinicJob(owner, testInfo, dentist, {
       expectedDate: "2031-08-02",
       priority: "high",
+      patientName: "Zora Izmišljena Zadnja",
     });
     const order = async () => {
       const rows = page
@@ -392,7 +398,10 @@ test.describe("search and views of the jobs", () => {
         .getByRole("listitem")
         .filter({ hasText: dentist.clinicName });
       await expect(rows).toHaveCount(2);
-      return Promise.all((await rows.all()).map((row) => row.locator("span").first().innerText()));
+      // A row is called by its patient; its number is beside.
+      return Promise.all(
+        (await rows.all()).map(async (row) => /JOB-\d+/.exec(await row.innerText())?.[0] ?? ""),
+      );
     };
 
     // Chosen as a person would: the filters open, the clinic is picked, the address follows.
@@ -426,10 +435,11 @@ test.describe("search and views of the jobs", () => {
     if (testInfo.project.name === "desktop") {
       await page.setViewportSize({ width: 1600, height: 900 });
       await page.goto(`${JOBS}?ordinacija=${dentist.clinicId}`);
-      await page.getByRole("link", { name: "Poredaj po: Broj posla" }).click();
-      await expect(page).toHaveURL(/[?&]poredak=broj/);
+      // The first column is the patient (the owner, 2027-01-01).
+      await page.getByRole("link", { name: "Poredaj po: Pacijent" }).click();
+      await expect(page).toHaveURL(/[?&]poredak=pacijent/);
       expect(await order()).toEqual([far.number, near.number]);
-      await page.getByRole("link", { name: /^Broj posla, poredano uzlazno/ }).click();
+      await page.getByRole("link", { name: /^Pacijent, poredano uzlazno/ }).click();
       await expect(page).toHaveURL(/[?&]smjer=silazno/);
       expect(await order()).toEqual([near.number, far.number]);
     }

@@ -5,7 +5,7 @@ import type { DeliveryMethod, DeliveryStatus } from "@/features/delivery/labels"
 import { clinicDeliveryStatuses, getClinicDelivery } from "@/features/delivery/queries";
 import type { Json } from "@/lib/supabase/database.types";
 import { createClient } from "@/lib/supabase/server";
-import type { JobClosedReason, JobStatus } from "./labels";
+import { embeddedPatientName, type JobClosedReason, type JobStatus } from "./labels";
 
 // Jobs as a dentist sees them (SRS 8.4). Every query runs as the signed-in dentist, so Row
 // Level Security gives the jobs of the dentist's own clinic and nothing else (D4).
@@ -79,14 +79,6 @@ async function jobsAwaitingApproval(jobId?: string): Promise<Set<string>> {
   return new Set(data.map((review) => review.job_id));
 }
 
-/** A job has one row of patient data at most; the Data API hands it over either way. */
-function patientOf(
-  patient: { patient_name: string | null } | { patient_name: string | null }[] | null,
-): string | null {
-  const row = Array.isArray(patient) ? (patient[0] ?? null) : patient;
-  return row?.patient_name?.trim() || null;
-}
-
 /** The jobs of the clinic that are not archived, the newest first. */
 export async function listClinicJobs(userId: string): Promise<ClinicJobListItem[]> {
   const supabase = await createClient();
@@ -122,7 +114,7 @@ export async function listClinicJobs(userId: string): Promise<ClinicJobListItem[
     laboratoryId: job.laboratory_id,
     laboratoryName: job.laboratory.name,
     dentistName: job.dentist.full_name,
-    patientName: patientOf(job.patient),
+    patientName: embeddedPatientName(job.patient),
     isMine: job.dentist.profile_id === userId,
     receivedDate: job.received_date,
     requestedDate: job.requested_date,

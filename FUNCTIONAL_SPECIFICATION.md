@@ -73,7 +73,7 @@ laboratory's materials, files, messages, prices, payments, invoices and salaries
 | Area                               | Owner                   | Employee                                  | Dentist                                        | Accountant        |
 | ---------------------------------- | ----------------------- | ----------------------------------------- | ---------------------------------------------- | ----------------- |
 | Jobs                               | all, everything         | only jobs in production                   | only the own clinic's                          | none              |
-| Patient data of a job              | yes                     | **never**                                 | own clinic's                                   | none              |
+| Patient data of a job              | yes                     | **the name alone** (what a job is called) | own clinic's                                   | none              |
 | Instruction for the laboratory     | yes                     | yes                                       | **never**                                      | none              |
 | Files of a job                     | all                     | laboratory's internal files only          | what the clinic uploaded or was shared with it | none              |
 | Messages with the clinic           | yes                     | **never**                                 | own clinic's                                   | none              |
@@ -97,8 +97,16 @@ Rules that hold everywhere:
   own note, materials) and nothing else.
 - **A dentist never sees who in the laboratory did what.** The history a dentist reads
   names nobody of the laboratory.
-- **Lists, boards, the calendar, the dashboard, notifications and history hold no patient
-  and no amount of money.**
+- **A job is called by its patient** (the owner, 2027-01-01; built, not live yet): on
+  the screens of the owner, the employees and the clinic a job's name is the patient's,
+  with the job's number small beside it. A job without a name (a partner laboratory's
+  job, a job whose patient data were deleted) is called by its number. An employee
+  reads the name alone: never the patient's reference or the description of the case.
+  The accountant reads no patient, and an invoice, its PDF, a purchase order and an
+  e-mail never name one. The name is not stored in a notification or in the history:
+  it is looked up when the page is shown.
+- **Lists, boards, the calendar, the dashboard, notifications and history hold no
+  amount of money.**
 
 **The free tier of a laboratory** (built 2027-01-01; live since that evening). A laboratory is a full one or a partner laboratory on the free tier.
 The system administrator says which when opening it ("Paket" in "Novi laboratorij") and
@@ -282,11 +290,24 @@ One menu item for the owner, "Vrste radova i predlošci", with two tabs.
   never the values.
 - Patient data and the laboratory's instruction are kept in separate tables so that the
   role that must not read one cannot.
-- **A doctor's list of jobs** ("Poslovi", since 2027-01-01): each job's first line is its
-  number, the laboratory and the patient, with a line between them
-  ("JOB-0001 | Laboratorij Demo | Ivan Horvat"); below it the status, then the work type,
-  the day it was sent and the expected day. A partner laboratory's job without a
-  patient shows the number and the laboratory. The owner's lists name no patient.
+- **A doctor's list of jobs** ("Poslovi", since 2027-01-01): each job's first line is
+  the patient and the laboratory, with a line between them, and the job's number small
+  beside ("Ivan Primjer | Laboratorij Demo JOB-0001"); below it the status, then the
+  work type, the day it was sent and the expected day. A partner laboratory's job
+  without a patient shows the number and the laboratory.
+- **The owner's table of jobs** begins with the column "Pacijent" (it was "Broj posla"),
+  which also sorts the list by the patient's name; the number is small beside the name.
+- **"Posao skraćeno"** (owner, on a job's page, in the box "Pregled"): saves a PDF with
+  the patient as its title and the two boxes "Pregled" (clinic, doctor, work type, the
+  four days, description) and "Pacijent" (name, reference, description of the case).
+  No stages, no instruction, no files, no money. It is drawn in the browser and stored
+  nowhere.
+- **A senior employee can create jobs.** The owner ticks "Može kreirati poslove" when
+  inviting an employee (the box appears when "Zaposlenik" is chosen), or switches it on
+  and off for an employee on "Korisnici" ("Dopusti kreiranje poslova", "Ukloni
+  kreiranje poslova"; the row shows a badge). Such an employee has "Novi posao" in the
+  menu: the owner's own form, with the same required fields. Nothing else of the
+  owner's is theirs: no correcting of a job, no inquiry, no price, no clinic.
 
 ## 7. Inquiries from dentists
 
@@ -336,25 +357,33 @@ On the owner's job card, "Datoteke", in three parts:
 
 ## 9. Production (employees)
 
-Employee menu: "Svi poslovi", "Moji poslovi", "Dostupni", "Moja aktivnost", "Profil". The
-first page after signing in is "Moji poslovi".
+Employee menu: "Svi poslovi", "Moji poslovi", "Dostupni", "Kalendar", "Moja aktivnost",
+"Profil", and "Novi posao" for an employee who can create jobs. The first page after
+signing in is "Moji poslovi"; on a phone "Kalendar" and "Novi posao" are reached from it.
+
+- **Kalendar** (since 2027-01-01): every job in production on the day it is due (the
+  expected day, or the day the doctor asked for), a month at a time, each called by its
+  patient; a job past its day is marked. Finished jobs are not on it, and nothing on
+  it shows a time of day.
 
 - **Moji poslovi** (home): the jobs whose current stage is the person's, each with one
   button, "Završi fazu". A job stays there until its stage is completed.
 - **Dostupni**: jobs whose current stage waits for somebody, each with "Preuzmi".
 - **Svi poslovi**: every job in production with who works on it.
-- **The job as an employee sees it**: number, priority, clinic and dentist by name, work
-  type, description, deadline, the owner's instruction, the stages with their notes, the
-  materials used, internal notes and files, the assignment history. Nothing about the
-  patient, no clinic files, no money.
+- **The job as an employee sees it**: the patient's name and the number, priority, clinic
+  and dentist by name, work type, description, deadline, the owner's instruction, the
+  stages with their notes, the materials used, internal notes and files, the assignment
+  history. Of the patient the name alone; no clinic files, no money.
 - **"Završi fazu"** (a page): a required note, the owner's quick phrases one tap away,
   the materials used (section 10), and the next stage: leave it free, "Nastavljam ja", or
   hand it to a colleague. Pressing twice completes once. An unsent form is kept on the
   device.
 - **"Preuzmi od kolege"** with a required reason (three frequent ones by a tap, or typed).
-- **Owner on the job card**: "Dodijeli" a free stage, "Premjesti" a stage (to another
-  employee or back among the free ones, with a reason), "Završi fazu" in an employee's
-  place, and "Povijest dodjela" (who, from whom, to whom, why).
+- **Owner on the job card**: "Preuzmi" a free stage for themself (since 2027-01-01: the
+  owner works as well), "Dodijeli" a free stage (to an employee, or to themself: the
+  owner is first in the list), "Premjesti" a stage (to another employee or back among
+  the free ones, with a reason), "Završi fazu" (their own stage, or in an employee's
+  place), and "Povijest dodjela" (who, from whom, to whom, why).
 - **Moja aktivnost**: the stages the person completed, with the day and their own note.
 - The pages read their data again when the application comes back to the foreground.
 
@@ -463,8 +492,8 @@ Two separate conversations on every job, which can never be mixed up:
 - **Početna (dashboard)**: eight numbers that each open their list, jobs by stage, what
   each employee holds, inquiries and accounts that wait, recent activity, the alarm of a
   failed backup, how many invoices are overdue (never how much), jobs whose retention
-  period is near, and a closed section "Financije". No charts, no patient, no money
-  outside the closed section.
+  period is near, and a closed section "Financije". No charts and no money outside the
+  closed section; the recent activity calls a job by its patient.
 - **Poslovi**, six tabs:
   - **Popis**: the table of jobs with search, filters (status, clinic, work type,
     employee, priority, deadline, delivery, stage), sorting by every column, pages of 50.
@@ -595,7 +624,8 @@ No amount is on the row.
 - Gives the invoice the next number and today's date. The shape of the invoice number is
   a setting.
 - Keeps the laboratory's details and the clinic's name, address and OIB as of that day,
-  and one line per job: work type, job number, dentist. **No patient is ever on an
+  and one line per job. On the PDF a line says the work type alone (since 2027-01-01;
+  before, it also said the job's number and the doctor). **No patient is ever on an
   invoice**, and nothing of the obračun.
 - Draws the PDF in the owner's browser (A4, Croatian letters, more pages when needed) and
   stores it. If it does not arrive, the invoice keeps its number, shows "PDF nije

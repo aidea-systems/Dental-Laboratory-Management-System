@@ -17,6 +17,7 @@ export type DeliveryFilter = "waiting" | "delivered";
 export const SORT_KEYS = [
   "default",
   "number",
+  "patient",
   "clinic",
   "dentist",
   "work_type",
@@ -84,6 +85,7 @@ const DELIVERY_WORDS: Record<DeliveryFilter, string> = {
 const SORT_WORDS: Record<SortKey, string> = {
   default: "",
   number: "broj",
+  patient: "pacijent",
   clinic: "ordinacija",
   dentist: "doktor",
   work_type: "vrsta",

@@ -2,7 +2,7 @@
 
 import { refresh } from "next/cache";
 import { newInvitationToken } from "@/lib/auth/invitation-token";
-import { requireAnyRole } from "@/lib/auth/session";
+import { requireAnyRole, requireRole } from "@/lib/auth/session";
 import { t } from "@/lib/i18n";
 import { databaseErrorMessage } from "@/lib/supabase/errors";
 import { createClient } from "@/lib/supabase/server";
@@ -93,6 +93,28 @@ export async function setUserActiveAction(profileId: string, active: boolean): P
   return successState();
 }
 
+/**
+ * "Može kreirati poslove": the owner gives an employee of the laboratory the right to
+ * create jobs, or takes it back. The database says whose employee it is.
+ */
+export async function setJobCreationAction(
+  profileId: string,
+  allowed: boolean,
+): Promise<FormState> {
+  await requireRole("owner");
+  if (!isUuid(profileId)) return errorState(t("errors.notFoundRecord"));
+
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("set_job_creation", {
+    p_profile_id: profileId,
+    p_allowed: allowed,
+  });
+  if (error) return errorState(databaseErrorMessage(error));
+
+  refresh();
+  return successState(allowed ? t("users.jobCreation.given") : t("users.jobCreation.taken"));
+}
+
 export async function createInvitationAction(
   _previous: FormState<InvitationLink>,
   formData: FormData,
@@ -136,6 +158,11 @@ export async function createInvitationAction(
       isDentist && parsed.data.dentistId !== "" ? (parsed.data.dentistId ?? undefined) : undefined,
     p_phone: parsed.data.phone ?? undefined,
     p_laboratory_id: laboratoryId === "" ? undefined : laboratoryId,
+    // "Može kreirati poslove": an employee's right, said only when it is given.
+    p_can_create_jobs:
+      parsed.data.role === "employee" && text(formData, "canCreateJobs") === "on"
+        ? true
+        : undefined,
   });
   if (error) return errorState(databaseErrorMessage(error), values);
 

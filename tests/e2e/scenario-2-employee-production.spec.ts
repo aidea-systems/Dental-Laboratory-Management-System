@@ -1,6 +1,13 @@
 import { expect, test, type Page } from "@playwright/test";
 import { DEMO_ACCOUNTS, DEMO_CLINIC, uniqueName } from "./support/env";
-import { lotRemaining, newEmployee, newMaterial, newProductionJob, ownerApi } from "./support/jobs";
+import {
+  lotRemaining,
+  newEmployee,
+  newMaterial,
+  newProductionJob,
+  ownerApi,
+  TEST_PATIENT,
+} from "./support/jobs";
 import {
   alertWith,
   button,
@@ -63,7 +70,7 @@ test.describe("scenario 2: an employee takes a job and completes a stage", () =>
 
     // 3. to 5. Two taps from the home screen: "Dostupni", then "Preuzmi".
     await navLink(page, "Dostupni").click();
-    await button(page, `Preuzmi ${job.number}`).click();
+    await button(page, `Preuzmi ${job.number}, ${patient}`).click();
     await expect(statusWith(page, "Posao je vaš.")).toBeVisible();
     await expect(jobCard(page, job.number)).toHaveCount(0);
 
@@ -82,18 +89,19 @@ test.describe("scenario 2: an employee takes a job and completes a stage", () =>
     await expect(heading(page, job.number)).toBeVisible();
     await expect(shown(page, "Boja A2, paziti na rub.")).toBeVisible();
     await expect(shown(page, "Ovu fazu radite vi.")).toBeVisible();
-    // D1 and SRS 7.7: nothing about the patient, and none of the clinic's files or
-    // messages. (The laboratory's own notes and files are there since Phase 7.)
-    await expect(page.getByText(patient)).toHaveCount(0);
+    // D1 and SRS 7.7: of the patient the name alone, which is what the job is called
+    // (the owner, 2027-01-01), and none of the clinic's files or messages. (The
+    // laboratory's own notes and files are there since Phase 7.)
+    await expect(heading(page, patient)).toBeVisible();
     await expect(page.getByRole("heading", { name: "Datoteke", exact: true })).toHaveCount(0);
     await expect(page.getByRole("heading", { name: /^Poruke/ })).toHaveCount(0);
     await expect(page.getByRole("heading", { name: "Interne napomene" })).toBeVisible();
-    await expect(page.getByRole("heading", { name: "Pacijent" })).toHaveCount(0);
+    await expect(page.getByRole("heading", { name: "Pacijent", exact: true })).toHaveCount(0);
 
     // 8. A production note is required.
     await page.getByRole("link", { name: "Završi fazu", exact: true }).click();
     await expect(heading(page, "Završi fazu")).toBeVisible();
-    await expect(shown(page, `Posao ${job.number}, faza „Priprema“`)).toBeVisible();
+    await expect(shown(page, `Posao ${patient}, faza „Priprema“`)).toBeVisible();
     await button(page, "Završi fazu").click();
     await expect(shown(page, "Upišite napomenu: kratko opišite što je napravljeno.")).toBeVisible();
 
@@ -162,7 +170,7 @@ test.describe("scenario 2: an employee takes a job and completes a stage", () =>
     await borisPage.getByRole("link", { name: /Otvori obavijesti/ }).click();
     await borisPage
       .getByRole("link", {
-        name: new RegExp(`${ana.name} vam je predao/la fazu „Izrada“ na poslu ${job.number}\\.`),
+        name: new RegExp(`${ana.name} vam je predao/la fazu „Izrada“ na poslu ${patient}\\.`),
       })
       .click();
     await expect(borisPage).toHaveURL(new RegExp(`/zaposlenik/poslovi/${job.id}$`));
@@ -188,7 +196,7 @@ test.describe("scenario 2: an employee takes a job and completes a stage", () =>
       .click();
     await expect(heading(page, "Moja aktivnost")).toBeVisible();
     const entry = page.getByRole("main").getByRole("listitem").filter({ hasText: job.number });
-    await expect(entry).toContainText(`Posao ${job.number}, faza „Priprema“`);
+    await expect(entry).toContainText(`Posao ${patient} (${job.number}), faza „Priprema“`);
     await expect(entry).toContainText("Modeli izliveni.");
     await expect(entry).toContainText(`${material.name} · LOT ${material.lotNumber} · 1,5 g`);
     await expect(entry.getByRole("link")).toHaveCount(0);
@@ -208,7 +216,7 @@ test.describe("scenario 2: an employee takes a job and completes a stage", () =>
     const borisPage = await freshWindow(browser);
     await Promise.all([signInEmployee(page, ana), signInEmployee(borisPage, boris)]);
     await Promise.all([page.goto("/zaposlenik/dostupni"), borisPage.goto("/zaposlenik/dostupni")]);
-    const take = `Preuzmi ${job.number}`;
+    const take = `Preuzmi ${job.number}, ${TEST_PATIENT}`;
     await expect(button(page, take)).toBeVisible();
     await expect(button(borisPage, take)).toBeVisible();
 

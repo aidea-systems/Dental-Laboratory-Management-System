@@ -7,6 +7,7 @@ import { Card, CardDescription, CardTitle } from "@/components/ui/card";
 import { buttonClasses } from "@/components/ui/button";
 import { formatDate, formatMoney } from "@/lib/format";
 import { t } from "@/lib/i18n";
+import { jobNamed } from "@/features/jobs/labels";
 import { openFinanceOverviewAction } from "../actions";
 import type { FinanceOverviewData } from "../schemas";
 import { Figure, Figures, FiguresError, FiguresToggle } from "./parts";
@@ -129,7 +130,7 @@ function Lists({ overview, onChanged }: { overview: FinanceOverviewData; onChang
                 <Link href={`/vlasnik/poslovi/${job.jobId}` as Route} className={rowLink}>
                   <span className="min-w-0 break-words text-slate-900">
                     {t("finance.overview.unpricedEntry", {
-                      number: job.number,
+                      number: jobNamed(job),
                       clinic: job.clinicName,
                       workType: job.workTypeName,
                     })}

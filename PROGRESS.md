@@ -1478,6 +1478,99 @@ the demo has one yet: the first to sign in sets it up and holds it), the page "R
 the new row of a job, the free tier's screens, "Nova ordinacija". No browser test runs
 against the hosted project.
 
+### Six things of 2027-01-01 (night): patients' names, the senior employee, the working owner
+
+**Built and tested on this machine; NOT live** (three migrations wait, and they go
+before the code: the new code reads `profiles.can_create_jobs`, `owner_jobs.patient_name`
+and calls `job_patient_names`, which the hosted database does not have yet; the
+migrations themselves are compatible with the code that is live).
+
+The owner's words, in the order they came:
+
+1. "worker in laboratory needs to see patient name, in UI wherever its JOB-XXXX change
+   it to patient name (in dentist, worker, owner and free tier lab", and "on owner
+   poslovi in table 1st column is 'Broj Posla' change that to Patient Name".
+2. "on invoice (pdf) in description only 'vrsta radova' should be listed".
+3. "when owner goes to korisnici-pozovi korisnika when someone chooses zaposlenik in
+   dropdown make checkbox appear on the bottom 'Moze kreirati poslove' ... copy screen
+   that opens when owner goes to poslovi - novi posao ... so that senior worker can
+   create jobs when owner is not around".
+4. "add calendar to workers sidebar (all unfinished jobs)".
+5. "add button on screen owner-poslovi-posao thats called 'posao skraceno' that exports
+   pdf file from 'podaci' and 'pacijent' boxes".
+6. "on owner make it so that owner can take posao himself and then finish phase and all
+   that because in most laboratories owners work as well".
+
+**What was built.**
+
+- `20270203100000_patient_names.sql`: `job_patient_names(ids, numbers)` gives the
+  patient's name of a job to whoever may know it (the owner: every job of the
+  laboratory; a dentist: the clinic's own; an employee: a job in production, and a job
+  a stage of which that employee completed; nobody else), and `owner_jobs` returns
+  `patient_name` and sorts by it. Employees still have no policy on `job_patient_data`.
+- `20270204100000_employee_creates_jobs.sql`: `profiles.can_create_jobs` and
+  `invitations.can_create_jobs` (employees only, by a check), the ninth parameter of
+  `create_invitation`, `redeem_invitation` copying it, `set_job_creation` (the owner's
+  switch), `private.can_create_jobs()` in `create_job`, and `job_form_options()`.
+- `20270205100000_owner_takes_stage.sql`: `take_stage` for the owner too, and
+  `reassign_stage` accepting the owner's own id without a notification to oneself.
+- Screens: `JobTitle` and the helpers `jobTitle`, `jobNamed`, `jobSpoken`
+  (`features/jobs/labels.ts`) on every list, board, calendar, job page, dialog title,
+  conversation list, notification, finance list and obračun of the owner, the
+  employees and the clinic; the owner's first column "Pacijent"; the invoice PDF's line;
+  the checkbox in the invitation and the switch on "Korisnici"; `/zaposlenik/novi-posao`;
+  `/zaposlenik/kalendar` (the grid is now shared, `MonthCalendar`); "Posao skraćeno";
+  "Preuzmi" and the owner's own name in "Dodijeli" on the owner's job page. The
+  website's example of what an employee reads now shows the patient's name, and the
+  forms' hints say that employees see the name.
+
+**Decisions made while building (tell the owner).**
+
+- **The job's number stays on screen, small, beside the name.** Two jobs of one patient
+  would otherwise be the same line, a job without a name (a partner laboratory's; one
+  whose patient data were deleted under retention) would have no name at all, and the
+  number is what is said on the phone and typed in the search.
+- **An employee reads the name alone**, also for a finished job that person worked on
+  (so "Moja aktivnost" names patients). Never the reference or the case.
+- **The accountant still reads no patient**; the invoice, its PDF, the purchase order
+  and the e-mail never name one (the owner named the dentist, the worker, the owner and
+  the free tier, and the invoice's rule is the owner's own of 2026-12-29).
+- **The purchase order's line is unchanged** (work type, job number, doctor): the owner
+  spoke of the invoice. One word changes it if wanted.
+- **A switch on "Korisnici"** was added beside the checkbox of the invitation: an
+  employee who already has an account cannot be invited again, so without it the right
+  could never be given to, or taken from, somebody who is already there.
+- **"Posao skraćeno" leaves out "Predložak" and "Trenutna faza"**, which are in the box
+  "Pregled" on screen, because the owner said the phases are irrelevant on it.
+- **The retention screen keeps the number**: it is what the owner types to delete.
+- Notifications and history entries keep storing the number alone; the name is looked
+  up when the page is shown, so nothing new holds a patient's name.
+
+**Found by the tests and fixed.** The guard test refused a comment before the role
+check of `takeStageAction`; `100_production_functions` still expected the owner to be
+refused by `take_stage` (its story moved to `420`).
+
+**Test results (this machine, 2027-01-02).**
+
+- `npm run check`: lint, types and formatting clean; 76 unit test files, 744 tests pass
+  (new: the summary PDF read back, `features/jobs/pdf/summary.test.ts`).
+- `npm run test:db:lite`: 44 files, 3,663 assertions pass, among them the new
+  `420_work_by_owner_and_senior` (58), `170_scale` (the list with the new column is
+  still under 500 ms), `390_laboratories` and `900_permission_audit` (46).
+- The three migrations rehearsed on a filled database (every earlier migration, the
+  audit's fixtures as committed, then the three): they apply, no table's row count
+  changes, `profiles.updated_at` is untouched. The committed audit then differs in one
+  line, the intended one: the owner passes `take_stage`.
+- Browser tests (`PORT=3100 LITE_PORT=54521`, desktop and phone): 398 pass, 35 skipped
+  (the ones that need no second screen size). The first run had 64 failures, all of
+  them expectations written for the number (a sentence, a dialog's title, a row that
+  began with `JOB-`); they now name the patient. New: `work-by-owner-and-senior.spec.ts`.
+- `node scripts/lite/stack.mjs --demo` on a spare port: the seed finishes and checks
+  itself, with Ana's right to create jobs.
+
+**Not verified:** nothing of this on the hosted project (the migrations are not
+applied); a real phone; a screen reader on the new names of the buttons.
+
 ## Hosted set-up (2026-12-27, after Phase 2)
 
 - **GitHub:** private repository `aidea-systems/Dental-Laboratory-Management-System`, `main`

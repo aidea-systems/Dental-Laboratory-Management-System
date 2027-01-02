@@ -159,7 +159,7 @@ test.describe("obračuni and the invoices made from them (Phase 12)", () => {
 
     await button(page, "Prikaži poslove").click();
     const tick = (job: ClinicJob) =>
-      page.getByRole("checkbox", { name: new RegExp(`^${job.number} `) });
+      page.getByRole("checkbox", { name: new RegExp(`\\(${job.number}\\) `) });
     // Two patients: none is chosen for the owner, and no job is shown before one is.
     await expect(choice(page, "Pacijent")).toHaveValue("");
     await expect(page.getByRole("checkbox")).toHaveCount(0);
@@ -225,7 +225,7 @@ test.describe("obračuni and the invoices made from them (Phase 12)", () => {
     await expect(jobsOf).toContainText("Ukupno: 819,50 €");
     await expect(jobsOf).toContainText("Preostalo: 819,50 €");
     await expect(
-      jobsOf.getByRole("link", { name: new RegExp(`^${first.number} `) }),
+      jobsOf.getByRole("link", { name: new RegExp(`\\(${first.number}\\) `) }),
     ).toHaveAttribute("href", `/vlasnik/poslovi/${first.id}`);
     await row.getByRole("button", { name: `Sakrij poslove obračun ${number}` }).click();
     await expect(page.getByRole("main")).not.toContainText("€");
@@ -235,7 +235,7 @@ test.describe("obračuni and the invoices made from them (Phase 12)", () => {
     await row.getByRole("button", { name: `Izradi R1 obračun ${number}` }).click();
     const making = dialogNamed(page, `R1 račun iz obračuna ${number}`);
     const offered = (job: ClinicJob) =>
-      making.getByRole("checkbox", { name: new RegExp(`^${job.number} `) });
+      making.getByRole("checkbox", { name: new RegExp(`\\(${job.number}\\) `) });
     await expect(making.getByRole("checkbox")).toHaveCount(3);
     await expect(offered(elses)).toHaveCount(0);
     await button(making, "Izradi R1 račun").click();
@@ -296,9 +296,8 @@ test.describe("obračuni and the invoices made from them (Phase 12)", () => {
       INVOICE_ISSUER.name,
       `OIB: ${INVOICE_ISSUER.oib}`,
       clinic.clinicName,
-      first.number,
-      second.number,
-      clinic.dentistName,
+      // The kind of work (`newClinicJob` calls it "Most …").
+      "Most ",
       "720,50",
       "Radovi za siječanj.",
       INVOICE_ISSUER.footer,
@@ -306,7 +305,11 @@ test.describe("obračuni and the invoices made from them (Phase 12)", () => {
       expect(text, expected).toContain(expected);
     }
     expect(text).not.toContain(PATIENT);
-    expect(text).not.toContain(third.number);
+    // A line says the kind of work and nothing else (the owner, 2027-01-01): no job's
+    // number and no doctor.
+    for (const absent of [first.number, second.number, third.number, clinic.dentistName]) {
+      expect(text, absent).not.toContain(absent);
+    }
     expect(text).not.toContain(number);
     // An invoice made here is never corrected, only cancelled.
     await expect(ownerCard.getByRole("button", { name: /Ispravi podatke/ })).toHaveCount(0);
@@ -365,10 +368,10 @@ test.describe("obračuni and the invoices made from them (Phase 12)", () => {
     await expect(choice(paying, "Način plaćanja")).toHaveValue("cash");
     await expect(field(paying, "Broj računa")).toHaveValue(number);
     await expect(
-      paying.getByRole("checkbox", { name: new RegExp(`^${third.number} `) }),
+      paying.getByRole("checkbox", { name: new RegExp(`\\(${third.number}\\) `) }),
     ).toBeChecked();
     await expect(
-      paying.getByRole("checkbox", { name: new RegExp(`^${first.number} `) }),
+      paying.getByRole("checkbox", { name: new RegExp(`\\(${first.number}\\) `) }),
     ).toHaveCount(0);
     await button(paying, "Spremi uplatu").click();
     await expect(statusWith(page, "Uplata je zabilježena.")).toBeVisible();
@@ -463,7 +466,7 @@ test.describe("obračuni and the invoices made from them (Phase 12)", () => {
     await expect(theirs).toContainText("Plaćeno: 99,00 €");
     await expect(theirs).toContainText("Za platiti: 720,50 €");
     await expect(
-      theirs.getByRole("link", { name: new RegExp(`^${third.number} `) }),
+      theirs.getByRole("link", { name: new RegExp(`\\(${third.number}\\) `) }),
     ).toHaveAttribute("href", `/doktor/poslovi/${third.id}`);
     // The debt is the invoice's two jobs and the other patient's job, which is on no
     // obračun yet; the job paid in cash is not owed.
@@ -540,12 +543,14 @@ test.describe("obračuni and the invoices made from them (Phase 12)", () => {
     await expect(choice(page, "Ordinacija")).toHaveValue(clinic.clinicId);
     await button(page, "Prikaži poslove").click();
     const tick = (job: ClinicJob) =>
-      page.getByRole("checkbox", { name: new RegExp(`^${job.number} `) });
+      page.getByRole("checkbox", { name: new RegExp(`\\(${job.number}\\) `) });
     await expect(choice(page, "Pacijent")).not.toHaveValue("");
     await expect(tick(done)).toBeChecked();
     await expect(tick(spare)).not.toBeChecked();
     await expect(
-      page.getByRole("checkbox", { name: new RegExp(`^${inProduction.number} .+\\(u izradi\\)$`) }),
+      page.getByRole("checkbox", {
+        name: new RegExp(`\\(${inProduction.number}\\) .+\\(u izradi\\)$`),
+      }),
     ).toBeVisible();
     await expect(tick(unpriced)).toBeDisabled();
     await expect(shown(page, /^Nema cijenu, pa ne može na obračun\./)).toBeVisible();
@@ -599,7 +604,7 @@ test.describe("obračuni and the invoices made from them (Phase 12)", () => {
     const adding = dialogNamed(page, `Dodaj posao na obračun ${number}`);
     await expect(adding.getByRole("checkbox")).toHaveCount(1);
     await expect(
-      adding.getByRole("checkbox", { name: new RegExp(`^${spare.number} `) }),
+      adding.getByRole("checkbox", { name: new RegExp(`\\(${spare.number}\\) `) }),
     ).toBeChecked();
     await button(adding, "Dodaj na obračun").click();
     await expect(statusWith(page, "Poslovi su dodani na obračun.")).toBeVisible();
@@ -631,11 +636,11 @@ test.describe("obračuni and the invoices made from them (Phase 12)", () => {
     await expect(making.getByRole("checkbox")).toHaveCount(2);
     await expect(
       making.getByRole("checkbox", {
-        name: new RegExp(`^${inProduction.number} .+\\(u izradi\\)$`),
+        name: new RegExp(`\\(${inProduction.number}\\) .+\\(u izradi\\)$`),
       }),
     ).not.toBeChecked();
     await expect(
-      making.getByRole("checkbox", { name: new RegExp(`^${done.number} `) }),
+      making.getByRole("checkbox", { name: new RegExp(`\\(${done.number}\\) `) }),
     ).not.toBeChecked();
     await button(making, "Odustani").click();
     const foreign = await owner.rpc("create_invoice", {
@@ -730,7 +735,7 @@ test.describe("obračuni and the invoices made from them (Phase 12)", () => {
     await expect(making.getByRole("checkbox")).toHaveCount(1);
     await expect(
       making.getByRole("checkbox", {
-        name: new RegExp(`^${inProduction.number} .+\\(u izradi\\)$`),
+        name: new RegExp(`\\(${inProduction.number}\\) .+\\(u izradi\\)$`),
       }),
     ).toBeChecked();
     await expect(making.getByText("Ukupno: 300,00 €")).toBeVisible();
@@ -858,7 +863,7 @@ test.describe("obračuni and the invoices made from them (Phase 12)", () => {
     await row.getByRole("button", { name: `Izradi R1 obračun ${statement.number}` }).click();
     const making = dialogNamed(page, `R1 račun iz obračuna ${statement.number}`);
     await expect(
-      making.getByRole("checkbox", { name: new RegExp(`^${job.number} `) }),
+      making.getByRole("checkbox", { name: new RegExp(`\\(${job.number}\\) `) }),
     ).toBeChecked();
     await button(making, "Izradi R1 račun").click();
     await expect(page.getByRole("status").filter({ hasText: /Račun .+ je izrađen\./ })).toBeVisible(
@@ -908,7 +913,8 @@ test.describe("obračuni and the invoices made from them (Phase 12)", () => {
     );
     const text = await pdfText(saved.bytes);
     expect(text).toContain(`Račun br. ${invoice.number}`);
-    expect(text).toContain(job.number);
+    expect(text).toContain("Most ");
+    expect(text).not.toContain(job.number);
     expect(text).toContain("310,00");
 
     await page.context().close();

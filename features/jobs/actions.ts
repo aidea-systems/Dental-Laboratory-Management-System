@@ -3,7 +3,7 @@
 import { refresh } from "next/cache";
 import { isUuid } from "@/features/clinics/queries";
 import { parseStageList } from "@/features/templates/stage-list";
-import { requireRole } from "@/lib/auth/session";
+import { requireAnyRole, requireRole } from "@/lib/auth/session";
 import { t } from "@/lib/i18n";
 import { databaseErrorMessage } from "@/lib/supabase/errors";
 import { numericParam } from "@/lib/supabase/numeric";
@@ -108,16 +108,22 @@ async function createSimpleJob(
   return announceCreated(supabase, id);
 }
 
-/** Method B (SRS 4.1): the owner registers a job, which starts at once. */
+/**
+ * Method B (SRS 4.1): the owner registers a job, which starts at once. An employee the
+ * owner gave the right to ("Može kreirati poslove") does the same; whether this employee
+ * has the right is the database's to say (`create_job` answers the others `not_allowed`).
+ */
 export async function createJobAction(
   _previous: FormState<CreatedJob>,
   formData: FormData,
 ): Promise<FormState<CreatedJob>> {
-  const owner = await requireRole("owner");
+  const user = await requireAnyRole("owner", "employee");
   const values = formValues(formData);
   // The tier chooses the form: a free laboratory has no template to choose and types a
   // price. Whether it is one is the database's to say (`free_tier_only`).
-  if (owner.laboratoryTier === "free") return createSimpleJob(formData, values);
+  if (user.role === "owner" && user.laboratoryTier === "free") {
+    return createSimpleJob(formData, values);
+  }
   const parsed = (forPartner(formData) ? createPartnerJobSchema : createJobSchema).safeParse({
     clinicId: text(formData, "clinicId"),
     dentistId: text(formData, "dentistId"),

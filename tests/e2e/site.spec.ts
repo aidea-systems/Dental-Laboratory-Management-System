@@ -78,17 +78,18 @@ test.describe("a visitor who is not signed in", () => {
     await expect(view).toContainText("Ana Primjer");
     await expect(view).toContainText("420,00 €");
 
-    // An employee: no patient and no money. (The page was prepared ahead; a press that
+    // An employee: the patient's name (the job is called by it) and no money. (The page
+    // was prepared ahead; a press that
     // comes before it has come alive does nothing, so the first one is tried again.)
     await expect(async () => {
       await role("Zaposlenik").click();
       await expect(role("Zaposlenik")).toHaveAttribute("aria-selected", "true", { timeout: 1000 });
     }).toPass();
-    await expect(hidden).toHaveCount(3);
-    await expect(view).not.toContainText("Ana Primjer");
+    await expect(hidden).toHaveCount(2);
+    await expect(view).toContainText("Ana Primjer");
     await expect(view).not.toContainText("420,00 €");
     await expect(view).toContainText("Cirkonij, LOT ZR-0817");
-    await expect(page.getByText("Cijene, račune i podatke o pacijentu.")).toBeVisible();
+    await expect(page.getByText("Cijene, račune, uplate i opis slučaja pacijenta.")).toBeVisible();
 
     // A doctor: the patient and what is owed, but nobody of the laboratory and no material.
     await role("Doktor").click();

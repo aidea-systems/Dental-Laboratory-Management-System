@@ -1,7 +1,13 @@
 import "server-only";
 
 import type { DeliveryMethod, DeliveryStatus } from "@/features/delivery/labels";
-import type { JobClosedReason, JobPriority, JobStatus, StageStatus } from "@/features/jobs/labels";
+import {
+  embeddedPatientName,
+  type JobClosedReason,
+  type JobPriority,
+  type JobStatus,
+  type StageStatus,
+} from "@/features/jobs/labels";
 import { listStaff } from "@/features/production/queries";
 import { todayInZagreb } from "@/lib/format";
 import type { Database, Json } from "@/lib/supabase/database.types";
@@ -15,6 +21,8 @@ import { PAGE_SIZE, scopeOf, statusesOf, type JobFilters } from "./filters";
 export interface OwnerJob {
   id: string;
   number: string;
+  /** What the job is called on screen. Null for a job without a patient's name. */
+  patientName: string | null;
   status: JobStatus;
   priority: JobPriority;
   deadline: string | null;
@@ -54,6 +62,7 @@ function toJob(row: ListRow): OwnerJob {
   return {
     id: row.id,
     number: row.number,
+    patientName: orNull(row.patient_name),
     status: row.status,
     priority: row.priority,
     deadline: orNull(row.deadline),
@@ -224,6 +233,7 @@ export interface ActivityEntry {
   id: string;
   jobId: string;
   jobNumber: string;
+  patientName: string | null;
   type: string;
   details: Json;
   createdAt: string;
@@ -234,7 +244,12 @@ export async function listRecentActivity(limit = 8): Promise<ActivityEntry[]> {
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("job_events")
-    .select("id, type, details, created_at, job:jobs!job_events_job_id_fkey(id, number)")
+    .select(
+      `id, type, details, created_at,
+       job:jobs!job_events_job_id_fkey(
+         id, number, patient:job_patient_data!job_patient_data_job_id_fkey(patient_name)
+       )`,
+    )
     // The dashboard is on a monitor in a shared office (SRS 16.2): that a payment came
     // or a price changed is not shown there. The job's own history has it.
     .not("type", "like", "finance.%")
@@ -247,6 +262,7 @@ export async function listRecentActivity(limit = 8): Promise<ActivityEntry[]> {
     id: entry.id,
     jobId: entry.job.id,
     jobNumber: entry.job.number,
+    patientName: embeddedPatientName(entry.job.patient),
     type: entry.type,
     details: entry.details,
     createdAt: entry.created_at,

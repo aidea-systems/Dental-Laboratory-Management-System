@@ -80,14 +80,15 @@ describe("the PDF of an invoice", () => {
       "07.01.2027.",
       "23.01.2027.",
       "Cirkonska krunica",
-      "2027-0001",
-      "dr. Željka Đurić",
       "540,00",
       "Hvala na suradnji.",
       "Izmišljena napomena o PDV-u za probu.",
     ]) {
       expect(text, expected).toContain(expected);
     }
+    // A line says the kind of work only (the owner, 2027-01-01).
+    expect(text).not.toContain("2027-0001");
+    expect(text).not.toContain("Željka");
     // The file is small enough to be sent in one piece.
     expect(bytes.length).toBeLessThan(200_000);
   });
@@ -111,7 +112,7 @@ describe("the PDF of an invoice", () => {
     expect(pages).toBeGreaterThan(1);
     expect(text).toContain(`Stranica 1/${pages}`);
     expect(text).toContain(`Stranica ${pages}/${pages}`);
-    expect(text).toContain("2027-0060");
+    expect(text).toContain("60.");
     expect(text).toContain("10.800,00");
   });
 
@@ -119,9 +120,11 @@ describe("the PDF of an invoice", () => {
     const page = invoicePage(invoice(2));
     const everything = JSON.stringify(page).toLowerCase();
     expect(everything).not.toContain("pacijent");
-    // A line is the work, the job's number and the dentist: nothing else.
-    expect(page.rows[0]?.[1]).toBe("Cirkonska krunica, posao 2027-0001, dr. Željka Đurić");
-    expect(page.rows[1]?.[1]).toBe("Cirkonska krunica, posao 2027-0002");
+    // A line is the kind of work: no job number, no dentist, nothing else.
+    expect(page.rows[0]?.[1]).toBe("Cirkonska krunica");
+    expect(page.rows[1]?.[1]).toBe("Cirkonska krunica");
+    expect(everything).not.toContain("2027-0001");
+    expect(everything).not.toContain("đurić");
   });
 
   it("breaks a long text into lines that fit", () => {
