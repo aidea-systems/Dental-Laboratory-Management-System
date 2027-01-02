@@ -1,13 +1,19 @@
 import { t } from "@/lib/i18n";
+import { requiredDateField } from "@/lib/validation/fields";
 import { z } from "@/lib/validation/zod";
 
 // The declaration of a product made to order (Annex XIII) that goes with an invoice: what
 // its sheet is drawn from. It names the patient on purpose, so it is the owner's alone.
 
 export const DECLARATION_NUMBER_MAX = 999999;
+/** As long as the form's line "Mjesto, datum" holds beside a date. */
+export const DECLARATION_PLACE_MAX = 80;
 
-/** "Redni broj izjave" as it is typed: a whole number from 1. */
-export const declarationNumberSchema = z.object({
+/**
+ * What the owner confirms before the sheet is drawn: "Redni broj izjave" (a whole number
+ * from 1), and the place and the day that go on the line "Mjesto, datum".
+ */
+export const declarationSchema = z.object({
   number: z
     .string()
     .trim()
@@ -16,6 +22,12 @@ export const declarationNumberSchema = z.object({
     .refine((value) => value >= 1 && value <= DECLARATION_NUMBER_MAX, {
       error: t("declarations.errors.numberInvalid"),
     }),
+  place: z
+    .string()
+    .trim()
+    .min(1, t("declarations.errors.placeRequired"))
+    .max(DECLARATION_PLACE_MAX, t("validation.tooLong")),
+  issuedOn: requiredDateField,
 });
 
 export interface DeclarationMaterial {
@@ -44,6 +56,13 @@ export interface DeclarationDocument {
   orderNumber: string | null;
   laboratoryName: string | null;
   laboratoryAddress: string | null;
+  /**
+   * The place for the line "Mjesto, datum": the one the owner saved, else the city of
+   * the laboratory's address; null when the address names none.
+   */
+  place: string | null;
+  /** The day for that line (`2027-01-02`): the one the owner saved, else today. */
+  issuedOn: string;
   patient: string | null;
   products: DeclarationProductLine[];
 }
@@ -60,6 +79,7 @@ export function readDeclarationDocument(value: unknown): DeclarationDocument | n
     typeof data.invoice_number !== "string" ||
     typeof data.proposed_number !== "number" ||
     typeof data.orderer !== "string" ||
+    typeof data.issued_on !== "string" ||
     !Array.isArray(data.products)
   ) {
     return null;
@@ -93,6 +113,8 @@ export function readDeclarationDocument(value: unknown): DeclarationDocument | n
     orderNumber: textOrNull(data.order_number),
     laboratoryName: textOrNull(data.laboratory_name),
     laboratoryAddress: textOrNull(data.laboratory_address),
+    place: textOrNull(data.place),
+    issuedOn: data.issued_on,
     patient: textOrNull(data.patient),
     products,
   };

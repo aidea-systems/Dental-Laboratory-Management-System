@@ -1,5 +1,6 @@
 import { saveFile } from "@/features/export/download";
 import { loadPdfFonts } from "@/features/invoices/store-pdf";
+import { formatDate } from "@/lib/format";
 import { t } from "@/lib/i18n";
 import type { DeclarationDocument } from "./schemas";
 import { declarationSheet } from "./sheet";
@@ -30,6 +31,7 @@ export async function saveDeclarationPdf(document: DeclarationDocument): Promise
     const sheet = declarationSheet(document, document.number, {
       documentTitle: (number) => t("declarations.pdf.documentTitle", { number }),
       material: (name, lot) => t("declarations.pdf.material", { name, lot }),
+      date: formatDate,
     });
     const bytes = await drawDeclarationPdf(sheet, form, fonts);
     saveFile(

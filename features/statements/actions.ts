@@ -2,6 +2,7 @@
 
 import { refresh } from "next/cache";
 import { isUuid } from "@/features/clinics/queries";
+import { partKey } from "@/features/finance/money";
 import { getClinicFinance } from "@/features/finance/queries";
 import { getInvoiceSettings } from "@/features/invoices/queries";
 import { readInvoiceDocument, readJobIds, type InvoiceDocument } from "@/features/invoices/schemas";
@@ -27,6 +28,7 @@ import {
   type StatementCandidates,
   type StatementDetail,
   type StatementPayment,
+  readInvoiceParts,
 } from "./schemas";
 
 // The obračun (the owner, 2026-12-30): the jobs of one patient of one dentist, put together
@@ -159,7 +161,9 @@ export async function openStatementAction(
     clinicId: found.clinic_id,
     patient: first?.patient_name || null,
     jobs: lines.data.map((row) => ({
+      key: partKey(row.job_id, row.work_type_id),
       id: row.job_id,
+      workTypeId: row.work_type_id ?? null,
       number: row.job_number,
       workType: row.work_type,
       inProduction: inProduction(row.job_status),
@@ -253,18 +257,21 @@ export async function createStatementInvoiceAction(
     note: text(formData, "note"),
   });
   if (!parsed.success) return invalidState(parsed.error, values);
-  const jobIds = readJobIds(text(formData, "jobs"));
-  if (!jobIds) return errorState(t("invoices.errors.jobsInvalid"), values);
-  if (jobIds.length === 0) return errorState(t("statements.new.noJobsChosen"), values);
+  // The ticked lines: a job, or a kind of work of a job. The database is told the jobs
+  // and, beside them, exactly which lines of them.
+  const parts = readInvoiceParts(text(formData, "parts"));
+  if (!parts) return errorState(t("invoices.errors.jobsInvalid"), values);
+  if (parts.length === 0) return errorState(t("statements.new.noJobsChosen"), values);
 
   const supabase = await createClient();
   const made = await supabase.rpc("create_invoice", {
     p_statement_id: parsed.data.statementId,
-    p_job_ids: jobIds,
+    p_job_ids: [...new Set(parts.map((part) => part.jobId))],
     p_request_key: parsed.data.requestKey,
     p_due_date: parsed.data.dueDate ?? undefined,
     p_delivery_date: parsed.data.deliveryDate ?? undefined,
     p_note: parsed.data.note ?? undefined,
+    p_parts: parts.map((part) => ({ job_id: part.jobId, work_type_id: part.workTypeId })),
   });
   if (made.error) return errorState(databaseErrorMessage(made.error), values);
 
@@ -308,14 +315,17 @@ export async function openStatementPaymentAction(
   try {
     const finance = await getClinicFinance(found.clinic_id);
     if (!finance) return errorState(t("statements.errors.notFound"));
+    // Line by line: of a job with several kinds, one can be on an invoice and another not.
     const withoutInvoice = new Set(
-      lines.data.filter((row) => row.invoice_id === null).map((row) => row.job_id),
+      lines.data
+        .filter((row) => row.invoice_id === null)
+        .map((row) => partKey(row.job_id, row.work_type_id)),
     );
     return successState(undefined, {
       clinicId: found.clinic_id,
       number: found.number,
       today: finance.today,
-      jobs: finance.openJobs.filter((job) => withoutInvoice.has(job.jobId)),
+      jobs: finance.openJobs.filter((job) => withoutInvoice.has(job.key)),
     });
   } catch (error) {
     console.error(error);

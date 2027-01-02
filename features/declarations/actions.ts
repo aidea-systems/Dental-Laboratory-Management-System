@@ -13,14 +13,11 @@ import {
   successState,
   type FormState,
 } from "@/lib/validation/form-state";
-import {
-  declarationNumberSchema,
-  readDeclarationDocument,
-  type DeclarationDocument,
-} from "./schemas";
+import { declarationSchema, readDeclarationDocument, type DeclarationDocument } from "./schemas";
 
 // The declaration that goes with an invoice (the owner, 2027-01-02). The owner's alone:
-// its sheet names the patient. Nothing of the sheet is stored but its number.
+// its sheet names the patient. Nothing of the sheet is stored but its number, its place
+// and its day.
 
 async function readDeclaration(
   supabase: Awaited<ReturnType<typeof createClient>>,
@@ -45,8 +42,9 @@ export async function openDeclarationAction(
 }
 
 /**
- * The owner confirms or corrects the number. The answer is the sheet's data with that
- * number, read again: the browser draws the PDF from it.
+ * The owner confirms or corrects the number, the place and the day, the first time and
+ * every time after. The answer is the sheet's data with them, read again: the browser
+ * draws the PDF from it.
  */
 export async function saveDeclarationAction(
   invoiceId: string,
@@ -56,13 +54,19 @@ export async function saveDeclarationAction(
   await requireRole("owner");
   const values = formValues(formData);
   if (!isUuid(invoiceId)) return errorState(t("invoices.errors.notFound"), values);
-  const parsed = declarationNumberSchema.safeParse({ number: text(formData, "number") });
+  const parsed = declarationSchema.safeParse({
+    number: text(formData, "number"),
+    place: text(formData, "place"),
+    issuedOn: text(formData, "issuedOn"),
+  });
   if (!parsed.success) return invalidState(parsed.error, values);
 
   const supabase = await createClient();
   const { error } = await supabase.rpc("save_declaration", {
     p_invoice_id: invoiceId,
     p_number: parsed.data.number,
+    p_place: parsed.data.place,
+    p_issued_on: parsed.data.issuedOn,
   });
   if (error) return errorState(databaseErrorMessage(error), values);
   return readDeclaration(supabase, invoiceId, values);

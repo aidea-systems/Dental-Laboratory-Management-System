@@ -42,7 +42,11 @@ import {
 // recorded; what a job owes is worked out there, never sent from here.
 
 const asRows = (rows: AllocationRow[]) =>
-  rows.map((row) => ({ job_id: row.jobId, amount: row.amount }));
+  rows.map((row) =>
+    row.workTypeId === undefined
+      ? { job_id: row.jobId, amount: row.amount }
+      : { job_id: row.jobId, work_type_id: row.workTypeId, amount: row.amount },
+  );
 
 // ---------------------------------------------------------------------------------------
 // Opening a closed section

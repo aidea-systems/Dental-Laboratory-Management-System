@@ -611,8 +611,10 @@ export type Database = {
           created_by: string | null;
           id: string;
           invoice_id: string;
+          issued_on: string | null;
           laboratory_id: string;
           number: number;
+          place: string | null;
           updated_at: string;
           updated_by: string | null;
         };
@@ -622,8 +624,10 @@ export type Database = {
           created_by?: string | null;
           id?: string;
           invoice_id: string;
+          issued_on?: string | null;
           laboratory_id?: string;
           number: number;
+          place?: string | null;
           updated_at?: string;
           updated_by?: string | null;
         };
@@ -632,8 +636,10 @@ export type Database = {
           created_by?: string | null;
           id?: string;
           invoice_id?: string;
+          issued_on?: string | null;
           laboratory_id?: string;
           number?: number;
+          place?: string | null;
           updated_at?: string;
           updated_by?: string | null;
         };
@@ -3047,6 +3053,7 @@ export type Database = {
           job_id: string;
           laboratory_id: string;
           payment_id: string;
+          work_type_id: string | null;
         };
         ComputedFields: never;
         Insert: {
@@ -3057,6 +3064,7 @@ export type Database = {
           job_id: string;
           laboratory_id?: string;
           payment_id: string;
+          work_type_id?: string | null;
         };
         Update: {
           amount?: number;
@@ -3066,6 +3074,7 @@ export type Database = {
           job_id?: string;
           laboratory_id?: string;
           payment_id?: string;
+          work_type_id?: string | null;
         };
         Relationships: [
           {
@@ -3094,6 +3103,13 @@ export type Database = {
             columns: ["payment_id"];
             isOneToOne: false;
             referencedRelation: "payments";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "payment_allocations_work_type_id_fkey";
+            columns: ["work_type_id"];
+            isOneToOne: false;
+            referencedRelation: "work_types";
             referencedColumns: ["id"];
           },
         ];
@@ -4231,6 +4247,7 @@ export type Database = {
           price: number;
           received_date: string;
           status: Database["public"]["Enums"]["job_status"];
+          work_type_id: string;
           work_type_name: string;
         }[];
       };
@@ -4270,6 +4287,7 @@ export type Database = {
           price: number;
           statement_id: string;
           work_type: string;
+          work_type_id: string;
         }[];
       };
       complete_stage: {
@@ -4326,6 +4344,7 @@ export type Database = {
           p_due_date?: string;
           p_job_ids: string[];
           p_note?: string;
+          p_parts?: Json;
           p_request_key: string;
           p_statement_id: string;
         };
@@ -4905,7 +4924,7 @@ export type Database = {
         Returns: number;
       };
       save_declaration: {
-        Args: { p_invoice_id: string; p_number: number };
+        Args: { p_invoice_id: string; p_issued_on?: string; p_number: number; p_place?: string };
         Returns: number;
       };
       save_invoice_email_address: { Args: { p_email: string }; Returns: string };
@@ -5113,6 +5132,7 @@ export type Database = {
           patient_name: string;
           price: number;
           work_type: string;
+          work_type_id: string;
         }[];
       };
       submit_inquiry: {

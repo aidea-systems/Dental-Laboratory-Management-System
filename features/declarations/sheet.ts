@@ -6,6 +6,8 @@ import type { DeclarationDocument } from "./schemas";
 interface Words {
   documentTitle: (number: string) => string;
   material: (name: string, lot: string) => string;
+  /** A day as the interface writes it: `02.01.2027.`. */
+  date: (day: string) => string;
 }
 
 /**
@@ -13,6 +15,8 @@ interface Words {
  * purchase order, and the patient's name while there is no order. The patient is named
  * at the bottom. A job without a patient (a partner laboratory's) is known by its
  * number in both places: the form asks for "a name, an acronym or a numerical code".
+ * The line "Mjesto, datum" holds the place and the day the owner confirmed ("Split,
+ * 02.01.2027."), and the day alone where there is no place; the signature is by hand.
  */
 export function declarationSheet(
   document: DeclarationDocument,
@@ -29,6 +33,9 @@ export function declarationSheet(
     laboratoryName: document.laboratoryName ?? "",
     laboratoryAddress: document.laboratoryAddress ?? "",
     patient,
+    placeAndDate: [document.place, words.date(document.issuedOn)]
+      .filter((part) => part !== null && part !== "")
+      .join(", "),
     // One row per job of the invoice: the kind of work, and what it was made of.
     products: document.products.map((product) => ({
       name: product.name,

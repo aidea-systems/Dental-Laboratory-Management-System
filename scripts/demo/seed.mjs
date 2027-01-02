@@ -1074,6 +1074,9 @@ export async function seedDemo({
   await invoiceFrom(halfWay, [marija[0]], 15);
   // One job that will be paid in cash when it is collected: no invoice, no payment yet.
   await statementOf([collect]);
+  // One job with two kinds of work (the owner, 2027-01-02): its obračun has a line per
+  // kind, to try "Upiši uplatu" for one kind and "Izradi R1" for the other.
+  await statementOf([steady]);
 
   // Money, entered by the owner. Every job above has the price of its clinic's list; what
   // follows is one of each thing the owner's financial screens can show.

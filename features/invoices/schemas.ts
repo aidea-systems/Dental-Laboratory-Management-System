@@ -204,13 +204,60 @@ export const voidInvoiceSchema = z.object({
 
 /** A line of a made document, as the owner's list shows it on request. */
 export interface InvoiceLine {
+  /** What tells the lines of one job apart. */
+  key: string;
   jobId: string;
   jobNumber: string;
+  /** The kind of work of the line, or all the kinds the invoice covers of the job. */
   description: string;
   dentistName: string | null;
   /** How far the job is today; null when the job cannot be read any more. */
   phase: JobPhase | null;
   amount: string;
+}
+
+/**
+ * What an invoice's row of a job prints (`invoice_items.lines`): a line per kind of work
+ * it covers, or the job's one line. Null for a row made before the lines were kept, and
+ * for anything that is not such a list.
+ */
+export function printedLines(
+  lines: unknown,
+): { description: string; amount: string; kinds: string[] }[] | null {
+  if (!Array.isArray(lines) || lines.length === 0) return null;
+  const printed: { description: string; amount: string; kinds: string[] }[] = [];
+  for (const line of lines) {
+    if (typeof line !== "object" || line === null) return null;
+    const { description, amount, kinds } = line as Record<string, unknown>;
+    if (
+      typeof description !== "string" ||
+      (typeof amount !== "number" && typeof amount !== "string")
+    ) {
+      return null;
+    }
+    const ids = Array.isArray(kinds)
+      ? kinds.flatMap((kind) =>
+          typeof kind === "object" &&
+          kind !== null &&
+          typeof (kind as { work_type_id?: unknown }).work_type_id === "string"
+            ? [(kind as { work_type_id: string }).work_type_id]
+            : [],
+        )
+      : [];
+    printed.push({ description, amount: String(amount), kinds: ids });
+  }
+  return printed;
+}
+
+/**
+ * Whether an invoice's row of a job covers a kind of it, as the database decides it
+ * (`private.item_covers`): a row without printed lines covers the job, and so does any
+ * row when the job is asked about as a whole.
+ */
+export function coversKind(lines: unknown, workTypeId: string | null): boolean {
+  const printed = printedLines(lines);
+  if (printed === null || workTypeId === null) return true;
+  return printed.some((line) => line.kinds.includes(workTypeId));
 }
 
 /** The jobs of one document with their prices, and whose they are (the owner only). */

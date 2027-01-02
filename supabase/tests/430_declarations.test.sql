@@ -16,7 +16,7 @@
 
 begin;
 
-select plan(39);
+select plan(48);
 
 -- ---------------------------------------------------------------------------------------
 -- Helpers and fixtures (rolled back at the end)
@@ -76,6 +76,10 @@ $$;
 create function tests.declared(p_invoice text) returns integer
 language sql stable security definer
 as $$ select d.number from public.declarations d where d.invoice_id = tests.id(p_invoice) $$;
+
+create function tests.city(p_address text) returns text
+language sql stable security definer
+as $$ select private.city_of(p_address) $$;
 
 create function tests.audited(p_action text) returns bigint
 language sql stable security definer
@@ -234,6 +238,8 @@ select is(
     'order_number', null,
     'laboratory_name', 'Laboratorij Proba',
     'laboratory_address', 'Nepostojeća 5, Zagreb',
+    'place', 'Zagreb',
+    'issued_on', (now() at time zone 'Europe/Zagreb')::date,
     'patient', 'Ivan Primjer'
   ),
   'the sheet names the clinic, the laboratory as the invoice names it and the patient; no number yet, and 1 is offered'
@@ -352,6 +358,51 @@ select is(
 select is(public.save_declaration(tests.id('lab'), 41), 41, 'and takes it');
 -- A new year: the owner starts again, and a number is not refused for having been used.
 select is(public.save_declaration(tests.id('mara'), 1), 1, 'the owner may start from 1 again');
+
+-- The place and the day: the city of the laboratory's address and today, until the owner
+-- saves others; they are changed as the number is, also afterwards.
+select is(
+  (select (d ->> 'place') || ' / ' || (d ->> 'issued_on')
+   from public.declaration_document(tests.id('mara')) d),
+  'Zagreb / ' || (now() at time zone 'Europe/Zagreb')::date::text,
+  'a declaration with a number still proposes the city and today while none is saved'
+);
+select is(
+  public.save_declaration(tests.id('mara'), 1, '  Split ', date '2026-12-24'), 1,
+  'the owner saves another place and day'
+);
+select is(
+  (select (d ->> 'place') || ' / ' || (d ->> 'issued_on') || ' / ' || (d ->> 'number')
+   from public.declaration_document(tests.id('mara')) d),
+  'Split / 2026-12-24 / 1', 'and the sheet says them'
+);
+select is(public.save_declaration(tests.id('mara'), 2), 2, 'the number alone is changed');
+select is(
+  (select d.place || ' / ' || d.issued_on::text || ' / ' || d.number::text
+   from public.declarations d where d.invoice_id = tests.id('mara')),
+  'Split / 2026-12-24 / 2', 'and the place and the day stay'
+);
+select is(
+  (select count(*) from public.audit_log a
+   where a.action = 'declaration.changed' and a.entity_id = (
+     select d.id from public.declarations d where d.invoice_id = tests.id('mara'))),
+  1::bigint, 'the change of place and day is in the audit log, once'
+);
+select is(
+  array[
+    tests.code(format('select public.save_declaration(%L, 2, %L)', tests.id('mara'), repeat('a', 81))),
+    tests.code(format('select public.save_declaration(%L, 2, null, %L)', tests.id('mara'), date '1999-12-31'))
+  ],
+  array['declaration_place_invalid', 'declaration_date_invalid'],
+  'a place longer than the line and a day out of this century are refused'
+);
+select is(
+  array[tests.city('Ulica 1, 21000 Split'), tests.city('Obala 2, Šibenik'),
+        tests.city('10000 Zagreb, Ilica 3'), coalesce(tests.city('Ulica bez mjesta 4'), '-')],
+  array['Split', 'Šibenik', 'Zagreb', '-'],
+  'the city is what follows the postal code, else what follows the last comma'
+);
+select is(public.save_declaration(tests.id('mara'), 1), 1, 'the number is put back for what follows');
 select is(
   public.declaration_document(tests.id('ivan')) ->> 'proposed_number', '2',
   'and the numbers go on from there'

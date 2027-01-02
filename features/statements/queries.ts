@@ -1,5 +1,6 @@
 import { cache } from "react";
 import { toClinicKind } from "@/features/clinics/kind";
+import { partKey } from "@/features/finance/money";
 import { createClient } from "@/lib/supabase/server";
 import { inProduction, type ClinicStatement, type StatementRow } from "./schemas";
 
@@ -67,6 +68,7 @@ export const listClinicStatements = cache(async (): Promise<ClinicStatement[]> =
       jobs: [],
     };
     statement.jobs.push({
+      key: partKey(row.job_id, row.work_type_id),
       id: row.job_id,
       number: row.job_number,
       workType: row.work_type,

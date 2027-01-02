@@ -32,6 +32,8 @@ export interface DeclarationSheet {
   laboratoryAddress: string;
   /** "… za uporabu pacijenta": a name, or a code where there is no name. */
   patient: string;
+  /** The line "(Mjesto, datum)": "Split, 02.01.2027.". */
+  placeAndDate: string;
   products: DeclarationProduct[];
 }
 
@@ -51,6 +53,7 @@ const FIELD = {
   laboratoryName: "5",
   laboratoryAddress: "6",
   patient: "102",
+  placeAndDate: "9",
   product: (row: number) => `NAZIV PROIZVODARow${row}`,
   materials: (row: number) => `fill_${3 * row - 1}`,
   yes: (row: number) => `Check Box${2 * row - 1}`,
@@ -262,6 +265,7 @@ export async function drawDeclarationPdf(
     line(page, boxOf(FIELD.laboratoryName), sheet.laboratoryName, "field");
     line(page, boxOf(FIELD.laboratoryAddress), sheet.laboratoryAddress, "field");
     line(page, boxOf(FIELD.patient), sheet.patient, "on-line");
+    line(page, boxOf(FIELD.placeAndDate), sheet.placeAndDate, "field");
 
     rows.slice(index * FORM_ROWS, (index + 1) * FORM_ROWS).forEach((row, position) => {
       const number = position + 1;

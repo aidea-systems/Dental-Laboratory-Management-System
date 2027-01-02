@@ -1,4 +1,5 @@
 import type { ClinicKind } from "@/features/clinics/kind";
+import { partKey } from "@/features/finance/money";
 import type { OpenJob } from "@/features/finance/schemas";
 import type { JobPhase } from "@/features/jobs/labels";
 import { t } from "@/lib/i18n";
@@ -86,18 +87,65 @@ export interface StatementRow {
   invoiceableCount: number;
 }
 
-/** One job of an obračun, as the owner sees it when the row is opened. */
+/**
+ * One line of an obračun, as the owner sees it when the row is opened: a job, or, of a job
+ * whose price is known kind by kind, one kind of work (the owner, 2027-01-02: "it should
+ * have 3 lines"). The price, what is paid and the invoice are the line's own.
+ */
 export interface StatementJob {
+  /** What tells the lines of one job apart (`partKey`). */
+  key: string;
+  /** The job. */
   id: string;
+  /** The kind this line is; null: the job as a whole. */
+  workTypeId: string | null;
   number: string;
+  /** The kind of the line, or all the job's kinds. */
   workType: string;
   inProduction: boolean;
   /** Finished, or the stage it is at: the owner sees how much of the obračun is not done. */
   phase: JobPhase;
   price: string | null;
   paid: string;
-  /** The invoice that stands for the job, if one does. */
+  /** The invoice that stands for the line, if one does. */
   invoiceNumber: string | null;
+}
+
+/** One line chosen for an invoice: a job, or a kind of it. */
+export interface InvoicePart {
+  jobId: string;
+  workTypeId: string | null;
+}
+
+const PART_UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/**
+ * The hidden field `parts` of "Izradi R1": the lines that were ticked. Null when it is
+ * not the list the form makes.
+ */
+export function readInvoiceParts(raw: string): InvoicePart[] | null {
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(raw === "" ? "[]" : raw);
+  } catch {
+    return null;
+  }
+  if (!Array.isArray(parsed) || parsed.length > 500) return null;
+  const parts: InvoicePart[] = [];
+  const seen = new Set<string>();
+  for (const item of parsed) {
+    if (typeof item !== "object" || item === null) return null;
+    const { jobId, workTypeId } = item as Record<string, unknown>;
+    if (typeof jobId !== "string" || !PART_UUID.test(jobId)) return null;
+    if (workTypeId !== null && (typeof workTypeId !== "string" || !PART_UUID.test(workTypeId))) {
+      return null;
+    }
+    const key = partKey(jobId, workTypeId);
+    if (seen.has(key)) return null;
+    seen.add(key);
+    parts.push({ jobId, workTypeId });
+  }
+  return parts;
 }
 
 /** An obračun opened by the owner: its jobs with their money, and what the forms need. */
@@ -119,7 +167,7 @@ export interface StatementPayment {
   clinicId: string;
   number: string;
   today: string;
-  /** The jobs of the obračun that are on no invoice and still owe something. */
+  /** The lines of the obračun that are on no invoice and still owe something. */
   jobs: OpenJob[];
 }
 
@@ -135,7 +183,10 @@ export interface ClinicStatement {
   jobs: ClinicStatementJob[];
 }
 
+/** One line of an obračun as the clinic reads it: a job, or a kind of work of a job. */
 export interface ClinicStatementJob {
+  /** What tells the lines of one job apart. */
+  key: string;
   id: string;
   number: string;
   workType: string;

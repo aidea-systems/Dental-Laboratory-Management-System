@@ -1,7 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { patientGroups } from "./components/new-statement-form";
 import { parseStatementScope } from "./queries";
-import { newStatementSchema, statementInvoiceSchema, type CandidateJob } from "./schemas";
+import {
+  newStatementSchema,
+  readInvoiceParts,
+  statementInvoiceSchema,
+  type CandidateJob,
+} from "./schemas";
 
 // Every name is invented.
 
@@ -93,5 +98,43 @@ describe("what the forms of an obračun send", () => {
         note: "",
       }).success,
     ).toBe(false);
+  });
+});
+
+describe('what was ticked for "Izradi R1"', () => {
+  const JOB = "11111111-2222-3333-4444-555555555555";
+  const OTHER = "11111111-2222-3333-4444-666666666666";
+  const KIND = "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee";
+  const SECOND = "aaaaaaaa-bbbb-cccc-dddd-ffffffffffff";
+  const read = (value: unknown) => readInvoiceParts(JSON.stringify(value));
+
+  it("is a list of jobs, and of kinds of work of a job", () => {
+    expect(
+      read([
+        { jobId: JOB, workTypeId: KIND },
+        { jobId: JOB, workTypeId: SECOND },
+        { jobId: OTHER, workTypeId: null },
+      ]),
+    ).toEqual([
+      { jobId: JOB, workTypeId: KIND },
+      { jobId: JOB, workTypeId: SECOND },
+      { jobId: OTHER, workTypeId: null },
+    ]);
+    expect(readInvoiceParts("")).toEqual([]);
+  });
+
+  it("is refused when it is not the list the form makes", () => {
+    expect(readInvoiceParts("{")).toBeNull();
+    expect(read({ jobId: JOB })).toBeNull();
+    expect(read([{ jobId: "x", workTypeId: null }])).toBeNull();
+    expect(read([{ jobId: JOB, workTypeId: "x" }])).toBeNull();
+    expect(read([{ jobId: JOB }])).toBeNull();
+    // The same line twice.
+    expect(
+      read([
+        { jobId: JOB, workTypeId: KIND },
+        { jobId: JOB, workTypeId: KIND },
+      ]),
+    ).toBeNull();
   });
 });

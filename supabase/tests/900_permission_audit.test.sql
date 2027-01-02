@@ -1643,6 +1643,9 @@ begin
         'work_type_id', tests.candidate('p_work_type_id', p_try), 'quantity', 1))
       when 'p_lines' then jsonb_build_array(jsonb_build_object(
         'work_type_id', tests.candidate('p_work_type_id', p_try), 'amount', '1'))
+      -- The parts of jobs for an invoice: of the job the same call names in its list.
+      when 'p_parts' then jsonb_build_array(jsonb_build_object(
+        'job_id', tests.candidate('p_job_id', p_try)))
       else '{}'::jsonb
     end);
   end if;

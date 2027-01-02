@@ -294,7 +294,7 @@ function RecordPaymentButton({ invoice, onDone }: { invoice: InvoiceRow; onDone:
             amount: amountAsTyped(owed),
             method: payment.kind === "cash" ? "cash" : "",
             invoiceNumber: payment.number,
-            jobIds: payment.jobs.map((job) => job.jobId),
+            ticked: payment.jobs.map((job) => job.key),
           }}
           onClose={() => setPayment(null)}
           onDone={(state) => {
@@ -414,7 +414,7 @@ function InvoiceJobs({ invoice }: { invoice: InvoiceRow }) {
           <ul className="mt-2 flex flex-col divide-y divide-slate-200">
             {lines.lines.map((line) => (
               <li
-                key={line.jobId}
+                key={line.key}
                 className="flex flex-wrap items-center justify-between gap-x-6 gap-y-1 py-1"
               >
                 <span className="flex min-w-0 flex-wrap items-center gap-x-3">

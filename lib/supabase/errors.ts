@@ -191,6 +191,11 @@ const DATABASE_MESSAGES: Record<string, MessageKey> = {
   // The declaration that goes with an invoice.
   declaration_not_possible: "declarations.errors.notPossible",
   declaration_number_invalid: "declarations.errors.numberInvalid",
+  declaration_place_invalid: "declarations.errors.placeInvalid",
+  declaration_date_invalid: "declarations.errors.dateInvalid",
+  allocation_kind_unknown: "finance.errors.allocationKindUnknown",
+  invoice_parts_changed: "invoices.errors.partsChanged",
+  job_kinds_invoiced: "jobs.errors.kindsInvoiced",
   job_not_done: "invoices.errors.jobNotDone",
   job_already_invoiced: "invoices.errors.jobAlreadyInvoiced",
   invoice_delivery_in_future: "invoices.errors.deliveryInFuture",
@@ -268,6 +273,8 @@ const DETAILED_MESSAGES: Record<string, (details: Record<string, unknown>) => st
     typeof number === "string" ? t("invoices.errors.jobAlreadyInvoicedNamed", { number }) : null,
   job_invoiced: ({ invoice }) =>
     typeof invoice === "string" ? t("invoices.errors.jobInvoicedNamed", { invoice }) : null,
+  job_kinds_invoiced: ({ invoice }) =>
+    typeof invoice === "string" ? t("jobs.errors.kindsInvoicedNamed", { invoice }) : null,
   // The obračun: the sentence names the job that stands in the way.
   job_on_statement: ({ number }) =>
     typeof number === "string" ? t("statements.errors.jobOnStatementNamed", { number }) : null,

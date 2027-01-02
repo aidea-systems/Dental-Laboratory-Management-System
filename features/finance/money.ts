@@ -18,13 +18,31 @@ export function fromCents(cents: number): string {
   return cents < 0 ? `-${text}` : text;
 }
 
+/**
+ * What a payment pays and an invoice covers: a job, or one kind of work of a job whose
+ * price is known kind by kind (the owner, 2027-01-02: an obračun has a line per kind, and
+ * one kind can be paid in cash while the others go on an invoice). The key of a whole job
+ * is its id; a kind's is the job's id and the kind's.
+ */
+export function partKey(jobId: string, workTypeId: string | null | undefined): string {
+  return workTypeId ? `${jobId}:${workTypeId}` : jobId;
+}
+
+/** The job and the kind a key names; no kind: the job as a whole. */
+export function splitPartKey(key: string): { jobId: string; workTypeId: string | null } {
+  const [jobId = "", workTypeId] = key.split(":");
+  return { jobId, workTypeId: workTypeId || null };
+}
+
 export interface OwedJob {
+  /** The key of the part (`partKey`): a job, or a kind of a job. */
   jobId: string;
-  /** What the job still owes, in cents. */
+  /** What it still owes, in cents. */
   owed: number;
 }
 
 export interface Share {
+  /** The key of the part (`partKey`). */
   jobId: string;
   cents: number;
 }
@@ -48,9 +66,16 @@ export function spread(amount: number, jobs: OwedJob[]): { shares: Share[]; rest
   return { shares, rest };
 }
 
-/** The shares as the form sends them: `[{"jobId": ..., "amount": "60.00"}]`. */
+/**
+ * The shares as the form sends them: `[{"jobId": ..., "amount": "60.00"}]`, with
+ * `"workTypeId"` where the share is a kind's.
+ */
 export function sharesJson(shares: Share[]): string {
   return JSON.stringify(
-    shares.map((share) => ({ jobId: share.jobId, amount: fromCents(share.cents) })),
+    shares.map((share) => {
+      const { jobId, workTypeId } = splitPartKey(share.jobId);
+      const amount = fromCents(share.cents);
+      return workTypeId ? { jobId, workTypeId, amount } : { jobId, amount };
+    }),
   );
 }

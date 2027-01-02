@@ -740,7 +740,9 @@ test.describe("obračuni and the invoices made from them (Phase 12)", () => {
     ).toBeChecked();
     await expect(making.getByText("Ukupno: 300,00 €")).toBeVisible();
     await expect(
-      making.getByText("Poslovi za koje je već nešto plaćeno ne idu na račun, pa nisu ponuđeni."),
+      making.getByText(
+        "Ono što je već na računu ili za što je nešto plaćeno ne ide na račun, pa nije ponuđeno.",
+      ),
     ).toBeVisible();
     await button(making, "Izradi R1 račun").click();
     await expect(page.getByRole("status").filter({ hasText: /Račun .+ je izrađen\./ })).toBeVisible(

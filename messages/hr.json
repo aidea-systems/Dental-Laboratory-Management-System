@@ -734,7 +734,9 @@
       "patientRequired": "Upišite ime i prezime pacijenta. Svaki posao ima pacijenta.",
       "workTypesInvalid": "Popis vrsta radova nije ispravan. Osvježite stranicu i odaberite vrste radova ponovno.",
       "workTypeUsedOnStage": "Ta vrsta rada ne može se ukloniti jer je za nju već završena faza. Ostavite je na poslu.",
-      "workTypeNotOnJob": "Ta vrsta rada više nije na poslu. Osvježite stranicu i odaberite vrstu rada ponovno."
+      "workTypeNotOnJob": "Ta vrsta rada više nije na poslu. Osvježite stranicu i odaberite vrstu rada ponovno.",
+      "kindsInvoiced": "Posao je na računu koji vrijedi, pa se njegove vrste radova ne mogu mijenjati. Stornirajte račun ako ih treba promijeniti.",
+      "kindsInvoicedNamed": "Posao je na računu {invoice}, pa se njegove vrste radova ne mogu mijenjati. Stornirajte račun ako ih treba promijeniti."
     },
     "summary": {
       "button": "Posao skraćeno",
@@ -2057,7 +2059,8 @@
       "reasonRequired": "Upišite razlog storniranja.",
       "fontFailed": "PDF nije moguće izraditi jer se pismo nije učitalo. Provjerite vezu s internetom pa pokušajte ponovno.",
       "kindRequired": "Odaberite vrstu: R1 račun ili gotovina.",
-      "onePatient": "Jedan račun može sadržavati poslove samo jednog pacijenta. Posao bez upisanog pacijenta ide na račun sam."
+      "onePatient": "Jedan račun može sadržavati poslove samo jednog pacijenta. Posao bez upisanog pacijenta ide na račun sam.",
+      "partsChanged": "Popis za račun se u međuvremenu promijenio. Zatvorite prozor, otvorite obračun ponovno i označite što ide na račun."
     },
     "source": {
       "created": "Izrađen u aplikaciji",
@@ -2771,7 +2774,7 @@
       "invoicePending": "Račun još nije izdan",
       "invoicePendingHint": "Uplata ostaje na popisu gotovine bez računa dok ne upišete broj računa.",
       "jobs": "Što se plaća",
-      "jobsHint": "Označite poslove. Iznos se raspoređuje redom, od prvog označenog.",
+      "jobsHint": "Označite poslove, a kod posla s više vrsta radova pojedine vrste. Iznos se raspoređuje redom, od prvog označenog.",
       "jobOption": "{number} · {workType}, preostalo {amount}",
       "share": "Od ove uplate: {amount}",
       "rest": "Ostaje kao pretplata ordinacije: {amount}",
@@ -2870,7 +2873,8 @@
       "pricesInvalid": "Cjenik nije ispravan. Provjerite upisane cijene.",
       "invoiceNumberTooLong": "Broj računa može imati najviše 40 znakova.",
       "amountTooLarge": "Iznos je prevelik.",
-      "priceLinesInvalid": "Iznosi po vrstama radova ne odgovaraju vrstama na poslu. Osvježite stranicu i upišite ih ponovno."
+      "priceLinesInvalid": "Iznosi po vrstama radova ne odgovaraju vrstama na poslu. Osvježite stranicu i upišite ih ponovno.",
+      "allocationKindUnknown": "Cijena posla više nije upisana po vrstama radova. Osvježite stranicu i upišite uplatu ponovno."
     },
     "tabs": {
       "label": "Financije i računi",
@@ -3100,17 +3104,17 @@
     },
     "invoice": {
       "title": "R1 račun iz obračuna {number}",
-      "hint": "Označite poslove koji idu na račun, i one koji su još u izradi. Ostali ostaju na obračunu i za njih upisujete uplatu. Račun dobiva sljedeći broj i današnji datum i više se ne može mijenjati, samo stornirati.",
-      "jobs": "Poslovi za račun",
-      "notOffered": "Poslovi za koje je već nešto plaćeno ne idu na račun, pa nisu ponuđeni.",
-      "none": "Na ovom obračunu nema posla bez računa i bez uplate.",
+      "hint": "Označite što ide na račun: poslove, a kod posla s više vrsta radova pojedine vrste. Mogu i oni koji su još u izradi. Ostalo ostaje na obračunu i za to upisujete uplatu. Račun dobiva sljedeći broj i današnji datum i više se ne može mijenjati, samo stornirati.",
+      "jobs": "Što ide na račun",
+      "notOffered": "Ono što je već na računu ili za što je nešto plaćeno ne ide na račun, pa nije ponuđeno.",
+      "none": "Na ovom obračunu nema ničega bez računa i bez uplate.",
       "submit": "Izradi R1 račun",
       "done": "Račun {number} je izrađen."
     },
     "pay": {
       "title": "Uplata za obračun {number}",
-      "hint": "Upisani su poslovi obračuna koji nisu na računu i iznos koji je za njih preostao. Promijenite ih ako je plaćen samo dio.",
-      "nothing": "Na ovom obračunu nema posla bez računa koji još treba platiti."
+      "hint": "Označeno je sve s obračuna što nije na računu, s iznosom koji je za to preostao. Ako se plaća samo dio, na primjer jedna vrsta rada, ostavite označeno samo to i upišite iznos.",
+      "nothing": "Na ovom obračunu nema ničega bez računa što još treba platiti."
     },
     "job": {
       "none": "Posao nije ni na jednom obračunu.",
@@ -3866,19 +3870,25 @@
     "title": "Izjava uz račun {number}",
     "hintNew": "Predložen je broj za jedan veći od zadnjeg upisanog. Možete ga promijeniti.",
     "hintExisting": "Ova izjava već ima svoj broj. Možete ga promijeniti.",
-    "byHand": "Mjesto, datum i potpis upisujete rukom na ispisanoj izjavi.",
+    "byHand": "Potpis upisujete rukom na ispisanoj izjavi.",
     "number": "Redni broj izjave",
     "submit": "Preuzmi izjavu",
     "failed": "Izjavu nije bilo moguće izraditi. Provjerite vezu i pokušajte ponovno.",
     "errors": {
       "notPossible": "Izjava se izrađuje samo uz račun (R1) izrađen iz poslova koji nije storniran.",
       "numberInvalid": "Upišite redni broj izjave: cijeli broj od 1 do 999999.",
-      "unreadable": "Podatke za izjavu nije bilo moguće pročitati. Pokušajte ponovno."
+      "unreadable": "Podatke za izjavu nije bilo moguće pročitati. Pokušajte ponovno.",
+      "placeRequired": "Upišite mjesto.",
+      "placeInvalid": "Mjesto je predugo. Upišite najviše 80 znakova.",
+      "dateInvalid": "Datum izjave nije ispravan. Upišite ga ponovno."
     },
     "pdf": {
       "documentTitle": "Izjava {number}",
       "fileName": "Izjava-{number}.pdf",
       "material": "{name}, LOT {lot}"
-    }
+    },
+    "place": "Mjesto",
+    "date": "Datum",
+    "placeHint": "Mjesto i datum su predloženi (grad iz adrese laboratorija i današnji dan) ili su oni koje ste spremili ranije. Možete ih promijeniti, i kasnije."
   }
 }

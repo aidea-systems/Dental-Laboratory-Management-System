@@ -192,7 +192,7 @@ function Opened({
         ) : (
           <ul className="mt-2 flex flex-col gap-2">
             {finance.openJobs.map((job) => (
-              <OpenJobRow key={job.jobId} job={job} />
+              <OpenJobRow key={job.key} job={job} />
             ))}
           </ul>
         )}

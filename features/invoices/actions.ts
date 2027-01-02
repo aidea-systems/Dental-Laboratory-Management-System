@@ -25,8 +25,10 @@ import { invoiceFileName } from "./month-list";
 import { listInvoiceFiles } from "./queries";
 import { invoiceFileProblem, MAX_EMAIL_BYTES, MAX_EMAIL_MB } from "./rules";
 import {
+  coversKind,
   invoiceCorrectionSchema,
   invoiceEmailSchema,
+  printedLines,
   readInvoiceIds,
   recipientField,
   type SavedEmailAddress,
@@ -467,7 +469,7 @@ export async function openInvoicePaymentAction(
       .select("clinic_id, number, kind, source, status, voided_at")
       .eq("id", invoiceId)
       .maybeSingle(),
-    supabase.from("invoice_items").select("job_id").eq("invoice_id", invoiceId),
+    supabase.from("invoice_items").select("job_id, lines").eq("invoice_id", invoiceId),
   ]);
   if (invoice.error) return errorState(databaseErrorMessage(invoice.error));
   if (items.error) return errorState(databaseErrorMessage(items.error));
@@ -479,13 +481,15 @@ export async function openInvoicePaymentAction(
   try {
     const finance = await getClinicFinance(found.clinic_id);
     if (!finance) return errorState(t("invoices.errors.notFound"));
-    const onInvoice = new Set(items.data.map((item) => item.job_id));
+    // Of a job with several kinds the invoice may cover some: only those are its to pay.
+    const onInvoice = (jobId: string, workTypeId: string | null) =>
+      items.data.some((item) => item.job_id === jobId && coversKind(item.lines, workTypeId));
     return successState(undefined, {
       clinicId: found.clinic_id,
       number: found.number,
       kind: found.kind === "cash" ? "cash" : "r1",
       today: finance.today,
-      jobs: finance.openJobs.filter((job) => onInvoice.has(job.jobId)),
+      jobs: finance.openJobs.filter((job) => onInvoice(job.jobId, job.workTypeId)),
     });
   } catch (error) {
     console.error(error);
@@ -509,7 +513,7 @@ export async function getInvoiceLinesAction(invoiceId: string): Promise<FormStat
     supabase
       .from("invoice_items")
       .select(
-        "job_id, job_number, description, dentist_name, amount, position, jobs(status, current_stage_name)",
+        "job_id, job_number, description, dentist_name, amount, position, lines, jobs(status, current_stage_name)",
       )
       .eq("invoice_id", invoiceId)
       .order("position"),
@@ -530,16 +534,25 @@ export async function getInvoiceLinesAction(invoiceId: string): Promise<FormStat
 
   return successState(undefined, {
     patient: patient?.data?.patient_name || patient?.data?.patient_reference || null,
-    lines: items.data.map((item) => ({
-      jobId: item.job_id,
-      jobNumber: item.job_number,
-      description: item.description,
-      dentistName: item.dentist_name,
-      phase: item.jobs
-        ? { status: item.jobs.status, stage: item.jobs.current_stage_name || null }
-        : null,
-      amount: String(item.amount),
-    })),
+    // A line per kind of work the invoice covers, as it prints them (the owner,
+    // 2027-01-02: each kind is listed by itself); a job of one line is one line.
+    lines: items.data.flatMap((item) =>
+      (
+        printedLines(item.lines) ?? [
+          { description: item.description, amount: String(item.amount), kinds: [] },
+        ]
+      ).map((line, index) => ({
+        key: `${item.job_id}:${index}`,
+        jobId: item.job_id,
+        jobNumber: item.job_number,
+        description: line.description,
+        dentistName: item.dentist_name,
+        phase: item.jobs
+          ? { status: item.jobs.status, stage: item.jobs.current_stage_name || null }
+          : null,
+        amount: line.amount,
+      })),
+    ),
     total: String(invoice.data.amount),
   });
 }

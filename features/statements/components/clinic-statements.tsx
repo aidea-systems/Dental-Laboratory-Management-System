@@ -78,7 +78,7 @@ export function ClinicStatements({
             <ul className="mt-2 flex flex-col divide-y divide-slate-200">
               {statement.jobs.map((job) => (
                 <li
-                  key={job.id}
+                  key={job.key}
                   className="flex flex-wrap items-center justify-between gap-x-6 gap-y-1 py-2"
                 >
                   <div className="min-w-0">

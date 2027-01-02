@@ -3,9 +3,11 @@ import { todayInZagreb } from "@/lib/format";
 import { fieldErrors } from "@/lib/validation/form-state";
 import { EMAIL_NOTE_MAX, MAX_EMAIL_INVOICES } from "./rules";
 import {
+  coversKind,
   invoiceCorrectionSchema,
   invoiceEmailSchema,
   newInvoiceSchema,
+  printedLines,
   readInvoiceIds,
 } from "./schemas";
 
@@ -149,5 +151,33 @@ describe("the form that sends invoices by e-mail", () => {
   it("refuses a note longer than the database keeps", () => {
     expect(errorsOf(form({ note: "a".repeat(EMAIL_NOTE_MAX) }))).toEqual({});
     expect(errorsOf(form({ note: "a".repeat(EMAIL_NOTE_MAX + 1) })).note).toBeTruthy();
+  });
+});
+
+describe("what an invoice's row of a job prints and covers", () => {
+  // As `invoice_items.lines` holds it: a line per kind of work the invoice covers.
+  const lines = [
+    { description: "Rad jedan", amount: 3000, kinds: [{ work_type_id: "k1", quantity: 1 }] },
+    { description: "Rad dva", amount: 2500, kinds: [{ work_type_id: "k2", quantity: 1 }] },
+  ];
+
+  it("reads the printed lines with the kinds each is about", () => {
+    expect(printedLines(lines)).toEqual([
+      { description: "Rad jedan", amount: "3000", kinds: ["k1"] },
+      { description: "Rad dva", amount: "2500", kinds: ["k2"] },
+    ]);
+    expect(printedLines(null)).toBeNull();
+    expect(printedLines([])).toBeNull();
+    expect(printedLines([{ description: 5 }])).toBeNull();
+  });
+
+  it("covers the kinds its lines name, and the whole job where it has no lines", () => {
+    expect(coversKind(lines, "k1")).toBe(true);
+    expect(coversKind(lines, "k2")).toBe(true);
+    // The third kind was paid in cash and is not on the invoice.
+    expect(coversKind(lines, "k3")).toBe(false);
+    // A job asked about as a whole, and a row made before the lines were kept.
+    expect(coversKind(lines, null)).toBe(true);
+    expect(coversKind(null, "k3")).toBe(true);
   });
 });

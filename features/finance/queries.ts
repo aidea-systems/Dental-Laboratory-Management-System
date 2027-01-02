@@ -3,6 +3,7 @@ import { jobNamed } from "@/features/jobs/labels";
 import { patientNamesByNumber, patientNamesOf } from "@/features/jobs/patient-names";
 import { todayInZagreb } from "@/lib/format";
 import { createClient } from "@/lib/supabase/server";
+import { partKey } from "./money";
 import {
   isPaymentStatus,
   type ClinicFinanceData,
@@ -123,7 +124,9 @@ export async function getClinicFinance(clinicId: string): Promise<ClinicFinanceD
     unpaidJobs: row.unpaid_jobs,
     unpricedJobs: row.unpriced_jobs,
     openJobs: jobs.data.map((job) => ({
+      key: partKey(job.job_id, job.work_type_id),
       jobId: job.job_id,
+      workTypeId: job.work_type_id ?? null,
       number: job.job_number,
       patientName: patients.get(job.job_id) ?? null,
       workTypeName: job.work_type_name,

@@ -62,7 +62,11 @@ function invoiceable(job: StatementJob): boolean {
   return job.price !== null && job.invoiceNumber === null && toCents(job.paid) === 0;
 }
 
-/** The ticked jobs of a dialog, as one hidden field, and their sum. */
+/**
+ * The ticked rows of a dialog and their sum. A row is a job, or a kind of work of a job
+ * (it then has a `key` of its own). The form gets the jobs in the field `jobs` and the
+ * rows themselves in `parts`.
+ */
 function JobTicks({
   jobs,
   chosen,
@@ -73,24 +77,26 @@ function JobTicks({
   /** Whose the jobs are: each is called by the patient, with its number beside. */
   patient: string | null;
   jobs: {
+    key?: string;
     id: string;
+    workTypeId?: string | null;
     number: string;
     workType: string;
     price: string | null;
     inProduction: boolean;
   }[];
   chosen: ReadonlySet<string>;
-  onToggle: (jobId: string, on: boolean) => void;
+  onToggle: (key: string, on: boolean) => void;
   legend: string;
 }) {
-  const ticked = jobs.filter((job) => chosen.has(job.id));
+  const ticked = jobs.filter((job) => chosen.has(job.key ?? job.id));
   const total = fromCents(ticked.reduce((sum, job) => sum + toCents(job.price ?? 0), 0));
   return (
     <fieldset>
       <legend className="font-semibold text-slate-900">{legend}</legend>
       <ul className="mt-2 flex flex-col gap-2">
         {jobs.map((job) => (
-          <li key={job.id}>
+          <li key={job.key ?? job.id}>
             <Checkbox
               label={t(
                 job.inProduction
@@ -102,8 +108,8 @@ function JobTicks({
                 },
               )}
               hint={formatMoney(job.price)}
-              checked={chosen.has(job.id)}
-              onChange={(event) => onToggle(job.id, event.target.checked)}
+              checked={chosen.has(job.key ?? job.id)}
+              onChange={(event) => onToggle(job.key ?? job.id, event.target.checked)}
             />
           </li>
         ))}
@@ -111,18 +117,29 @@ function JobTicks({
       <p className="mt-3 text-lg font-semibold text-slate-900" aria-live="polite">
         {t("statements.new.total", { total: formatMoney(total) })}
       </p>
-      <input type="hidden" name="jobs" value={JSON.stringify(ticked.map((job) => job.id))} />
+      <input
+        type="hidden"
+        name="jobs"
+        value={JSON.stringify([...new Set(ticked.map((job) => job.id))])}
+      />
+      <input
+        type="hidden"
+        name="parts"
+        value={JSON.stringify(
+          ticked.map((job) => ({ jobId: job.id, workTypeId: job.workTypeId ?? null })),
+        )}
+      />
     </fieldset>
   );
 }
 
 function useTicks(initial: string[]) {
   const [chosen, setChosen] = useState<ReadonlySet<string>>(() => new Set(initial));
-  function toggle(jobId: string, on: boolean) {
+  function toggle(key: string, on: boolean) {
     setChosen((current) => {
       const next = new Set(current);
-      if (on) next.add(jobId);
-      else next.delete(jobId);
+      if (on) next.add(key);
+      else next.delete(key);
       return next;
     });
   }
@@ -141,8 +158,12 @@ function InvoiceFields({
 }) {
   // One key for this form: sent twice, it makes one invoice.
   const [requestKey] = useState(() => crypto.randomUUID());
-  // With one job there is nothing to choose.
-  const [chosen, toggle] = useTicks(jobs.length === 1 && jobs[0] ? [jobs[0].id] : []);
+  // With one job there is nothing to choose between jobs: its lines start ticked (all of
+  // it goes on the invoice unless the owner takes a kind off), as the job did while it was
+  // one line. With several jobs the owner says which.
+  const [chosen, toggle] = useTicks(
+    new Set(jobs.map((job) => job.id)).size === 1 ? jobs.map((job) => job.key) : [],
+  );
   const others = detail.jobs.length - jobs.length;
 
   return (
@@ -319,7 +340,7 @@ function RecordPaymentButton({
             amount: amountAsTyped(owed),
             method: "cash",
             invoiceNumber: payment.number,
-            jobIds: payment.jobs.map((job) => job.jobId),
+            ticked: payment.jobs.map((job) => job.key),
           }}
           onClose={() => setPayment(null)}
           onDone={(state) => {
@@ -432,15 +453,18 @@ function StatementJobs({
       className="mt-3 rounded-xl border border-slate-200 bg-slate-50 p-3"
     >
       <ul className="flex flex-col divide-y divide-slate-200">
-        {detail.jobs.map((job) => {
+        {detail.jobs.map((job, index) => {
+          // A job is taken off as a whole: the button is on its first line, while none of
+          // its lines is on an invoice or paid and the obračun has another job.
+          const ofJob = detail.jobs.filter((line) => line.id === job.id);
           const removable =
             !statement.cancelled &&
-            detail.jobs.length > 1 &&
-            job.invoiceNumber === null &&
-            toCents(job.paid) === 0;
+            detail.jobs.findIndex((line) => line.id === job.id) === index &&
+            detail.jobs.some((line) => line.id !== job.id) &&
+            ofJob.every((line) => line.invoiceNumber === null && toCents(line.paid) === 0);
           return (
             <li
-              key={job.id}
+              key={job.key}
               className="flex flex-wrap items-center justify-between gap-x-6 gap-y-1 py-2"
             >
               <div className="min-w-0">

@@ -25,6 +25,7 @@ function sheet(products: DeclarationSheet["products"]): DeclarationSheet {
     laboratoryName: "Zubotehnički laboratorij Šćepić",
     laboratoryAddress: "Đurđevačka 5, 10000 Zagreb",
     patient: "Đurđa Šćepić",
+    placeAndDate: "Zagreb, 02.01.2027.",
     products,
   };
 }
@@ -90,6 +91,8 @@ describe("the declaration PDF", () => {
       ["Zubotehnički laboratorij Šćepić", "5"],
       ["Đurđevačka 5, 10000 Zagreb", "6"],
       ["Đurđa Šćepić", "102"],
+      // The line "(Mjesto, datum)".
+      ["Zagreb, 02.01.2027.", "9"],
       // The cell of the product's name is narrow: two words, two lines.
       ["Cirkonska", "NAZIV PROIZVODARow1"],
       ["krunica", "NAZIV PROIZVODARow1"],

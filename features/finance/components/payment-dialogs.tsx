@@ -29,7 +29,10 @@ import {
   type PaymentMethod,
 } from "../schemas";
 
-/** The jobs a payment can pay, each with a tick; a ticked job shows what it gets. */
+/**
+ * What a payment can pay, each row with a tick: a job, or a kind of work of a job whose
+ * price is known kind by kind. A ticked row shows what it gets.
+ */
 function JobTicks({
   jobs,
   ticked,
@@ -39,18 +42,18 @@ function JobTicks({
   jobs: OpenJob[];
   ticked: string[];
   onChange: (ticked: string[]) => void;
-  /** What the job gets, in cents; nothing when it gets nothing. */
-  shareOf: (jobId: string) => number | undefined;
+  /** What the row gets, in cents; nothing when it gets nothing. */
+  shareOf: (key: string) => number | undefined;
 }) {
   return (
     <fieldset className="flex flex-col gap-2">
       <legend className="mb-1 font-medium text-slate-900">{t("finance.pay.jobs")}</legend>
       <p className="text-sm text-slate-600">{t("finance.pay.jobsHint")}</p>
       {jobs.map((job) => {
-        const share = shareOf(job.jobId);
+        const share = shareOf(job.key);
         return (
           <Checkbox
-            key={job.jobId}
+            key={job.key}
             label={t("finance.pay.jobOption", {
               number: jobNamed(job),
               workType: job.workTypeName,
@@ -61,15 +64,15 @@ function JobTicks({
                 ? undefined
                 : t("finance.pay.share", { amount: formatMoney(fromCents(share)) })
             }
-            checked={ticked.includes(job.jobId)}
+            checked={ticked.includes(job.key)}
             onChange={(event) =>
               onChange(
                 event.target.checked
                   ? // Kept in the order of the list: the job due first is paid first.
                     jobs
-                      .map((item) => item.jobId)
-                      .filter((id) => id === job.jobId || ticked.includes(id))
-                  : ticked.filter((id) => id !== job.jobId),
+                      .map((item) => item.key)
+                      .filter((key) => key === job.key || ticked.includes(key))
+                  : ticked.filter((key) => key !== job.key),
               )
             }
           />
@@ -81,8 +84,8 @@ function JobTicks({
 
 function owedOf(jobs: OpenJob[], ticked: string[]) {
   return jobs
-    .filter((job) => ticked.includes(job.jobId))
-    .map((job) => ({ jobId: job.jobId, owed: toCents(job.outstanding) }));
+    .filter((job) => ticked.includes(job.key))
+    .map((job) => ({ jobId: job.key, owed: toCents(job.outstanding) }));
 }
 
 /** What the form of a payment opens with, when it is opened for one invoice. */
@@ -91,8 +94,8 @@ export interface PaymentStart {
   amount: string;
   method: PaymentMethod | "";
   invoiceNumber: string;
-  /** The jobs that are ticked. */
-  jobIds: string[];
+  /** The rows that are ticked, by their key (`OpenJob.key`). */
+  ticked: string[];
 }
 
 function PaymentFields({
@@ -111,12 +114,12 @@ function PaymentFields({
   const [amount, setAmount] = useState(start?.amount ?? "");
   const [method, setMethod] = useState<PaymentMethod | "">(start?.method ?? "");
   const [invoicePending, setInvoicePending] = useState(false);
-  const [ticked, setTicked] = useState<string[]>(start?.jobIds ?? []);
+  const [ticked, setTicked] = useState<string[]>(start?.ticked ?? []);
 
   const typed = parseMoney(amount);
   const cents = typed.ok ? toCents(typed.normalized) : 0;
   const { shares, rest } = spread(cents, owedOf(jobs, ticked));
-  const shareOf = (jobId: string) => shares.find((share) => share.jobId === jobId)?.cents;
+  const shareOf = (key: string) => shares.find((share) => share.jobId === key)?.cents;
 
   return (
     <>
@@ -248,7 +251,7 @@ function CreditFields({ jobs, credit }: { jobs: OpenJob[]; credit: number }) {
         jobs={jobs}
         ticked={ticked}
         onChange={setTicked}
-        shareOf={(jobId) => shares.find((share) => share.jobId === jobId)?.cents}
+        shareOf={(key) => shares.find((share) => share.jobId === key)?.cents}
       />
       <input type="hidden" name="allocations" value={sharesJson(shares)} />
     </>

@@ -127,6 +127,31 @@ describe("readAllocations", () => {
     expect(readAllocations("")).toEqual([]);
   });
 
+  it("reads the kind of work an amount pays, and takes two kinds of one job", () => {
+    const rows = readAllocations(
+      JSON.stringify([
+        { jobId: JOB_A, workTypeId: JOB_B, amount: "2200.00" },
+        { jobId: JOB_A, workTypeId: JOB_A, amount: "100" },
+      ]),
+    );
+    expect(rows).toEqual([
+      { jobId: JOB_A, workTypeId: JOB_B, amount: "2200.00" },
+      { jobId: JOB_A, workTypeId: JOB_A, amount: "100" },
+    ]);
+    // The same kind twice, or a kind that is no id, is not a list the form makes.
+    expect(
+      readAllocations(
+        JSON.stringify([
+          { jobId: JOB_A, workTypeId: JOB_B, amount: "1" },
+          { jobId: JOB_A, workTypeId: JOB_B, amount: "2" },
+        ]),
+      ),
+    ).toBeNull();
+    expect(
+      readAllocations(JSON.stringify([{ jobId: JOB_A, workTypeId: "x", amount: "1" }])),
+    ).toBeNull();
+  });
+
   it("refuses anything else", () => {
     expect(readAllocations("{")).toBeNull();
     expect(readAllocations('{"jobId": 1}')).toBeNull();

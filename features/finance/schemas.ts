@@ -9,7 +9,7 @@ import {
   requiredText,
 } from "@/lib/validation/fields";
 import { z } from "@/lib/validation/zod";
-import { toCents } from "./money";
+import { partKey, toCents } from "./money";
 
 // What the owner types about money (BUILD_PHASES Phase 11). The limits match the database,
 // which checks everything again. Amounts are text as `parseMoney` produced it ("12.50"),
@@ -78,13 +78,16 @@ export const invoiceNumberSchema = z.object({ invoiceNumber: requiredText(INVOIC
 
 export interface AllocationRow {
   jobId: string;
+  /** The kind of work of the job that is paid; absent: the job as a whole. */
+  workTypeId?: string;
   /** Text as the database takes it: "60.00". */
   amount: string;
 }
 
 /**
- * The hidden field `allocations` of a payment: which job gets how much. Null when it is
- * not the list the form makes, so a changed request is refused before the database.
+ * The hidden field `allocations` of a payment: which job, or which kind of a job, gets
+ * how much. Null when it is not the list the form makes, so a changed request is refused
+ * before the database.
  */
 export function readAllocations(raw: string): AllocationRow[] | null {
   let parsed: unknown;
@@ -98,11 +101,17 @@ export function readAllocations(raw: string): AllocationRow[] | null {
   const seen = new Set<string>();
   for (const item of parsed) {
     if (typeof item !== "object" || item === null) return null;
-    const { jobId, amount } = item as Record<string, unknown>;
-    if (typeof jobId !== "string" || !UUID.test(jobId) || seen.has(jobId)) return null;
+    const { jobId, workTypeId, amount } = item as Record<string, unknown>;
+    if (typeof jobId !== "string" || !UUID.test(jobId)) return null;
+    if (workTypeId !== undefined && (typeof workTypeId !== "string" || !UUID.test(workTypeId))) {
+      return null;
+    }
+    // A job is named once as a whole and once per kind.
+    const key = partKey(jobId, workTypeId);
+    if (seen.has(key)) return null;
     if (typeof amount !== "string" || !MONEY.test(amount) || toCents(amount) <= 0) return null;
-    seen.add(jobId);
-    rows.push({ jobId, amount });
+    seen.add(key);
+    rows.push(workTypeId === undefined ? { jobId, amount } : { jobId, workTypeId, amount });
   }
   return rows;
 }
@@ -215,11 +224,20 @@ export interface JobInvoice {
   voided: boolean;
 }
 
+/**
+ * What a payment can pay: a job that still owes something, or, of a job whose price is
+ * known kind by kind, one kind of work that does. The amounts are the part's own.
+ */
 export interface OpenJob {
+  /** `partKey`: what tells the rows of one job apart. */
+  key: string;
   jobId: string;
+  /** The kind this row is; null: the job as a whole. */
+  workTypeId: string | null;
   number: string;
   /** What the job is called on screen: its patient. Absent or null: the number is. */
   patientName?: string | null;
+  /** The kind of the row, or all the job's kinds. */
   workTypeName: string;
   receivedDate: string;
   isClosed: boolean;
