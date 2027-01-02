@@ -2015,6 +2015,163 @@ commits were pushed to GitHub, from where Vercel builds.
   the job with two kinds unless it is made again (which needs the owner's yes).
 - The owner's page of a job does not show payments kind by kind (decision 8).
 
+### The purchase order is made from the job; "Završeni poslovi"; the declaration's place is fixed (2027-01-02; built and tested, NOT live)
+
+The owner:
+
+> "okay i found logic for narudzbenica, when dentist is logged in his account. He has
+> Poslovi and računi (if im not mistaken when owner creates r1 invoice it shows on
+> računi). Dentist should have "Kreiraj narudžbenicu" when he goes to Poslovi and
+> presses on Posao. He should be able to select items that will be in narudzbenica
+> (materials arent visible there). For example JOB-0003 he can select create
+> narudzbenica for poslovi ALLON6 and ALLON5. That narudzbenica should be downloadable
+> for Owner (laboratory) from his profile. He should see it under Poslovi-posao and then
+> in files (where he can see STL files, pdfs and all that). add another column next to
+> "svi poslovi ordinacije and samo moji" called "finished jobs" and all Poslovi that
+> dentist marked as paid (Unesi uplatu (non R1)) and R1 invoiced Poslovi should go
+> there. It will work like this: Dentist sends Upit, owner accepts it and starts working
+> on it. Dentist creates narudžbenica (for his selection of items) and owner creates
+> obračun. Then owner creates R1 for items matching narudžbenica and "unesi uplatu" for
+> jobs that are not in narudzbenica when dentist pays him. After all that is done owner
+> creates Izjava, izjava should check if there are any Narudžbenica created and take
+> narudzbenica number and that should be in field "REDNI BROJ RADNOG NALOGA" , if there
+> are no Narudžbenica then patient name is there. Under mjesto/datum , mjesto is always
+> the same and always city lab is in (for example Osijek) but date should be modifiable
+> (so just remove modify on place and keep modify on date and broj izjave)"
+
+**Asked, and the owner's answers.**
+
+| Question                                              | Answer                          |
+| ----------------------------------------------------- | ------------------------------- |
+| Prices on the new narudžbenica?                       | "Items only, no prices"         |
+| The old "Kreiraj narudžbenicu" on "Računi" (from R1)? | "Remove it"                     |
+| How many per job?                                     | "Several, and can be cancelled" |
+| A finished job: moved to the new tab, or shown twice? | "Move it"                       |
+
+**What was built** (`20270209100000_orders_from_jobs.sql`; `features/orders`, and changes
+in `features/statements`, `features/invoices`, `features/declarations`,
+`features/jobs`).
+
+- **The table.** `purchase_orders` now holds two kinds of order: the ones made from an
+  invoice before (they hang on `invoice_id`, untouched) and the new ones, which hang on
+  `job_id` and hold `items` (what was ordered: the kind, its name that day, its
+  quantity), `cancelled_at` and `cancelled_by`. Three checks say which columns go with
+  which kind; the wall's links cover both parents; a row changes once, when a job's
+  order is cancelled, and is never deleted. No second foreign key between two tables.
+- **The doctor's functions.** `create_job_order(job, kinds)`: a job of the doctor's
+  clinic that the laboratory accepted; kinds of that job; a kind is on one standing
+  order; the same kinds twice answer with the order that is there; the number comes
+  from the clinic's own series. `cancel_job_order(order)`: while no kind of it is on an
+  invoice that stands. `create_clinic_order` is dropped.
+- **The readers.** `job_orders(job)` and `job_order_document(order)`, for the dentists of
+  the clinic and the owner of the job's laboratory. Neither returns an amount or
+  anything of a patient. Dentists still have no policy on the table.
+- **The screens.** The card "Narudžbenice" on the doctor's page of a job (make,
+  download, cancel) and on the owner's, right under the files (download alone). The PDF
+  is the invoice's layout without a total: the kind and its quantity, the job's number,
+  the doctor.
+- **The obračun.** `statement_detail` and `clinic_statements` return `order_numbers` for
+  each line; the line shows "Narudžbenica N-1/2027". "Izradi R1" opens with the ordered
+  lines ticked; "Upiši uplatu" with the others and their sum, when there are both.
+- **The declaration.** `declaration_document` names as the work order every standing
+  order that holds a kind the invoice covers (and an order made from the invoice
+  itself); the patient while there is none. The place is the city of the laboratory's
+  address, read and never typed: `declarations.place` is dropped,
+  `save_declaration(invoice, number, day)`. Where the invoice's copy of the address
+  names no city, the address of "Podaci za račun" as it is today.
+- **"Završeni poslovi".** `clinic_settled_jobs()`: the clinic's jobs whose every part is
+  on an invoice that stands or paid in full (parts as the money counts them). The
+  doctor's list has three tabs; a settled job is on the third alone.
+- **A kind on a standing order stays on its job** (`work_type_ordered`).
+- `clinic_invoices` no longer says whether an order can be made; "Računi" only downloads
+  an order that exists.
+- New refusals, each with its Croatian sentence: `order_items_invalid`,
+  `order_item_taken`, `order_job_not_accepted`, `order_item_invoiced`,
+  `work_type_ordered`; `order_not_found` got the order's own words.
+- The demo: the doctor orders the delivered job before its invoice, and the first kind
+  of the job with two kinds, so `npm run local` shows both forms pre-ticked.
+
+**Decisions** (for the owner to confirm; `OWNER_TODO.md` has them in plain words).
+
+1. "Dentist marked as paid (Unesi uplatu)" is read as the owner's "Upiši uplatu": a
+   doctor records no payment.
+2. A free laboratory's job, which is never paid here, is finished once delivered.
+3. A settled job that waits for the doctor also stays under "Čeka vaš odgovor".
+4. The ticks of the two forms are a suggestion, not a rule of the database.
+5. The declaration names every order that holds an invoiced kind.
+6. A kind on a standing order cannot be taken off the job.
+7. An order is made for any accepted job, also a finished one and a kind already paid.
+8. The order names the job's number and the doctor, never the patient; its date is the
+   day it was made.
+9. The laboratory's copy of an order has no logo (whose logo a call is about comes
+   from the account, and no function takes a parameter for it).
+10. Only the owner reads an order in the laboratory.
+11. No city in the address: the declaration has the day alone and the dialog says to
+    enter the address.
+12. A cancelled order is not downloaded by either side.
+
+**Found by the tests and fixed.**
+
+- The unit test that wants a Croatian sentence for every code a migration raises failed
+  when the sentence of `declaration_place_invalid` was taken out with the field: the
+  applied migration of 2027-01-02 still raises it, so the sentence stays.
+- The type check found `create_job_order` missing from the hand-extended types file.
+- "Upiši uplatu" on an obračun said two things at once where some lines were ordered
+  and some not (the ordinary hint and the new one): the new sentence stands alone.
+- `ClinicJobDetail` would have carried a made-up "not settled": whether a job is
+  settled is read with the LIST alone (`ListedClinicJob`).
+- The rehearsal on a filled database first failed in the audit, not in the migration:
+  the audit lists the functions and counts the rows before its checks, and this
+  migration drops a function and changes another's parameters. The rehearsal now makes
+  the committed data, applies the migration and only then lets the audit read the
+  catalogue.
+
+**Test results (this computer).**
+
+- `npm run check`: lint, types, formatting, 799 unit tests in 81 files (new:
+  `features/orders/pdf/job-order.test.ts`: the order's document as read from the
+  database, its PDF with the kinds and quantities and no amount, the partner
+  laboratory's word for the doctor, the form's sentences; the declaration's tests now
+  expect no typed place).
+- `npm run test:db:lite`: 48 files, 3,870 tests, none failed. New:
+  `460_orders_from_jobs` (53 assertions, the story step by step: three jobs and an
+  inquiry, six orders, the doors, the lists and documents, a kind that cannot leave
+  its job, the obračun's lines with their orders, cash and an invoice, the
+  declaration's work order and place with the fallback to today's address, the
+  finished jobs, a cancelled invoice freeing the order, the row that cannot be
+  changed, the audit entries). `410_tiers` has 84 (a free laboratory's delivered job
+  is finished; after the unlocking it is not). `270`, `430`, `440` and `450` make an
+  order of the old kind by hand, since no function makes one any more.
+  `900_permission_audit` (46) and `390_laboratories` pass with the new functions, the
+  new fixture and the parameter `p_order_id`.
+- Browser tests, the whole suite, both projects: 412 passed, 35 skipped, none failed.
+  New: `orders-from-jobs.spec.ts`, the owner's story on screen: the doctor's box
+  "Narudžbenice" (nothing ticked is refused, two kinds ordered, the PDF without a
+  price or a patient, a second order made and cancelled), what another clinic's
+  doctor, an employee and the accountant get with a script (nothing), the owner's
+  page of the job (the list, the download, no button to make or cancel), the obračun's
+  lines, both forms as they open, the cash and the R1, the declaration's dialog (the
+  place as text, no field) and its PDF (the order's number; the patient once), the
+  order that can no longer be cancelled, "Računi" without "Kreiraj narudžbenicu", and
+  the three tabs of the doctor's list. `separation.spec.ts` has the order among what
+  another laboratory's owner cannot reach. Five older specs were changed for the
+  removed button and the fixed place.
+- The migration rehearsed on a database that already holds rows (the committed audit's
+  data, with an order made from an invoice): applied, no row count changed,
+  `profiles.updated_at` untouched, the audit afterwards 46 assertions, none failed.
+- `npm run backup:rehearse`: 18 of 18 checks (62 tables, 2,491 rows, 13 files restored
+  identically), with the demo made by the changed seed (two orders made from jobs).
+- The types file was extended with the difference between the generator's output
+  before and after the migration (a throwaway database).
+
+**Not done, not verified.**
+
+- **Not live**: nothing is pushed and the migration is not applied to the hosted
+  project; both wait for the owner's yes.
+- Nothing was tried on a real phone.
+- The hosted demo gets no order made from a job unless a doctor makes one there, or the
+  demo is made again (which needs the owner's yes for that run).
+
 ## Hosted set-up (2026-12-27, after Phase 2)
 
 - **GitHub:** private repository `aidea-systems/Dental-Laboratory-Management-System`, `main`

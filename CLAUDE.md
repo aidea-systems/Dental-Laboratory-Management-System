@@ -488,7 +488,16 @@ wait for one another, so they are kept few.
   `|` between them and the job's number small beside, the badges are on the next line,
   then the work type and the two days (sent, expected). A partner laboratory's job
   without a patient begins with its number, and the laboratory is named on every row,
-  also when the clinic has one.
+  also when the clinic has one. **The list has three tabs** (the owner, 2027-01-02:
+  "add another column next to svi poslovi ordinacije and samo moji called finished
+  jobs"): "Svi poslovi ordinacije" (`/doktor`), "Samo moji" (`?moji=1`) and "Završeni
+  poslovi" (`?zavrseni=1`). A job is there once every part of it is on an invoice that
+  stands or paid in full (`clinic_settled_jobs()`, which counts parts as the money
+  does; a free laboratory's job, which is never paid here, once it is delivered), and
+  **it is then on that tab alone** (asked: "Move it"); a job that waits for the doctor
+  (a question, a prototype, ready to collect) stays under "Čeka vaš odgovor" on the
+  other two as well. Nothing is stored about it: `ListedClinicJob.settled` is read
+  with the list.
 - **"Posao skraćeno"** (the owner, 2027-01-01) on the owner's page of a job saves a PDF
   of the boxes "Pregled" and "Pacijent" and nothing else: no stage, no instruction, no
   file, no money. It is drawn in the owner's browser from what the page shows
@@ -1073,8 +1082,9 @@ kind)`: a row without lines covers the job). So a job can be on several invoices
   `invoice_settings.number_format`), today's date, and copies of the laboratory's and
   the clinic's details as of that day; its lines are `invoice_items` (work type, job
   number, dentist: never a patient). On the PDF a line says the work type alone (the
-  owner, 2027-01-01: "only vrsta radova"); a clinic's purchase order still says the
-  work type, the job's number and the doctor. **A job with several kinds is printed as
+  owner, 2027-01-01: "only vrsta radova"); a purchase order a clinic made from an
+  invoice (before 2027-01-02) still says the work type, the job's number and the
+  doctor. **A job with several kinds is printed as
   a line per kind** (the owner, 2027-01-02: "One line per kind") while its price is
   known kind by kind, and as one line naming all its kinds otherwise:
   `invoice_items` still holds one row per job and invoice (its description names the
@@ -1082,11 +1092,11 @@ kind)`: a row without lines covers the job). So a job can be on several invoices
   where the invoice has all of it), and the row's `lines` is what is printed and
   which kinds each printed line is about (`private.invoice_lines_of(job, kinds)`);
   `invoice_document` hands the printed lines over as `items`, so the PDF code knows
-  nothing of kinds. **The clinic's purchase order has the same lines** (the owner,
-  2027-01-02: "narudzbenica needs to have line per item"): `clinic_order_document`
-  hands over the invoice's printed lines, each with its job's number and doctor, so
-  an order and its invoice always say the same; whatever changes what an invoice
-  prints changes both functions. On an invoice that stands neither the price nor how it splits
+  nothing of kinds. **A purchase order made from an invoice has the same lines** (the
+  owner, 2027-01-02: "narudzbenica needs to have line per item"):
+  `clinic_order_document` hands over the invoice's printed lines, each with its job's
+  number and doctor, so such an order and its invoice always say the same; whatever
+  changes what an invoice prints changes both functions. On an invoice that stands neither the price nor how it splits
   changes (`job_invoiced`). **Nothing is fiscalised or sent anywhere** (the
   owner's decision of 2026-12-28), and no VAT is calculated. It takes a request key: the
   same key twice makes one invoice.
@@ -1115,7 +1125,14 @@ kind)`: a row without lines covers the job). So a job can be on several invoices
   are still owed, their sum and its number; for an obračun its lines that are on no
   invoice, their sum, the obračun's number and "Gotovina". A line is a job, or one kind
   of a job priced kind by kind: the owner leaves ticked what is being paid (the third
-  kind, in cash) and types the amount. The payment is an ordinary `record_payment` of
+  kind, in cash) and types the amount. **Where the clinic has ordered some of an
+  obračun's lines and not others, the two forms start from that** (the owner,
+  2027-01-02: "owner creates R1 for items matching narudžbenica and unesi uplatu for
+  jobs that are not in narudzbenica"): "Izradi R1" opens with the ordered lines ticked,
+  "Upiši uplatu" with the others and their sum (`StatementPayment.ticked`,
+  `orderedLeftOut`; each line says "Narudžbenica N-1/2027", from `order_numbers` of
+  `statement_detail` and `clinic_statements`). It is a suggestion the owner can change,
+  never a rule of the database. The payment is an ordinary `record_payment` of
   the clinic; nothing ties a payment to an invoice or an obračun but the jobs, and the
   kinds, on it. What an invoice has been paid is the payments of the kinds it covers
   (`private.invoice_paid`): cash for a kind that is not on it does not pay it.
@@ -1135,10 +1152,9 @@ kind)`: a row without lines covers the job). So a job can be on several invoices
   debt and the obračuni on "Ordinacija" (`ClinicDebt`) and the invoices on a page of
   their own, "Računi" (`/doktor/racuni`, `ClinicInvoices`; the owner, 2027-01-01:
   "create invoice page on sidebar of dentist profile"): the clinic's own debt is not
-  the laboratory's finances, so the rule of closed sections does not apply to it. Each
-  invoice there that can have a purchase order has "Kreiraj narudžbenicu", or "Preuzmi
-  narudžbenicu" once it has one; an uploaded PDF, a cash record and a cancelled invoice
-  have none (`ClinicInvoice.canOrder`; the order's lines come from `invoice_items`).
+  the laboratory's finances, so the rule of closed sections does not apply to it. An
+  invoice there for which the clinic made a purchase order before 2027-01-02 has
+  "Preuzmi narudžbenicu"; no order is made on that page any more (below).
   The clinic's logo for its orders is put in place on the same page. On a phone both
   pages are reached from "Profil". Dentists still read no
   table of money and nothing of the payments themselves (when, how, which document), of
@@ -1181,13 +1197,38 @@ kind)`: a row without lines covers the job). So a job can be on several invoices
   with the owner's own session through a 60-second link. Do not copy that elsewhere.
   `sendEmail` logs a status code only: never an address, a subject or the service's
   answer.
-- A clinic's purchase order ("narudžbenica", `purchase_orders`) is made by a dentist of
-  the clinic with `create_clinic_order(invoice)`: once per invoice, only for an R1 made
-  from jobs that stands and is shown to the clinic, numbered in the clinic's own series
-  (`N-1/2027`). It is never changed or deleted. Its PDF is drawn in the dentist's
-  browser from `clinic_order_document()` every time (`features/invoices/order-pdf.ts`,
-  `pdf/order-page.ts`) and is stored nowhere. The owner reads the table; dentists have
-  no policy on it; the accountant and employees read nothing of it.
+- **A clinic's purchase order ("narudžbenica") is made from a JOB, before the
+  invoice** (the owner, 2027-01-02: "Dentist should have Kreiraj narudžbenicu when he
+  goes to Poslovi and presses on Posao. He should be able to select items … That
+  narudzbenica should be downloadable for Owner"; the order of things is narudžbenica,
+  R1, izjava; `20270209100000_orders_from_jobs.sql`, `features/orders`). On the
+  doctor's page of a job the card "Narudžbenice" has "Kreiraj narudžbenicu": the
+  doctor ticks kinds of the job, `create_job_order(job, kinds)` makes the order in the
+  clinic's own series (`N-1/2027`) and its PDF is saved. The answers to what was
+  asked: **items only, no price** (the kind and its quantity; the job's number and the
+  doctor; never an amount, a material or a patient); **any number of orders per job,
+  a kind on one order that stands** (`order_item_taken`); **the doctor cancels one**
+  (`cancel_job_order`) while none of its kinds is on an invoice that stands
+  (`order_item_invoiced`): it keeps its number, is shown as "Poništena", cannot be
+  downloaded, and its kinds are free for a new order. An order is made for a job the
+  laboratory accepted (not an inquiry: `order_job_not_accepted`), also a finished one.
+  A kind on an order that stands cannot be taken off the job (`work_type_ordered`).
+  **The order is a row of `purchase_orders` that hangs on the job** (`job_id`, `items`:
+  what was ordered, as it was called that day, `cancelled_at`); the orders made from
+  an invoice before that day hang on `invoice_id`, stay as they are and are still
+  downloaded on "Računi" (`clinic_order_document`, `getClinicOrderAction`):
+  `create_clinic_order` is gone, and **nothing makes an order from an invoice any
+  more**. A row is never changed but for the one cancellation
+  (`private.keep_order_facts`) and never deleted. **Who reads**: the dentists of the
+  clinic and the owner of the job's laboratory, through `job_orders(job)` (the list)
+  and `job_order_document(order)` (what the PDF is drawn from; a cancelled order is
+  "not found"); the owner's page of a job lists them right under the files, with
+  "Preuzmi" alone (the laboratory makes and cancels none). Dentists still have no
+  policy on the table; **employees and the accountant read nothing of an order**. The
+  PDF is drawn in the browser at every download (`features/orders/order-pdf.ts`,
+  `pdf/job-order-page.ts`, the invoice's layout without a total) and stored nowhere;
+  the clinic's copy carries the clinic's logo, the laboratory's copy none.
+  `private.part_orders(job, kind)` says which standing orders hold a part.
 - **The declaration** ("Izjava o proizvodnji i uporabi proizvoda izrađenih po
   narudžbi", Annex XIII; Phase 13 as the owner asked for it on 2027-01-02;
   `20270206100000_declarations.sql`, `features/declarations`) goes with an invoice:
@@ -1198,8 +1239,10 @@ kind)`: a row without lines covers the job). So a job can be on several invoices
   form's page as a background and the values over it, and leaves no field to type
   into. A changed form is a new file with the same field names; never a coordinate in
   the code. What goes where (`sheet.ts`, the owner's words): the number; the clinic as
-  the invoice names it; as "radni nalog" the number of the clinic's purchase order,
-  and the patient's name while there is none; the laboratory's name and address as the
+  the invoice names it; as "radni nalog" the number of the clinic's purchase order
+  (every standing order that holds a kind the invoice covers, and an order made from
+  the invoice itself: "N-1/2027, N-3/2027"), and the patient's name while there is
+  none; the laboratory's name and address as the
   invoice names them; a row per kind of work of each job of the invoice, with the
   materials of the stages done for that kind and of the stages done for the whole job
   ("Cirkonij, LOT ZR-100"; what was taken back with a reversal is not among them; a
@@ -1209,11 +1252,16 @@ kind)`: a row without lines covers the job). So a job can be on several invoices
   places. **The line "Mjesto, datum" is filled in** (the owner, 2027-01-02: "choose
   city from laboratory address and choose today date"): the place is the city of the
   laboratory's address as the invoice names it (`private.city_of`: what follows the
-  postal code, else what follows the last comma), the day is today, and the owner may
-  change both, then and later, in the dialog that holds the number ("same as izjava
-  number"); the signature is by hand. Seven rows a page; more go on
-  with a further page of the form. **Only the number, the place and the day are
-  stored** (`declarations`: one per invoice; `place`, `issued_on`): the sheet is drawn in the owner's browser every time from
+  postal code, else what follows the last comma; where the invoice's copy names no
+  city, the address of "Podaci za račun" as it is today), the day is today. **The
+  place is never typed** (the owner, 2027-01-02: "mjesto is always the same and always
+  city lab is in … just remove modify on place and keep modify on date and broj
+  izjave"): the dialog shows it as text and holds two fields, the number and "Datum";
+  with no city to be found it says to enter the address, and the sheet has the day
+  alone. The signature is by hand. Seven rows a page; more go on
+  with a further page of the form. **Only the number and the day are
+  stored** (`declarations`: one per invoice; `issued_on`; the column `place` is
+  gone): the sheet is drawn in the owner's browser every time from
   `declaration_document(invoice)`, as things are at that moment, and is stored and
   sent nowhere. It names the patient, so **it is the owner's alone: the accountant,
   the employees and the dentists get neither function nor a row**; never give it to
@@ -1352,7 +1400,9 @@ kind)`: a row without lines covers the job). So a job can be on several invoices
   (`clinic_id` null), which the owner puts in place on "Podaci za račun" and which is
   drawn at the top of invoices made here, and a clinic's, which a dentist of that clinic
   puts in place on "Računi" and which is drawn at the top of the purchase orders the
-  clinic makes. **Whose logo a call is about comes from the account** (the owner's is
+  clinic makes (on the clinic's own copy; the copy the laboratory downloads from the
+  job's page has no logo, since `current_logo` gives an owner the laboratory's and
+  takes no parameter). **Whose logo a call is about comes from the account** (the owner's is
   the laboratory's, a dentist's the own clinic's): no function or action takes a
   parameter for it, and never add one. The owner reads every logo, a dentist the own
   clinic's, the accountant and the employees none. The browser makes the chosen picture
@@ -1588,6 +1638,18 @@ kind)`: a row without lines covers the job). So a job can be on several invoices
   (`money-by-kind.spec.ts`) a line of an obračun is a `listitem` of the region
   "Poslovi na obračunu O-…", found by the kind's name; in the two dialogs a line is a
   checkbox whose name holds the kind.
+- `460_orders_from_jobs` covers the purchase order made from a job as one story (who
+  makes one and for what, a kind on one order, the cancellation, who reads the list
+  and the document, a kind that cannot leave the job, the obračun's lines with their
+  orders, cash and an invoice, the declaration's work order and its place, the
+  finished jobs of a clinic, a cancelled invoice freeing the order, the row that
+  cannot be changed). **An order made from an invoice exists only as it was made
+  before**: a pgTAP file inserts one as the database's owner (`tests.old_order` in
+  `270`), a browser test asks the local stack (`oldInvoiceOrder` in
+  `support/jobs.ts`, `/__lite/old-order`, local stack only). In the browser tests
+  (`orders-from-jobs.spec.ts`) an order's row is a `listitem` holding "Narudžbenica
+  N-1/…", and its buttons are named "Preuzmi narudžbenicu N-1/…" and "Poništi
+  narudžbenicu N-1/…"; a clinic of a test's own numbers its orders from `N-1`.
 - `separation.spec.ts` is the proof of separation seen through the application, as
   `scenario-8-permissions.spec.ts` is for the roles: a script of another laboratory's
   owner that knows every id of the first laboratory's job, clinic, file, invoice and

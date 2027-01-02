@@ -306,6 +306,17 @@ One menu item for the owner, "Vrste radova i predlošci", with two tabs.
   beside ("Ivan Primjer | Laboratorij Demo JOB-0001"); below it the status, then the
   work type, the day it was sent and the expected day. A partner laboratory's job
   without a patient shows the number and the laboratory.
+- **The doctor's list has three tabs** (since 2027-01-02): "Svi poslovi ordinacije",
+  "Samo moji" and **"Završeni poslovi"**. A job moves to "Završeni poslovi" once the
+  laboratory has made an R1 for, or recorded a payment in full of, every item of it
+  (every kind of work where the job is priced kind by kind); it is then on that tab
+  alone. A job that still waits for the doctor (a question, a prototype to approve,
+  work ready to collect) is also kept under "Čeka vaš odgovor" on the other two. A job
+  of a laboratory on the free tier, which records no payment, moves there once it is
+  delivered.
+- **"Narudžbenice"** on a job's page (since 2027-01-02): the clinic's purchase orders
+  for the job, made by the doctor and downloaded by the doctor and by the laboratory's
+  owner (section 18).
 - **The owner's table of jobs** begins with the column "Pacijent" (it was "Broj posla"),
   which also sorts the list by the patient's name; the number is small beside the name.
 - **"Posao skraćeno"** (owner, on a job's page, in the box "Pregled"): saves a PDF with
@@ -645,14 +656,20 @@ No amount is on the row.
   some or all, may change the day of payment and of delivery, adds a note, and presses
   "Izradi R1 račun". The other lines stay on the obračun. Several invoices can be made
   from one obračun, and one job can be on several of them, each with other kinds: the
-  doctor pays one kind in cash, and the invoice is made for the other two. The invoice,
-  the clinic's purchase order and the declaration then hold those kinds alone.
+  doctor pays one kind in cash, and the invoice is made for the other two. The invoice
+  and the declaration then hold those kinds alone. **Where the clinic made a purchase
+  order for some of the lines**, each such line says "Narudžbenica N-1/2027" and the
+  form opens with exactly those ticked ("Označeno je ono što je na narudžbenici
+  naručitelja"); the owner can still tick otherwise.
 - **"Upiši uplatu"** opens the ordinary payment form with the lines of the obračun that
   are on no invoice, the sum they still owe, the obračun's number and "Gotovina". The
   amount and the lines can be changed when only a part is paid: for the cash of one kind
   the owner leaves that kind ticked and types its amount. The line then says what was
   paid of it and "Plaćen", and is no longer offered for an invoice. Cash for a kind that
-  is on no invoice does not count as a payment of the job's invoice.
+  is on no invoice does not count as a payment of the job's invoice. Where some lines
+  are on a purchase order and others are not, the form opens with the lines that are
+  NOT on an order ticked and their sum as the amount (what is ordered waits for its
+  R1); the owner can change both.
 - **"Dodaj posao"** adds other jobs of the same patient and dentist; **"Ukloni"** takes
   off a job nothing was made of. A job on an invoice or with a payment cannot be taken
   off.
@@ -713,15 +730,18 @@ always an R1.
 **The declaration ("Izjava o proizvodnji i uporabi proizvoda izrađenih po narudžbi")**,
 the statement of Annex XIII of Regulation (EU) 2017/745, on the laboratory's own form:
 
-- "Preuzmi izjavu" opens three fields: the number (one more than the number the
-  laboratory used last, 1 for the first, or the number this declaration already has),
-  **"Mjesto"** (the city of the laboratory's address; empty, to be typed, when the
-  address names none) and **"Datum"** (today). The owner confirms or changes each, and
-  the sheet is saved as a PDF ("Izjava-12.pdf"). Pressing the button again later shows
-  what was saved, and each of the three can be changed again.
+- "Preuzmi izjavu" opens two fields: the number (one more than the number the
+  laboratory used last, 1 for the first, or the number this declaration already has)
+  and **"Datum"** (today). The owner confirms or changes each, and the sheet is saved
+  as a PDF ("Izjava-12.pdf"). Pressing the button again later shows what was saved,
+  and both can be changed again. **The place is shown and not typed** (since
+  2027-01-02): "Mjesto: Osijek", always the city of the laboratory's address ("Podaci
+  za račun"). When the address names no city the window says so, and the sheet has
+  the day alone until the address is entered.
 - The sheet is the laboratory's form filled in: "Redni broj izjave"; the clinic's name as
   the invoice says it; "Redni broj radnog naloga" is the number of the clinic's purchase
-  order for the invoice, and the patient's name while the clinic has made none; the
+  order that holds the invoiced items (several numbers, with commas, when they are on
+  several orders), and the patient's name while the clinic has made none; the
   laboratory's name and address as the invoice says them; one row per kind of work of
   each job that is on the invoice (since 2027-01-02; a job with one kind is one row; a
   kind paid in cash or put on another invoice is not on this declaration) with, for
@@ -732,7 +752,7 @@ the statement of Annex XIII of Regulation (EU) 2017/745, on the laboratory's own
 - The line "Mjesto, datum" says the place and the day ("Split, 02.01.2027."). The name
   and the signature are left empty, to be written by hand.
 - A page of the form has seven rows; a longer declaration goes on with further pages.
-- Only the number, the place and the day are kept. The sheet is drawn again every time
+- Only the number and the day are kept. The sheet is drawn again every time
   from the data of that moment and is stored nowhere, so the owner keeps the saved PDF.
 - The owner only. The accountant, the employees and the clinic get no declaration.
 - A cancelled invoice and an uploaded invoice have none.
@@ -757,8 +777,8 @@ made.
 ## 18. What a clinic sees of money
 
 On the dentist's pages "Ordinacija" (the debt and the obračuni) and **"Računi"** (the
-invoices and the purchase orders; a page of its own in the menu since 2027-01-01, on a
-phone reached from "Profil"):
+invoices; a page of its own in the menu since 2027-01-01, on a phone reached from
+"Profil"), and, for the purchase orders, on the page of each job:
 
 - **"Dugovanje prema laboratoriju"**: the total to pay, then each job that is not paid in
   full, with what is left (and of how much, when part is paid), its day of payment, and
@@ -768,27 +788,40 @@ phone reached from "Profil"):
   "Otvoren" or "Zatvoren", the patient, the dentist, each job (a link to it) with its
   price, what is paid of it and "Na računu 12/2027" or "Bez računa", and the totals (all,
   paid, to pay). A job with several kinds of work is a line per kind there too, as on
-  the laboratory's list. Cancelled ones are not shown.
+  the laboratory's list, and a line the clinic ordered says "Narudžbenica N-1/2027".
+  Cancelled ones are not shown.
 - **"Računi"** (the page): the clinic's R1 invoices (from the start;
   the owner can switch that off for a clinic with "Prestani prikazivati račune
   ordinaciji"), each with number, dates, amount, "Plaćeno … · preostalo …", a status
   badge, "Stornirano" where that applies, and "Preuzmi PDF".
-- **"Kreiraj narudžbenicu"** on each R1 invoice made in the application: one press makes
-  the clinic's purchase order for that invoice and saves it as a PDF. From then on the
-  invoice shows "Narudžbenica N-1/2027" and the button is "Preuzmi narudžbenicu", which
-  gives the same document again.
+- **"Kreiraj narudžbenicu"** on the page of a job (since 2027-01-02; the purchase order
+  now comes BEFORE the invoice: narudžbenica, R1, izjava). The card "Narudžbenice" on
+  the doctor's page of a job the laboratory accepted:
+  - The doctor presses "Kreiraj narudžbenicu", ticks the kinds of work of the job that
+    go on the order (a job of one kind starts ticked) and confirms: the order is made
+    and saved as a PDF ("Narudzbenica-N-1-2027.pdf").
   - The order names the clinic (buyer) and the laboratory ("Dobavljač"), has a number in
-    the clinic's own series of the year, the day the first of the invoice's jobs was
-    received as its date, the invoice's lines and total, and a reference to the invoice.
-    No patient is on it.
-  - Its lines are the ones the invoice prints: for a job with several kinds of work a
-    line per kind with its amount ("Keramička krunica × 3"), each with the job's number
-    and the doctor; one line naming all the kinds where the job's price is one amount.
-  - One order per invoice, never changed or deleted. None for a cash document, an
-    uploaded invoice or a cancelled invoice: those have "Preuzmi PDF" alone.
-  - The clinic's logo for its orders is put in place on the same page.
-  - The owner can see that an order was made; the accountant and employees see nothing
-    of it.
+    the clinic's own series of the year and the day it was made, the job's number and
+    the doctor, and a row per kind with its quantity. **No price, no total, no material
+    and no patient** is on it.
+  - A job can have several orders, and a kind of work is on one of them. Once every
+    kind is ordered the card says so and the button is gone.
+  - **"Poništi"** (with a question) takes an order back while the laboratory has made
+    no invoice for any of its items. It stays on the list as "Poništena", keeps its
+    number, cannot be downloaded any more, and its kinds can be ordered again. Once an
+    item is on an R1 the order cannot be taken back (the message names the invoice).
+  - "Preuzmi" gives the same document again, with the clinic's logo of that moment
+    (the logo is still put in place on "Računi").
+  - **The laboratory's owner sees the same list on the owner's page of the job, right
+    under "Datoteke"**, and downloads each order that stands. The laboratory makes and
+    cancels none. The laboratory's copy has no logo. Employees and the accountant see
+    nothing of an order.
+  - A kind of work that is on an order cannot be taken off the job; cancel the order
+    first.
+  - An order can be made for a finished job too, and for a kind that was paid in cash.
+- **Orders made from an invoice before 2027-01-02** stay: such an invoice on "Računi"
+  has "Preuzmi narudžbenicu", which gives the same document as before (the invoice's
+  lines and total). No new order is made from an invoice.
 
 A dentist does not see: the payments themselves (when, how), the laboratory's price list,
 costs, the clinic's credit, anything of another clinic. A dentist's job page shows no

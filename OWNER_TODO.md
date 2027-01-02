@@ -181,6 +181,67 @@ Do the steps in this order. Each one says how you know it worked.
 > live application**, because nothing was clicked there: a doctor's first sign-in with
 > an authenticator app, "Računi", and "Laboratoriji" → "Novi laboratorij" with "Paket".
 >
+> **Built on 2027-01-02, NOT live yet** (waits for your yes to push it and to apply
+> its one migration, `20270209100000_orders_from_jobs.sql`): **the narudžbenica is made
+> from the job, before the invoice; "Završeni poslovi" for the doctor; the place of
+> the izjava is fixed.** To try it on your computer: `npm run local`.
+>
+> - **The doctor's page of a job** has a new box, **"Narudžbenice"**, with "Kreiraj
+>   narudžbenicu": the doctor ticks the kinds of work of that job (for example the
+>   second and the third of three) and the order is made and saved as a PDF. It lists
+>   the kinds and their quantities, the job's number and the doctor. **No prices, no
+>   materials, no patient** (you chose "Items only, no prices").
+> - **Several orders per job**; a kind of work is on one of them. The doctor can
+>   **"Poništi"** an order while you have made no invoice for any of its items: it
+>   stays on the list as "Poništena", keeps its number, and its kinds can be ordered
+>   again (you chose "Several, and can be cancelled").
+> - **You download the order from your page of the job**, in the box "Narudžbenice"
+>   right under "Datoteke". You cannot make or cancel one: it is the clinic's.
+> - **On the obračun** each line the clinic ordered says "Narudžbenica N-1/2027".
+>   **"Izradi R1" opens with exactly those lines ticked, "Upiši uplatu" with the
+>   others** and their sum. You can change the ticks.
+> - **The izjava**: "Redni broj radnog naloga" is the number of the narudžbenica that
+>   holds the invoiced items; the patient's name while there is none. Its window now
+>   has two fields, the number and "Datum"; **"Mjesto" is shown, not typed**: always
+>   the city of your laboratory's address ("Postavke", "Podaci za račun").
+> - **The doctor's list of jobs has a third tab, "Završeni poslovi"**: a job goes there,
+>   and leaves the other two tabs, once every item of it is on an R1 or was paid through
+>   your "Upiši uplatu" (you chose "Move it").
+> - **"Kreiraj narudžbenicu" is gone from the doctor's "Računi"** (you chose "Remove
+>   it"). The orders doctors already made from invoices stay there, with "Preuzmi
+>   narudžbenicu".
+>
+> **Say if you want any of these changed** (my choices where your words left room):
+>
+> 1. "Poslovi that dentist marked as paid (Unesi uplatu)": a doctor has no such button,
+>    so I read it as YOUR "Upiši uplatu". A job is finished for the doctor when every
+>    item is on an R1 or paid in full by a payment you recorded.
+> 2. **A job of a free laboratory** (which records no payment) counts as finished once
+>    it is delivered.
+> 3. A finished job that still waits for the doctor (a question, a prototype to
+>    approve, work ready to collect) is ALSO shown under "Čeka vaš odgovor" on the
+>    other two tabs, so that it is not missed.
+> 4. The ticks in "Izradi R1" and "Upiši uplatu" are a suggestion: nothing stops you
+>    from invoicing an item that was not ordered, or taking cash for one that was.
+> 5. When the invoiced items are on several narudžbenice, the izjava names all of
+>    them ("N-1/2027, N-3/2027").
+> 6. **A kind of work on a narudžbenica cannot be taken off the job** ("Uredi posao")
+>    until the doctor cancels the order.
+> 7. A narudžbenica can be made for any job you accepted, also a finished one, and
+>    also for a kind that was already paid in cash. Not for an inquiry you have not
+>    accepted yet.
+> 8. The order shows the job's number and the doctor, never the patient (as before:
+>    no patient on an order). Its date is the day it was made.
+> 9. **Your copy of a narudžbenica has no logo**; the doctor's copy has the clinic's.
+>    (A logo is read by whoever is signed in, and you read your laboratory's.) Say if
+>    you want the clinic's logo on your copy too.
+> 10. Only you see a narudžbenica in the laboratory: not the employees, not the
+>     accountant.
+> 11. If your laboratory's address has no city I can recognise, the izjava has the
+>     date alone and the window tells you to enter the address. Your address is read
+>     from the invoice, and where that copy has no city, from "Podaci za račun" today.
+> 12. A cancelled order cannot be downloaded any more, by either side.
+>
 > **Live since 2027-01-02** (you said "yes push it and apply the migration"; the
 > Supabase project has all 49 migrations): **a line per kind of work on the obračun,
 > and the place and date on the declaration.** Yours to try on the live application,
