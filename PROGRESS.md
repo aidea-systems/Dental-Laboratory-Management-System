@@ -1723,7 +1723,7 @@ declaration). **Not verified on the live site:** nothing was clicked there; the 
 demo was not made again, so no invoice there has a declaration's number yet (the first
 press offers 1).
 
-### Several kinds of work on one job (2027-01-02; built and tested; NOT pushed, its migration NOT applied)
+### Several kinds of work on one job (2027-01-02; live: pushed, its migration applied)
 
 The owner:
 
@@ -1867,13 +1867,19 @@ one kind shows no such list anywhere.
   `declarations` on both projects, 32 passed, 1 skipped. The whole suite was not run
   again after the two later changes.
 - The types file was extended with the difference between the generator's output
-  before and after the migration (a throwaway database); it is to be generated again
-  from the hosted project once the migration is applied there.
+  before and after the migration (a throwaway database). Generated again from the
+  hosted project after the migration was applied there: identical, no change.
+
+**Live (2027-01-02, the owner: "yes push it and apply the migration").** The dry run
+named the project "Dental Laboratory Management System" and this one migration;
+`20270207100000_job_work_types.sql` was then applied, the hosted project holds 48
+migrations, the same as the repository, and the commits were pushed to GitHub, from
+where Vercel builds.
 
 **Not done, not verified.**
 
-- **Nothing is pushed and the migration is not applied to the hosted project**: both
-  wait for the owner's yes.
+- Nothing was tried on the hosted application itself after the push (no browser test
+  runs against the hosted project); the owner looks at it there.
 - Not tried on a real phone. The hosted demo gets no job with several kinds unless it
   is made again (which deletes what is there, and needs the owner's yes for that run).
 - `FUNCTIONAL_SPECIFICATION.md` and `CLAUDE.md` describe it; `OWNER_TODO.md` lists the

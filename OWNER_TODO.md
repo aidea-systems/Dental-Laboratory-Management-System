@@ -181,10 +181,8 @@ Do the steps in this order. Each one says how you know it worked.
 > live application**, because nothing was clicked there: a doctor's first sign-in with
 > an authenticator app, "Računi", and "Laboratoriji" → "Novi laboratorij" with "Paket".
 >
-> **Built on 2027-01-02, waiting for your yes: several kinds of work on one job.** It
-> is on this computer only (`npm run local` shows it); nothing is pushed and its
-> migration (`20270207100000_job_work_types.sql`) is not applied to your Supabase
-> project. Say so and I push it and apply it.
+> **Live since 2027-01-02** (pushed, its migration applied): **several kinds of work
+> on one job.**
 >
 > - **"Novi posao"** (yours, and the senior employee's) and the doctor's **"Novi
 >   upit"** have a list "Vrste radova": the first row as before, "Dodaj vrstu rada" for
